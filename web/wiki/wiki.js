@@ -2075,16 +2075,13 @@
         const norm = (x) => String(x || '').replace(/\.c$/, '');
         const made = (D.recipes || []).filter((r) => norm(r.f) === f);
         const inSupply = (((D.quests || {}).supplies || {}).objs || []).some((x) => norm(x) === f);
-        if (!made.length && !inSupply && !i.quest) return '';
+        if (!made.length && !inSupply) return '';
         let h = '';
         if (made.length) {
           h += '<p>炼丹成品：在配药台按方子能炼出这件东西。药材、火候和技能门槛见<a href="#/make">配方页</a>。</p>';
         }
         if (inSupply) {
           h += '<p>跑腿任务货单里的货：照着货单买齐，送到指定的收货人手上就能交差；货单和收货人见<a href="#/quest">任务页</a>。</p>';
-        }
-        if (i.quest) {
-          h += '<p>师门任务的奖励池里有这件东西：发多少看连做档位和任务难度，稀有奖励另算；见<a href="#/shimen">师门任务</a>。</p>';
         }
         return section('能拿来做什么', h);
       })() +
@@ -2187,7 +2184,7 @@
       ((i.fishAt || []).length ? section('在哪能钓到', '<table>' + i.fishAt.map((r) => '<tr><td>' + roomLink(r) + '</td><td>' + goBtn(r, '去') + '</td></tr>').join('') + '</table><p class="muted">这些房间的 <code>resource/fish</code> 名单里有它；要带钓竿和鱼饵（<code>diao gan</code>、<code>yu er</code>）才能钓。</p>') : '') +
       (i.partOf ? section('怎么分割到', '<p class="muted">先从 ' + partLink(i.partOf.f) + ' 上取：源码数据表里这一部位对应「' + esc(i.partOf.v) + '」，要有那具尸体／猎物，再对它 <code>cut</code> 下这个部位；最好用刀剑类利器，空手需要基本内功 90 以上。</p>') : '') +
       (i.pointsShop ? section('在哪兑换', '<p class="muted">在 ' + (D.rooms[i.pointsShop.f] ? roomLink(i.pointsShop.f) : npcLink(i.pointsShop.f)) + ' 用 ' + esc(i.pointsShop.v) + (D.rooms[i.pointsShop.f] ? ' 兑换；进游戏看这间房的兑换指令。' : ' 兑换，先问价再换。') + '</p>') : '') +
-      ((i.orig && (i.orig.length || !mallItem)) ? section('从哪来（源码反查）', itemTracedNote(f, i) + origHtml(i.orig) + (i.quest ? '<p class="muted">' + (i.questRare ? '这件在师门任务奖池的稀有档：第 50 轮约 3% 会发到这一档。' : '这件在师门任务奖池的常见档：第 50 轮约 97% 会从这一档里抽。') + '</p>' : '')) : '') +
+      ((i.orig && (i.orig.length || !mallItem)) ? section('从哪来（源码反查）', itemTracedNote(f, i) + origHtml(i.orig) + (i.quest ? '<p class="muted">' + (i.questRare ? '这件在师门任务奖池的稀有档：第 50 轮约 3% 会发到这一档。' : '这件在师门任务奖池的常见档：第 50 轮约 97% 会从这一档里抽。') + '奖励规则见<a href="#/shimen">师门任务</a>。</p>' : '')) : '') +
       itemProbe(f) +
       (merOfItem(f) ? section('用处：冲奇经八脉', merOfItem(f)) : '') +
       (!hasSource(i, f) && !i.orig ? '<p class="muted">' + (i.use && i.use.length

@@ -481,9 +481,10 @@ async function zjmudExtras(page, ctx) {
   const supTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
   check('zjmud: wiki 跑腿货物页反向说明它是任务货单', supOk && /收货人/.test(supTxt) && /任务页/.test(supTxt), supTxt.replace(/\s+/g, ' ').slice(0, 160));
   await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fgift%2Ftianxiang1'; });
-  const qItemOk = await until(p2, () => /师门任务的奖励池/.test(document.querySelector('main')?.innerText || ''), 8000);
+  const qItemOk = await until(p2, () => /师门任务奖池/.test(document.querySelector('main')?.innerText || ''), 8000);
   const qItemTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
-  check('zjmud: wiki 师门奖励物品反向链到师门任务', qItemOk && /师门任务/.test(qItemTxt), qItemTxt.replace(/\s+/g, ' ').slice(0, 160));
+  const qItemLink = await p2.evaluate(() => !!document.querySelector('main a[href="#/shimen"]'));
+  check('zjmud: wiki 师门奖励物品讲清奖池档位并链到师门任务', qItemOk && /第 50 轮约 97%/.test(qItemTxt) && qItemLink, qItemTxt.replace(/\s+/g, ' ').slice(0, 160));
 
   // 地上能捡到：寻物入口 + 房间页
   await p2.evaluate(() => { location.hash = '#/find/ground'; });
