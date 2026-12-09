@@ -6320,6 +6320,23 @@ function changesPage() {
       section('出处', '<p class="muted"><code>cmds/std/team.c</code>（team 子命令与帮助）、<code>cmds/std/team/*.c</code>（with／form／talk／kill／cleader／dismiss／swear）、<code>cmds/std/follow.c</code>、<code>feature/team.c</code>、<code>adm/daemons/combatd.c</code>（<code>killer_reward</code>）。</p>');
   }
 
+  // 没有 @HELP 的玩家命令：按源码入口和判断补一句实际行为，指令表和单条详情共用。
+  const NOHELP_DOC = {
+    form: ['队长、学过阵形', '调整队伍阵形：<code>team form &lt;阵形技能&gt;</code>，没学过会提示。'],
+    talk: ['有队伍', '队内频道：<code>team talk &lt;话&gt;</code>，不写内容默认 <code>...</code>。'],
+    with: ['队长或受邀者', '邀请同房间活人组队；普通邀请满 <b>5 人</b> 就不能再加。对方输入 <code>team with &lt;你的id&gt;</code> 接受。'],
+    cleader: ['队长', '把队长移交给同队玩家：<code>team cleader &lt;队友id&gt;</code>。'],
+    dismiss: ['队员或队长', '队长带 id 踢人，不带 id 解散队伍；队员自己执行就是退出队伍。通常写成 <code>team dismiss</code>。'],
+    banghui: ['玩家', '帮会系统入口：建帮、加入、查看帮会信息／驻地／储备；规则见<a href="#/org">帮会</a>页。'],
+    item_weapon: ['有自制兵器', '列出对自制兵器的操作：<code>summon</code>／<code>hide</code>／<code>miss</code>／<code>stab</code>／<code>san</code>／<code>imbue</code>／<code>enchase</code>；见<a href="#/forge">铸造</a>和<a href="#/gem">宝石</a>。'],
+    jiajia: ['有灵力的角色', '隐藏指令：把 <code>exp301</code>（灵力）按 1:1 换成实战经验，单次 1–99,999 点；普通角色没有 <code>exp301</code>，用不了。'],
+    friend: ['未开放', '好友系统：源码只允许巫师或 <code>luoyun</code> 使用，普通玩家会看到「此功能正在编写中，开放时间请留言新闻公告」。'],
+    crroom: ['源码：房主／巫师（当前无入口）', '在指定方向建新场景；需要建设令牌，公共建设用地还要元宝。'],
+    edroom: ['源码：房主／巫师（当前无入口）', '改建自己的房子：休息室 50 元宝、闭关室／练功房各 500 元宝、开关门 1 金币；改名和描述各 10 金币。'],
+    delroom: ['源码：房主／巫师（当前无入口）', '拆除自己建的场景；要求没有 NPC、没有其他出口、没有留下物品。'],
+    closeroom: ['源码：房主／巫师（当前无入口）', '开／关自己家的门（<code>door_room</code>），只在带 <code>price_build</code> 的门口可用。'],
+  };
+
   // ---------- 单条指令详情：用法、完整帮助原文、别名、同类指令和源码路径 ----------
   function cmdDetail(c, C) {
     const HELPSET = new Set((D.help || []).map((x) => x.k));
@@ -6329,9 +6346,14 @@ function changesPage() {
     const full = (c.full || c.brief || '').trim();
     // 帮助原文一行一条用法时用列表更好读；只有一句话就按段落。
     const fullLines = full.split('\n').map((x) => x.trim()).filter(Boolean);
-    const body = !fullLines.length ? '<p class="muted">源码里没有可读的说明。</p>'
-      : (fullLines.length > 1 ? '<ul class="plainlist">' + fullLines.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>'
-        : '<p>' + esc(fullLines[0]) + '</p>');
+    // 源码没有 @HELP 的命令：把指令表里按入口判断的行为也放到详情，别只留一句「没说明」。
+    const doc = NOHELP_DOC[c.id];
+    const body = fullLines.length
+      ? (fullLines.length > 1 ? '<ul class="plainlist">' + fullLines.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>'
+        : '<p>' + esc(fullLines[0]) + '</p>')
+      : (doc ? '<p class="muted">源码里没有 <code>@HELP</code>，下面这段是按入口和执行逻辑判断的实际行为：</p><p>' + doc[1] + '</p>' + (doc[0] ? '<p class="muted">谁能用：' + esc(doc[0]) + '</p>' : '')
+        : '<p class="muted">源码里没有可读的说明。</p>');
+    const bodyTitle = fullLines.length ? '说明（源码原文）' : (doc ? '说明（按源码判断）' : '说明（源码原文）');
     const same = C.filter((x) => x.label === c.label && x.id !== c.id);
     const near = same.slice(0, 16).map((x) => '<a class="tag" href="#/cmd/' + enc(x.id) + '">' + esc(x.id) + '</a>').join(' ');
     return '<h2>指令：' + esc(c.id) + '</h2><div class="muted">' + esc(c.label) + (c.wiz ? ' · 巫师专用' : '') + '</div>' +
@@ -6339,7 +6361,7 @@ function changesPage() {
         ? '<p>源码帮助的开头是一句说明：' + esc(c.usage) + '</p>'
         : '<div class="routecmd"><code>' + esc(c.usage) + '</code><button class="mini" data-copy="' + esc(c.usage) + '">复制</button></div>') +
         (aliases.length > 1 ? '<p>固定别名：' + aliases.slice(1).map((a) => '<code>' + esc(a) + '</code>').join('、') + '</p>' : '')) +
-      section('说明（源码原文）', body + (HELPSET.has(c.id) ? '<p><a class="btn" href="#/help/' + enc(c.id) + '">看游戏里的 help 原文 →</a></p>' : '')) +
+      section(bodyTitle, body + (HELPSET.has(c.id) ? '<p><a class="btn" href="#/help/' + enc(c.id) + '">看游戏里的 help 原文 →</a></p>' : '')) +
       (near ? section('同类的其他指令（' + same.length + '）', '<div class="tags">' + near + (same.length > 16 ? ' …' : '') + '</div>') : '') +
       section('出处', '<p class="muted"><code>' + esc(c.file || '') + '</code></p>') +
       '<p><a class="backlink" href="#/cmd">← 回指令手册</a></p>';
@@ -6397,21 +6419,6 @@ function changesPage() {
         aliasRows.push([parts[0], parts.slice(1).join('、')]);
       }
       const noHelp = C.filter((c) => !c.hasHelp && !c.wiz);
-      const NOHELP_DOC = {
-        form: ['队长、学过阵形', '调整队伍阵形：<code>team form &lt;阵形技能&gt;</code>，没学过会提示。'],
-        talk: ['有队伍', '队内频道：<code>team talk &lt;话&gt;</code>，不写内容默认 <code>...</code>。'],
-        with: ['队长或受邀者', '邀请同房间活人组队；普通邀请满 <b>5 人</b> 就不能再加。对方输入 <code>team with &lt;你的id&gt;</code> 接受。'],
-        cleader: ['队长', '把队长移交给同队玩家：<code>team cleader &lt;队友id&gt;</code>。'],
-        dismiss: ['队员或队长', '队长带 id 踢人，不带 id 解散队伍；队员自己执行就是退出队伍。通常写成 <code>team dismiss</code>。'],
-        banghui: ['玩家', '帮会系统入口：建帮、加入、查看帮会信息／驻地／储备；规则见<a href="#/org">帮会</a>页。'],
-        item_weapon: ['有自制兵器', '列出对自制兵器的操作：<code>summon</code>／<code>hide</code>／<code>miss</code>／<code>stab</code>／<code>san</code>／<code>imbue</code>／<code>enchase</code>；见<a href="#/forge">铸造</a>和<a href="#/gem">宝石</a>。'],
-        jiajia: ['有灵力的角色', '隐藏指令：把 <code>exp301</code>（灵力）按 1:1 换成实战经验，单次 1–99,999 点；普通角色没有 <code>exp301</code>，用不了。'],
-        friend: ['未开放', '好友系统：源码只允许巫师或 <code>luoyun</code> 使用，普通玩家会看到「此功能正在编写中，开放时间请留言新闻公告」。'],
-        crroom: ['源码：房主／巫师（当前无入口）', '在指定方向建新场景；需要建设令牌，公共建设用地还要元宝。'],
-        edroom: ['源码：房主／巫师（当前无入口）', '改建自己的房子：休息室 50 元宝、闭关室／练功房各 500 元宝、开关门 1 金币；改名和描述各 10 金币。'],
-        delroom: ['源码：房主／巫师（当前无入口）', '拆除自己建的场景；要求没有 NPC、没有其他出口、没有留下物品。'],
-        closeroom: ['源码：房主／巫师（当前无入口）', '开／关自己家的门（<code>door_room</code>），只在带 <code>price_build</code> 的门口可用。'],
-      };
       h += section('怎么用这本指令大全', '<ol class="plainlist">' +
         '<li><b>看写法</b>：「用法」列是从源码的 <code>@HELP</code>／<code>@TEXT</code> 原文抄的：<code>&lt;必填&gt;</code>、<code>[可选]</code>、<code>a|b</code> 二选一。例如 <code>study|du &lt;物品&gt; [次数]</code>。</li>' +
         '<li><b>写对象</b>：多数命令在当前房间按名字或 id 找人、找物；需要在线玩家的命令用 id（<code>tell</code>、<code>vote</code>、<code>feed</code>）。<code>all</code>、<code>none</code>、<code>nothing</code> 这类特殊词以每条自己的用法为准。</li>' +
@@ -8924,6 +8931,11 @@ function changesPage() {
         '<p class="muted">csv 带 BOM，Excel 直接打开不乱码；随机刷出、随机产出、随机给和名字随机也分列标出。</p>') +
       section('怎么做的', '<div class="muted">构建时用 FluffOS 跑一遍游戏源码，把房间、人物、物品 dump 成 json（' +
         'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。</div>') +
+      section('每条结论的依据', '<ul class="plainlist">' +
+        '<li><b>源码直读</b>：直接照抄代码里的常量、表或原文，例如物品的「谁在卖」、规则页标「源码直读」的条目。</li>' +
+        '<li><b>推导</b>：从几处代码和数据拼出来，例如今天页的开赛时间、师门任务的奖励档位；规则页标「推导」。</li>' +
+        '<li><b>待核对／未识别</b>：只反查到代码引用或线索，不能当成已确认的来源；这类条目在「产出线索」和<a href="#/gap">缺口说明</a>里单列。</li>' +
+        '</ul><p class="muted">规则页每条都标了档位；<a href="#/verify">实测</a>只是抽样在游戏里验证过，不代表整库都跑过。</p>') +
       '<p class="muted">最近更新：' + esc(D.made || '') + '</p>';
   }
   function bindAbout() {

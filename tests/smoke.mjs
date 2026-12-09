@@ -719,6 +719,11 @@ async function zjmudExtras(page, ctx) {
     const cdQTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
     check('zjmud: wiki 指令详情页把整句帮助当说明、不硬塞进用法框',
       cdQ && /源码帮助的开头是一句说明/.test(cdQTxt) && /领取任务/.test(cdQTxt), cdQTxt.replace(/\s+/g, ' ').slice(0, 200));
+    await pcm.goto(BASE + 'wiki/?g=zjmud#/cmd/dismiss', { waitUntil: 'domcontentloaded' });
+    const cdN = await until(pcm, () => /指令：dismiss/.test(document.querySelector('main')?.innerText || ''), 12000);
+    const cdNTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
+    check('zjmud: wiki 无帮助指令的详情页给出按源码判断的行为',
+      cdN && /说明（按源码判断）/.test(cdNTxt) && /谁能用/.test(cdNTxt) && /解散队伍/.test(cdNTxt), cdNTxt.replace(/\s+/g, ' ').slice(0, 200));
     await ctxC.close();
   }
 
@@ -910,6 +915,8 @@ async function zjmudExtras(page, ctx) {
     const aOk = await until(pga, () => /个房间/.test(document.querySelector('main')?.innerText || ''), 12000);
     const aTxt = await pga.evaluate(() => document.querySelector('main')?.innerText || '');
     check('zjmud: wiki 关于页的房间数不是 0', aOk && /3,35\d 个房间/.test(aTxt) && !/\b0 个房间/.test(aTxt), aTxt.slice(0, 80).replace(/\n/g, ' '));
+    check('zjmud: wiki 关于页说明每条结论的依据分档',
+      /每条结论的依据/.test(aTxt) && /源码直读/.test(aTxt) && /推导/.test(aTxt) && /待核对／未识别/.test(aTxt), '');
     await ctxA.close();
   }
 
