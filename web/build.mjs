@@ -17,14 +17,7 @@ const driverDir = path.resolve(arg('--driver', process.env.FLUFFOS_WASM || path.
 const out = path.resolve(arg('--out', path.join(root, 'site')));
 
 export const GAMES = [
-  { id: 'es2', config: 'config.es2', title: '东方故事 II', desc: 'ES2 经典武侠，众多武侠 MUD 的母本' },
-  { id: 'jy', config: 'config.jy', title: '金庸群侠传', desc: '金庸小说人物与门派' },
-  { id: 'xyj', config: 'config.xyj', title: '西游记 2006', desc: '西游神魔世界，数据最大，首次加载较慢' },
   { id: 'zjmud', config: 'config.zj', title: '书剑江湖', desc: '指间争锋 MUD，图形按钮界面', zj: true, wiki: true },
-  { id: 'zjmudhell', config: 'config.zj', title: '指尖MUD', desc: '指间协议，地狱家族地图，图形按钮界面', zj: true },
-  { id: 'zjdyzj', config: 'config.zj', title: '终极地狱·指间版', desc: '地狱无门，投胎转世选品质，图形按钮界面', zj: true },
-  { id: 'shujian3', config: 'config.zj', title: '书剑3', desc: '独立书剑代码，副本与帮会，图形按钮界面', zj: true },
-  { id: 'dtxyzjb', config: 'config.zj', title: '大唐西游·指间版', desc: '西游题材指间版，数据较大，图形按钮界面', zj: true },
   // 覆盖层：先拷 base 游戏，再把 games/<id>/ 里的文件盖上去（只放新增或改过的文件）
   { id: 'zjrogue', base: 'zjmud', config: 'config.zj', title: '书剑江湖·远征', desc: '实验版：在书剑江湖上做「江湖远征」新玩法，开发中。存档和书剑江湖分开', zj: true, wiki: true },
 ];
@@ -87,7 +80,7 @@ const head = (g) =>
 // ---------- PWA: per-game manifest + icons + head tags ----------
 // Each game is its own installable app (own home-screen icon, opens straight into
 // that game). start_url/scope are relative to the manifest, so the site works under
-// any path (GitHub Pages serves it at /mud/).
+// any path (GitHub Pages serves it at /zjmud/).
 const ICONS = path.join(root, 'web/icons');
 fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
 for (const f of fs.readdirSync(ICONS)) if (f.endsWith('.png')) fs.copyFileSync(path.join(ICONS, f), path.join(out, 'icons', f));
@@ -206,7 +199,7 @@ for (const g of GAMES) {
         const ctl = new AbortController();
         const timer = setTimeout(() => ctl.abort(), 8000);
         const grab = async (name) => {
-          const res = await fetch('https://szluyu99.github.io/mud/wiki/' + g.id + '.' + name + '.json', { signal: ctl.signal });
+          const res = await fetch('https://szluyu99.github.io/zjmud/wiki/' + g.id + '.' + name + '.json', { signal: ctl.signal });
           if (!res.ok) throw new Error(name + ' ' + res.status);
           return res.json();
         };
@@ -347,7 +340,7 @@ ${cards}
   <footer>
     单机模式下只有你一个玩家，聊天频道没有其他人。清除浏览器数据会删除存档，请定期导出。<br>
     手机上可以「添加到主屏幕」：之后像 App 一样全屏打开，玩过的游戏没网也能玩；在 iPhone 上这样还能避免 Safari 长时间不访问后自动清掉存档。<br>
-    源码与说明：<a href="https://github.com/szluyu99/mud">github.com/szluyu99/mud</a>。游戏 mudlib 版权归原作者所有。
+    源码与说明：<a href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>。游戏 mudlib 版权归原作者所有。
   </footer>
 </main>
 </body>

@@ -1,5 +1,5 @@
 // Browser smoke tests for the built site. Usage: node tests/smoke.mjs <site dir> [game ...]
-// Serves the site under /mud/ (same sub-path as GitHub Pages), drives a phone-sized headless Chrome,
+// Serves the site under /zjmud/ (same sub-path as GitHub Pages), drives a phone-sized headless Chrome,
 // and exits non-zero on any failure. Chrome: $CHROME_PATH, else the usual macOS / Linux locations.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -34,19 +34,19 @@ import { wikiLifeChecks } from './wiki-life.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
-const GAMES = ['zjmud', 'zjmudhell', 'zjdyzj', 'shujian3', 'dtxyzjb', 'zjrogue'].filter((g) => !only.length || only.includes(g));
+const GAMES = ['zjmud', 'zjrogue'].filter((g) => !only.length || only.includes(g));
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
   .find((p) => p && fs.existsSync(p));
 if (!chrome) { console.error('no Chrome found; set CHROME_PATH'); process.exit(2); }
 
-// ---------- static server: /mud/... -> site/... ----------
+// ---------- static server: /zjmud/... -> site/... ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.gz': 'application/gzip', '.wasm': 'application/wasm', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
-  if (!p.startsWith('/mud/')) { res.writeHead(404); return res.end(); }
-  p = p.slice(4);
+  if (!p.startsWith('/zjmud/')) { res.writeHead(404); return res.end(); }
+  p = p.slice(7);
   if (p.endsWith('/')) p += 'index.html';
   const f = path.join(site, p);
   if (!f.startsWith(site)) { res.writeHead(403); return res.end(); }
@@ -57,7 +57,7 @@ const server = http.createServer((req, res) => {
   });
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const BASE = `http://127.0.0.1:${server.address().port}/mud/`;
+const BASE = `http://127.0.0.1:${server.address().port}/zjmud/`;
 
 // ---------- tiny test harness ----------
 let failed = 0;

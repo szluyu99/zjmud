@@ -15,7 +15,7 @@
 'use strict';
 const MANIFEST = __MANIFEST__;
 const CACHE = 'mud-site';
-const SCOPE = new URL(self.registration.scope).pathname; // e.g. "/mud/"
+const SCOPE = new URL(self.registration.scope).pathname; // e.g. "/zjmud/"
 const SHARED = Object.keys(MANIFEST).filter((p) => !p.includes('/') || p.startsWith('driver/') || p.startsWith('icons/'));
 
 function keyFor(rel) { return SCOPE + rel + '?v=' + MANIFEST[rel]; }
