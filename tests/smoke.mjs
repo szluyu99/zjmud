@@ -472,6 +472,14 @@ async function zjmudExtras(page, ctx) {
   await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fherb%2Ftianqi'; });
   const herbOk = await until(p2, () => /能配什么药/.test(document.querySelector('main')?.innerText || ''), 8000);
   check('zjmud: wiki 药材 shows which pills it makes', herbOk && /炼丹术|医术|药学|秘籍/.test(await p2.evaluate(() => document.querySelector('main').innerText)), '', );
+  await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fmedicine%2Fbaihu'; });
+  const pillOk = await until(p2, () => /能拿来做什么/.test(document.querySelector('main')?.innerText || ''), 8000);
+  const pillTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
+  check('zjmud: wiki 丹药页反向说明它是炼丹成品', pillOk && /炼丹成品/.test(pillTxt) && /配方页/.test(pillTxt), pillTxt.replace(/\s+/g, ' ').slice(0, 160));
+  await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fweapon%2Fchangjian'; });
+  const supOk = await until(p2, () => /跑腿任务货单/.test(document.querySelector('main')?.innerText || ''), 8000);
+  const supTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
+  check('zjmud: wiki 跑腿货物页反向说明它是任务货单', supOk && /收货人/.test(supTxt) && /任务页/.test(supTxt), supTxt.replace(/\s+/g, ' ').slice(0, 160));
 
   // 地上能捡到：寻物入口 + 房间页
   await p2.evaluate(() => { location.hash = '#/find/ground'; });
@@ -701,6 +709,16 @@ async function zjmudExtras(page, ctx) {
     const cmF = await until(pcm, () => /筛选「买卖」/.test(document.querySelector('main')?.innerText || ''), 12000);
     const cmFTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
     check('zjmud: wiki 指令手册能按日常说法筛', cmF && /paimai/.test(cmFTxt) && /sellob/.test(cmFTxt) && cmFTxt.length < cmTxt.length, '');
+    await pcm.goto(BASE + 'wiki/?g=zjmud#/cmd/accept', { waitUntil: 'domcontentloaded' });
+    const cdOk = await until(pcm, () => /指令：accept/.test(document.querySelector('main')?.innerText || ''), 12000);
+    const cdTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
+    check('zjmud: wiki 指令详情页显示用法、源码说明和同类入口',
+      cdOk && /用法/.test(cdTxt) && /说明（源码原文）/.test(cdTxt) && /接收来自挑战者/.test(cdTxt) && /同类的其他指令/.test(cdTxt) && !/筛选「/.test(cdTxt) && !cmErr.length, cdTxt.replace(/\s+/g, ' ').slice(0, 200));
+    await pcm.goto(BASE + 'wiki/?g=zjmud#/cmd/quest', { waitUntil: 'domcontentloaded' });
+    const cdQ = await until(pcm, () => /指令：quest/.test(document.querySelector('main')?.innerText || ''), 12000);
+    const cdQTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
+    check('zjmud: wiki 指令详情页把整句帮助当说明、不硬塞进用法框',
+      cdQ && /源码帮助的开头是一句说明/.test(cdQTxt) && /领取任务/.test(cdQTxt), cdQTxt.replace(/\s+/g, ' ').slice(0, 200));
     await ctxC.close();
   }
 
@@ -1213,6 +1231,8 @@ async function zjmudExtras(page, ctx) {
       sOk && sRows >= 10 && /30,000 – 50,000/.test(sTxt) && /15 分 47 秒/.test(sTxt) && /西域/.test(sTxt) && !sErr.length, sErr[0] || 'rows=' + sRows);
     check('zjmud: wiki 师门任务页写清连做档位与结算倍数',
       /×2.27/.test(sTxt) && /九转金丹/.test(sTxt) && /3,500/.test(sTxt) && /÷4/.test(sTxt), '');
+    check('zjmud: wiki 师门任务页列出能领任务的门派和师父',
+      /哪些门派能领（20 家）/.test(sTxt) && /丐帮/.test(sTxt) && /洪七公/.test(sTxt), sTxt.replace(/\s+/g, ' ').slice(0, 300));
     await ctxS.close();
   }
 
@@ -1322,6 +1342,8 @@ async function zjmudExtras(page, ctx) {
     const tRows = await pgt.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 今天页把每天、每周、每月的时间点排在一起',
       tOk && tRows >= 12 && /day_sign/.test(tTxt) && /21:09 前报名/.test(tTxt) && /每周六/.test(tTxt) && /每月 1–3 号/.test(tTxt) && /约 30 分钟/.test(tTxt) && /15 分 47 秒/.test(tTxt) && !tErr.length, tErr[0] || 'rows=' + tRows);
+    check('zjmud: wiki 今天页的开赛时间从数据推导',
+      /20:00、21:00 有屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每周日 21:00 华山论剑/.test(tTxt) && !/20:00 或 21:00/.test(tTxt), '');
     await ctxT.close();
   }
 

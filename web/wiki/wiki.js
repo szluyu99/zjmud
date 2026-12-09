@@ -2060,6 +2060,22 @@
           howGet + legacy +
           '<p class="muted"><a href="#/fuben">副本入口、组队限制和关闭时间</a></p>');
       })() +
+      (() => {
+        // 反向用途：这件东西能拿去做什么（炼丹成品／跑腿货单），和「从哪来」正好相反。
+        // 药材能配哪些药已有单独一节（按 i.use），这里不重复。
+        const norm = (x) => String(x || '').replace(/\.c$/, '');
+        const made = (D.recipes || []).filter((r) => norm(r.f) === f);
+        const inSupply = (((D.quests || {}).supplies || {}).objs || []).some((x) => norm(x) === f);
+        if (!made.length && !inSupply) return '';
+        let h = '';
+        if (made.length) {
+          h += '<p>炼丹成品：在配药台按方子能炼出这件东西。药材、火候和技能门槛见<a href="#/make">配方页</a>。</p>';
+        }
+        if (inSupply) {
+          h += '<p>跑腿任务货单里的货：照着货单买齐，送到指定的收货人手上就能交差；货单和收货人见<a href="#/quest">任务页</a>。</p>';
+        }
+        return section('能拿来做什么', h);
+      })() +
       section('谁在卖', i.sold.length ? (() => {
         const rows = i.sold.map((n) => ({ n, at: atOf(n), e: atOf(n) ? near(atOf(n)) : null })).sort(nearSort);
         return '<table>' + rows.map(({ n, at, e }) => { const sp = D.npcs[n] && D.npcs[n].sellPrice; return '<tr><td>' + npcLink(n) + (sp && sp[f] != null ? ' <span class="muted">' + money(sp[f]) + '</span>' : '') + '</td><td class="n">' + (at ? nearText(e) : '') + '</td><td>' + (at ? roomLink(at) + goBtn(at, '去') : whereHtml(n)) + '</td></tr>'; }).join('') + '</table>';
@@ -4265,6 +4281,14 @@ function changesPage() {
     const tierRows = S.tiers.map((t) => '<tr><td class="n">' + n(t.at) + ' 次以上</td><td class="n">+' + t.exp + '</td><td class="n">+' + t.pot + '</td><td class="n">+' + t.weiwang + '</td><td class="n">+' + t.score + '</td><td class="n">' + (t.mar ? '+' + t.mar : '—') + '</td></tr>').join('');
     const lvRows = S.levels.map((l) => '<tr><td class="n">第 ' + l.level + ' 档</td><td>' + esc(l.note) + '</td><td class="n">×' + l.exp + '</td></tr>').join('');
     const expScale = (S.limits.multiply * 100 / S.limits.expDiv).toFixed(2);
+    const QF = (D.quests && D.quests.families) || [];
+    const famRows = QF.map((x) => {
+      const f = String(x.file || '').replace(/\.c$/, '');
+      const npc = D.npcs[f];
+      const room = npc && npc.at && npc.at[0];
+      return '<tr><td>' + (D.fams[x.fam] ? '<a href="#/fam/' + enc(x.fam) + '">' + esc(x.fam) + '</a>' : esc(x.fam)) + '</td><td>' +
+        (npc ? npcLink(f) : esc(f)) + '</td><td>' + (room ? roomLink(room) : '—') + '</td></tr>';
+    }).join('');
     return '<h2>师门任务</h2><div class="muted">拜了师以后，师父会给你派活：要么送一封信，要么去杀一个人。活儿有小有大，交差越快、连着做得越多，给的东西越多。这是前期除了打坐之外最主要的经验来源。</div>' +
       section('怎么领、怎么交', '<ul class="plainlist">' +
         '<li>走到自己师父面前，输入 <code>quest &lt;师父的 id&gt;</code> 领任务；交差也是同一个命令。</li>' +
@@ -4278,6 +4302,7 @@ function changesPage() {
         '<tr><td class="n">' + n(S.gates.letterMax) + ' – ' + n(S.gates.noQuestMax) + '</td><td><b>不给活</b>：师父会说送信委屈了你、闯江湖又不放心，让你先练到五万经验。</td></tr>' +
         '<tr><td class="n">' + n(S.gates.noQuestMax) + ' 以上</td><td>开始派追杀，但要先满足：已经出师（历练过）、江湖阅历 ≥' + n(S.gates.minScore) + '、威望 ≥' + n(S.gates.minWeiwang) + '，而且正邪立场跟师父对得上（好人不去坏人门下，反之亦然）。</td></tr>' +
         '</tbody></table><p>追杀的对手分 ' + (S.gates.maxLevel + 1) + ' 档难度，档位跟着你上一次的完成情况往上爬；另有约一成的机会目标听到风声跑掉，会告诉你一个新地方，得自己去找。</p>') +
+      (QF.length ? section('哪些门派能领（' + QF.length + ' 家）', '<div class="tw"><table class="verify"><thead><tr><th>门派</th><th>发任务的师父</th><th>在哪</th></tr></thead><tbody>' + famRows + '</tbody></table></div><p class="muted">其余门派在源码里没有师门任务逻辑，或掌门不接 <code>quest</code>；门派页的「从入门到出师」会按各自情况说明。</p>') : '') +
       section('多长时间', '<p>师父给的是<b>游戏里的天数</b>：一般 ' + S.limits.mudDays + ' 天，目标在西域时 ' + S.limits.westMudDays + ' 天。这个世界的日子过得很快（1 个游戏日 ≈ ' + Math.round(S.once.realPerMudDay) + ' 秒），换算过来就是：</p>' +
         '<table class="verify"><tbody>' +
         '<tr><td>普通地点</td><td class="n">' + S.limits.mudDays + ' 个游戏日</td><td class="n">约 ' + secs(S.limits.mudDays) + '</td></tr>' +
@@ -4361,6 +4386,10 @@ function changesPage() {
       ROW.push('<tr><td>' + span + '</td><td>' + esc(h.name) + '礼包</td><td>任意地方</td><td>上线后点礼包图标领</td><td><a href="#/daily">每日页</a></td></tr>');
     });
     const arena = (JJ.arenas || []).map((a) => a.fam).filter((v, i, arr) => arr.indexOf(v) === i).length;
+    const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const pkTimes = (PK.tiers || []).map((t) => t.from);
+    const jjWhen = JJ.day !== undefined ? '每周' + WD[JJ.day].slice(1) + ' ' + JJ.hour + ':00 门派竞技' : '';
+    const ljWhen = JJ.lunjian && JJ.lunjian.day !== undefined ? '每周' + WD[JJ.lunjian.day].slice(1) + ' ' + JJ.lunjian.hour + ':00 华山论剑' : '';
     return '<h2>今天能做什么</h2>' +
       '<p class="muted">把散在各页里的「什么时候能做什么」拼成一张表：每天一次的老实领、每天固定时段的两场屠人赛、每周六的门派竞技和每周日的论剑，还有每月 1–3 号的元宝打折和几个节日礼包。</p>' +
       section('时间表', '<table class="verify"><thead><tr><th>什么时候</th><th>做什么</th><th>在哪</th><th>门槛 / 给什么</th><th>看哪页</th></tr></thead><tbody>' + ROW.join('') + '</tbody></table>') +
@@ -4369,7 +4398,7 @@ function changesPage() {
         '<li><code>getreward</code> 看一眼能领多少——它是按在线时间攒的（每 ' + ((DL.online && DL.online.beatMs || 2000) / 1000) + ' 秒心跳 +' + (DL.online ? DL.online.per : 2) + ' 点，约每秒 ' + ((DL.online && DL.online.perSec) || 1) + ' 点），攒满 ' + (DL.online ? Math.round(DL.online.cap / (DL.online.perSec || 1) / 3600) : 12) + ' 小时不领就停了。</li>' +
         '<li>去师父那里 <code>quest <师父></code> 接师门任务，有 15 分钟左右的时限，先做完再干别的。</li>' +
         '<li>想练功就 <code>autotrain</code>（挂机页），想赚钱就组队护镖——护镖一天只有 ' + (D.escort ? D.escort.dailyJobs : 5) + ' 次，别浪费。</li>' +
-        '<li>20:00 或 21:00 有屠人赛，六、日的 21:00 是门派竞技和论剑，' + (JJ.hour ? JJ.hour + ':00' : '21:00') + ' 前记得报名。</li>' +
+        '<li>' + (pkTimes.length ? pkTimes.join('、') + ' 有屠人赛' : '') + (jjWhen || ljWhen ? (pkTimes.length ? '；' : '') + [jjWhen, ljWhen].filter(Boolean).join('，') : '') + '，都是开赛前报名，具体到分的时间见各页。</li>' +
         '</ol>') +
       section('这张表覆盖了什么', '<ul class="plainlist">' +
         '<li>' + arena + ' 个门派的竞技场、两个论剑场，报名和开赛时间都来自 <code>include/huodong.h</code>。</li>' +
@@ -6274,24 +6303,57 @@ function changesPage() {
       section('出处', '<p class="muted"><code>cmds/std/team.c</code>（team 子命令与帮助）、<code>cmds/std/team/*.c</code>（with／form／talk／kill／cleader／dismiss／swear）、<code>cmds/std/follow.c</code>、<code>feature/team.c</code>、<code>adm/daemons/combatd.c</code>（<code>killer_reward</code>）。</p>');
   }
 
+  // ---------- 单条指令详情：用法、完整帮助原文、别名、同类指令和源码路径 ----------
+  function cmdDetail(c, C) {
+    const HELPSET = new Set((D.help || []).map((x) => x.k));
+    const aliases = (c.usage || '').split(/\s+/)[0].split('|').filter(Boolean);
+    // 有些命令的帮助第一行是整句说明而不是用法式（没有 <必填>、[可选]、a|b），直接放进代码块会很怪。
+    const prose = /[一-龥]/.test(c.usage || '') && !/[<[|]/.test(c.usage || '');
+    const full = (c.full || c.brief || '').trim();
+    // 帮助原文一行一条用法时用列表更好读；只有一句话就按段落。
+    const fullLines = full.split('\n').map((x) => x.trim()).filter(Boolean);
+    const body = !fullLines.length ? '<p class="muted">源码里没有可读的说明。</p>'
+      : (fullLines.length > 1 ? '<ul class="plainlist">' + fullLines.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>'
+        : '<p>' + esc(fullLines[0]) + '</p>');
+    const same = C.filter((x) => x.label === c.label && x.id !== c.id);
+    const near = same.slice(0, 16).map((x) => '<a class="tag" href="#/cmd/' + enc(x.id) + '">' + esc(x.id) + '</a>').join(' ');
+    return '<h2>指令：' + esc(c.id) + '</h2><div class="muted">' + esc(c.label) + (c.wiz ? ' · 巫师专用' : '') + '</div>' +
+      section('用法', (prose
+        ? '<p>源码帮助的开头是一句说明：' + esc(c.usage) + '</p>'
+        : '<div class="routecmd"><code>' + esc(c.usage) + '</code><button class="mini" data-copy="' + esc(c.usage) + '">复制</button></div>') +
+        (aliases.length > 1 ? '<p>固定别名：' + aliases.slice(1).map((a) => '<code>' + esc(a) + '</code>').join('、') + '</p>' : '')) +
+      section('说明（源码原文）', body + (HELPSET.has(c.id) ? '<p><a class="btn" href="#/help/' + enc(c.id) + '">看游戏里的 help 原文 →</a></p>' : '')) +
+      (near ? section('同类的其他指令（' + same.length + '）', '<div class="tags">' + near + (same.length > 16 ? ' …' : '') + '</div>') : '') +
+      section('出处', '<p class="muted"><code>' + esc(c.file || '') + '</code></p>') +
+      '<p><a class="backlink" href="#/cmd">← 回指令手册</a></p>';
+  }
+
   function cmdPage(k) {
     const C = D.cmd || [];
     if (!C.length) return '<h2>指令手册</h2><p class="muted">这版数据里没解析到指令。</p>';
     const kw = (k || '').trim();
     const kk = kw.toLowerCase();
+    const exact = kk ? C.find((x) => x.id === kk) : null;
+    if (exact) return cmdDetail(exact, C);
     // 平时挂在嘴边的说法，指到具体的指令上
     const SYN = {
-      '买卖': ['buy', 'sell', 'list', 'value', 'pawn', 'jishou', 'jybuy', 'jylist', 'paimai', 'myshop', 'sellob'],
+      '买卖': ['buy', 'sell', 'list', 'value', 'pawn', 'jishou', 'jybuy', 'jylist', 'paimai', 'myshop', 'sellob', 'purchase'],
       '交易': ['buy', 'sell', 'paimai', 'jishou', 'jybuy', 'give', 'trade'],
-      '组队': ['team', 'follow', 'come'],
+      '组队': ['team', 'with', 'form', 'talk', 'cleader', 'dismiss', 'follow', 'come'],
       '飞行': ['fly', 'flyon'],
       '吃东西': ['eat', 'drink'],
       '打架': ['fight', 'kill', 'hit', 'ansuan', 'berserk', 'crattack'],
       '练功': ['exercise', 'practice', 'learn', 'study', 'dazuo'],
+      '拜师': ['apprentice', 'recruit', 'learnto', 'learn'],
+      '学艺': ['learn', 'study', 'practice', 'exercise', 'research'],
+      '做饭': ['cook'],
+      '修理': ['repairv'],
+      '穿装备': ['wear', 'wield'],
+      '脱装备': ['remove', 'unwield'],
       '打坐': ['dazuo', 'exercise'],
       '疗伤': ['heal', 'bandage', 'exert'],
       '偷东西': ['steal', 'thief'],
-      '骑马': ['qi', 'ride', 'xia', 'unride'],
+      '骑马': ['ride', 'unride'],
       '白天黑夜': ['time', 'date'],
     };
     const synIds = SYN[kw] || [];
@@ -6343,7 +6405,7 @@ function changesPage() {
           '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>也可以写成</th></tr></thead><tbody>' +
           aliasRows.map(([a, b]) => '<tr><td><b>' + esc(a) + '</b></td><td><code>' + esc(b) + '</code></td></tr>').join('') +
           '</tbody></table></div>') +
-        section('没有 @HELP 说明的 ' + noHelp.length + ' 条', '<p class="muted">这些命令的源码末尾既没有 <code>@HELP</code> 也没有 <code>@TEXT</code>。下表按源码里的入口和判断补一句实际行为；点名字可以按 id 筛出这一条。</p>' +
+        section('没有 @HELP 说明的 ' + noHelp.length + ' 条', '<p class="muted">这些命令的源码末尾既没有 <code>@HELP</code> 也没有 <code>@TEXT</code>。下表按源码里的入口和判断补一句实际行为；点名字看单条详情。</p>' +
           '<div class="tw"><table class="verify"><thead><tr><th>指令</th><th>谁能用</th><th>实际行为</th></tr></thead><tbody>' +
           noHelp.map((c) => {
             const d = NOHELP_DOC[c.id] || ['—', '源码里没有可读的说明。'];
@@ -6357,7 +6419,7 @@ function changesPage() {
       const es = list.filter((c) => c.label === lab);
       if (!es.length) return '';
       return '<h3>' + lab + '（' + es.length + '）</h3><table class="verify"><thead><tr><th>指令</th><th>用法</th><th>说明</th></tr></thead><tbody>' +
-        es.map((c) => '<tr><td><b>' + (HELPSET.has(c.id) ? '<a href="#/help/' + enc(c.id) + '">' + esc(c.id) + '</a>' : esc(c.id)) + '</b>' +
+        es.map((c) => '<tr><td><b><a href="#/cmd/' + enc(c.id) + '">' + esc(c.id) + '</a></b>' +
           (c.alias ? ' <span class="muted">别名</span>' : '') + (c.wiz ? ' <span class="muted">巫师</span>' : '') + '</td>' +
           '<td><code>' + esc(c.usage) + '</code></td>' +
           '<td>' + (c.brief ? esc(c.brief) : '<span class="muted">源码里没写说明</span>') + '</td></tr>').join('') +

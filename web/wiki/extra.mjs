@@ -1252,13 +1252,16 @@ export function cmdTable(mudlibDir) {
       } else {
         briefLines = lines.slice();
       }
-      const brief = briefLines.map((x) => x.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ');
+      const briefRaw = briefLines.map((x) => x.trim()).filter(Boolean);
+      const brief = briefRaw.join(' ').replace(/\s+/g, ' ');
       out.push({
         id,
         label,
         file: '/cmds/' + dir + '/' + e.name,
         usage: usage || id,
         brief: brief.slice(0, 220),
+        // 详情页按行渲染（一条用法一行），所以保留换行而不是压成一段。
+        full: briefRaw.join('\n').slice(0, 1200),
         hasHelp: !!hm,
         // 只给巫师用的命令：主函数第一句就是 wizardp 拦下来
         wiz: /if\s*\(\s*!\s*wizardp\s*\(\s*me\s*\)\s*\)/.test(src) || /secure\/master/.test(src) && false,
