@@ -6408,7 +6408,9 @@ function changesPage() {
     const list = C.filter(hit);
     const HELPSET = new Set((D.help || []).map((x) => x.k));
     const LAB = ['常用', '系统', '技艺', '组队'];
-    let h = '<h2>指令手册</h2><div class="muted">玩家能按出来的命令一共 <b>' + C.length + '</b> 条，其中 <b>' + C.filter((c) => c.hasHelp).length +
+    let h = '<h2>指令手册</h2><div class="muted">普通玩家能用的命令一共 <b>' + C.filter((c) => !c.wiz).length + '</b> 条' +
+      (C.some((c) => c.wiz) ? '，另有 ' + C.filter((c) => c.wiz).length + ' 条源码里直接挡掉非巫师（' + C.filter((c) => c.wiz).map((c) => '<code>' + esc(c.id) + '</code>').join('、') + '）' : '') +
+      '，其中 <b>' + C.filter((c) => !c.wiz && c.hasHelp).length +
       '</b> 条在源码里自带说明。下面的「用法」和「说明」都是从 <code>cmds/</code> 下每个文件末尾的 <code>@HELP</code>／<code>@TEXT</code> 原文抄的，没改写。' +
       (kw ? '　筛选「' + esc(kw) + '」：<b>' + list.length + '</b> 条。' : '') + '</div>' +
       '<form id="cmd-form" class="searchbar"><input id="cmd-q" type="search" placeholder="按名字或说明筛，例如 买卖、组队、飞行、疗伤" value="' + esc(kw) + '">' +

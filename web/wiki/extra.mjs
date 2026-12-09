@@ -1225,6 +1225,37 @@ export function gemTable(mudlibDir) {
 }
 
 // ---------- 指令手册：玩家能按出来的每一条命令，用法和说明都从源码的 @HELP 里抠出来 ----------
+// 判断一条玩家命令是不是真的巫师专用：只看 main() 里深度 1 的 early guard，
+// 并且紧跟着 return notify_fail。get 那种「搜身要巫师」的分支、注释掉的测试开关都不算。
+function mainBodyOf(src) {
+  const m = /\b(?:int|void|mixed|string|object|varargs\s+[a-z]+)\s+main\s*\([^)]*\)\s*\{/.exec(src);
+  if (!m) return '';
+  let i = m.index + m[0].length, depth = 1;
+  const start = i;
+  for (; i < src.length && depth; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}') depth--;
+  }
+  return src.slice(start, i - 1);
+}
+
+function wizardOnlyMain(src) {
+  const body = mainBodyOf(src).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  if (!body) return false;
+  const lines = body.split('\n');
+  let depth = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    // 取出的 body 不含最外层大括号，所以主函数直接一层就是 depth 0。
+    if (depth === 0 && /if\s*\(\s*!\s*wizardp\s*\(\s*(?:me|this_player\s*\(\s*\))\s*\)\s*\)/.test(line)) {
+      const next = lines.slice(i + 1).find((x) => x.trim()) || '';
+      if (/return\s+notify_fail/.test(line) || /^\{?\s*return\s+notify_fail/.test(next.trim())) return true;
+    }
+    for (const ch of line) { if (ch === '{') depth++; else if (ch === '}') depth--; }
+  }
+  return false;
+}
+
 export function cmdTable(mudlibDir) {
   const GROUPS = [['std', '常用'], ['usr', '系统'], ['skill', '技艺'], ['std/team', '组队']];
   const out = [];
@@ -1263,8 +1294,8 @@ export function cmdTable(mudlibDir) {
         // 详情页按行渲染（一条用法一行），所以保留换行而不是压成一段。
         full: briefRaw.join('\n').slice(0, 1200),
         hasHelp: !!hm,
-        // 只给巫师用的命令：主函数第一句就是 wizardp 拦下来
-        wiz: /if\s*\(\s*!\s*wizardp\s*\(\s*me\s*\)\s*\)/.test(src) || /secure\/master/.test(src) && false,
+        // 只给巫师用的命令：main() 开头就直接用 wizardp 挡掉（put、touch 这类）。
+        wiz: wizardOnlyMain(src),
         alias: fs.existsSync(path.join(d, id + '.alias')),
       });
     }

@@ -701,7 +701,9 @@ async function zjmudExtras(page, ctx) {
     const cmTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
     const cmRows = await pcm.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 指令手册列出所有玩家命令',
-      cmOk && cmRows >= 150 && /玩家能按出来的命令一共/.test(cmTxt) && /@HELP/.test(cmTxt) && /cmds\/std/.test(cmTxt) && !cmErr.length, cmErr[0] || 'rows=' + cmRows);
+      cmOk && cmRows >= 150 && /普通玩家能用的命令一共/.test(cmTxt) && /另有 2 条源码里直接挡掉非巫师/.test(cmTxt) && /@HELP/.test(cmTxt) && /cmds\/std/.test(cmTxt) && !cmErr.length, cmErr[0] || 'rows=' + cmRows);
+    const wizRows = await pcm.evaluate(() => [...document.querySelectorAll('main table tbody tr')].filter((tr) => [...tr.querySelectorAll('span.muted')].some((s) => s.textContent.trim() === '巫师')).map((tr) => tr.querySelector('a')?.textContent || ''));
+    check('zjmud: wiki 指令手册只把真正巫师专用的命令标成巫师', wizRows.length === 2 && wizRows.includes('put') && wizRows.includes('touch') && !wizRows.includes('get') && !wizRows.includes('fly'), JSON.stringify(wizRows));
     check('zjmud: wiki 指令手册补充了冷门指令的真实门槛',
       /冷门指令：帮助里没说透的几条/.test(cmTxt) && /只有出家人/.test(cmTxt) && /10 秒没人跟票/.test(cmTxt) && /最多 15 票/.test(cmTxt) &&
       /random\(等级²\)/.test(cmTxt) && /500 级/.test(cmTxt) && /同门帮忙/.test(cmTxt) && !cmErr.length, cmErr[0] || '');
