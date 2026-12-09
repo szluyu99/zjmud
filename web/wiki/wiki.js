@@ -300,6 +300,12 @@
     for (const k of Object.keys(D.fams)) IDX.push(['fam', k, k, D.fams[k].length + ' 人', k]);
     // 游戏里的 help 原文也进搜索：标题可能重名，副标题写 help/键名区分
     for (const h of (D.help || [])) if (h && h.k && h.t) IDX.push(['help', h.k, h.t, 'help/' + h.k, h.t + ' ' + h.k]);
+    // 玩家命令也进搜索：知道命令名（quest、buy）时直接从搜索框跳到单条详情。
+    for (const c of (D.cmd || [])) {
+      if (!c || !c.id) continue;
+      IDX.push(['cmd', c.id, c.id, c.label + (c.wiz ? ' · 巫师专用' : '') + (c.usage ? ' · ' + String(c.usage).slice(0, 36) : ''),
+        c.id + ' ' + (c.label || '') + ' ' + (c.usage || '') + ' 指令 命令 用法']);
+    }
     // 同名 NPC 在搜索结果里可能只写门派和房间，看不出区别；先补头衔。
     // 「名字随机」「随机刷出」这类附注不算区分信息，去重时先忽略它们。
     const baseMeta = (t) => String(t || '').replace(/(?: · (?:随机刷出|随机产出|随机给|名字随机|宝箱开出|源码生成|宝石合成|宝石产出|钓鱼|能钓到|分割获得|积分兑换|任务生成|连续签到|问话给|剧情给|房间机关|活动发放|商城))+$/, '');
@@ -472,7 +478,7 @@
     }
     return out;
   }
-  const KIND = { skill: '武功', npc: '人物', item: '物品', room: '地点', fam: '门派', help: '帮助' };
+  const KIND = { skill: '武功', npc: '人物', item: '物品', room: '地点', fam: '门派', help: '帮助', cmd: '指令' };
   // 除了名字，还能按「用途/属性」搜：门派、师父、掉落、买卖、兵器类型…
   function hayOf(kind, k, e) {
     let extra = '';
@@ -6399,11 +6405,12 @@ function changesPage() {
         '<li><b>看写法</b>：「用法」列是从源码的 <code>@HELP</code>／<code>@TEXT</code> 原文抄的：<code>&lt;必填&gt;</code>、<code>[可选]</code>、<code>a|b</code> 二选一。例如 <code>study|du &lt;物品&gt; [次数]</code>。</li>' +
         '<li><b>写对象</b>：多数命令在当前房间按名字或 id 找人、找物；需要在线玩家的命令用 id（<code>tell</code>、<code>vote</code>、<code>feed</code>）。<code>all</code>、<code>none</code>、<code>nothing</code> 这类特殊词以每条自己的用法为准。</li>' +
         '<li><b>怎么找</b>：上面的筛框可以直接输入日常说法，例如 买卖、组队、飞行、疗伤、打坐；输入英文 id 也能筛。</li>' +
+        '<li><b>看单条</b>：点表里任意一个命令名进详情页，有用法、源码帮助原文、别名和同类命令；在顶栏搜索框直接输入命令全名（例如 <code>quest</code>）会直接跳到这条指令，输入片段则列在搜索结果里。</li>' +
         '<li><b>不在表里</b>：<code>cmds/chat</code> 的桥接命令和 <code>cmds/wiz|adm|arch</code> 下的巫师、管理命令没有列；聊天频道见<a href="#/chat">聊天</a>，help 主题见<a href="#/help">帮助</a>。</li>' +
         '</ol>') +
         section('别名速查（' + aliasRows.length + ' 组）', '<p class="muted">源码「用法」第一段里用 <code>|</code> 写死的固定别名，和主命令完全等价。</p>' +
           '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>也可以写成</th></tr></thead><tbody>' +
-          aliasRows.map(([a, b]) => '<tr><td><b>' + esc(a) + '</b></td><td><code>' + esc(b) + '</code></td></tr>').join('') +
+          aliasRows.map(([a, b]) => '<tr><td><b><a href="#/cmd/' + enc(a) + '">' + esc(a) + '</a></b></td><td><code>' + esc(b) + '</code></td></tr>').join('') +
           '</tbody></table></div>') +
         section('没有 @HELP 说明的 ' + noHelp.length + ' 条', '<p class="muted">这些命令的源码末尾既没有 <code>@HELP</code> 也没有 <code>@TEXT</code>。下表按源码里的入口和判断补一句实际行为；点名字看单条详情。</p>' +
           '<div class="tw"><table class="verify"><thead><tr><th>指令</th><th>谁能用</th><th>实际行为</th></tr></thead><tbody>' +
@@ -9300,9 +9307,10 @@ function changesPage() {
         break;
       case 'fam': html = fam(key); break;
       case 'search': {
-        // 名字正好对上唯一一条（游戏里点「查百科」时常见）：直接打开那一页
+        // 名字正好对上唯一一条（游戏里点「查百科」时常见）：直接打开那一页。
+        // 例外：help 既是玩家命令也是帮助主题入口，搜 help 仍然去帮助索引。
         const exact = search(key).filter((e) => e[2] === key.trim());
-        if (exact.length === 1 && !page) { location.replace('#/' + exact[0][0] + '/' + enc(exact[0][1])); return; }
+        if (exact.length === 1 && !page && !(exact[0][0] === 'cmd' && exact[0][1] === 'help')) { location.replace('#/' + exact[0][0] + '/' + enc(exact[0][1])); return; }
       }
         html = searchPage(key, page); if ($('#q').value !== key) $('#q').value = key; break;
       default: html = kind ? notFoundPage(kind, key) : home();

@@ -1281,6 +1281,14 @@ async function zjmudExtras(page, ctx) {
       probes.push(rok && hrefOk);
     }
     check('zjmud: wiki 搜索「赌场」「经脉」「护镖」直接给系统页入口', probes.every(Boolean) && !sErrs.length, sErrs[0] || JSON.stringify(probes));
+    await pgs.goto(BASE + 'wiki/?g=zjmud#/search/quest', { waitUntil: 'domcontentloaded' });
+    const cmdHit = await until(pgs, () => /指令：quest/.test(document.querySelector('main')?.innerText || ''), 12000);
+    const cmdHash = await pgs.evaluate(() => location.hash);
+    check('zjmud: wiki 搜索命令全名直接打开指令详情', cmdHit && /#\/cmd\/quest/.test(cmdHash), cmdHash);
+    await pgs.goto(BASE + 'wiki/?g=zjmud#/search/que', { waitUntil: 'domcontentloaded' });
+    const cmdRow = await until(pgs, () => !!document.querySelector('main a.row[href="#/cmd/quest"]'), 12000);
+    const cmdRowTxt = await pgs.evaluate(() => document.querySelector('main a.row[href="#/cmd/quest"]')?.innerText || '');
+    check('zjmud: wiki 搜索命令片段能列出指令行', cmdRow && /指令/.test(cmdRowTxt), cmdRowTxt.replace(/\s+/g, ' ').slice(0, 120));
     await ctxS2.close();
   }
 
