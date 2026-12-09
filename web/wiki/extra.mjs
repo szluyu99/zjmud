@@ -1239,7 +1239,7 @@ export function cmdTable(mudlibDir) {
       if (seen.has(id)) continue;
       seen.add(id);
       const src = rd(path.join(d, e.name));
-      const hm = /@HELP([\s\S]*?)\n\s*HELP\s*\)/.exec(src);
+      const hm = /@HELP([\s\S]*?)\n\s*HELP\s*\)/.exec(src) || /@TEXT([\s\S]*?)\n\s*TEXT\s*\)/.exec(src);
       let lines = hm ? hm[1].split('\n').map((x) => x.replace(/\s+$/, '')) : [];
       while (lines.length && !lines[0].trim()) lines.shift();
       while (lines.length && !lines[lines.length - 1].trim()) lines.pop();

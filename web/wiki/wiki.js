@@ -3892,7 +3892,7 @@
     return h;
   }
 
-  // ---------- 指令手册：188 条玩家命令，用法从源码 @HELP 里抄 ----------
+  // ---------- 指令手册：188 条玩家命令，用法从源码 @HELP／@TEXT 里抄 ----------
   function stealPage() {
   const S = D.steal || {};
   const n2 = (x) => Number(x || 0).toLocaleString('en-US');
@@ -6272,7 +6272,7 @@ function changesPage() {
     const HELPSET = new Set((D.help || []).map((x) => x.k));
     const LAB = ['常用', '系统', '技艺', '组队'];
     let h = '<h2>指令手册</h2><div class="muted">玩家能按出来的命令一共 <b>' + C.length + '</b> 条，其中 <b>' + C.filter((c) => c.hasHelp).length +
-      '</b> 条在源码里自带说明。下面的「用法」和「说明」都是从 <code>cmds/</code> 下每个文件末尾的 <code>@HELP</code> 原文抄的，没改写。' +
+      '</b> 条在源码里自带说明。下面的「用法」和「说明」都是从 <code>cmds/</code> 下每个文件末尾的 <code>@HELP</code>／<code>@TEXT</code> 原文抄的，没改写。' +
       (kw ? '　筛选「' + esc(kw) + '」：<b>' + list.length + '</b> 条。' : '') + '</div>' +
       '<form id="cmd-form" class="searchbar"><input id="cmd-q" type="search" placeholder="按名字或说明筛，例如 买卖、组队、飞行、疗伤" value="' + esc(kw) + '">' +
       '<button type="submit">筛选</button>' + (kw ? '<a class="tag" href="#/cmd">清空</a>' : '') + '</form>';
@@ -6290,8 +6290,23 @@ function changesPage() {
         aliasRows.push([parts[0], parts.slice(1).join('、')]);
       }
       const noHelp = C.filter((c) => !c.hasHelp && !c.wiz);
+      const NOHELP_DOC = {
+        form: ['队长、学过阵形', '调整队伍阵形：<code>form &lt;阵形技能&gt;</code>，没学过会提示。'],
+        talk: ['有队伍', '队内频道：<code>talk &lt;话&gt;</code>，不写内容默认 <code>...</code>。'],
+        with: ['队长或受邀者', '邀请同房间活人组队；普通邀请满 <b>5 人</b> 就不能再加。对方输入 <code>team with &lt;你的id&gt;</code> 接受。'],
+        cleader: ['队长', '把队长移交给同队玩家：<code>cleader &lt;队友id&gt;</code>。'],
+        dismiss: ['队员或队长', '队长带 id 踢人，不带 id 解散队伍；队员自己执行就是退出队伍。'],
+        banghui: ['玩家', '帮会系统入口：建帮、加入、查看帮会信息／驻地／储备；规则见<a href="#/org">帮会</a>页。'],
+        item_weapon: ['有自制兵器', '列出对自制兵器的操作：<code>summon</code>／<code>hide</code>／<code>miss</code>／<code>stab</code>／<code>san</code>／<code>imbue</code>／<code>enchase</code>；见<a href="#/forge">铸造</a>和<a href="#/gem">宝石</a>。'],
+        jiajia: ['有灵力的角色', '隐藏指令：把 <code>exp301</code>（灵力）按 1:1 换成实战经验，单次 1–99,999 点；普通角色没有 <code>exp301</code>，用不了。'],
+        friend: ['未开放', '好友系统：源码只允许巫师或 <code>luoyun</code> 使用，普通玩家会看到「此功能正在编写中，开放时间请留言新闻公告」。'],
+        crroom: ['源码：房主／巫师（当前无入口）', '在指定方向建新场景；需要建设令牌，公共建设用地还要元宝。'],
+        edroom: ['源码：房主／巫师（当前无入口）', '改建自己的房子：休息室 50 元宝、闭关室／练功房各 500 元宝、开关门 1 金币；改名和描述各 10 金币。'],
+        delroom: ['源码：房主／巫师（当前无入口）', '拆除自己建的场景；要求没有 NPC、没有其他出口、没有留下物品。'],
+        closeroom: ['源码：房主／巫师（当前无入口）', '开／关自己家的门（<code>door_room</code>），只在带 <code>price_build</code> 的门口可用。'],
+      };
       h += section('怎么用这本指令大全', '<ol class="plainlist">' +
-        '<li><b>看写法</b>：「用法」列是从源码的 <code>@HELP</code> 原文抄的：<code>&lt;必填&gt;</code>、<code>[可选]</code>、<code>a|b</code> 二选一。例如 <code>study|du &lt;物品&gt; [次数]</code>。</li>' +
+        '<li><b>看写法</b>：「用法」列是从源码的 <code>@HELP</code>／<code>@TEXT</code> 原文抄的：<code>&lt;必填&gt;</code>、<code>[可选]</code>、<code>a|b</code> 二选一。例如 <code>study|du &lt;物品&gt; [次数]</code>。</li>' +
         '<li><b>写对象</b>：多数命令在当前房间按名字或 id 找人、找物；需要在线玩家的命令用 id（<code>tell</code>、<code>vote</code>、<code>feed</code>）。<code>all</code>、<code>none</code>、<code>nothing</code> 这类特殊词以每条自己的用法为准。</li>' +
         '<li><b>怎么找</b>：上面的筛框可以直接输入日常说法，例如 买卖、组队、飞行、疗伤、打坐；输入英文 id 也能筛。</li>' +
         '<li><b>不在表里</b>：<code>cmds/chat</code> 的桥接命令和 <code>cmds/wiz|adm|arch</code> 下的巫师、管理命令没有列；聊天频道见<a href="#/chat">聊天</a>，help 主题见<a href="#/help">帮助</a>。</li>' +
@@ -6300,8 +6315,14 @@ function changesPage() {
           '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>也可以写成</th></tr></thead><tbody>' +
           aliasRows.map(([a, b]) => '<tr><td><b>' + esc(a) + '</b></td><td><code>' + esc(b) + '</code></td></tr>').join('') +
           '</tbody></table></div>') +
-        section('没有 @HELP 说明的 ' + noHelp.length + ' 条', '<p class="muted">这些命令的源码末尾没写 <code>@HELP</code>，表里只能显示用法。点名字可以按 id 筛出这一条。</p>' +
-          '<p>' + noHelp.map((c) => '<a class="tag" href="#/cmd/' + enc(c.id) + '">' + esc(c.id) + '</a>').join(' ') + '</p>');
+        section('没有 @HELP 说明的 ' + noHelp.length + ' 条', '<p class="muted">这些命令的源码末尾既没有 <code>@HELP</code> 也没有 <code>@TEXT</code>。下表按源码里的入口和判断补一句实际行为；点名字可以按 id 筛出这一条。</p>' +
+          '<div class="tw"><table class="verify"><thead><tr><th>指令</th><th>谁能用</th><th>实际行为</th></tr></thead><tbody>' +
+          noHelp.map((c) => {
+            const d = NOHELP_DOC[c.id] || ['—', '源码里没有可读的说明。'];
+            return '<tr><td><b><a href="#/cmd/' + enc(c.id) + '">' + esc(c.id) + '</a></b></td><td>' + d[0] + '</td><td>' + d[1] + '</td></tr>';
+          }).join('') +
+          '</tbody></table></div>' +
+          '<p class="muted">四条建房指令在当前世界里没有入口：全库没有房间设 <code>price_build</code>／<code>owner_build</code>，详见<a href="#/dead">没接上的功能</a>。</p>');
     }
     if (!list.length) return h + '<p class="muted">没有匹配的指令。可以用这些说法：' + Object.keys(SYN).join('、') + '；或者去 <a href="#/help">帮助</a> 里看看。</p>';
     h += LAB.map((lab) => {

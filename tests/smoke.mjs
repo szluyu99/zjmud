@@ -694,8 +694,9 @@ async function zjmudExtras(page, ctx) {
       /冷门指令：帮助里没说透的几条/.test(cmTxt) && /只有出家人/.test(cmTxt) && /10 秒没人跟票/.test(cmTxt) && /最多 15 票/.test(cmTxt) &&
       /random\(等级²\)/.test(cmTxt) && /500 级/.test(cmTxt) && /同门帮忙/.test(cmTxt) && !cmErr.length, cmErr[0] || '');
     check('zjmud: wiki 指令手册有用法导读、别名和未写说明清单',
-      /怎么用这本指令大全/.test(cmTxt) && /必填/.test(cmTxt) && /别名速查（17 组）/.test(cmTxt) && /也可以写成/.test(cmTxt) &&
-      /没有 @HELP 说明的 20 条/.test(cmTxt) && /guard/.test(cmTxt) && /whisper/.test(cmTxt), '');
+      /怎么用这本指令大全/.test(cmTxt) && /必填/.test(cmTxt) && /别名速查（19 组）/.test(cmTxt) && /也可以写成/.test(cmTxt) &&
+      /没有 @HELP 说明的 13 条/.test(cmTxt) && /普通邀请满/.test(cmTxt) && /exp301/.test(cmTxt) && /此功能正在编写中/.test(cmTxt) &&
+      /price_build/.test(cmTxt) && /环境变数/.test(cmTxt), '');
     await pcm.goto(BASE + 'wiki/?g=zjmud#/cmd/' + encodeURIComponent('买卖'), { waitUntil: 'domcontentloaded' });
     const cmF = await until(pcm, () => /筛选「买卖」/.test(document.querySelector('main')?.innerText || ''), 12000);
     const cmFTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
