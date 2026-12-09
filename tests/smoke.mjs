@@ -728,6 +728,16 @@ async function zjmudExtras(page, ctx) {
     const cdNTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
     check('zjmud: wiki 无帮助指令的详情页给出按源码判断的行为',
       cdN && /说明（按源码判断）/.test(cdNTxt) && /谁能用/.test(cdNTxt) && /解散队伍/.test(cdNTxt), cdNTxt.replace(/\s+/g, ' ').slice(0, 200));
+    // 每条命令都要有自己的详情页：数据里加命令时不能只进表、点进去却打不开。
+    const cmdIds = (() => { try { return (JSON.parse(fs.readFileSync(path.join(site, 'wiki', 'zjmud.json'), 'utf8')).cmd || []).map((x) => x.id); } catch { return []; } })();
+    const badCmd = [];
+    for (const id of cmdIds) {
+      await pcm.evaluate((i) => { location.hash = '#/cmd/' + encodeURIComponent(i); }, id);
+      await pcm.waitForTimeout(60);
+      const h = await pcm.evaluate(() => document.querySelector('main h2')?.textContent || '');
+      if (h !== '指令：' + id) badCmd.push(id + '->' + h);
+    }
+    check('zjmud: wiki 每条玩家命令都有能打开的详情页', cmdIds.length >= 150 && !badCmd.length, JSON.stringify(badCmd.slice(0, 5)));
     await ctxC.close();
   }
 
@@ -1245,6 +1255,10 @@ async function zjmudExtras(page, ctx) {
       /×2.27/.test(sTxt) && /九转金丹/.test(sTxt) && /3,500/.test(sTxt) && /÷4/.test(sTxt), '');
     check('zjmud: wiki 师门任务页列出能领任务的门派和师父',
       /哪些门派能领（20 家）/.test(sTxt) && /丐帮/.test(sTxt) && /洪七公/.test(sTxt), sTxt.replace(/\s+/g, ' ').slice(0, 300));
+    await pgs.goto(BASE + 'wiki/?g=zjmud#/npc/' + encodeURIComponent('/kungfu/class/gaibang/hong'), { waitUntil: 'domcontentloaded' });
+    const qgOk = await until(pgs, () => /师门任务从这里领/.test(document.querySelector('main')?.innerText || ''), 12000);
+    const qgTxt = await pgs.evaluate(() => document.querySelector('main')?.innerText || '');
+    check('zjmud: wiki 发任务的掌门个人页反链到师门任务', qgOk && /quest hong qigong/.test(qgTxt) && /师门任务/.test(qgTxt), qgTxt.replace(/\s+/g, ' ').slice(0, 200));
     await ctxS.close();
   }
 

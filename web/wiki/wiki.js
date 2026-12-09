@@ -1781,6 +1781,8 @@
     const stance = n.shen > 0 ? '正派' : n.shen < 0 ? '邪派' : '中立';
     // 生成路人的门派是每次随机分到的，不进门派名单；没有对应的门派页就不要给死链。
     const knownFam = n.fam && !n.rand && !n.randFam && D.fams[n.fam.n];
+    // 这个 NPC 是不是本门发师门任务的人（quests.families 里登记的任务文件）。
+    const qgive = ((D.quests && D.quests.families) || []).find((x) => String(x.file || '').replace(/\.c$/, '') === f);
     const famVal = n.fam ? (knownFam ? link('fam', n.fam.n, n.fam.n) : esc(n.fam.n)) +
       ' ' + genLabel(n) + (n.fam.t ? ' ' + esc(n.fam.t) : '') +
       (n.randFam ? ' <span class="muted">（门派每次进游戏随机分，不计入门派）</span>'
@@ -1802,6 +1804,7 @@
         ['不拜师能学', !n.teach && n.learnSk && n.learnSk.length ? n.learnSk.map((s) => skLink(s)).join('、') + ' <span class="muted">（recognize_apprentice 放行' + (n.learnGate ? '，只传' + esc(n.learnGate === '同门' ? '同门' : n.learnGate) : '') + '）</span>' : ''], ['性别', esc(n.gender)], ['年龄', statNote(n.age, n.ageRange)],
         ['经验', expText(n) + (n.expRange ? ' <span class="muted">（每次生成随机）</span>' : '')], ['气血', statNote(n.qi, n.qiRange)], ['精', statNote(n.jing, n.jingRange)], ['内力', statNote(n.neili, n.neiliRange)], ['立场', stance]]) +
       (n.teach && n.fam ? section('拜师条件', '<div id="rcbox">' + recruitBox(n, STATS, f) + '</div>') : '') +
+      (qgive ? section('师门任务', '<p>' + (n.fam ? esc(n.fam.n) : '本门') + ' 的师门任务从这里领：走到他面前输入 <code>quest ' + esc(n.id || f.split('/').pop()) + '</code>；交差也是同一个命令。派什么活、时限和奖励见<a href="#/shimen">师门任务</a>。</p>') : '') +
       (n.long ? '<h3>描述</h3><div class="long">' + esc(n.long) + '</div>' : '') +
       section('问他的话', askTable(n)) +
       section('能引出的事', (n.story || []).length ? '<table class="story">' + n.story.map((st) => '<tr><td>' +
