@@ -793,7 +793,7 @@
       c('#/shimen', '师门任务', '派什么活、多长时间、连做加成') +
       c('#/pk', '屠人赛', (D.pk && D.pk.tiers ? D.pk.tiers.length : 2) + ' 场混战，积分换丹药') +
       c('#/cmd', '指令', '所有玩家命令的用法') +
-      c('#/dead', '没接上的功能', '源码里有、世界里没入口的七处') +
+      c('#/dead', '没接上的功能', '源码里有、世界里没入口的 ' + DEAD.length + ' 处') +
       c('#/gap', '数据缺口', '哪些条目查不到来源、为什么') + '</div>' +
       (D.changes ? '' : '') +
       '<h3>按类别查</h3><div class="cards">' + c('#/skills', '武功', cnt(D.skills, 'skills') + ' 种') +
@@ -2072,13 +2072,16 @@
         const norm = (x) => String(x || '').replace(/\.c$/, '');
         const made = (D.recipes || []).filter((r) => norm(r.f) === f);
         const inSupply = (((D.quests || {}).supplies || {}).objs || []).some((x) => norm(x) === f);
-        if (!made.length && !inSupply) return '';
+        if (!made.length && !inSupply && !i.quest) return '';
         let h = '';
         if (made.length) {
           h += '<p>炼丹成品：在配药台按方子能炼出这件东西。药材、火候和技能门槛见<a href="#/make">配方页</a>。</p>';
         }
         if (inSupply) {
           h += '<p>跑腿任务货单里的货：照着货单买齐，送到指定的收货人手上就能交差；货单和收货人见<a href="#/quest">任务页</a>。</p>';
+        }
+        if (i.quest) {
+          h += '<p>师门任务的奖励池里有这件东西：发多少看连做档位和任务难度，稀有奖励另算；见<a href="#/shimen">师门任务</a>。</p>';
         }
         return section('能拿来做什么', h);
       })() +
@@ -7936,7 +7939,7 @@ function changesPage() {
     ['rank', '名号阶梯', '名号 称号 正气 武林泰斗 侠客', '头顶那个称号按什么算'],
     ['verify', '实测记录', '实测 验证 抽查', '每条结论背后的实测记录'],
     ['today', '今天能做什么', '签到 每日 在线奖励 屠人赛 竞技场 论剑 打折 节日 时间表', '每天、每周、每月固定时刻能做的事'],
-    ['dead', '写了但没接上的功能', '玩不到 没有入口 死代码 拍卖 建房 开光 赌场', '源码里有、世界里没有入口的七处'],
+    ['dead', '写了但没接上的功能', '玩不到 没有入口 死代码 拍卖 建房 开光 赌场', '源码里有、世界里没有入口的 ' + DEAD.length + ' 处'],
     ['gap', '数据缺口说明', '缺口 为什么没有 查不到 残留模板 零引用 死文件 任务后教学', '哪些条目查不到来源、为什么'],
     ['changes', '版本变化', '版本变化 更新 diff 新增 删除', '这一版和上一版差了什么'],
     ['rules', '游戏规则', '规则 设定 常识 禁止', '游戏的基本设定与禁忌'],
@@ -8849,7 +8852,7 @@ function changesPage() {
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
-      ['mall', '元宝商城', (D.mall ? D.mall.listed + ' 件能买、' + D.mall.hidden + ' 件不摆、每月头三天八折' : '元宝能买什么、哪几天打折')],
+      ['mall', '元宝商城', (D.mall ? D.mall.listed + ' 件能买、' + D.mall.hidden + ' 件不摆' + (D.mall.discount ? '、每月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 号按 ' + D.mall.discount.fix + '% 计价' : '') : '元宝能买什么、哪几天打折')],
       ['vip', 'VIP 与会员', '等级门槛、成就奖励、会员特权'],
       ['invent', '自创武功', '闭关门槛、招式公式、' + (D.invent && D.invent.types ? D.invent.types.length + ' 种' : '种类')],
       ['combine', '组合拳术', 'prepare/bei 配对、单向组合与连击'],

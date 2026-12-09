@@ -480,6 +480,10 @@ async function zjmudExtras(page, ctx) {
   const supOk = await until(p2, () => /跑腿任务货单/.test(document.querySelector('main')?.innerText || ''), 8000);
   const supTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
   check('zjmud: wiki 跑腿货物页反向说明它是任务货单', supOk && /收货人/.test(supTxt) && /任务页/.test(supTxt), supTxt.replace(/\s+/g, ' ').slice(0, 160));
+  await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fgift%2Ftianxiang1'; });
+  const qItemOk = await until(p2, () => /师门任务的奖励池/.test(document.querySelector('main')?.innerText || ''), 8000);
+  const qItemTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
+  check('zjmud: wiki 师门奖励物品反向链到师门任务', qItemOk && /师门任务/.test(qItemTxt), qItemTxt.replace(/\s+/g, ' ').slice(0, 160));
 
   // 地上能捡到：寻物入口 + 房间页
   await p2.evaluate(() => { location.hash = '#/find/ground'; });
@@ -1206,6 +1210,7 @@ async function zjmudExtras(page, ctx) {
     const hMiss = await pgh.evaluate((list) => list.filter((h) => !document.querySelector('main a[href="' + h + '"]')), hSys);
     check('zjmud: wiki 首页能点到所有系统页', hOk && !hMiss.length && hLinks >= 40 && !hErr.length, hErr[0] || ('缺 ' + hMiss.join(',') + ' links=' + hLinks));
     check('zjmud: wiki 首页标题是书名不是对象', /书剑江湖 百科/.test(hTxt) && !/\[object Object\]/.test(hTxt) && !/undefined/.test(hTxt), '');
+    check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 8 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
     await ctxH.close();
   }
 
@@ -1420,6 +1425,7 @@ async function zjmudExtras(page, ctx) {
     const wdata = JSON.parse(fs.readFileSync(path.join(site, 'wiki', 'zjmud.json'), 'utf8'));
     const wantLines = [
       wdata.mall.listed + ' 件能买、' + wdata.mall.hidden + ' 件不摆',
+      '每月 ' + wdata.mall.discount.days[0] + '–' + wdata.mall.discount.days[1] + ' 号按 ' + wdata.mall.discount.fix + '% 计价',
       '招式公式、' + wdata.invent.types.length + ' 种',
       wdata.cmd.length + ' 条玩家命令',
     ];
