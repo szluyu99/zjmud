@@ -738,6 +738,15 @@ async function zjmudExtras(page, ctx) {
       if (h !== '指令：' + id) badCmd.push(id + '->' + h);
     }
     check('zjmud: wiki 每条玩家命令都有能打开的详情页', cmdIds.length >= 150 && !badCmd.length, JSON.stringify(badCmd.slice(0, 5)));
+    await pcm.goto(BASE + 'wiki/?g=zjmud#/cmd/quest', { waitUntil: 'domcontentloaded' });
+    const ordOk = await until(pcm, () => {
+      const tags = [...document.querySelectorAll('main .tags a')];
+      return tags.length > 0 && tags[0].textContent === 'autoquest';
+    }, 12000);
+    check('zjmud: wiki 指令详情的同类按相关度排序', ordOk, '');
+    await pcm.goto(BASE + 'wiki/?g=zjmud#/help/emote', { waitUntil: 'domcontentloaded' });
+    const hcOk = await until(pcm, () => !!document.querySelector('main a[href="#/cmd/emote"]'), 12000);
+    check('zjmud: wiki 帮助主题链到同名指令详情', hcOk, '');
     await ctxC.close();
   }
 
@@ -1450,14 +1459,16 @@ async function zjmudExtras(page, ctx) {
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
-    const badRoutes = [];
+    const badRoutes = [], badText = [];
     for (const h of [...new Set(aLinks)].filter((x) => x.startsWith('#/') && x !== '#/all')) {
       await pga.evaluate((x) => { location.hash = x; }, h);
       await pga.waitForTimeout(150);
       const rt = await pga.evaluate(() => document.querySelector('main')?.innerText || '');
       if (!rt || /没找到这一页/.test(rt)) badRoutes.push(h);
+      else if (/\bundefined\b|\bNaN\b|\[object Object\]/.test(rt)) badText.push(h);
     }
     check('zjmud: 全部页面里的每条路由都能打开', !badRoutes.length, 'bad=' + JSON.stringify(badRoutes));
+    check('zjmud: 全部页面的正文没有 undefined／NaN／[object Object]', !badText.length, 'bad=' + JSON.stringify(badText));
     await ctxA.close();
   }
 

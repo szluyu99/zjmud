@@ -6360,7 +6360,9 @@ function changesPage() {
       : (doc ? '<p class="muted">源码里没有 <code>@HELP</code>，下面这段是按入口和执行逻辑判断的实际行为：</p><p>' + doc[1] + '</p>' + (doc[0] ? '<p class="muted">谁能用：' + esc(doc[0]) + '</p>' : '')
         : '<p class="muted">源码里没有可读的说明。</p>');
     const bodyTitle = fullLines.length ? '说明（源码原文）' : (doc ? '说明（按源码判断）' : '说明（源码原文）');
-    const same = C.filter((x) => x.label === c.label && x.id !== c.id);
+    // 同类里更相关的排前面：命令名里含着当前命令、或和当前命令同一组（用法首词相同）。
+    const relScore = (x) => (x.id.includes(c.id) ? 2 : 0) + ((x.usage || '').split(/\s+/)[0].split('|')[0] === c.id ? 1 : 0);
+    const same = C.filter((x) => x.label === c.label && x.id !== c.id).sort((a, b) => relScore(b) - relScore(a));
     const near = same.slice(0, 16).map((x) => '<a class="tag" href="#/cmd/' + enc(x.id) + '">' + esc(x.id) + '</a>').join(' ');
     return '<h2>指令：' + esc(c.id) + '</h2><div class="muted">' + esc(c.label) + (c.wiz ? ' · 巫师专用' : '') + '</div>' +
       section('用法', (prose
@@ -9006,7 +9008,9 @@ function changesPage() {
       if (rk && D.regions[rk]) jump = '<p><a class="btn" href="#/atlas/' + enc(rk) + '">在交互全景图上打开「' + esc(D.regions[rk].name) + '」→</a></p>';
     }
     const inText = helpSkills(e.x || '');
+    const dcmd = (D.cmd || []).find((c) => c.id === e.k);
     return '<h2>' + esc(e.t) + '</h2><div class="muted">help/' + esc(e.k) + '　游戏里输入「help ' + esc(e.k) + '」也是这篇</div>' + helpNotice(e) + jump +
+      (dcmd ? '<p class="muted">这同时是一条玩家命令：<a class="btn" href="#/cmd/' + enc(dcmd.id) + '">看用法和完整说明 →</a></p>' : '') +
       (inText.length ? '<div class="muted">这篇里提到的武功：' + inText.slice(0, 40).map(([nm, id]) => '<a class="tag" href="#/skill/' + enc(id) + '">' + esc(nm) + '</a>').join(' ') + (inText.length > 40 ? ' 等 ' + inText.length + ' 门' : '') + '</div>' : '') +
       '<pre class="helptext">' + esc(e.x) + '</pre>' +
       (near.length ? '<div class="muted">同类：' + near.map((x) => '<a class="tag" href="#/help/' + enc(x.k) + '">' + esc(x.t) + '</a>').join(' ') + '</div>' : '');
