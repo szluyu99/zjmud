@@ -4292,7 +4292,7 @@ function changesPage() {
         '<li>输入 <code>assist &lt;同门&gt;</code>；对方收到提示后输入 <code>right &lt;你的 id&gt;</code> 同意，或 <code>refuse &lt;你的 id&gt;</code> 拒绝。</li>' +
         '<li>帮手必须同门派、身上没有任务；对方必须是玩家且活着。同意后帮手加入对方队伍（最多 12 人）；对方不是队长时只会提示最好先组队。</li>' +
         '<li>帮手在帮助期间不能再领自己的师门任务；<code>assist cancel</code> 可以退出。</li>' +
-        '<li>结算：目标死在帮手手里时，任务主人交任务的经验、潜能、威望、阅历<b>减半</b>；帮手按参与击杀另领一份。帮忙适合救急，不适合长期替人打。</li>' +
+        '<li>结算：目标死在帮手手里时，任务主人交任务的经验、潜能、威望、阅历<b>减半</b>；帮手按参与击杀另领一份。帮忙适合救急，不适合长期替人打。队伍人数和跟随规则见<a href="#/team">组队与跟随</a>。</li>' +
         '</ul>') +
       section('门派贡献：加一点，放弃要扣十点', '<p>每完成一个任务，角色身上会多 <b>1 点门派贡献</b>（<code>gongxian</code>），<code>score</code> 面板里能看到这一行。它只有两处用处：</p><ul class="plainlist"><li>找师父 <code>quest cancel</code> 放弃任务时，贡献超过 10 点会被<b>扣掉 10 点</b>（源码 <code>adm/daemons/questd.c:1134</code>，同时还要扣威望和实战体会）。</li><li>一件叫金手札的元宝道具能加 1000 点，除此之外没有别的加法。</li></ul><p class="muted">它不能换东西，也不当入门条件——别把它当成进度。</p>') +
       section('一周能做几次', '<p>师父那边一周最多派 <b>' + n(S.gates.weeklyCap) + '</b> 次；跨周之后计数才清零（按自然周判断，不是按 7 天滚动）。页面上的「连续完成多少次」是另一套计数，失败或间隔太久会断。</p>') +
@@ -4560,8 +4560,9 @@ function changesPage() {
     const n = (x) => Number(x).toLocaleString('en-US');
     const subRows = L.subs.map((k) => '<tr><td><code>league ' + (k === 'info' ? '' : k) + '</code></td><td>' +
       esc(({ info: '看自己同盟的人物、成员状态、声望', member: '看某个同盟的成员（要花 ' + L.memberJing + ' 精神、忙 ' + L.memberBusy + ' 秒）', dismiss: '强行解散一个同盟（巫师，权限 (arch) 以上）', top: '看同盟声望排名（前 ' + L.topN + ' 名，带本轮涨跌）', hatred: '看同盟的仇人榜（最多 ' + L.hatredMax + ' 人）', out: '退盟，敲两次生效，声望 −' + L.outPenalty + '%' })[k] || k) + '</td></tr>').join('');
-    return '<h2>结义同盟</h2><div class="muted">这是<b>帮会</b>之外的第二层团体：几个玩家在队伍里一喊，就能结成一个「同盟」，有共同声望、共同仇人、自己的 <code>' + esc(L.interChannel) + '</code> 频道。它<b>不是</b>结拜（<code>swear</code> 那套义兄义弟），也<b>不是</b>门派/帮会——一个人可以既在帮会里、又在同盟里。</div>' +
-      section('怎么建起来', '<p>队伍里有人敲 <code>team swear &lt;中文名字&gt;</code> 发起，队友一个个 <code>accept</code> 之后才算成。</p>' +
+    return '<h2>结义同盟</h2><div class="muted">这是<b>帮会</b>之外的第二层团体：几个玩家在队伍里一喊，就能结成一个「同盟」，有共同声望、共同仇人、自己的 <code>' + esc(L.interChannel) + '</code> 频道。它<b>不是</b>结拜（<code>swear</code> 那套义兄义弟），也<b>不是</b>门派/帮会——一个人可以既在帮会里、又在同盟里。当前源码里建盟命令只对巫师开放，普通玩家暂时建不了。</div>' +
+      section('怎么建起来', '<p class="muted">源码现状：<code>cmds/std/team/swear.c</code> 第一句只允许巫师，普通玩家输入会得到「稍后开放」；下面的条件和流程是巫师发起时的逻辑。</p>' +
+        '<p>队伍里有人敲 <code>team swear &lt;中文名字&gt;</code> 发起。发起后源码会直接替每个队友调用同意回调，台词出现即视为同意，不需要队友再手动 <code>accept</code>。</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>条件</th><th>要求</th></tr></thead><tbody>' +
         '<tr><td>发起人经验</td><td class="n">≥ ' + n(L.expNeed) + '</td></tr>' +
         '<tr><td>名字长度</td><td>' + L.nameMin + '–' + L.nameMax + ' 字节的<b>中文</b></td></tr>' +
@@ -6246,6 +6247,33 @@ function changesPage() {
     return h;
   }
 
+  // ---------- 组队与跟随：临时队伍、队长、队内频道、阵形和全队开打 ----------
+  function teamPage() {
+    return '<h2>组队与跟随</h2><div class="muted">队伍是临时搭伙，不是帮会，也不是结义同盟。普通邀请最多 <b>5 人</b>；师门任务的 <code>assist</code> 能把队伍扩到 <b>12 人</b>。组队不自动分经验，击杀奖励仍归最后一击／打晕的人。</div>' +
+      section('怎么组起来', '<div class="tw"><table class="verify"><tbody>' +
+        '<tr><td class="n">邀请</td><td><code>team with &lt;同房间的人&gt;</code>，只有队长能邀请；对方输入 <code>team with &lt;你的id&gt;</code> 接受。</td></tr>' +
+        '<tr><td class="n">人数</td><td>普通邀请在队伍已有 <b>5 人</b>时不能再加；<code>assist</code> 走另一条检查，最多 <b>12 人</b>。</td></tr>' +
+        '<tr><td class="n">自动跟随</td><td>加入队伍后，非队长会自动把队长设为跟随对象；<code>follow &lt;队友&gt;</code> 也只允许跟同队玩家（巫师除外），<code>follow none</code> 停止。</td></tr>' +
+        '<tr><td class="n">看队伍</td><td>直接输入 <code>team</code> 列出成员和可做的操作。</td></tr>' +
+        '</tbody></table></div><p class="muted">出处：<code>cmds/std/team/with.c</code>（5 人上限）、<code>cmds/usr/assist.c</code>（12 人）、<code>feature/team.c</code>（入队自动 <code>set_leader</code>）、<code>cmds/std/follow.c</code>（只跟同队）。</p>') +
+      section('队内说话与阵形', '<div class="tw"><table class="verify"><tbody>' +
+        '<tr><td class="n">队内频道</td><td><code>team talk &lt;话&gt;</code>；不写内容默认 <code>...</code>。帮助里提到的 <code>tt</code> 没有对应别名文件，按源码只能打全 <code>team talk</code>。</td></tr>' +
+        '<tr><td class="n">阵形</td><td>队长学过阵法后 <code>team form &lt;阵法&gt;</code>；<b>队长一移动阵形就散</b>。</td></tr>' +
+        '<tr><td class="n">移交与踢人</td><td><code>team cleader &lt;队友id&gt;</code> 移交队长；<code>team dismiss &lt;队友id&gt;</code> 踢人；<code>team dismiss</code> 队长解散、队员自己退出。</td></tr>' +
+        '</tbody></table></div>') +
+      section('全队开打：team kill', '<p>只有队长能下 <code>team kill &lt;目标&gt;</code>，同一房间、活着、清醒的队员会一起加入战斗。源码对「谁先动手」有一套 PK 记录判断：</p><ul class="plainlist">' +
+        '<li>如果目标本来就想杀队里某个人，队长再下令，全队反击不算主动 PK；目标打晕其他人也不额外记 PK。</li>' +
+        '<li>如果队长主动下令，全队都算主动发起攻击；对方把整队打倒也不会因此吃 PK 惩罚。</li>' +
+        '<li>不管哪种情况，杀人后官府照常追究。</li>' +
+        '</ul><p class="muted">出处：<code>cmds/std/team/kill.c</code>；完整帮助在 <a href="#/cmd/team">指令手册 · team</a>。</p>') +
+      section('结义同盟不是组队', '<p><code>team swear &lt;名字&gt;</code> 是把整队结成「同盟」，有共同声望和仇人榜，和帮会、结拜都不是一回事。但当前源码第一句只允许巫师，普通玩家会看到「稍后开放」；具体条件和声望算法见<a href="#/league">结义同盟</a>。</p>') +
+      section('奖励怎么算', '<ul class="plainlist">' +
+        '<li>普通打怪：<code>killer_reward</code> 只发给最后一击／打晕的人，队伍不自动平分经验。</li>' +
+        '<li>师门任务：<code>assist</code> 的帮手按参与击杀另拿一份；任务主人如果让帮手打死目标，交任务奖励减半。见<a href="#/shimen">师门任务</a>。</li>' +
+        '</ul>') +
+      section('出处', '<p class="muted"><code>cmds/std/team.c</code>（team 子命令与帮助）、<code>cmds/std/team/*.c</code>（with／form／talk／kill／cleader／dismiss／swear）、<code>cmds/std/follow.c</code>、<code>feature/team.c</code>、<code>adm/daemons/combatd.c</code>（<code>killer_reward</code>）。</p>');
+  }
+
   function cmdPage(k) {
     const C = D.cmd || [];
     if (!C.length) return '<h2>指令手册</h2><p class="muted">这版数据里没解析到指令。</p>';
@@ -6291,11 +6319,11 @@ function changesPage() {
       }
       const noHelp = C.filter((c) => !c.hasHelp && !c.wiz);
       const NOHELP_DOC = {
-        form: ['队长、学过阵形', '调整队伍阵形：<code>form &lt;阵形技能&gt;</code>，没学过会提示。'],
-        talk: ['有队伍', '队内频道：<code>talk &lt;话&gt;</code>，不写内容默认 <code>...</code>。'],
+        form: ['队长、学过阵形', '调整队伍阵形：<code>team form &lt;阵形技能&gt;</code>，没学过会提示。'],
+        talk: ['有队伍', '队内频道：<code>team talk &lt;话&gt;</code>，不写内容默认 <code>...</code>。'],
         with: ['队长或受邀者', '邀请同房间活人组队；普通邀请满 <b>5 人</b> 就不能再加。对方输入 <code>team with &lt;你的id&gt;</code> 接受。'],
-        cleader: ['队长', '把队长移交给同队玩家：<code>cleader &lt;队友id&gt;</code>。'],
-        dismiss: ['队员或队长', '队长带 id 踢人，不带 id 解散队伍；队员自己执行就是退出队伍。'],
+        cleader: ['队长', '把队长移交给同队玩家：<code>team cleader &lt;队友id&gt;</code>。'],
+        dismiss: ['队员或队长', '队长带 id 踢人，不带 id 解散队伍；队员自己执行就是退出队伍。通常写成 <code>team dismiss</code>。'],
         banghui: ['玩家', '帮会系统入口：建帮、加入、查看帮会信息／驻地／储备；规则见<a href="#/org">帮会</a>页。'],
         item_weapon: ['有自制兵器', '列出对自制兵器的操作：<code>summon</code>／<code>hide</code>／<code>miss</code>／<code>stab</code>／<code>san</code>／<code>imbue</code>／<code>enchase</code>；见<a href="#/forge">铸造</a>和<a href="#/gem">宝石</a>。'],
         jiajia: ['有灵力的角色', '隐藏指令：把 <code>exp301</code>（灵力）按 1:1 换成实战经验，单次 1–99,999 点；普通角色没有 <code>exp301</code>，用不了。'],
@@ -6322,7 +6350,7 @@ function changesPage() {
             return '<tr><td><b><a href="#/cmd/' + enc(c.id) + '">' + esc(c.id) + '</a></b></td><td>' + d[0] + '</td><td>' + d[1] + '</td></tr>';
           }).join('') +
           '</tbody></table></div>' +
-          '<p class="muted">四条建房指令在当前世界里没有入口：全库没有房间设 <code>price_build</code>／<code>owner_build</code>，详见<a href="#/dead">没接上的功能</a>。</p>');
+          '<p class="muted">四条建房指令在当前世界里没有入口：全库没有房间设 <code>price_build</code>／<code>owner_build</code>，详见<a href="#/dead">没接上的功能</a>。组队、跟随和全队开打单独整理在<a href="#/team">组队与跟随</a>。</p>');
     }
     if (!list.length) return h + '<p class="muted">没有匹配的指令。可以用这些说法：' + Object.keys(SYN).join('、') + '；或者去 <a href="#/help">帮助</a> 里看看。</p>';
     h += LAB.map((lab) => {
@@ -7825,6 +7853,7 @@ function changesPage() {
     ['gap', '数据缺口说明', '缺口 为什么没有 查不到 残留模板 零引用 死文件 任务后教学', '哪些条目查不到来源、为什么'],
     ['changes', '版本变化', '版本变化 更新 diff 新增 删除', '这一版和上一版差了什么'],
     ['rules', '游戏规则', '规则 设定 常识 禁止', '游戏的基本设定与禁忌'],
+    ['team', '组队', '组队 队伍 队长 跟随 队友 team with talk form kill', '怎么组队、队长与全队开打'],
   ];
   function notFoundPage(kind, key) {
     const near = search(kind + ' ' + (key || '')).slice(0, 6);
@@ -8719,6 +8748,7 @@ function changesPage() {
       ['heal', '恢复', '每轮回多少、断水断粮怎么掉血、exert 疗伤怎么回'],
       ['attr', '属性', '面板值怎么被武功垫高、天赋点和容貌怎么变'],
       ['school', '师徒', '拜师、判师、被逐出门各自的代价'],
+      ['team', '组队', '邀请、队长、跟随、队内频道、阵形和全队开打'],
       ['exp', '武功升级', '练功、请教、读书各涨多少、上限在哪'],
       ['level', '等级', '十三段经验门槛、升级不扣经验、技能点'],
       ['nature', '天时', '昼夜、季节、天气的时段与影响'],
@@ -8988,8 +9018,8 @@ function changesPage() {
 
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1,
-    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化' };
+    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1 };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -9142,6 +9172,7 @@ function changesPage() {
       case 'trade': html = tradePage(); break;
       case 'gem': html = gemPage(); break;
       case 'cmd': html = cmdPage(key); break;
+      case 'team': html = teamPage(); break;
       case 'forge': html = forgePage(); break;
       case 'mount': html = mountPage(); break;
       case 'penalty': html = penaltyPage(); break;

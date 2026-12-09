@@ -704,6 +704,29 @@ async function zjmudExtras(page, ctx) {
     await ctxC.close();
   }
 
+  // 组队与跟随：邀请、队长、队内频道、阵形、全队开打
+  {
+    const ctxT = await phone(), pgt = await ctxT.newPage();
+    const tErr = [];
+    pgt.on('pageerror', (e) => tErr.push(e.message));
+    await pgt.goto(BASE + 'wiki/?g=zjmud#/team', { waitUntil: 'domcontentloaded' });
+    const tOk = await until(pgt, () => /组队与跟随/.test(document.querySelector('main')?.innerText || ''), 12000);
+    const tTxt = await pgt.evaluate(() => document.querySelector('main')?.innerText || '');
+    check('zjmud: wiki 组队页讲清邀请、队长和队伍上限',
+      tOk && /普通邀请/.test(tTxt) && /5 人/.test(tTxt) && /12 人/.test(tTxt) && /自动跟随/.test(tTxt) && /follow none/.test(tTxt) && !tErr.length, tErr[0] || '');
+    check('zjmud: wiki 组队页讲清队内频道、阵形和全队开打',
+      /team talk/.test(tTxt) && /tt/.test(tTxt) && /team form/.test(tTxt) && /team kill/.test(tTxt) && /PK/.test(tTxt) && /killer_reward/.test(tTxt), tTxt.slice(0, 1600));
+    check('zjmud: wiki 组队页区分结义同盟并说明当前只对巫师开放',
+      /结义同盟不是组队/.test(tTxt) && /只允许巫师/.test(tTxt), tTxt.slice(-1200));
+    await pgt.goto(BASE + 'wiki/?g=zjmud#/league', { waitUntil: 'domcontentloaded' });
+    const lOk = await until(pgt, () => document.querySelector('main h2')?.textContent === '结义同盟', 12000);
+    const lTxt = await pgt.evaluate(() => document.querySelector('main')?.innerText || '');
+    check('zjmud: wiki 同盟页说明建盟命令当前只对巫师开放',
+      lOk && /只对巫师开放/.test(lTxt) && /稍后开放/.test(lTxt) && !tErr.length, tErr[0] || '');
+    check('zjmud: wiki 组队页和同盟页在手机上不溢出', await pgt.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1));
+    await ctxT.close();
+  }
+
   // 铸造：原料、报价、18 种类型、开光没人提供
   {
     const ctxF = await phone(), pfg = await ctxF.newPage();
