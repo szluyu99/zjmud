@@ -3736,9 +3736,9 @@
         (o.league.roomExists ? '存在' : '<b>在源码里根本不存在</b>') + '</td></tr>' +
       '<tr><td class="n">做了一半的东西</td><td>声望上限 ' + (+(o.league.fameCap || 0)).toLocaleString() + '、仇人上限 ' + (o.league.hatredCap || '100') +
         ' 人、逐日声望快照、背叛一次扣 10% 声望——逻辑都写了，就是没有入口</td></tr>' +
-      '</tbody></table><p class="muted">结论：想组固定队只能用 <code>team</code> 和好友，同盟这一层别指望。</p>');
+      '</tbody></table><p class="muted">结论：想组固定队只能用 <a href="#/team">组队</a> 和好友，同盟这一层别指望。</p>');
 
-    h += '<p class="muted">数据来源：<code>cmds/usr/banghui.c</code>、<code>adm/daemons/banghuid.c</code>、<code>adm/daemons/leagued.c</code>、<code>cmds/std/team/swear.c</code>。</p>';
+    h += '<p class="muted">数据来源：<code>cmds/usr/banghui.c</code>、<code>adm/daemons/banghuid.c</code>、<code>adm/daemons/leagued.c</code>、<code>cmds/std/team/swear.c</code>。组队和跟随的规则见<a href="#/team">组队与跟随</a>。</p>';
     return h;
   }
 
