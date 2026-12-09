@@ -791,7 +791,7 @@
       c('#/jj', '门派竞技', '周末什么时候开打') +
       c('#/auto', '挂机', '自动修炼与自动师门') +
       c('#/shimen', '师门任务', '派什么活、多长时间、连做加成') +
-      c('#/pk', '屠人赛', '每天两场混战，积分换丹药') +
+      c('#/pk', '屠人赛', (D.pk && D.pk.tiers ? D.pk.tiers.length : 2) + ' 场混战，积分换丹药') +
       c('#/cmd', '指令', '所有玩家命令的用法') +
       c('#/dead', '没接上的功能', '源码里有、世界里没入口的七处') +
       c('#/gap', '数据缺口', '哪些条目查不到来源、为什么') + '</div>' +
@@ -3238,7 +3238,7 @@
     h += '<p><a class="btn" href="#/shimen">师门任务怎么算奖励、多长时间、连做有什么加成 →</a> <a class="btn" href="#/auto">不想手动跑，看挂机页 →</a></p>' +
       '<div class="cards2"><a class="c2" href="#qq-fam"><b>师门任务 ' + Q.families.length + ' 个门派</b><span>去掌门那儿领，做完给潜能和门派贡献</span></a>' +
       '<a class="c2" href="#qq-run"><b>跑腿任务 ' + Q.supplies.rcv.length + ' 个收货人</b><span>照着货单买齐 ' + Q.supplies.objs.length + ' 种货，送到指定的人手上</span></a>' +
-      '<a class="c2" href="#/pk"><b>屠人赛</b><span>每天两场自由混战，剩一个人就拿积分换丹药</span></a></div>';
+      '<a class="c2" href="#/pk"><b>屠人赛</b><span>每天 ' + (D.pk && D.pk.tiers ? D.pk.tiers.length : 2) + ' 场自由混战，剩一个人就拿积分换丹药</span></a></div>';
     const pools = { search: [], deliver: [], explore: [] };
     for (const [f2, it] of Object.entries(D.items)) if (it.questSpawn && pools[it.questSpawn]) pools[it.questSpawn].push(f2);
     // 这三类任务会临时创建任务物品；和「跑腿任务」的货单不是一回事，单独写清物品池和生成位置。
@@ -4354,8 +4354,8 @@ function changesPage() {
         '<li>进场时身上的仇人、异常状态、死亡状态会被备份，出局后原样还回来——比赛里被打死不算真死。</li>' +
         '</ul>') +
       section('积分换什么', '<p>积分存在角色身上，回入口找乌老大 <code>duihuan</code> 换东西：</p><table class="verify"><thead><tr><th>东西</th><th>要多少积分</th></tr></thead><tbody>' + exRows + '</tbody></table>' +
-        '<p class="muted">按 20:00 那场算，进前 5 名就是 30 点，冠军 30 点再加一颗九转——想换天香玉露得攒好几场。</p>') +
-      section('出处', '<p class="muted"><code>' + esc(P.files.daemon) + '</code>（两场时间表、准备时长、积分规则、冠军奖励）、<code>' + esc(P.files.npc) + '</code>（报名与兑换）、<code>' + esc(P.files.entry) + '</code>（入口与那扇被堵住的门）。</p>');
+        '<p class="muted">按 ' + esc(P.tiers[0].from) + ' 那场算，进前 5 名就是 ' + n(P.pointsPerTier) + ' 点，冠军 ' + n(P.pointsPerTier) + ' 点再加一颗九转——想换天香玉露得攒好几场。</p>') +
+      section('出处', '<p class="muted"><code>' + esc(P.files.daemon) + '</code>（各场时间表、准备时长、积分规则、冠军奖励）、<code>' + esc(P.files.npc) + '</code>（报名与兑换）、<code>' + esc(P.files.entry) + '</code>（入口与那扇被堵住的门）。</p>');
   }
 
   const numFmt = (x) => Number(x).toLocaleString('en-US');
@@ -4396,19 +4396,30 @@ function changesPage() {
     const pkTimes = (PK.tiers || []).map((t) => t.from);
     const jjWhen = JJ.day !== undefined ? '每周' + WD[JJ.day].slice(1) + ' ' + JJ.hour + ':00 门派竞技' : '';
     const ljWhen = JJ.lunjian && JJ.lunjian.day !== undefined ? '每周' + WD[JJ.lunjian.day].slice(1) + ' ' + JJ.lunjian.hour + ':00 华山论剑' : '';
+    // 首页那句简介也按当前数据拼，别写死「两场」「每周六」这类会过期的说法。
+    const ljRooms = ((JJ.lunjian && JJ.lunjian.rooms) || []).length;
+    const disc = D.mall && D.mall.discount;
+    const shimenMin = D.shimen && D.shimen.limits && D.shimen.once ? Math.round(D.shimen.limits.mudDays * D.shimen.once.realPerMudDay / 60) : 16;
+    const introParts = [];
+    if (DL.temple || DL.streak) introParts.push('每天一次的签到和在线奖励');
+    if (pkTimes.length) introParts.push('每天固定时段的 ' + pkTimes.length + ' 场屠人赛');
+    if (jjWhen) introParts.push(jjWhen);
+    if (ljWhen) introParts.push(ljWhen);
+    if (disc) introParts.push('每月 ' + disc.days[0] + '–' + disc.days[1] + ' 号的元宝打折');
+    introParts.push('几个节日礼包');
     return '<h2>今天能做什么</h2>' +
-      '<p class="muted">把散在各页里的「什么时候能做什么」拼成一张表：每天一次的老实领、每天固定时段的两场屠人赛、每周六的门派竞技和每周日的论剑，还有每月 1–3 号的元宝打折和几个节日礼包。</p>' +
+      '<p class="muted">把散在各页里的「什么时候能做什么」拼成一张表：' + introParts.join('、') + '。</p>' +
       section('时间表', '<table class="verify"><thead><tr><th>什么时候</th><th>做什么</th><th>在哪</th><th>门槛 / 给什么</th><th>看哪页</th></tr></thead><tbody>' + ROW.join('') + '</tbody></table>') +
       section('一天最省事的顺序', '<ol class="plainlist">' +
         '<li>上线先 <code>day_sign</code>（武庙）和 <code>daysign</code>，两个都是每天一次，顺手。</li>' +
         '<li><code>getreward</code> 看一眼能领多少——它是按在线时间攒的（每 ' + ((DL.online && DL.online.beatMs || 2000) / 1000) + ' 秒心跳 +' + (DL.online ? DL.online.per : 2) + ' 点，约每秒 ' + ((DL.online && DL.online.perSec) || 1) + ' 点），攒满 ' + (DL.online ? Math.round(DL.online.cap / (DL.online.perSec || 1) / 3600) : 12) + ' 小时不领就停了。</li>' +
-        '<li>去师父那里 <code>quest <师父></code> 接师门任务，有 15 分钟左右的时限，先做完再干别的。</li>' +
+        '<li>去师父那里 <code>quest <师父></code> 接师门任务，有约 ' + shimenMin + ' 分钟的时限，先做完再干别的。</li>' +
         '<li>想练功就 <code>autotrain</code>（挂机页），想赚钱就组队护镖——护镖一天只有 ' + (D.escort ? D.escort.dailyJobs : 5) + ' 次，别浪费。</li>' +
         '<li>' + (pkTimes.length ? pkTimes.join('、') + ' 有屠人赛' : '') + (jjWhen || ljWhen ? (pkTimes.length ? '；' : '') + [jjWhen, ljWhen].filter(Boolean).join('，') : '') + '，都是开赛前报名，具体到分的时间见各页。</li>' +
         '</ol>') +
       section('这张表覆盖了什么', '<ul class="plainlist">' +
-        '<li>' + arena + ' 个门派的竞技场、两个论剑场，报名和开赛时间都来自 <code>include/huodong.h</code>。</li>' +
-        '<li>屠人赛的两个时段来自 <code>/d/pk/entry.c</code> 的 <code>tiers</code>，经验上下限和积分档位可在屠人赛页看细节。</li>' +
+        '<li>' + arena + ' 个门派的竞技场、' + (ljRooms || 2) + ' 个论剑场，报名和开赛时间都来自 <code>include/huodong.h</code>。</li>' +
+        '<li>屠人赛的 ' + pkTimes.length + ' 个时段来自 <code>/d/pk/entry.c</code> 的 <code>tiers</code>，经验上下限和积分档位可在屠人赛页看细节。</li>' +
         '<li>节日礼包按源码 <code>adm/daemons/giftd.c</code> 的月份和日期排，具体礼物每年可能换。</li>' +
         '</ul>') +
       section('出处', '<p class="muted">每日与在线奖励见 <a href="#/daily">每日页</a>，竞技与论剑时间见 <a href="#/jj">门派竞技</a>，屠人赛见 <a href="#/pk">屠人赛</a>，护镖见 <a href="#/escort">护镖页</a>，元宝折扣见 <a href="#/mall">元宝商城</a>。</p>');
@@ -7906,7 +7917,7 @@ function changesPage() {
     ['tops', '排行', '排行 排行榜 榜 第一 排名', '六个榜怎么算、多久清一次'],
     ['title', '称号与绰号', '称号 绰号 外号 名号 颜色 改名', '称号、绰号、颜色代码与显示位置'],
     ['jj', '门派竞技', '门派竞技 竞技场 华山论剑 周末 报名', '门派竞技与华山论剑的时间与场地'],
-    ['pk', '屠人赛', '屠人赛 混战 乌老大 积分 九转金丹', '屠人赛两场、积分与兑换'],
+    ['pk', '屠人赛', '屠人赛 混战 乌老大 积分 九转金丹', '屠人赛时段、积分与兑换'],
     ['shimen', '师门任务', '师门任务 门派任务 送信 追杀 回执 任务时限', '师门任务怎么派、时限、奖励与连做加成'],
     ['casino', '赌场', '赌场 赌 押注 骰子 大小 赔率 抽水', '两处赌局的赔率、命中率与庄家抽水'],
     ['escort', '护镖', '护镖 镖局 镖车 押送 组队 劫匪 林震南', '2–4 人押镖车：门槛、押金、劫匪与真实奖励'],
@@ -8848,7 +8859,7 @@ function changesPage() {
       ['title', '称号', '称号与外号、颜色代码'],
       ['shimen', '师门任务', '送信与追杀、奖励公式、一周上限'],
       ['jj', '门派竞技', '周六开打、报名门槛'],
-      ['pk', '屠人赛', '两场混战、积分换东西'],
+      ['pk', '屠人赛', '固定时段混战、积分换东西'],
       ['penalty', '通缉悬赏', '怎么被通缉、赏金怎么算'],
       ['escort', '护镖', '组队押镖、劫匪、押金与奖励'],
       ['auto', '挂机', '自动修炼与自动师门'],

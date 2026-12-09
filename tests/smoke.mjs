@@ -1352,6 +1352,8 @@ async function zjmudExtras(page, ctx) {
       tOk && tRows >= 12 && /day_sign/.test(tTxt) && /21:09 前报名/.test(tTxt) && /每周六/.test(tTxt) && /每月 1–3 号/.test(tTxt) && /约 30 分钟/.test(tTxt) && /15 分 47 秒/.test(tTxt) && !tErr.length, tErr[0] || 'rows=' + tRows);
     check('zjmud: wiki 今天页的开赛时间从数据推导',
       /20:00、21:00 有屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每周日 21:00 华山论剑/.test(tTxt) && !/20:00 或 21:00/.test(tTxt), '');
+    check('zjmud: wiki 今天页的简介和师门时限也按数据拼',
+      /每天固定时段的 2 场屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每月 1–3 号的元宝打折/.test(tTxt) && /约 16 分钟的时限/.test(tTxt), tTxt.slice(0, 260));
     await ctxT.close();
   }
 
