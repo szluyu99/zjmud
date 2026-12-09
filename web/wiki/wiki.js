@@ -6276,6 +6276,33 @@ function changesPage() {
       (kw ? '　筛选「' + esc(kw) + '」：<b>' + list.length + '</b> 条。' : '') + '</div>' +
       '<form id="cmd-form" class="searchbar"><input id="cmd-q" type="search" placeholder="按名字或说明筛，例如 买卖、组队、飞行、疗伤" value="' + esc(kw) + '">' +
       '<button type="submit">筛选</button>' + (kw ? '<a class="tag" href="#/cmd">清空</a>' : '') + '</form>';
+    if (!kw) {
+      const aliasRows = [];
+      const seenAlias = new Set();
+      for (const c of C) {
+        const first = (c.usage || '').trim().split(/\s+/)[0];
+        if (!first.includes('|')) continue;
+        const parts = first.split('|').map((s) => s.trim()).filter(Boolean);
+        if (parts.length < 2) continue;
+        const key = parts[0] + '|' + parts.slice(1).join('/');
+        if (seenAlias.has(key)) continue;
+        seenAlias.add(key);
+        aliasRows.push([parts[0], parts.slice(1).join('、')]);
+      }
+      const noHelp = C.filter((c) => !c.hasHelp && !c.wiz);
+      h += section('怎么用这本指令大全', '<ol class="plainlist">' +
+        '<li><b>看写法</b>：「用法」列是从源码的 <code>@HELP</code> 原文抄的：<code>&lt;必填&gt;</code>、<code>[可选]</code>、<code>a|b</code> 二选一。例如 <code>study|du &lt;物品&gt; [次数]</code>。</li>' +
+        '<li><b>写对象</b>：多数命令在当前房间按名字或 id 找人、找物；需要在线玩家的命令用 id（<code>tell</code>、<code>vote</code>、<code>feed</code>）。<code>all</code>、<code>none</code>、<code>nothing</code> 这类特殊词以每条自己的用法为准。</li>' +
+        '<li><b>怎么找</b>：上面的筛框可以直接输入日常说法，例如 买卖、组队、飞行、疗伤、打坐；输入英文 id 也能筛。</li>' +
+        '<li><b>不在表里</b>：<code>cmds/chat</code> 的桥接命令和 <code>cmds/wiz|adm|arch</code> 下的巫师、管理命令没有列；聊天频道见<a href="#/chat">聊天</a>，help 主题见<a href="#/help">帮助</a>。</li>' +
+        '</ol>') +
+        section('别名速查（' + aliasRows.length + ' 组）', '<p class="muted">源码「用法」第一段里用 <code>|</code> 写死的固定别名，和主命令完全等价。</p>' +
+          '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>也可以写成</th></tr></thead><tbody>' +
+          aliasRows.map(([a, b]) => '<tr><td><b>' + esc(a) + '</b></td><td><code>' + esc(b) + '</code></td></tr>').join('') +
+          '</tbody></table></div>') +
+        section('没有 @HELP 说明的 ' + noHelp.length + ' 条', '<p class="muted">这些命令的源码末尾没写 <code>@HELP</code>，表里只能显示用法。点名字可以按 id 筛出这一条。</p>' +
+          '<p>' + noHelp.map((c) => '<a class="tag" href="#/cmd/' + enc(c.id) + '">' + esc(c.id) + '</a>').join(' ') + '</p>');
+    }
     if (!list.length) return h + '<p class="muted">没有匹配的指令。可以用这些说法：' + Object.keys(SYN).join('、') + '；或者去 <a href="#/help">帮助</a> 里看看。</p>';
     h += LAB.map((lab) => {
       const es = list.filter((c) => c.label === lab);
