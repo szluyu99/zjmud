@@ -4652,7 +4652,7 @@ function changesPage() {
     introParts.push('几个节日礼包');
     return '<h2>今天能做什么</h2>' +
       '<p class="muted">把散在各页里的「什么时候能做什么」拼成一张表：' + introParts.join('、') + '。</p>' +
-      section('时间表', '<div class="tw"><table class="verify todaytbl"><thead><tr><th>什么时候</th><th>做什么</th><th>在哪</th><th>门槛 / 给什么</th><th>看哪页</th></tr></thead><tbody>' + ROW.join('') + '</tbody></table></div>') +
+      section('时间表', '<div class="tw"><table class="verify todaytbl cardtbl"><thead><tr><th>什么时候</th><th>做什么</th><th>在哪</th><th>门槛 / 给什么</th><th>看哪页</th></tr></thead><tbody>' + ROW.join('') + '</tbody></table></div>') +
       section('一天最省事的顺序', '<ol class="plainlist">' +
         '<li>上线先 <code>day_sign</code>（武庙）和 <code>daysign</code>，两个都是每天一次，顺手。</li>' +
         '<li><code>getreward</code> 看一眼能领多少——它是按在线时间攒的（每 ' + ((DL.online && DL.online.beatMs || 2000) / 1000) + ' 秒心跳 +' + (DL.online ? DL.online.per : 2) + ' 点，约每秒 ' + ((DL.online && DL.online.perSec) || 1) + ' 点），攒满 ' + (DL.online ? Math.round(DL.online.cap / (DL.online.perSec || 1) / 3600) : 12) + ' 小时不领就停了。</li>' +
@@ -5404,9 +5404,9 @@ function changesPage() {
     if (!A) return notFound();
     const n = (x) => Number(x || 0).toLocaleString('en-US');
     const total = A.checks.reduce((a, c) => a + c.total, 0);
-    const rows = A.checks.map((c) => '<tr><td><b>' + esc(c.name) + '</b></td><td class="n">' + n(c.total) + '</td>' +
-      '<td>' + (c.bad ? '<b class="no">' + n(c.bad) + ' 处对不上</b>' : '<b class="ok">全部对上</b>') + '</td>' +
-      '<td class="muted">' + esc(c.note) + '</td></tr>').join('');
+    const rows = A.checks.map((c) => '<tr><td><b>' + esc(c.name) + '</b></td><td class="n" data-l="引用数">' + n(c.total) + '</td>' +
+      '<td data-l="结果">' + (c.bad ? '<b class="no">' + n(c.bad) + ' 处对不上</b>' : '<b class="ok">全部对上</b>') + '</td>' +
+      '<td class="muted" data-l="在查什么">' + esc(c.note) + '</td></tr>').join('');
     const badBlocks = A.checks.filter((c) => c.bad).map((c) => '<h4>' + esc(c.name) + '（' + n(c.bad) + ' 处）</h4>' +
       '<ul class="plainlist">' + c.samples.map((s) => '<li><code>' + esc(s) + '</code></li>').join('') + '</ul>' +
       (c.more ? '<p class="muted">另有 ' + n(c.more) + ' 处未列出。</p>' : '')).join('');
@@ -5414,7 +5414,7 @@ function changesPage() {
       '<div class="muted">这一页在构建时把数据表之间的引用逐条对一遍：房间出口指向的房间、人物会的武功、物品的卖家、武功的师父和秘籍、门派成员、指令文件。共 <b>' + n(total) + '</b> 条引用，' +
       (A.badTotal ? '其中 <b class="no">' + n(A.badTotal) + '</b> 条对不上。' : '全部对得上。') +
       '它只回答「数据里有没有这个东西」，不判断游戏里玩起来顺不顺。</div>' +
-      section('检查结果', '<div class="tw"><table><thead><tr><th>检查项</th><th class="n">引用数</th><th>结果</th><th>在查什么</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+      section('检查结果', '<div class="tw"><table class="cardtbl"><thead><tr><th>检查项</th><th class="n">引用数</th><th>结果</th><th>在查什么</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
       (badBlocks ? section('对不上的条目', '<p class="muted">括号里标注的是源码里有没有这个文件：<b>源码也没有</b> 多半是源码本身写错的断头引用；<b>源码文件在</b> 或 <b>运行时生成</b> 则是 dump 阶段没有生成，不代表游戏里一定缺。</p>' + badBlocks) : '') +
       section('审计范围与盲区', '<ul class="plainlist">' +
         '<li>只做<b>静态引用</b>：每个出口目标、常驻对象、人物位置、武功、卖货、掉落、地面来源、师父、秘籍、门派成员、指令文件逐条查存在性。</li>' +
@@ -10683,7 +10683,7 @@ function changesPage() {
       for (const th of t.querySelectorAll('tr:first-child th')) th.scope = 'col';
       // 四列以上的表在窄屏按 560px 横向滚动，避免每列被压成两三个字；
       // 自带手机卡片布局的表（六列堆成卡片）不套这个宽度，否则会把卡片撑成横条。
-      if (t.rows[0] && t.rows[0].cells.length >= 4 && !t.matches('#coverage-table, .ask, .event-list, .fam-power, .gate-list, .net-list, .npc-top, .shop-list, .story, .todaytbl')) t.classList.add('wide');
+      if (t.rows[0] && t.rows[0].cells.length >= 4 && !t.matches('#coverage-table, .ask, .event-list, .fam-power, .gate-list, .net-list, .npc-top, .shop-list, .story, .todaytbl, .cardtbl')) t.classList.add('wide');
       // 超过 40 行的长表：桌面上给固定高度 + 吸顶表头，手机上仍走整页滚动。
       if (t.rows.length > 40) box.classList.add('long');
       if (t.classList.contains('slot') || t.id === 'verify-records') {

@@ -1748,6 +1748,12 @@ async function zjmudExtras(page, ctx) {
       return { row: tr ? getComputedStyle(tr).display : '', tw: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
     });
     check('zjmud: 今天页在手机上按条堆成卡片，不需要横向滑', td2.row === 'block' && td2.tw === 0 && td2.labels >= 4, JSON.stringify(td2));
+    await open('/audit');
+    const auM = await pg.evaluate(() => {
+      const t = document.querySelector('table.cardtbl'), tr = t && t.querySelector('tbody tr'), tw = t && t.closest('.tw');
+      return { row: tr ? getComputedStyle(tr).display : '', tw: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
+    });
+    check('zjmud: 审计结果在手机上按条堆成卡片', auM.row === 'block' && auM.tw === 0 && auM.labels >= 9, JSON.stringify(auM));
     await open('/calc');
     const calToc = await pg.evaluate(() => {
       const d = document.querySelector('main .colsidetoc'), h = document.querySelector('main h2');

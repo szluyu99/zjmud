@@ -948,14 +948,15 @@ table.todaytbl td:first-child { white-space: normal; }
   table.todaytbl th:nth-child(5) { width: 9%; }
 }
 @media (max-width: 640px) {
-  table.todaytbl, table.todaytbl tbody, table.todaytbl tr { display: block; }
-  table.todaytbl thead { display: none; }
-  table.todaytbl tr { margin: 0 0 10px; padding: 9px 12px; border: 1px solid var(--line2); border-left: 3px solid var(--seal); border-radius: 3px; background: var(--bg-card); }
-  table.todaytbl td { display: block; border: 0; padding: 1px 0; }
-  table.todaytbl td[data-l]::before { content: attr(data-l); color: var(--fg-dim); font-size: 11px; letter-spacing: .04em; margin-right: 6px; }
-  table.todaytbl td:first-child { margin-bottom: 4px; white-space: normal; }
-  table.todaytbl td:first-child b { font-size: 15px; }
-  table.todaytbl td:last-child { margin-top: 4px; }
+  table.cardtbl, table.cardtbl tbody, table.cardtbl tr { display: block; }
+  table.cardtbl thead { display: none; }
+  table.cardtbl tr { margin: 0 0 10px; padding: 9px 12px; border: 1px solid var(--line2); border-left: 3px solid var(--seal); border-radius: 3px; background: var(--bg-card); }
+  table.cardtbl td { display: block; border: 0; padding: 1px 0; }
+  table.cardtbl td.n { text-align: left; }
+  table.cardtbl td[data-l]::before { content: attr(data-l); color: var(--fg-dim); font-size: 11px; letter-spacing: .04em; margin-right: 6px; }
+  table.cardtbl td:first-child { margin-bottom: 4px; white-space: normal; }
+  table.cardtbl td:first-child b { font-size: 15px; }
+  table.cardtbl td:last-child { margin-top: 4px; }
 }
 /* 奇遇三栏都装着长句，手机上给足宽度横向滑，别把路径拆成一个字一行 */
 @media (max-width: 600px) { .tw > table.myth { min-width: 620px; } }
