@@ -1485,7 +1485,11 @@ async function zjmudExtras(page, ctx) {
     pg.on('pageerror', (e) => nErr.push(e.message));
     const open = async (route) => {
       await pg.goto(BASE + 'wiki/?g=zjmud#' + route, { waitUntil: 'domcontentloaded' });
-      await pg.waitForTimeout(300);
+      // CI 上详情包加载比本地慢，等正文真的出来再读，别用固定 300ms
+      await pg.waitForFunction(() => {
+        const t = document.querySelector('main')?.innerText || '';
+        return t.length > 20 && !/载入中|载入失败/.test(t);
+      }, null, { timeout: 20000 });
       return pg.evaluate(() => (document.querySelector('main')?.innerText || '').replace(/\s+/g, ' '));
     };
     const vTxt = await open('/vocation');
