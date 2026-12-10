@@ -5276,7 +5276,7 @@ function changesPage() {
       ['zhua_poison', '凝血之毒', '只有定义文件，全库没有施加调用', '按毒等级持续扣气血／精神', '源码里没有驱散函数；正常游戏里遇不到'],
       ['poison_sandu', '三毒', '只有定义文件，全库没有施加调用', '每回合精神、气血各伤 10，而且毒不会自己减弱', '源码里没有驱散函数；正常游戏里遇不到'],
       ['scorpion_poison', '蝎毒', '只有定义文件，全库没有施加调用', '每回合精神、气血各伤 10', '源码里没有驱散函数；正常游戏里遇不到'],
-    ].map((r) => '<tr><td><b>' + esc(r[1]) + '</b></td><td>' + r[2] + '</td><td class="muted">' + r[3] + '</td><td>' + r[4] + '</td></tr>').join('');
+    ].map((r) => '<tr><td><b>' + esc(r[1]) + '</b></td><td data-l="谁让你中">' + r[2] + '</td><td class="muted" data-l="发作">' + r[3] + '</td><td data-l="怎么解">' + r[4] + '</td></tr>').join('');
     return '<h2>状态与异常</h2>' +
       '<p class="muted">源码里一共 <b>' + C.total + '</b> 个状态（<code>condition</code>），包括中毒、疾病、药效、通缉和剧情标记。这一页讲通用的结算方式、常见的毒怎么解，以及哪些状态会一直跟着你。</p>' +
       section('状态是怎么结算的', '<ul class="plainlist">' +
@@ -5291,7 +5291,7 @@ function changesPage() {
         '<li>驱散消耗的内力按剩余毒量和毒的等级算；毒越重，一次扣得越多。内功不够时只能先扛着，或者找人帮忙。</li>' +
         '<li>有些毒不吃通用驱散：寒冰掌毒、玄冥寒毒要九阳神功，灵蛇巨毒帮手要一阳指或内力上限 3,500，断肠花毒谁都驱不散；见下表。</li>' +
         '</ul>') +
-      section('常见的毒与解法', '<div class="tw"><table class="verify"><thead><tr><th>状态</th><th>谁让你中</th><th>发作</th><th>怎么解</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+      section('常见的毒与解法', '<div class="tw"><table class="verify cardtbl"><thead><tr><th>状态</th><th>谁让你中</th><th>发作</th><th>怎么解</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
       section('疾病：天气给的', '<p>每天正午有 1/4 概率结算一次天气病，只影响<b>在室外且活着</b>的人：3–5 月咳嗽、6–8 月中暑、9–11 月伤寒、12–2 月冻伤；另有 1/4 概率改成发烧。判定用 <code>根骨/2 + random(根骨)</code>，冷天加上保暖、热天减去保暖，结果 +5（冻伤不加这 5）仍不到 25 就会得病，持续 <code>30 - 根骨</code> 回合。每回合扣气血（咳嗽／冻伤／发烧 1，中暑 2，伤寒 3）并扣同样多的上限。</p>' +
         '<p class="muted">解法同样是 <code>exert dispel</code>：门槛是「持续回合 + 60」的内功等级，耗「持续回合 × 10」内力；帮别人门槛和消耗都 ×1.5。</p>') +
       section('药效与增益', '<ul class="plainlist">' +
@@ -5329,7 +5329,7 @@ function changesPage() {
         const clearCell = (id) => cell(id, ['clear']) || '<span class="muted">—</span>';
         const full = C.list.slice().sort((a, b) => (GO[a.group] ?? 9) - (GO[b.group] ?? 9) || a.name.localeCompare(b.name, 'zh')).map((c) => {
           const flags = [c.poison ? '毒' : '', c.damage ? '掉血／伤上限' : '', c.dispel ? '有专属驱散' : ''].filter(Boolean).join(' · ');
-          return '<tr><td>' + (c.name !== c.id ? '<b>' + esc(c.name) + '</b><br>' : '') + '<code>' + esc(c.id) + '</code><br><span class="muted">' + (GN[c.group] || '其它') + (flags ? ' · ' + flags : '') + '</span></td><td>' + srcCell(c.id) + '</td><td>' + clearCell(c.id) + '</td></tr>';
+          return '<tr><td>' + (c.name !== c.id ? '<b>' + esc(c.name) + '</b><br>' : '') + '<code>' + esc(c.id) + '</code><br><span class="muted">' + (GN[c.group] || '其它') + (flags ? ' · ' + flags : '') + '</span></td><td data-l="源码里的施加点">' + srcCell(c.id) + '</td><td data-l="清除／解药">' + clearCell(c.id) + '</td></tr>';
         }).join('');
         const nameOf = (id) => { const c = C.list.find((x) => x.id === id); return c && c.name !== c.id ? c.name : ''; };
         const defOnly = CS.defOnly || [], queryOnly = CS.queryOnly || [];
@@ -5337,7 +5337,7 @@ function changesPage() {
           '共 <b>' + (CS.covered || 0) + ' / ' + C.total + '</b> 个状态能找到施加处' +
           (queryOnly.length ? '；<b>' + queryOnly.length + '</b> 个只在别处被查询、没有施加调用（' + queryOnly.map((id) => '<code>' + esc(id) + '</code>' + (nameOf(id) ? '（' + esc(nameOf(id)) + '）' : '')).join('、') + '）' : '') +
           (defOnly.length ? '；<b>' + defOnly.length + '</b> 个只有定义、全库没有任何施加或查询，正常游戏里遇不到' + (defOnly.some(nameOf) ? '：' + defOnly.map((id) => '<code>' + esc(id) + '</code>' + (nameOf(id) ? '（' + esc(nameOf(id)) + '）' : '')).join('、') : '') : '') + '。</p>' +
-          '<div class="tw"><table><thead><tr><th>状态（类别 · 特点）</th><th>源码里的施加点</th><th>清除／解药</th></tr></thead><tbody>' + full + '</tbody></table></div>');
+          '<div class="tw"><table class="cardtbl"><thead><tr><th>状态（类别 · 特点）</th><th>源码里的施加点</th><th>清除／解药</th></tr></thead><tbody>' + full + '</tbody></table></div>');
       })() +
       section('出处', '<p class="muted"><code>inherit/condition/poison.c</code>（中毒通用结算与驱散）、<code>inherit/condition/illness.c</code>（疾病驱散）、<code>adm/daemons/natured.c</code>（天气得病）、<code>kungfu/condition/*.c</code>（各状态自己的伤害与特殊解法）、<code>kungfu/skill/force/dispel.c</code>（<code>exert dispel</code>）。完整清单共 ' + C.total + ' 个，按类统计：毒 ' + C.groups.poison + '、疾病 ' + C.groups.illness + '、药效 ' + C.groups.drug + '、战斗 ' + C.groups.combat + '、其它 ' + (C.groups.misc + C.groups.other) + '。</p>');
   }

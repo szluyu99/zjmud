@@ -1752,6 +1752,12 @@ async function zjmudExtras(page, ctx) {
       return { row: tr ? getComputedStyle(tr).display : '', scroll: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
     });
     check('zjmud: 奇遇三栏表在手机上按条堆成卡片', my2.row === 'block' && my2.scroll === 0 && my2.labels >= 6, JSON.stringify(my2));
+    await open('/status');
+    const stM = await pg.evaluate(() => {
+      const ts = [...document.querySelectorAll('table.cardtbl')];
+      return { n: ts.length, scrolls: ts.map((t) => t.closest('.tw').scrollWidth - t.closest('.tw').clientWidth), row: ts.length ? getComputedStyle(ts[0].querySelector('tbody tr')).display : '', labels: ts.length ? ts[0].querySelectorAll('td[data-l]').length : 0 };
+    });
+    check('zjmud: 状态与毒表在手机上按条堆成卡片', stM.n === 2 && stM.row === 'block' && stM.scrolls.every((x) => x === 0) && stM.labels >= 10, JSON.stringify(stM));
     await open('/today');
     const td2 = await pg.evaluate(() => {
       const t = document.querySelector('table.todaytbl'), tr = t && t.querySelector('tbody tr'), tw = t && t.closest('.tw');
