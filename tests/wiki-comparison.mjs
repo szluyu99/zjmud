@@ -21,7 +21,7 @@ export async function wikiComparisonChecks(browser, base, check) {
       await force.click();
       await page.waitForFunction(() => /武功对比：/.test(document.querySelector('main h2')?.textContent || ''), null, {timeout: 10000});
       const count = await page.locator('main table.slot tbody tr').count();
-      const description = await page.locator('main > .muted').first().innerText();
+      const description = await page.locator('main .colmain > .muted, main > .muted').first().innerText();
       check('wiki: a chosen attack type does not mix in other types from a multi-type skill', count === expected && /可激发为 基本内功）/.test(description), {expected, count, description});
     }
     await ctx.close();

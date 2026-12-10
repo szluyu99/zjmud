@@ -1469,7 +1469,11 @@ async function zjmudExtras(page, ctx) {
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
     for (const [k, t] of [['shops', '商店与补给'], ['rooms', '地点'], ['pfm', '绝招'], ['gear', '装备']]) {
       await pga.evaluate((x) => { location.hash = x; }, '#/' + k);
-      const hok = await until(pga, () => (document.querySelector('main h2')?.textContent || '').trim().length > 0, 8000);
+      let hok = false;
+      for (let i = 0; i < 32 && !hok; i++) {
+        hok = await pga.evaluate((x) => (document.querySelector('main h2')?.textContent || '').trim() === x, t).catch(() => false);
+        if (!hok) await pga.waitForTimeout(250);
+      }
       const ht = await pga.evaluate(() => (document.querySelector('main h2')?.textContent || '').trim());
       check('zjmud: ' + t + ' 页有页面标题', hok && ht === t, ht);
     }
@@ -1719,6 +1723,13 @@ async function zjmudExtras(page, ctx) {
       return { row: tr ? getComputedStyle(tr).display : '', tw: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
     });
     check('zjmud: 今天页在手机上按条堆成卡片，不需要横向滑', td2.row === 'block' && td2.tw === 0 && td2.labels >= 4, JSON.stringify(td2));
+    await open('/calc');
+    const calToc = await pg.evaluate(() => {
+      const d = document.querySelector('main .colsidetoc'), h = document.querySelector('main h2');
+      const body = document.querySelector('main .colmain');
+      return { det: !!d, top: d ? Math.round(d.getBoundingClientRect().top) : -1, bodyTop: body ? Math.round(body.getBoundingClientRect().top) : -1 };
+    });
+    check('zjmud: 手机上的本页目录在正文上方，不当页脚', calToc.det && calToc.top < calToc.bodyTop && calToc.top < 200, JSON.stringify(calToc));
     const dnTxt = await open('/gap');
     check('zjmud: 缺口页按同名复核零引用人物',
       /人物死文件复核：同名人物另有位置/.test(dnTxt) && /58/.test(dnTxt) && /同名人物与位置/.test(dnTxt),
@@ -1771,6 +1782,10 @@ async function zjmudExtras(page, ctx) {
         return th ? { w: Math.round(th.getBoundingClientRect().width), h: Math.round(th.getBoundingClientRect().height) } : { w: 0, h: 0 };
       });
       check('zjmud: 今天页桌面「看哪页」不被挤成竖排', tdl.w >= 40 && tdl.h <= 34, JSON.stringify(tdl));
+      await pgl.goto(BASE + 'wiki/?g=zjmud#/calc', { waitUntil: 'domcontentloaded' });
+      await until(pgl, () => /战斗数值计算器/.test(document.querySelector('main')?.innerText || ''), 15000);
+      const calSide = await pgl.evaluate(() => document.querySelectorAll('main .colside a[href^="#sec"]').length);
+      check('zjmud: 计算器等数据页在桌面也有本页目录', calSide >= 3, 'side=' + calSide);
       await ctxL.close();
     }
     await ctxN.close();

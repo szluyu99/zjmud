@@ -131,7 +131,7 @@ main.cols > .colside { float: none; margin: 0; }
 .colside .backtop { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line2); color: #8296a8; }
 html[data-theme="light"] .colside a { color: #5d6b78; }
 html[data-theme="light"] .colside a:hover { color: #1f6699; }
-@media (max-width: 1099px) { main.cols { display: block; max-width: 760px; } .colside { position: static; max-height: none; overflow: visible;
+@media (max-width: 1099px) { main.cols { display: flex; flex-direction: column; align-items: stretch; max-width: 760px; } .colsidetoc { order: -1; } .colside { position: static; max-height: none; overflow: visible;
   border-left: 0; padding: 0; margin: 0 0 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-card); padding: 9px 11px; }
   .colside a { display: inline-block; margin: 2px 12px 2px 0; padding: 2px 0; border-left: 0; } .colside a.s { padding-left: 0; } }
 
@@ -947,7 +947,7 @@ table.todaytbl th:nth-child(3), table.todaytbl td:nth-child(3) { min-width: 4.5e
   table.todaytbl tr { margin: 0 0 10px; padding: 9px 12px; border: 1px solid var(--line2); border-left: 3px solid var(--seal); border-radius: 3px; background: var(--bg-card); }
   table.todaytbl td { display: block; border: 0; padding: 1px 0; }
   table.todaytbl td[data-l]::before { content: attr(data-l); color: var(--fg-dim); font-size: 11px; letter-spacing: .04em; margin-right: 6px; }
-  table.todaytbl td:first-child { margin-bottom: 4px; }
+  table.todaytbl td:first-child { margin-bottom: 4px; white-space: normal; }
   table.todaytbl td:first-child b { font-size: 15px; }
   table.todaytbl td:last-child { margin-top: 4px; }
 }
