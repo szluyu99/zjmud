@@ -937,8 +937,33 @@ html[data-theme="light"] header { background: var(--bg-head); }
 html[data-palette="bamboo"] header { background: var(--bg-head); }
 /* 首页每节已经有「图／事／典」小印章，不再叠一个菱形 */
 .home h3::before { display: none; }
+/* 「今天能做什么」：桌面最后一列别挤成一字一行；手机上一条一张卡 */
+table.todaytbl th:last-child, table.todaytbl td:last-child { white-space: nowrap; }
+table.todaytbl th:nth-child(2), table.todaytbl td:nth-child(2) { min-width: 7em; }
+table.todaytbl th:nth-child(3), table.todaytbl td:nth-child(3) { min-width: 4.5em; }
+@media (max-width: 640px) {
+  table.todaytbl, table.todaytbl tbody, table.todaytbl tr { display: block; }
+  table.todaytbl thead { display: none; }
+  table.todaytbl tr { margin: 0 0 10px; padding: 9px 12px; border: 1px solid var(--line2); border-left: 3px solid var(--seal); border-radius: 3px; background: var(--bg-card); }
+  table.todaytbl td { display: block; border: 0; padding: 1px 0; }
+  table.todaytbl td[data-l]::before { content: attr(data-l); color: var(--fg-dim); font-size: 11px; letter-spacing: .04em; margin-right: 6px; }
+  table.todaytbl td:first-child { margin-bottom: 4px; }
+  table.todaytbl td:first-child b { font-size: 15px; }
+  table.todaytbl td:last-child { margin-top: 4px; }
+}
+/* 奇遇三栏都装着长句，手机上给足宽度横向滑，别把路径拆成一个字一行 */
+@media (max-width: 600px) { .tw > table.myth { min-width: 620px; } }
+/* 兵器页的长名单：先露前几项，其余点开看 */
+details.morelist { margin-top: 3px; }
+details.morelist summary { color: var(--fg-dim); font-size: 12px; cursor: pointer; }
+details.morelist summary:hover { color: var(--seal); }
+details.morelist[open] summary { margin-bottom: 3px; }
 /* 完整度表：第一列给人看的类别名，别被条形挤成三行 */
 @media (min-width: 861px) {
   #coverage-table th:nth-child(1), #coverage-table td:nth-child(1) { min-width: 104px; }
   #coverage-table td.bar { min-width: 110px; }
+}
+/* 顶栏加了分类签后变高，右侧目录吸顶要躲开它，别把「收起」压在导航下面 */
+@media (min-width: 1100px) {
+  .colside { top: 126px; max-height: calc(100vh - 140px); }
 }

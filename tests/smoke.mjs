@@ -35,6 +35,8 @@ import { wikiLifeChecks } from './wiki-life.mjs';
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
 const GAMES = ['zjmud', 'zjrogue'].filter((g) => !only.length || only.includes(g));
+// WIKI_ONLY=1 只跑百科检查，不注册角色、不进游戏；改百科时用这个就够了。
+const WIKI_ONLY = process.env.WIKI_ONLY === '1';
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
   .find((p) => p && fs.existsSync(p));
@@ -98,7 +100,7 @@ const room = (page) => page.evaluate(() => document.querySelector('#exits tr:nth
 async function waitRoom(page, name, ms) { for (const t0 = Date.now(); Date.now() - t0 < ms;) { if ((await room(page)) === name) return true; await page.waitForTimeout(250); } return false; }
 
 // ---------- every game: loads, registers, layout intact, minimap opens ----------
-for (const g of GAMES) {
+for (const g of (WIKI_ONLY ? [] : GAMES)) {
   const ctx = await phone(), page = await ctx.newPage(), errs = [];
   watch(page, errs, g);
   try {
@@ -1465,6 +1467,12 @@ async function zjmudExtras(page, ctx) {
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
+    for (const [k, t] of [['shops', '商店与补给'], ['rooms', '地点'], ['pfm', '绝招'], ['gear', '装备']]) {
+      await pga.evaluate((x) => { location.hash = x; }, '#/' + k);
+      const hok = await until(pga, () => (document.querySelector('main h2')?.textContent || '').trim().length > 0, 8000);
+      const ht = await pga.evaluate(() => (document.querySelector('main h2')?.textContent || '').trim());
+      check('zjmud: ' + t + ' 页有页面标题', hok && ht === t, ht);
+    }
     const badRoutes = [], badText = [];
     for (const h of [...new Set(aLinks)].filter((x) => x.startsWith('#/') && x !== '#/all')) {
       await pga.evaluate((x) => { location.hash = x; }, h);
@@ -1688,6 +1696,29 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 兵器与武功按 enable 类别横向对照',
       /兵器与武功/.test(wpTxt) && wpRows >= 10 && /剑法/.test(wpTxt) && /至尊剑/.test(wpTxt) && /空手/.test(wpTxt) && /skill_type/.test(wpTxt) && /伤害 500/.test(wpTxt),
       'rows=' + wpRows + ' ' + wpTxt.slice(0, 120));
+    const wpMore = await pg.evaluate(() => {
+      const d = document.querySelector('main details.morelist');
+      return { more: !!d, sum: d ? d.querySelector('summary').textContent : '', n: d ? d.querySelectorAll('a').length : 0 };
+    });
+    check('zjmud: 兵器页的长名单可以点开看全', wpMore.more && /另 \d+ (门|件)/.test(wpMore.sum) && wpMore.n > 0, JSON.stringify(wpMore));
+    await open('/moves');
+    const mv2 = await pg.evaluate(() => {
+      const th = [...document.querySelectorAll('main table thead th')].find((x) => x.textContent === '招式数');
+      return { w: th ? Math.round(th.getBoundingClientRect().width) : 0, h: th ? Math.round(th.getBoundingClientRect().height) : 0 };
+    });
+    check('zjmud: 招式总表的「招式数」表头在手机上一行放得下', mv2.w >= 38 && mv2.h <= 34, JSON.stringify(mv2));
+    await open('/myth');
+    const my2 = await pg.evaluate(() => {
+      const t = document.querySelector('main table.myth'), tw = t && t.closest('.tw'), td = t && t.querySelector('tbody td');
+      return { td: td ? Math.round(td.getBoundingClientRect().width) : 0, scroll: tw ? tw.scrollWidth - tw.clientWidth : 0 };
+    });
+    check('zjmud: 奇遇三栏表在手机上横向滑动，不再挤成一字一行', my2.td >= 180 && my2.scroll > 0, JSON.stringify(my2));
+    await open('/today');
+    const td2 = await pg.evaluate(() => {
+      const t = document.querySelector('table.todaytbl'), tr = t && t.querySelector('tbody tr'), tw = t && t.closest('.tw');
+      return { row: tr ? getComputedStyle(tr).display : '', tw: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
+    });
+    check('zjmud: 今天页在手机上按条堆成卡片，不需要横向滑', td2.row === 'block' && td2.tw === 0 && td2.labels >= 4, JSON.stringify(td2));
     const dnTxt = await open('/gap');
     check('zjmud: 缺口页按同名复核零引用人物',
       /人物死文件复核：同名人物另有位置/.test(dnTxt) && /58/.test(dnTxt) && /同名人物与位置/.test(dnTxt),
@@ -1733,6 +1764,13 @@ async function zjmudExtras(page, ctx) {
         return { scroll: tw ? tw.scrollWidth - tw.clientWidth : 0, heads: t ? [...t.querySelectorAll('thead th')].map((h) => h.innerText) : [] };
       });
       check('zjmud: 状态矩阵在桌面上不产生横向滚动', st.scroll === 0 && st.heads.includes('清除／解药'), JSON.stringify(st));
+      await pgl.goto(BASE + 'wiki/?g=zjmud#/today', { waitUntil: 'domcontentloaded' });
+      await until(pgl, () => /今天能做什么/.test(document.querySelector('main')?.innerText || ''), 15000);
+      const tdl = await pgl.evaluate(() => {
+        const th = [...document.querySelectorAll('table.todaytbl thead th')].pop();
+        return th ? { w: Math.round(th.getBoundingClientRect().width), h: Math.round(th.getBoundingClientRect().height) } : { w: 0, h: 0 };
+      });
+      check('zjmud: 今天页桌面「看哪页」不被挤成竖排', tdl.w >= 40 && tdl.h <= 34, JSON.stringify(tdl));
       await ctxL.close();
     }
     await ctxN.close();

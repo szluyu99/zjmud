@@ -2507,7 +2507,7 @@
     const kinds = [['', '全部'], ['perform', '招式'], ['exert', '运功']];
     const es = (f ? all.filter((e) => e.p.k === f) : all).slice().sort((a, b) => a.p.name.localeCompare(b.p.name, 'zh'));
     const taught = all.filter((e) => e.s.teach.length).length;
-    return chips(kinds, f, '#/pfm') +
+    return '<h2>绝招</h2>' + chips(kinds, f, '#/pfm') +
       '<p><a class="btn" href="#/effects">绝招效果总表：每个绝招对目标和自身做什么 →</a></p>' +
       '<div class="muted">共 ' + all.length + ' 个绝招，其中 ' + taught + ' 个有师父能教。招式要有对应兵器/功夫做底子，运功类的直接 exert。</div>' +
       listPage(es, '#/pfm' + (f ? '?f=' + f : ''), page, (e) => {
@@ -2940,13 +2940,17 @@
         .sort((a, b) => (b.s.pfm || []).length - (a.s.pfm || []).length || (b.s.teach || []).length - (a.s.teach || []).length || a.s.name.localeCompare(b.s.name, 'zh'));
       const ws = (wepsOf[c] || []).slice().sort((a, b) => b.d - a.d || (a.i.value || 0) - (b.i.value || 0));
       if (!ss.length && !ws.length) return '';
-      const skTxt = ss.length ? ss.slice(0, 10).map(({ id, s }) =>
-        skLink(id) + '<span class="muted">' + ((s.teach || []).length ? ' · ' + s.teach.length + ' 人教' : '') + ((s.pfm || []).length ? ' · 绝招 ' + s.pfm.length : '') + '</span>').join('<br>') +
-        (ss.length > 10 ? '<br><span class="muted">等 ' + ss.length + ' 门</span>' : '') : '<span class="muted">没有武功挂这一类</span>';
-      const wTxt = ws.length ? ws.slice(0, 8).map(({ f, i }) => {
+      const skLine = ({ id, s }) =>
+        skLink(id) + '<span class="muted">' + ((s.teach || []).length ? ' · ' + s.teach.length + ' 人教' : '') + ((s.pfm || []).length ? ' · 绝招 ' + s.pfm.length : '') + '</span>';
+      const wLine = ({ f, i }) => {
         const src = sourceBrief(i);
         return itemLink(f) + '<span class="muted"> · 伤害 ' + dmgText(i) + (i.w ? ' · 重 ' + i.w : '') + (src ? ' · ' + src : '') + '</span>';
-      }).join('<br>') + (ws.length > 8 ? '<br><span class="muted">等 ' + ws.length + ' 件</span>' : '') : '<span class="muted">这一类不用兵器（空手）</span>';
+      };
+      const more = (list, n, unit, line) => list.length > n
+        ? '<details class="morelist"><summary>另 ' + (list.length - n) + ' ' + unit + '（点开看全）</summary>' + list.slice(n).map(line).join('<br>') + '</details>'
+        : '';
+      const skTxt = ss.length ? ss.slice(0, 10).map(skLine).join('<br>') + more(ss, 10, '门', skLine) : '<span class="muted">没有武功挂这一类</span>';
+      const wTxt = ws.length ? ws.slice(0, 8).map(wLine).join('<br>') + more(ws, 8, '件', wLine) : '<span class="muted">这一类不用兵器（空手）</span>';
       return '<tr><td><b>' + esc(catName(c)) + '</b><br><code>' + esc(c) + '</code></td><td>' + skTxt + '</td><td>' + wTxt + '</td></tr>';
     }).join('');
     const totalW = Object.values(wepsOf).reduce((a, l) => a + l.length, 0);
@@ -2993,7 +2997,7 @@
       '<tr><td><b>④ 自制</b></td><td>自己命名、开光，属性比店货高</td><td>攒胚子和材料去铸剑室，流程见<a href="#/forge">铸造</a>；耐久掉光了要修，见<a href="#/life">生活技能</a>。</td></tr>' +
       '<tr><td><b>⑤ 套装与宝石</b></td><td>凑套装件数、往孔里镶宝石</td><td>四套套装按件数给加成（<a href="#/suit">套装</a>）；宝石链和镶嵌门槛见<a href="#/gem">宝石</a>。</td></tr>' +
       '</tbody></table></div><p class="muted">装备只决定打得多疼、挨得多疼；能不能打中、能不能躲开看武功和<a href="#/attr">属性</a>。</p>') : '';
-    return chips(kinds, f, '#/gear') +
+    return '<h2>装备</h2>' + chips(kinds, f, '#/gear') +
       '<div class="muted">' + W.length + ' 件兵器、' + A.length + ' 件有防御值的防具' + (zeroArm ? '（另有 ' + zeroArm + ' 件防御为 0 的装备，只在<a href="#/slot">按部位对比</a>里列出）' : '') + '。伤害最高的兵器：' + (bestW ? itemLink(bestW.k) + '（' + bestW.v + '）' : '—') +
       '；防御最高的防具：' + (bestA ? itemLink(bestA.k) + '（' + bestA.v + '）' : '—') + '。<a href="#/slot/cloth">按部位对比 →</a>　<a href="#/weapon">按兵器类别看武功与出处 →</a></div>' +
       stages +
@@ -3024,7 +3028,7 @@
         '<table><thead><tr><th>谁在卖</th><th>卖什么</th></tr></thead><tbody>' +
         nowhere.map(([k, n]) => '<tr><td>' + npcLink(k) + '</td><td>' + n.sell.slice(0, 10).map((g) => itemLink(g)).join('、') + (n.sell.length > 10 ? ' <span class="muted">等 ' + n.sell.length + ' 种</span>' : '') + '</td></tr>').join('') +
         '</tbody></table>') : '';
-      return head + '<p><a class="btn" href="#/economy">商店与物价：定价、补货和耐久 →</a></p>' + '<div class="cards2">' + rows0.map(([rg, list]) => {
+      return '<h2>商店与补给</h2>' + head + '<p><a class="btn" href="#/economy">商店与物价：定价、补货和耐久 →</a></p>' + '<div class="cards2">' + rows0.map(([rg, list]) => {
         const goods = new Set();
         for (const [, n] of list) for (const g of n.sell) goods.add(g);
         // 卡片本身是链接，预览只能放纯文字；再嵌 <a> 会把卡片拆成好几块
@@ -3164,9 +3168,9 @@
     }).join('');
     const C = M.challenge || {}, T = M.thief || {}, CL = M.clear || {};
     return '<h2>奇遇与传说</h2><div class="muted">这些是世界里自己发生的事：不用接任务，到点站在对的地方，或者在线等系统抽到你就行。下面全部从源码的时间判断、<code>random()</code> 分支和 <code>give_gift</code> 调用里读出来。</div>' +
-      section('定时奇遇（' + (M.events || []).length + ' 处）', '<div class="tw"><table><thead><tr><th>事件</th><th>什么时候 · 在哪</th><th>可能发生什么</th></tr></thead><tbody>' + evRows + '</tbody></table></div><p class="muted">概率按源码里的 <code>random(365)</code>／<code>random(100)</code> 分支换算；同一时刻只对当时在房间里活着的玩家结算。</p>') +
+      section('定时奇遇（' + (M.events || []).length + ' 处）', '<div class="tw"><table class="myth"><thead><tr><th>事件</th><th>什么时候 · 在哪</th><th>可能发生什么</th></tr></thead><tbody>' + evRows + '</tbody></table></div><p class="muted">概率按源码里的 <code>random(365)</code>／<code>random(100)</code> 分支换算；同一时刻只对当时在房间里活着的玩家结算。</p>') +
       section('神话传说（' + (M.stories || []).length + ' 段）', '<p class="muted">故事系统约每 60–70 分钟随机播一段（源码 <code>3600 + random(600)</code> 秒），同一段至少隔 30 分钟才会再被选中（金斗云是 24 小时）。台词发给在线玩家；带出的东西按源码里的 <code>give_gift</code>／<code>new()</code> 结算，通常也是随机抽在线玩家。</p>' +
-        '<div class="tw"><table><thead><tr><th>故事</th><th>开场</th><th>会带出什么</th></tr></thead><tbody>' + storyRows + '</tbody></table></div>') +
+        '<div class="tw"><table class="myth"><thead><tr><th>故事</th><th>开场</th><th>会带出什么</th></tr></thead><tbody>' + storyRows + '</tbody></table></div>') +
       (C.when ? section('整点挑战者', '<table><tbody>' +
         '<tr><td>什么时候</td><td>' + esc(C.when) + '</td></tr>' +
         '<tr><td>在哪</td><td>' + (C.where || []).map(roomLink).join('、') + '</td></tr>' +
@@ -3424,7 +3428,7 @@
 
   function roomsPage() {
     const rs = Object.entries(D.regions).sort((a, b) => b[1].rooms.length - a[1].rooms.length);
-    return '<div class="muted">按区域</div>' + rows(rs.map(([k, r]) => row('#/region/' + enc(k), r.name, r.rooms.length + ' 处', k))) +
+    return '<h2>地点</h2><div class="muted">按区域排：' + rs.length + ' 片地图、' + Object.keys(D.rooms).length + ' 间房；点区域看这一片怎么走。</div>' + rows(rs.map(([k, r]) => row('#/region/' + enc(k), r.name, r.rooms.length + ' 处', k))) +
       '<p><a class="btn" href="#/refresh">刷新与产出：多久重置、每间房刷几个 →</a></p>';
   }
 
@@ -4597,7 +4601,7 @@ function changesPage() {
     const JJ = D.jj || {};
     const ROW = [];
     const pull = (when, what, where, gate, href, label) =>
-      ROW.push('<tr><td><b>' + when + '</b></td><td>' + what + '</td><td>' + where + '</td><td>' + gate + '</td><td><a href="#/' + href + '">' + label + '</a></td></tr>');
+      ROW.push('<tr><td><b>' + when + '</b></td><td data-l="做什么">' + what + '</td><td data-l="在哪">' + where + '</td><td data-l="门槛／给什么">' + gate + '</td><td data-l="看哪页"><a href="#/' + href + '">' + label + '</a></td></tr>');
     if (DL.temple) pull('每天一次', '武庙签到 <code>day_sign</code>', '<a href="#/room/' + enc(DL.temple.room) + '">扬州武庙</a>', '+' + numFmt(DL.temple.exp) + ' 经验、同额潜能、一颗冲脉丹（下品），再抽一次礼包', 'daily', '每日页');
     if (DL.streak) pull('每天一次', '连签 <code>daysign</code>', '任意地方', numFmt(DL.streak.base) + ' + random(' + numFmt(DL.streak.roll) + ') + 连续天数×' + numFmt(DL.streak.perDay) + ' 经验与潜能；礼包概率 (10 + 天数×10)%，第 6 天 70%', 'daily', '每日页');
     if (DL.online) pull('每 ' + Math.round(DL.online.gate / (DL.online.perSec || 1) / 60) + ' 分钟', '在线奖励 <code>getreward</code>', '任意地方', '每 ' + ((DL.online.beatMs || 2000) / 1000) + ' 秒心跳 +' + DL.online.per + ' 点（约每秒 ' + (DL.online.perSec || 1) + ' 点），攒 ' + numFmt(DL.online.gate) + ' 点（约 ' + Math.round(DL.online.gate / (DL.online.perSec || 1) / 60) + ' 分钟）能领一次，最多攒 ' + Math.round(DL.online.cap / (DL.online.perSec || 1) / 3600) + ' 小时；经验=点数、潜能=点数÷2、铜钱=点数', 'daily', '每日页');
@@ -4638,7 +4642,7 @@ function changesPage() {
     introParts.push('几个节日礼包');
     return '<h2>今天能做什么</h2>' +
       '<p class="muted">把散在各页里的「什么时候能做什么」拼成一张表：' + introParts.join('、') + '。</p>' +
-      section('时间表', '<table class="verify"><thead><tr><th>什么时候</th><th>做什么</th><th>在哪</th><th>门槛 / 给什么</th><th>看哪页</th></tr></thead><tbody>' + ROW.join('') + '</tbody></table>') +
+      section('时间表', '<div class="tw"><table class="verify todaytbl"><thead><tr><th>什么时候</th><th>做什么</th><th>在哪</th><th>门槛 / 给什么</th><th>看哪页</th></tr></thead><tbody>' + ROW.join('') + '</tbody></table></div>') +
       section('一天最省事的顺序', '<ol class="plainlist">' +
         '<li>上线先 <code>day_sign</code>（武庙）和 <code>daysign</code>，两个都是每天一次，顺手。</li>' +
         '<li><code>getreward</code> 看一眼能领多少——它是按在线时间攒的（每 ' + ((DL.online && DL.online.beatMs || 2000) / 1000) + ' 秒心跳 +' + (DL.online ? DL.online.per : 2) + ' 点，约每秒 ' + ((DL.online && DL.online.perSec) || 1) + ' 点），攒满 ' + (DL.online ? Math.round(DL.online.cap / (DL.online.perSec || 1) / 3600) : 12) + ' 小时不领就停了。</li>' +
@@ -5437,7 +5441,7 @@ function changesPage() {
       '<div class="muted">每门武功普通出招的静态 action 表：一击的伤害%、命中／躲闪／招架修正、force 与解锁字段。共 <b>' + list.length + '</b> 门武功、<b>' + totalActs.toLocaleString('en-US') + '</b> 个招式。点武功名看每一招的原文和数值。</div>' +
       section('按武功看', '<form class="routeform" id="moves-form"><label>筛选武功、编号或伤害类型 <input id="moves-q" type="search" placeholder="例如：剑法、taiji、刺伤"></label></form>' +
         '<p class="pline">显示 <b id="moves-count">' + list.length + '</b> 门武功</p>' +
-        '<div class="tw"><table><thead><tr><th>武功</th><th class="n">招式数</th><th class="n">伤害%</th><th class="n">attack / dodge / parry</th><th class="n">force%</th><th class="n">lvl 字段</th><th>伤害类型</th></tr></thead><tbody id="moves-body">' + rows + '</tbody></table></div>' +
+        '<div class="tw"><table class="moves"><thead><tr><th>武功</th><th class="n">招式数</th><th class="n">伤害%</th><th class="n">attack / dodge / parry</th><th class="n">force%</th><th class="n">lvl 字段</th><th>伤害类型</th></tr></thead><tbody id="moves-body">' + rows + '</tbody></table></div>' +
         '<p class="muted">数值是源码静态 action 表里的原始字段：damage／force 是比例加成，不是最终伤害点数；attack／dodge／parry 是命中与防守修正。lvl 只是静态阈值字段，实际择招条件由各武功的 <code>query_action()</code> 决定，不能统一当成解锁等级。</p>');
   }
   function movesDetail(k) {
@@ -10655,7 +10659,7 @@ function changesPage() {
       for (const th of t.querySelectorAll('tr:first-child th')) th.scope = 'col';
       // 四列以上的表在窄屏按 560px 横向滚动，避免每列被压成两三个字；
       // 自带手机卡片布局的表（六列堆成卡片）不套这个宽度，否则会把卡片撑成横条。
-      if (t.rows[0] && t.rows[0].cells.length >= 4 && !t.matches('#coverage-table, .ask, .event-list, .fam-power, .gate-list, .net-list, .npc-top, .shop-list, .story')) t.classList.add('wide');
+      if (t.rows[0] && t.rows[0].cells.length >= 4 && !t.matches('#coverage-table, .ask, .event-list, .fam-power, .gate-list, .net-list, .npc-top, .shop-list, .story, .todaytbl')) t.classList.add('wide');
       // 超过 40 行的长表：桌面上给固定高度 + 吸顶表头，手机上仍走整页滚动。
       if (t.rows.length > 40) box.classList.add('long');
       if (t.classList.contains('slot') || t.id === 'verify-records') {
