@@ -3167,20 +3167,20 @@
   function mythPage() {
     const M = D.myth;
     if (!M) return notFound();
-    const evRows = (M.events || []).map((e) => '<tr><td><b>' + esc(e.name) + '</b><br><span class="muted"><code>' + esc(e.source) + '</code></span></td><td>' + esc(e.when) + '<br>' + roomLink(e.room) + '</td><td>' +
+    const evRows = (M.events || []).map((e) => '<tr><td><b>' + esc(e.name) + '</b><br><span class="muted"><code>' + esc(e.source) + '</code></span></td><td data-l="什么时候 · 在哪">' + esc(e.when) + '<br>' + roomLink(e.room) + '</td><td data-l="可能发生什么">' +
       (e.tiers || []).map((t) => '<div><span class="muted">' + esc(t.odds) + '</span> <b>' + esc(t.title) + '</b>' + ((t.gain || []).length ? '：' + t.gain.map(mythGain).join('；') : '：没有收获') + '</div>').join('') + '</td></tr>').join('');
     const storyRows = (M.stories || []).map((s) => {
       const gifts = (s.gifts || []).map((g) => mythGain(g)).filter(Boolean);
       const first = (s.lines || []).slice(0, 2).join(' ');
-      return '<tr><td><b>' + esc(s.name) + '</b><br><span class="muted"><code>' + esc(s.source) + '</code></span></td><td>' + esc(first) + ((s.lines || []).length > 2 ? '…' : '') +
+      return '<tr><td><b>' + esc(s.name) + '</b><br><span class="muted"><code>' + esc(s.source) + '</code></span></td><td data-l="开场">' + esc(first) + ((s.lines || []).length > 2 ? '…' : '') +
         ((s.lines || []).length ? '<details><summary>看完整台词（' + s.lines.length + ' 句）</summary><div class="muted">' + s.lines.map((l) => esc(l)).join('<br>') + '</div></details>' : '') +
-        '</td><td>' + (gifts.length ? gifts.join('；') : '<span class="muted">只播剧情，没有直接给东西</span>') + '</td></tr>';
+        '</td><td data-l="会带出什么">' + (gifts.length ? gifts.join('；') : '<span class="muted">只播剧情，没有直接给东西</span>') + '</td></tr>';
     }).join('');
     const C = M.challenge || {}, T = M.thief || {}, CL = M.clear || {};
     return '<h2>奇遇与传说</h2><div class="muted">这些是世界里自己发生的事：不用接任务，到点站在对的地方，或者在线等系统抽到你就行。下面全部从源码的时间判断、<code>random()</code> 分支和 <code>give_gift</code> 调用里读出来。</div>' +
-      section('定时奇遇（' + (M.events || []).length + ' 处）', '<div class="tw"><table class="myth"><thead><tr><th>事件</th><th>什么时候 · 在哪</th><th>可能发生什么</th></tr></thead><tbody>' + evRows + '</tbody></table></div><p class="muted">概率按源码里的 <code>random(365)</code>／<code>random(100)</code> 分支换算；同一时刻只对当时在房间里活着的玩家结算。</p>') +
+      section('定时奇遇（' + (M.events || []).length + ' 处）', '<div class="tw"><table class="myth cardtbl"><thead><tr><th>事件</th><th>什么时候 · 在哪</th><th>可能发生什么</th></tr></thead><tbody>' + evRows + '</tbody></table></div><p class="muted">概率按源码里的 <code>random(365)</code>／<code>random(100)</code> 分支换算；同一时刻只对当时在房间里活着的玩家结算。</p>') +
       section('神话传说（' + (M.stories || []).length + ' 段）', '<p class="muted">故事系统约每 60–70 分钟随机播一段（源码 <code>3600 + random(600)</code> 秒），同一段至少隔 30 分钟才会再被选中（金斗云是 24 小时）。台词发给在线玩家；带出的东西按源码里的 <code>give_gift</code>／<code>new()</code> 结算，通常也是随机抽在线玩家。</p>' +
-        '<div class="tw"><table class="myth"><thead><tr><th>故事</th><th>开场</th><th>会带出什么</th></tr></thead><tbody>' + storyRows + '</tbody></table></div>') +
+        '<div class="tw"><table class="myth cardtbl"><thead><tr><th>故事</th><th>开场</th><th>会带出什么</th></tr></thead><tbody>' + storyRows + '</tbody></table></div>') +
       (C.when ? section('整点挑战者', '<table><tbody>' +
         '<tr><td>什么时候</td><td>' + esc(C.when) + '</td></tr>' +
         '<tr><td>在哪</td><td>' + (C.where || []).map(roomLink).join('、') + '</td></tr>' +

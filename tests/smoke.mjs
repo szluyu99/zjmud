@@ -1738,10 +1738,10 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 招式总表的「招式数」表头在手机上一行放得下', mv2.w >= 38 && mv2.h <= 34, JSON.stringify(mv2));
     await open('/myth');
     const my2 = await pg.evaluate(() => {
-      const t = document.querySelector('main table.myth'), tw = t && t.closest('.tw'), td = t && t.querySelector('tbody td');
-      return { td: td ? Math.round(td.getBoundingClientRect().width) : 0, scroll: tw ? tw.scrollWidth - tw.clientWidth : 0 };
+      const t = document.querySelector('main table.myth'), tw = t && t.closest('.tw'), tr = t && t.querySelector('tbody tr');
+      return { row: tr ? getComputedStyle(tr).display : '', scroll: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
     });
-    check('zjmud: 奇遇三栏表在手机上横向滑动，不再挤成一字一行', my2.td >= 180 && my2.scroll > 0, JSON.stringify(my2));
+    check('zjmud: 奇遇三栏表在手机上按条堆成卡片', my2.row === 'block' && my2.scroll === 0 && my2.labels >= 6, JSON.stringify(my2));
     await open('/today');
     const td2 = await pg.evaluate(() => {
       const t = document.querySelector('table.todaytbl'), tr = t && t.querySelector('tbody tr'), tw = t && t.closest('.tw');
