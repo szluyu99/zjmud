@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1542,6 +1542,16 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 师徒页补上清理门户的时间与废武功细节',
       /清理门户：谁会来/.test(scTxt) && /100,000/.test(scTxt) && /内功、轻功、招架、暗器整类删除/.test(scTxt) && /中央广场/.test(scTxt) && /detach\/times/.test(scTxt),
       scTxt.slice(0, 100));
+    const stTxt = await open('/status');
+    check('zjmud: 状态页讲清中毒结算、驱散和天气病',
+      /状态与异常/.test(stTxt) && /个状态/.test(stTxt) && /exert dispel/.test(stTxt) && /断肠花毒/.test(stTxt) && /化骨掌伤/.test(stTxt) && /1\/4/.test(stTxt),
+      stTxt.slice(0, 100));
+    const jlTxt = await open('/jiali');
+    check('zjmud: 加力页给出上限、消耗和伤害换算',
+      /加力与内力/.test(jlTxt) && /enforce max/.test(jlTxt) && /÷ 300/.test(jlTxt) && /远程/.test(jlTxt) && /每击/.test(jlTxt),
+      jlTxt.slice(0, 100));
+    check('zjmud: 师徒页补上门派身份与首席奖励',
+      /门派里的身份/.test(scTxt) && /首席奖励/.test(scTxt) && /冲脉丹\[极品\]/.test(scTxt) && /out_family/.test(scTxt) && /family/.test(scTxt));
     await ctxN.close();
   }
 

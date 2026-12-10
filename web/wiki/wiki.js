@@ -5026,6 +5026,88 @@ function changesPage() {
       section('出处', '<p class="muted">' + A.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '：<code>attack.c</code> 的 <code>init()</code> 判三种自动开打，<code>punishd.c</code> 扫描通缉与判师，<code>zhang.c</code> 负责抓捕和刑期。</p>');
   }
 
+  // ---------- 状态与异常 ----------
+  function statusPage() {
+    const C = D.conditions;
+    if (!C) return notFound();
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    const sk = (id, name) => (D.skills[id] ? skLink(id) : esc(name || id));
+    const rows = [
+      ['huagu', '化骨掌伤', sk('huagu-mianzhang'), '每回合按毒等级扣气血／精神，死亡描述「筋断骨碎」', '普通运功驱散'],
+      ['ningxue_shenzhao', '凝血之扰', sk('ningxue-shenzhao'), '毒发时喷血、血液渐凝', '普通运功驱散'],
+      ['cuixin_zhang', '催心掌掌力', sk('cuixin-zhang'), '按毒等级持续扣气血／精神', '普通运功驱散'],
+      ['sanyin', '三阴蜈蚣爪之毒', sk('sanyin-wugongzhao'), '按毒等级持续扣气血／精神', '普通运功驱散'],
+      ['tougu_zhen', '透骨寒针之扰', sk('tougu-zhen'), '按毒等级持续扣气血／精神', '普通运功驱散'],
+      ['yinfeng_dao', '阴风刮骨之扰', sk('yinfeng-dao'), '按毒等级持续扣气血／精神', '普通运功驱散'],
+      ['xx_poison', '星宿掌毒', sk('chousui-zhang'), '奇寒发作，按毒等级扣气血／精神', '普通运功驱散'],
+      ['huanyin_poison', '幻阴寒毒', sk('huanyin-zhi'), '精神 -等级/6，气血 -等级/3', '普通运功驱散'],
+      ['fire_poison', '星宿毒焰', sk('chousui-zhang'), '按毒等级持续扣气血／精神', '普通运功驱散'],
+      ['ice_poison', '寒冰掌毒', sk('hanbing-mianzhang'), '奇寒发作，按毒等级扣气血／精神', '只有装备九阳神功能驱散'],
+      ['xuanming_poison', '玄冥寒毒', sk('xuanming-zhang'), '寒毒入体，按毒等级扣气血／精神', '九阳神功：按九阳等级 + 内功/100 削减'],
+      ['snake_poison', '灵蛇巨毒', sk('lingshe-zhangfa'), '腹痛如绞，按毒等级扣气血／精神', '自己驱不散；帮手要有一阳指或内力上限 ≥ 3,500'],
+      ['flower_poison', '断肠花毒', '神龙岛草丛', '每回合精神 -25~49、气血 -50~99，扣上限', '内功驱不散；内功 ≥ 300 级才会随时间消退'],
+      ['zhua_poison', '凝血之毒', '没找到主动施加的招式', '按毒等级持续扣气血／精神', '源码里没有驱散函数'],
+      ['poison_sandu', '三毒', '没找到主动施加的招式', '每回合精神、气血各伤 10，而且毒不会自己减弱', '源码里没有驱散函数，持续时间也不减，等于不会自己结束'],
+      ['scorpion_poison', '蝎毒', '蝎子等毒物', '每回合精神、气血各伤 10', '源码里没有驱散函数，只能等持续时间走完'],
+    ].map((r) => '<tr><td><b>' + esc(r[1]) + '</b></td><td>' + r[2] + '</td><td class="muted">' + r[3] + '</td><td>' + r[4] + '</td></tr>').join('');
+    return '<h2>状态与异常</h2>' +
+      '<p class="muted">源码里一共 <b>' + C.total + '</b> 个状态（<code>condition</code>），包括中毒、疾病、药效、通缉和剧情标记。这一页讲通用的结算方式、常见的毒怎么解，以及哪些状态会一直跟着你。</p>' +
+      section('状态是怎么结算的', '<ul class="plainlist">' +
+        '<li>状态按回合结算：每回合先看它要不要继续、扣多少气血／精神，再决定下一回合还剩多久。中毒类会一直持续到毒素耗尽或被驱散。</li>' +
+        '<li>毒有三个数：<b>等级</b>（按施毒者的武功算）、<b>剩余毒量</b>（<code>remain</code>，按等级和持续回合折算）、<b>来源 id</b>（同一来源的毒会合并，等级取高者；不同来源混在一起，毒名会变成「毒」或「剧毒」）。</li>' +
+        '<li>每回合伤害：精神伤害先把毒等级分段折算（不到 32 减半、32–63 算 16+超出/4、64 以上算 24+超出/8，最低按 10），再取 <code>d/2 + random(d)</code>；气血伤害 = 等级/2 + √剩余毒量/2。两者都再按一半数值扣<b>有效上限</b>，所以中毒后喝药也回不满。</li>' +
+        '<li>你每回合会用内功修为抵消一部分毒：剩余毒量先减抗毒加成，再减内功等级；减到不高于内功等级时下一回合自动清除。游戏会提示「剩余毒素将在 N 回合后清除」。</li>' +
+        '</ul>') +
+      section('运功驱散：exert dispel', '<ul class="plainlist">' +
+        '<li>先 <code>enable</code> 一门内功，再用 <code>exert dispel</code>（也可以指定同房间的人帮忙）。自己用至少 <b>300</b> 内力起手、扣 100；帮别人扣 250。</li>' +
+        '<li>驱散毒的门槛是「毒等级 + 10」：你的内功等级 + 毒技/5 + 妙手驱毒等级要够，否则运功没效果还白忙一回合。帮别人驱散门槛再高 20%。</li>' +
+        '<li>驱散消耗的内力按剩余毒量和毒的等级算；毒越重，一次扣得越多。内功不够时只能先扛着，或者找人帮忙。</li>' +
+        '<li>有些毒不吃通用驱散：寒冰掌毒、玄冥寒毒要九阳神功，灵蛇巨毒帮手要一阳指或内力上限 3,500，断肠花毒谁都驱不散；见下表。</li>' +
+        '</ul>') +
+      section('常见的毒与解法', '<div class="tw"><table class="verify"><thead><tr><th>状态</th><th>谁让你中</th><th>发作</th><th>怎么解</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+      section('疾病：天气给的', '<p>每天正午有 1/4 概率结算一次天气病，只影响<b>在室外且活着</b>的人：3–5 月咳嗽、6–8 月中暑、9–11 月伤寒、12–2 月冻伤；另有 1/4 概率改成发烧。判定用 <code>根骨/2 + random(根骨)</code>，冷天加上保暖、热天减去保暖，结果 +5（冻伤不加这 5）仍不到 25 就会得病，持续 <code>30 - 根骨</code> 回合。每回合扣气血（咳嗽／冻伤／发烧 1，中暑 2，伤寒 3）并扣同样多的上限。</p>' +
+        '<p class="muted">解法同样是 <code>exert dispel</code>：门槛是「持续回合 + 60」的内功等级，耗「持续回合 × 10」内力；帮别人门槛和消耗都 ×1.5。</p>') +
+      section('药效与增益', '<ul class="plainlist">' +
+        '<li><code>db_exp</code>／<code>db_exp2</code>：天灵丹／玄灵丹的药效，做师门任务时分别额外给一份／两份经验，在睡觉的房间里会暂停倒计时。</li>' +
+        '<li><code>bandaged</code>／<code>jing_curing</code>：包扎与精神疗养，每回合各回 3 点创伤。</li>' +
+        '<li><code>drunk</code>：醉酒。超过「(根骨 + 内力上限/50) × 2」会直接醉倒；一半以上开始掉精神，四分之一以上反而回一点精神／气血。内功 ≥ 醉酒回合 + 50 才能运功醒酒。</li>' +
+        '<li><code>medicine</code>、<code>bonze_drug</code>、<code>putizi_drug</code>、<code>prostitute</code> 等是药效／剧情标记，本身不直接掉血，靠别的系统读取。</li>' +
+        '</ul>') +
+      section('一直跟着你的状态', '<ul class="plainlist">' +
+        '<li><code>killer</code>：通缉值，杀玩家累加；超过 4,499 会被捕快抓进大牢，刑期按值 ÷ 30 分钟算。见<a href="#/aggro">谁会先动手</a>和<a href="#/penalty">通缉悬赏</a>。</li>' +
+        '<li><code>hunger</code>：断粮／断水时由身体自己加，越拖越重，13 回合后开始真掉气血和上限；16 岁以下会有人送吃的。见<a href="#/heal">恢复</a>。</li>' +
+        '<li><code>bonze_jail</code>、<code>vote_clear</code>、<code>vote_suspension</code> 等是剧情／选举标记，不是战斗状态。</li>' +
+        '</ul>') +
+      section('出处', '<p class="muted"><code>inherit/condition/poison.c</code>（中毒通用结算与驱散）、<code>inherit/condition/illness.c</code>（疾病驱散）、<code>adm/daemons/natured.c</code>（天气得病）、<code>kungfu/condition/*.c</code>（各状态自己的伤害与特殊解法）、<code>kungfu/skill/force/dispel.c</code>（<code>exert dispel</code>）。完整清单共 ' + C.total + ' 个，按类统计：毒 ' + C.groups.poison + '、疾病 ' + C.groups.illness + '、药效 ' + C.groups.drug + '、战斗 ' + C.groups.combat + '、其它 ' + (C.groups.misc + C.groups.other) + '。</p>');
+  }
+
+  // ---------- 加力与内力 ----------
+  function jialiPage() {
+    const L = D.limits && D.limits.jiali;
+    if (!L) return notFound();
+    const rows = [60, 100, 150, 200, 300].map((f) => {
+      const max = Math.floor(f / L.maxDiv);
+      return '<tr><td class="n">' + f + '</td><td class="n">' + max + '</td><td class="n">' + (max ? '每击 ' + max : '—') + '</td><td class="n">' + (max ? '≈ +' + Math.round(max / L.normalDiv * 100) + '% 伤害' : '—') + '</td></tr>';
+    }).join('');
+    return '<h2>加力与内力</h2>' +
+      '<p class="muted">加力（<code>enforce</code>／<code>jiali</code>）是「每一击额外烧几点内力换伤害」。烧多少、换多少、什么时候该关，这一页讲清楚。</p>' +
+      section('怎么开、开多大', '<ul class="plainlist">' +
+        '<li>先 <code>enable</code> 一门内功，再输 <code>enforce 50</code>（或 <code>jiali 50</code>）设定每击烧 50 点内力；<code>enforce max</code> 直接拉满，<code>enforce none</code> 关掉。</li>' +
+        '<li>上限是<b>基本内功等级 ÷ ' + L.maxDiv + '</b>：内功 100 级最多每击 ' + Math.floor(100 / L.maxDiv) + ' 点，200 级 ' + Math.floor(200 / L.maxDiv) + ' 点。超过会被拒绝。</li>' +
+        '<li>没开内功不能加力；<code>hp</code> 面板里内力后面的「(+N)」就是你当前设定的加力值。</li>' +
+        '</ul>') +
+      section('伤害怎么换', '<p>每击中一次：先扣掉 <b>N 点内力</b>，再按 <b>N × 本次伤害 ÷ ' + L.normalDiv + '</b> 加伤害；少数远程／隔空绝招按 <b>÷ ' + L.remoteDiv + '</b> 算，同样内力换得更多。换句话说，普通攻击的伤害大约提高 <b>N / ' + L.normalDiv + '</b>（N=50 时约 +' + Math.round(50 / L.normalDiv * 100) + '%）。</p>' +
+        '<p class="muted">如果当前内力不足 N，这一击不加力也不扣内力。对方的护体内功还能再削掉一部分加成，所以打内功高的对手时收益会缩水。</p>') +
+        '<div class="tw"><table class="verify"><thead><tr><th class="n">基本内功</th><th class="n">每击上限</th><th class="n">每击消耗</th><th class="n">普通攻击加成</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      section('什么时候该开、该关', '<ul class="plainlist">' +
+        '<li>内力上限低的时候别拉满：每击都扣 N，十几击就见底，之后既不能加力也不能放绝招。</li>' +
+        '<li>打小怪、收割残血可以关掉省内力；打高血量目标、需要压回合数时再拉高。</li>' +
+        '<li>加力和 <code>exert recover</code>、绝招抢同一池内力：先算好这一场要放几次绝招，剩下的再给加力。</li>' +
+        '<li>内功等级既决定上限、又决定每回合自然回复，所以练内功是加力收益的总开关，见<a href="#/train">修炼</a>和<a href="#/fight">打斗</a>。</li>' +
+        '</ul>') +
+      section('出处', '<p class="muted">' + L.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '：<code>enforce.c</code> 设上限与开关，<code>combatd.c</code> 扣内力并算 <code>jiali × damage ÷ ' + L.normalDiv + '</code>（远程 ' + L.remoteDiv + '），<code>hp.c</code> 显示当前加力。</p>');
+  }
+
   function settingsPage() {
     const S = D.settings;
     if (!S) return notFound();
@@ -5991,6 +6073,16 @@ function changesPage() {
         '<tr><td><code>betrayer/&lt;门派&gt;</code></td><td>判师时记下原门派</td><td>该门派的态度</td></tr>' +
         '<tr><td><code>detach/times</code></td><td>被逐出师门</td><td>留在档案里，部分门派收徒会看</td></tr>' +
         '</tbody></table></div>') +
+      section('门派里的身份：掌门、首席、师父', (() => {
+        const L = D.limits && D.limits.leader;
+        if (!L) return '<p class="muted">这一版没有读到门派身份配置。</p>';
+        return '<ul class="plainlist">' +
+          '<li><b>掌门／世家长辈</b>：<code>quest</code> 的师门任务从他那里领；经验到 5 万以后，可以 <code>ask</code> 他关于「历练」来正式出师（<code>out_family</code>），出师后才能用 <code>map</code> 看大地图、挂自动师门。</li>' +
+          '<li><b>首席弟子</b>：门派竞技最后的赢家（源码在竞技结算时写入），登录会全服播报。每天可以找掌门 <code>ask</code> 关于「首席奖励」领一次：<b>' + L.bonusGold + ' 两黄金存款 + ' + Number(L.bonusPotential).toLocaleString('en-US') + ' 潜能 + 一颗冲脉丹[极品]</b>；竞技日凌晨 0–6 点不能领。</li>' +
+          '<li><b>师父</b>：收徒用 <code>recruit</code>，开除用 <code>expell</code>／<code>kaichu</code>，只能管自己的直系弟子；玩家也可以当师父、带自己的徒弟。</li>' +
+          '<li><b>同门频道</b>：<code>family &lt;话&gt;</code>，只有同一个门派的人能收到；帮派、同盟频道同理，见<a href="#/chat">聊天</a>。</li>' +
+          '</ul>';
+      })()) +
       section('清理门户：谁会来、怎么躲、被抓到会怎样', (() => {
         const A = D.limits && D.limits.aggro;
         if (!A) return '<p class="muted">这一版没有读到执法配置。</p>';
@@ -8218,6 +8310,8 @@ function changesPage() {
     ['weight', '负重与携带上限', '负重 携带 上限 太重 走不动 背包 臂力 encumbrance', '身上能背多少、超重会怎样、怎么提高上限'],
     ['age', '年龄与岁月', '年龄 变老 容貌 岁月 mud_age 称呼 面具', '年龄怎么涨、老了会怎样、卡住哪些玩法'],
     ['aggro', '谁会先动手', '主动开打 记仇 血债 通缉 捕快 安全区 aggressive vendetta', '哪些 NPC 会先动手、被通缉后谁来抓'],
+    ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
+    ['jiali', '加力与内力', '加力 jiali enforce 内力 伤害 消耗', '加力开多大、每击换多少伤害、什么时候该关'],
     ['nature', '天时', '天时 昼夜 季节 天气 时辰', '昼夜、季节、天气的时段与影响'],
     ['gift', '节日礼包', '节日礼包 礼包 节日', '什么时候发、里面有什么'],
     ['steal', '偷窃', '偷窃 偷 摸东西 steal', '从 NPC 身上摸东西的成功率与后果'],
@@ -8381,7 +8475,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -9216,6 +9310,8 @@ function changesPage() {
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
       ['age', '年龄与岁月', '年龄怎么涨、老了会怎样'],
       ['aggro', '谁会先动手', '哪些 NPC 会先动手、被通缉后谁来抓'],
+      ['status', '状态与异常', '中毒、疾病、药效与驱散'],
+      ['jiali', '加力与内力', '每击烧多少内力、换多少伤害'],
       ['today', '今天', '每天、每周、每月固定时刻能做的事'],
       ['tops', '排行', '六个榜、上榜门槛'],
       ['cmd', '指令', (Array.isArray(D.cmd) && D.cmd.length ? D.cmd.length + ' 条玩家命令' : '玩家命令速查')]
@@ -9451,14 +9547,14 @@ function changesPage() {
 
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1,
-    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手' };
+    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1 };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
-    { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['pfm', '绝招'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['status', '状态'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
+    { label: '武功', items: [['skills', '武功'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
@@ -9652,6 +9748,8 @@ function changesPage() {
       case 'weight': html = weightPage(); break;
       case 'age': html = agePage(); break;
       case 'aggro': html = aggroPage(); break;
+      case 'status': html = statusPage(); break;
+      case 'jiali': html = jialiPage(); break;
       case 'league': html = leaguePage(); break;
       case 'steal': html = stealPage(); break;
       case 'pk': html = pkPage(); break;

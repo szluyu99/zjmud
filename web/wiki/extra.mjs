@@ -3458,6 +3458,9 @@ export function limitsTable(mudlibDir) {
   const battle = read('adm/daemons/combatd.c');
   const channel = read('adm/daemons/channeld.c');
   const mask = read('clone/misc/mask.c');
+  const enforce = read('cmds/skill/enforce.c');
+  const family = read('adm/daemons/familyd.c');
+  const jjenter = read('include/jjenter.h');
 
   const wform = /set_max_encumbrance\((\d+) \+ ob->query\("str"\) \* (\d+) \+ ob->query_str\(\) \* (\d+)\)/.exec(chard);
   const ageYears = num(user, /query\("mud_age"\) \/ (\d+)/, 259200);
@@ -3499,5 +3502,55 @@ export function limitsTable(mudlibDir) {
       dragRoom: '/d/city/guangchang',
       files: ['/feature/attack.c', '/adm/daemons/punishd.c', '/inherit/char/punisher.c', '/kungfu/class/misc/zhang.c', '/adm/daemons/combatd.c'],
     },
+    jiali: {
+      maxDiv: num(enforce, /query_skill\("force"\)\s*\/\s*(\d+)/, 2),
+      normalDiv: num(battle, /else\s*\{\s*damage_bonus = jiali \* damage \/ (\d+)/, 300),
+      remoteDiv: num(battle, /REMOTE_ATTACK[^}]*damage_bonus = jiali \* damage \/ (\d+)/, 200),
+      files: ['/cmds/skill/enforce.c', '/adm/daemons/combatd.c', '/cmds/usr/hp.c'],
+    },
+    leader: {
+      bonusGold: Math.round(num(family, /me->add\("balance",\s*(\d+)\)/, 300000) / 10000),
+      bonusPotential: num(family, /me->add\("potential",\s*(\d+)\)/, 2000),
+      dan: /new\("(\/clone\/shizhe\/dan_chongmai4)"\)/.exec(family)?.[1] || '/clone/shizhe/dan_chongmai4',
+      fromArena: /set_family_leader/.test(jjenter),
+      files: ['/adm/daemons/familyd.c', '/include/jjenter.h', '/adm/daemons/questd.c', '/adm/daemons/channeld.c'],
+    },
+  };
+}
+
+// ---------- 状态（condition）清单 ----------
+// 只做清单与分类：每个 condition 的中文名、是不是毒、有没有自定义驱散函数。
+// 具体施加者和数值由页面按源码逐条写，避免把「有文件」误当成「游戏里一定能中」。
+export function conditionTable(mudlibDir) {
+  const read = (rel) => { try { return fs.readFileSync(path.join(mudlibDir, rel), 'utf8'); } catch { return ''; } };
+  const dir = path.join(mudlibDir, 'kungfu/condition');
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((x) => x.endsWith('.c')).map((x) => x.slice(0, -2)).sort(); } catch (e) { files = []; }
+  const list = files.map((id) => {
+    const src = read('kungfu/condition/' + id + '.c');
+    const cn = (/string\s+chinese_name\s*\(\)\s*\{\s*return\s+"([^"]*)"/.exec(src) || [])[1] || '';
+    return {
+      id,
+      name: cn || id,
+      poison: /inherit\s+POISON/.test(src),
+      dispel: /int\s+dispel\s*\(/.test(src),
+      damage: /receive_(damage|wound)\(/.test(src),
+    };
+  });
+  const GROUPS = {
+    poison: ['poison', 'snake_poison', 'scorpion_poison', 'poison_sandu', 'xx_poison', 'xuanming_poison', 'flower_poison', 'rose_poison', 'huanyin_poison', 'ice_poison', 'fire_poison', 'huagu', 'ningxue_shenzhao', 'shenzhao', 'cuixin_zhang', 'sanxiao_poison', 'sanyin', 'tougu_zhen', 'yinfeng_dao', 'zhua_poison', 'bingcan_duzhang'],
+    illness: ['ill_dongshang', 'ill_fashao', 'ill_kesou', 'ill_shanghan', 'ill_zhongshu', 'hunger', 'duyan'],
+    drug: ['drunk', 'medicine', 'bonze_drug', 'putizi_drug', 'slumber_drug', 'db_exp', 'db_exp2', 'prostitute', 'jing_curing', 'bandaged'],
+    combat: ['killer', 'shenzhao', 'freezing', 'burning', 'nishui', 'iceshock', 'damo_luanqi', 'damo_shangshen', 'damo_zheyuan', 'bianfu-except', 'qiankun-except', 'xixing-fanshi'],
+    misc: ['bonze_jail', 'vote_clear', 'vote_suspension', 'poison-supply'],
+  };
+  const groupOf = {};
+  for (const [g, ids] of Object.entries(GROUPS)) for (const id of ids) groupOf[id] = g;
+  for (const x of list) x.group = groupOf[x.id] || 'other';
+  return {
+    total: list.length,
+    list,
+    groups: Object.fromEntries(Object.keys(GROUPS).concat(['other']).map((g) => [g, list.filter((x) => x.group === g).length])),
+    files: list.map((x) => '/kungfu/condition/' + x.id + '.c'),
   };
 }
