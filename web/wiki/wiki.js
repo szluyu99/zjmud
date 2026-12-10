@@ -5500,9 +5500,9 @@ function changesPage() {
       if (p.tbusy) cost.push('目标忙 <code>' + esc(p.tbusy) + '</code>');
       return '<tr class="pfx-row" data-s="' + esc((x.s.name + ' ' + p.name + ' ' + (p.req || []).join(' ') + ' ' + ((x.e.targetCond || []).concat(x.e.selfCond || []).join(' '))).toLowerCase()) + '">' +
         '<td><b>' + esc(p.name) + '</b><br><a href="#/skill/' + enc(x.k) + '">' + esc(x.s.name) + '</a> <span class="muted">' + (p.k === 'exert' ? '运功' : '招式') + '</span></td>' +
-        '<td>' + ((p.req || []).length ? esc(p.req.join('；')) : '<span class="muted">无静态前提</span>') + '</td>' +
-        '<td>' + (cost.length ? cost.join(' · ') : '<span class="muted">—</span>') + '</td>' +
-        '<td>' + effectCell(x) + '</td></tr>';
+        '<td data-l="需求">' + ((p.req || []).length ? esc(p.req.join('；')) : '<span class="muted">无静态前提</span>') + '</td>' +
+        '<td data-l="消耗／忙乱">' + (cost.length ? cost.join(' · ') : '<span class="muted">—</span>') + '</td>' +
+        '<td data-l="源码里的效果">' + effectCell(x) + '</td></tr>';
     }).join('');
     // 性价比：只拿能代入的伤害公式算，统一参数，结果只用于横向比较。
     const V0 = { ap: 1800, dp: 1800, skill: 200, lvl: 200, related: 200, maxqi: 10000, maxneili: 10000, targetneili: 10000 };
@@ -5533,7 +5533,7 @@ function changesPage() {
       '<div class="muted">把 <b>' + list.length + '</b> 个绝招／运功按“对目标做什么、对自己做什么”归一遍：伤害公式、状态、忙乱、临时加成、回复和代价。伤害与命中判定照抄技能数据，状态和增益来自绝招文件里的静态调用。想按武功看单个绝招，去<a href="#/pfm">绝招页</a>或武功页。</div>' +
       section('全部绝招', '<form class="routeform" id="pfx-form"><label>筛选绝招、武功、需求或状态 <input id="pfx-q" type="search" placeholder="例如：玄冥、busy、内力"></label></form>' +
         '<p class="pline">显示 <b id="pfx-count">' + list.length + '</b> 个绝招</p>' +
-        '<div class="tw"><table><thead><tr><th>绝招</th><th>需求</th><th>消耗／忙乱</th><th>源码里的效果</th></tr></thead><tbody id="pfx-body">' + rows + '</tbody></table></div>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>绝招</th><th>需求</th><th>消耗／忙乱</th><th>源码里的效果</th></tr></thead><tbody id="pfx-body">' + rows + '</tbody></table></div>' +
         '<p class="muted">效果是静态归纳：<b>对目标</b>只统计 <code>target/victim/ob-&gt;</code> 的调用，<b>自身</b>统计 <code>me-&gt;</code>；变量传入或经公共函数转手的调用可能漏掉。数值以源码为准，见<a href="#/fight">打斗</a>和<a href="#/status">状态</a>。</p>') +
       section('绝招性价比：每点内力打出多少伤害（' + val.length + ' 个可代入）', '<p class="muted">用同一组参数代入伤害公式：<code>ap</code> 1,800、<code>skill</code>／相关武功 200 级、气血与内力上限 10,000；<code>random(x)</code> 按 0 到 x−1 取区间。结果只用来横向比较“同样内力谁打得多”，不是打某个人的实际伤害——真实伤害还要过命中、对方防御钩子和 PVP 缩放。</p>' +
         (vRows ? '<div class="tw"><table class="verify"><thead><tr><th class="n">#</th><th>绝招 · 武功</th><th>公式</th><th class="n">伤害区间</th><th class="n">耗内力</th><th class="n">每点内力伤害</th><th class="n">自己忙</th></tr></thead><tbody>' + vRows + '</tbody></table></div>' : '<p class="muted">没有可代入的伤害公式。</p>') +

@@ -1659,6 +1659,11 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 绝招效果总表可按武功或状态筛选',
       (await pg.evaluate(() => document.querySelector('#pfx-count')?.textContent)) === '2',
       await pg.evaluate(() => document.querySelector('#pfx-count')?.textContent));
+    const efM = await pg.evaluate(() => {
+      const t = document.querySelector('#pfx-body').closest('table'), tw = t.closest('.tw');
+      return { row: getComputedStyle(t.querySelector('tbody tr')).display, scroll: tw.scrollWidth - tw.clientWidth, labels: t.querySelectorAll('td[data-l]').length };
+    });
+    check('zjmud: 绝招效果在手机上按条堆成卡片', efM.row === 'block' && efM.scroll === 0 && efM.labels > 300, JSON.stringify(efM));
     const nvTxt = await open('/npcvalue');
     const nvRows = await pg.evaluate(() => document.querySelectorAll('main a.row').length);
     check('zjmud: NPC 经验与掉落按经验排出并显示掉落',

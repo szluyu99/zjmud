@@ -953,6 +953,7 @@ table.todaytbl td:first-child { white-space: normal; }
   table.cardtbl tr { margin: 0 0 10px; padding: 9px 12px; border: 1px solid var(--line2); border-left: 3px solid var(--seal); border-radius: 3px; background: var(--bg-card); }
   table.cardtbl td { display: block; border: 0; padding: 1px 0; }
   table.cardtbl td.n { text-align: left; }
+  table.cardtbl tr[hidden] { display: none; }
   table.cardtbl td[data-l]::before { content: attr(data-l); color: var(--fg-dim); font-size: 11px; letter-spacing: .04em; margin-right: 6px; }
   table.cardtbl td:first-child { margin-bottom: 4px; white-space: normal; font-size: 15px; }
   table.cardtbl td:first-child a { font-weight: 600; }
