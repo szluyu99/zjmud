@@ -912,7 +912,7 @@ async function zjmudExtras(page, ctx) {
       links: document.querySelectorAll('nav a').length,
       lock: document.body.classList.contains('nav-open'),
       ov: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      onVisible: (() => { const c = document.querySelector('nav .navrow.on'); if (!c) return 'none'; const r = c.getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(); return r.top >= n.top - 2 && r.bottom <= n.bottom + 2 ? 'yes' : 'no'; })(),
+      onVisible: (() => { const c = document.querySelector('nav .navrow.shown') || document.querySelector('nav .navrow'); if (!c) return 'none'; const r = c.getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(); return r.top >= n.top - 2 && r.bottom <= n.bottom + 2 ? 'yes' : 'no'; })(),
     }));
     check('zjmud: 点「目录」展开全部导航且不撑宽页面',
       n2.nav === 'block' && n2.aria === 'true' && n2.links >= 40 && n2.lock && n2.ov === 0 && n2.onVisible === 'yes',
@@ -933,7 +933,7 @@ async function zjmudExtras(page, ctx) {
       btn: document.querySelector('#navtoggle') ? getComputedStyle(document.querySelector('#navtoggle')).display : 'gone',
       links: document.querySelectorAll('nav a').length,
     }));
-    check('zjmud: 桌面宽屏导航常驻、不显示目录按钮', w1.nav === 'flex' && w1.btn === 'none' && w1.links >= 40, JSON.stringify(w1));
+    check('zjmud: 桌面宽屏导航常驻、不显示目录按钮', (w1.nav === 'block' || w1.nav === 'flex') && w1.btn === 'none' && w1.links >= 40, JSON.stringify(w1));
     await ctxW.close();
   }
 
@@ -2472,17 +2472,29 @@ async function zjmudExtras(page, ctx) {
   const navShape = await p2.evaluate(() => {
     const nav = document.querySelector('nav');
     return {
-      rows: nav.querySelectorAll(':scope > .navrow').length,
+      rows: nav.querySelectorAll('.navrow').length,
+      tabs: nav.querySelectorAll('.navtab').length,
+      shown: nav.querySelectorAll('.navrow.shown').length,
+      visible: [...nav.querySelectorAll('.navrow.shown .navlinks a')].filter((a) => getComputedStyle(a).display !== 'none').length,
       links: nav.querySelectorAll('.navlinks a').length,
       labels: [...nav.querySelectorAll('.navlabel')].map((x) => x.textContent),
-      hidden: [...nav.querySelectorAll('a')].some((a) => getComputedStyle(a).display === 'none'),
       height: nav.getBoundingClientRect().height,
     };
   });
-  check('zjmud: wiki 顶栏按分类分行且入口全部可见', navShape.rows >= 6 && navShape.links >= 28 && navShape.labels.includes('江湖') && !navShape.hidden && navShape.height < 160, JSON.stringify(navShape));
+  check('zjmud: wiki 顶栏收成一行分类签，只展开当前分类', navShape.rows >= 6 && navShape.tabs >= 7 && navShape.shown === 1 && navShape.visible >= 5 && navShape.links >= 28 && navShape.labels.includes('江湖') && navShape.height < 110, JSON.stringify(navShape));
+
+  const navTab = await p2.evaluate(() => {
+    const b = [...document.querySelectorAll('.navtab')].find((x) => x.textContent === '数据');
+    if (b) b.click();
+    const row = document.querySelector('.navrow.shown');
+    return { tab: !!b, links: row ? row.querySelectorAll('a').length : 0, seg: b ? b.getAttribute('aria-selected') : '' };
+  });
+  check('zjmud: 分类签点一下展开该分类的入口', navTab.tab && navTab.links >= 10 && navTab.seg === 'true', JSON.stringify(navTab));
 
   const navClick = await p2.evaluate(() => {
-    const a = [...document.querySelectorAll('nav a')].find((x) => /师承/.test(x.textContent));
+    const tab = [...document.querySelectorAll('.navtab')].find((x) => x.textContent === '人物');
+    if (tab) tab.click();
+    const a = [...document.querySelectorAll('.navrow.shown a')].find((x) => /师承/.test(x.textContent));
     const href = a ? a.getAttribute('href') : '';
     if (a) a.click();
     return { href };

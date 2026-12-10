@@ -717,6 +717,28 @@
     return base + (q.length ? '?' + q.join('&') : '');
   }
 
+  // 首页「今日」：只根据源码里的节日表算今天有没有礼包、下一个节日还有几天。
+  function todayCard() {
+    const now = new Date();
+    const m = now.getMonth() + 1, d = now.getDate();
+    const gifts = (D.gift && D.gift.gifts) || [];
+    const giftDay = (g) => (g.dayMin != null ? g.dayMin : g.day != null ? g.day : 1);
+    const inGift = (g) => g.month === m && d >= giftDay(g) && d <= (g.dayMax != null ? g.dayMax : giftDay(g));
+    const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let next = null;
+    for (const g of gifts) {
+      let t = new Date(now.getFullYear(), (g.month || 1) - 1, giftDay(g));
+      if (t < today0) t = new Date(now.getFullYear() + 1, (g.month || 1) - 1, giftDay(g));
+      if (!next || t < next.t) next = { t, g };
+    }
+    const days = next ? Math.round((next.t - today0) / 86400000) : null;
+    const on = gifts.filter(inGift);
+    const bits = ['<b>' + m + ' 月 ' + d + ' 日</b>'];
+    bits.push(on.length ? '今天是 <b>' + on.map((g) => esc(g.name)).join('、') + '</b>，上线能领礼包' : '今天没有节日礼包');
+    if (next && days != null) bits.push('<span class="muted">下一个：' + esc(next.g.name) + ' ' + next.g.month + ' 月 ' + giftDay(next.g) + ' 日' + (days === 0 ? '（今天）' : '（还有 ' + days + ' 天）') + '</span>');
+    bits.push('<a href="#/today">今天的活动 →</a>');
+    return '<div class="todaycard">' + bits.join('') + '</div>';
+  }
   function home() {
     const c = (h, t, n) => '<a href="' + h + '"><b>' + t + '</b><span>' + n + '</span></a>';
     const cnt = (n, key) => key && D.counts ? (D.counts[key] || 0).toLocaleString() : Object.keys(n || {}).length.toLocaleString();
@@ -725,13 +747,13 @@
       '<a href="#/rooms"><b>' + cnt(D.rooms, 'rooms') + '</b>间房</a><a href="#/npcs"><b>' + cnt(D.npcs, 'npcs') + '</b>个人</a>' +
       '<a href="#/items"><b>' + cnt(D.items, 'items') + '</b>件东西</a><a href="#/skills"><b>' + cnt(D.skills, 'skills') + '</b>门武功</a>' +
       '<a href="#/fams"><b>' + cnt(D.fams) + '</b>个门派</a><a href="#/help"><b>' + cnt(D.help) + '</b>篇 help</a>' +
-      '<a href="#/stats">更多数字 →</a></div>' +
-      '<h3>先看这三张图</h3><div class="cards">' +
+      '<a href="#/stats">更多数字 →</a></div>' + todayCard() +
+      '<h3><span class="hseal">图</span>先看这三张图</h3><div class="cards">' +
       c('#/atlas', '江湖全景图', '每个房间一格，挨着的就能走过去') +
       c('#/find', '寻物', '我要用的东西，去哪儿弄') +
       c('#/fams', '门派', '谁收徒、谁教得最高') + '</div>' +
-      '<h3>想完成一件事</h3><div class="cards">' + c('#/ask', '任务向导', '问谁、说什么、下一步带什么') + '</div>' +
-      '<h3>还有这些</h3><div class="cards">' +
+      '<h3><span class="hseal">事</span>想完成一件事</h3><div class="cards">' + c('#/ask', '任务向导', '问谁、说什么、下一步带什么') + '</div>' +
+      '<h3><span class="hseal">典</span>还有这些</h3><div class="cards">' +
       c('#/start', '新手指引', '第一天该干哪几件事') +
       c('#/quest', '任务', '师门任务谁发、跑腿任务送给谁') +
       c('#/myth', '奇遇与传说', '到点会在世界里发生的事') +
@@ -740,7 +762,7 @@
       c('#/economy', '商店与物价', '定价、补货和修理费怎么算') +
       c('#/check', '地图纠错', '哪些房间走不通、画不全') +
       c('#/gates', '进不去的地方', '哪里在拦人、要什么条件') + '</div>' +
-      '<h3>查东西</h3><div class="cards">' +
+      '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
       c('#/gear', '装备', '伤害防御排行，谁卖谁掉') +
       c('#/shops', '补给', '每个城能买什么') +
@@ -748,7 +770,7 @@
       c('#/events', '限时', '按钟点开的门和活动') +
       c('#/fuben', '副本', '有哪些副本、boss 是谁') +
       c('#/stats', '统计', '一共多少东西、哪些连不上') + '</div>' +
-      '<h3>系统规则</h3><div class="cards">' +
+      '<h3><span class="hseal">规</span>系统规则</h3><div class="cards">' +
       c('#/fight', '打斗', '怎么判定命中、伤害怎么算、死了掉什么') +
       c('#/train', '修炼', '请教、读书、打坐各花什么，武功最高到几级') +
       c('#/deep', '练功之外', '研究、演练、吐纳、少林静修、峨嵋静坐') +
@@ -774,7 +796,7 @@
       c('#/suit', '套装', '四套套装、几件算整套') +
       c('#/mount', '车马', '车马行去哪、怎么骑') +
       c('#/daily', '每日', '两套签到、在线奖励、节日礼包') + '</div>' +
-      '<h3>钱与往来</h3><div class="cards">' +
+      '<h3><span class="hseal">钱</span>钱与往来</h3><div class="cards">' +
       c('#/trade', '买卖', '买卖差价、当铺、钱庄') +
       c('#/sale', '寄售', '黑市怎么挂、抽多少') +
       c('#/mall', '元宝商城', '元宝能买什么、几号打折') +
@@ -796,7 +818,7 @@
       c('#/dead', '没接上的功能', '源码里有、世界里没入口的 ' + DEAD.length + ' 处') +
       c('#/gap', '数据缺口', '哪些条目查不到来源、为什么') + '</div>' +
       (D.changes ? '' : '') +
-      '<h3>按类别查</h3><div class="cards">' + c('#/skills', '武功', cnt(D.skills, 'skills') + ' 种') +
+      '<h3><span class="hseal">类</span>按类别查</h3><div class="cards">' + c('#/skills', '武功', cnt(D.skills, 'skills') + ' 种') +
       c('#/npcs', '人物', cnt(D.npcs, 'npcs') + ' 个') + c('#/items', '物品', cnt(D.items, 'items') + ' 件') +
       c('#/rooms', '地点', cnt(D.rooms, 'rooms') + ' 处') + '</div><p class="muted">数据生成于 ' + esc(D.made) + '</p></div>';
   }
@@ -2616,7 +2638,7 @@
     const best = {};
     for (const k of cols) best[k] = Math.max(...a.map((x) => x[k]).filter((n) => typeof n === 'number'));
     const hasSay = a.some((x) => x.a);
-    return '<div class="tw"><table class="moves"><thead><tr><th class="n">lvl 字段</th><th>招式</th>' + (hasSay ? '<th>出招时打出来的话</th>' : '') + cols.map((k) => '<th class="n">' + H[k] + '</th>').join('') + '<th>伤害类型</th></tr></thead><tbody>' +
+    return '<div class="tw"><table class="moves"><thead><tr><th class="n">lvl 字段</th><th>招式</th>' + (hasSay ? '<th>出招时打出来的话</th>' : '') + cols.map((k) => '<th class="n">' + H[k] + '</th>').join('') + '<th title="伤害类型">类型</th></tr></thead><tbody>' +
       a.map((x) => '<tr><td class="n">' + (x.lvl == null ? '—' : x.lvl) + '</td><td>' + esc(x.n || '—') + '</td>' +
         (hasSay ? '<td class="mv">' + (x.a ? esc(String(x.a).replace(/\\n/g, ' ')) : '<span class="muted">没写</span>') + '</td>' : '') +
         cols.map((k) => '<td class="n' + (x[k] === best[k] && best[k] ? ' hi' : '') + '">' + (x[k] == null ? '—' : x[k] + (k === 'damage' || k === 'force' ? '%' : '')) + '</td>').join('') + '<td>' + esc(x.t || '') + '</td></tr>').join('') +
@@ -10537,13 +10559,15 @@ function changesPage() {
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
-    { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['status', '状态'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
+    { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
+    { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
+  let NAV_APPLY = null;
   const TAB_OF = { skill: 'skills', fam: 'fams', npc: 'npcs', item: 'items', room: 'rooms', region: 'rooms' };
   let roomsLoading = null;
   function ensureRooms() {
@@ -10553,14 +10577,40 @@ function changesPage() {
     return roomsLoading;
   }
   // 首次路由和角色异步回复共用渲染，避免正文 / 目录 / 表格包裹结构在刷新时丢失。
+  let tocOff = false;
+  let keepScroll = false;   // 收起／展开目录时重渲染，不要把读者弹回页首
+  try { tocOff = localStorage.getItem('wiki-toc-off') === '1'; } catch (e) { /* 隐私模式 */ }
+  let tocSpy = null;
+  function bindTocHere() {
+    if (tocSpy) { removeEventListener('scroll', tocSpy); tocSpy = null; }
+    const links = [...main.querySelectorAll('.colside a[href^="#sec"], .colsidetoc a[href^="#sec"]')];
+    if (!links.length) return;
+    const anchors = links.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+    tocSpy = () => {
+      let cur = null, curTop = -Infinity;
+      for (const h of anchors) {
+        const top = h.getBoundingClientRect().top;
+        // 并排两栏的小节标题顶边相同，取靠前的那个，别一路跳到右栏
+        if (top <= 140 && top > curTop + 1) { cur = h; curTop = top; }
+        if (top > 140) break;
+      }
+      const de = document.documentElement;
+      if (innerHeight + scrollY >= de.scrollHeight - 4) cur = anchors[anchors.length - 1];
+      if (!cur) cur = anchors[0];
+      links.forEach((a) => a.classList.toggle('here', a.getAttribute('href') === '#' + cur.id));
+    };
+    addEventListener('scroll', tocSpy, { passive: true });
+    tocSpy();
+  }
   function renderContent(html, kind) {
     // 页面目录：把正文里的 <h3> 收成右上角的一条索引（PC 常驻、窄屏当卡片放在正文上方）
-    let content = html, side = null;
+    let content = html, side = null, hasToc = false;
     if (PAGENAV[kind] && kind !== 'atlas') {
       const tmp = document.createElement('div');
       tmp.innerHTML = html;
       const hs = [...tmp.querySelectorAll('h3')].filter((x) => (x.textContent || '').trim());
       if (hs.length >= 3) {
+        hasToc = true;
         const list = hs.map((x, i) => {
           const id = 'sec' + i;
           x.id = id;
@@ -10571,14 +10621,26 @@ function changesPage() {
         });
         const inner = list.join('') + '<a class="backtop" href="#">回到顶部 ↑</a>';
         side = window.innerWidth >= 1100
-          ? '<div class="colside"><b class="t">本页目录</b>' + inner + '</div>'
+          ? (tocOff ? null : '<div class="colside"><b class="t">本页目录<button type="button" class="tocfold" id="tocfold">收起</button></b>' + inner + '</div>')
           : '<details class="colsidetoc"><summary>本页目录 · ' + hs.length + ' 节</summary>' + inner + '</details>';
         content = tmp.innerHTML;
+        if (tocOff && window.innerWidth >= 1100) content = '<p class="tocopenrow"><button type="button" id="tocopen">展开本页目录</button></p>' + content;
       }
     }
     main.classList.toggle('cols', !!side);
+    main.classList.toggle('wide-read', hasToc && tocOff && window.innerWidth >= 1100);
     main.classList.toggle('colmain', false);
     main.innerHTML = side ? '<div class="colmain">' + content + '</div>' + side : content;
+    // 每页标题旁留一枚「源」印：内容来自源码，点进源码系统对照表。
+    // 放在正文末尾但绝对定位到右上角，既不打断标题的文本顺序，也不会多出一行。
+    const host = main.querySelector('.colmain') || main;
+    if (host && !host.querySelector('.seal-src')) {
+      host.insertAdjacentHTML('beforeend', '<a class="seal-src" href="#/systems" title="这一页的资料来自游戏源码；各玩法的源码入口见「源码系统对照表」" aria-label="源码出处"></a>');
+    }
+    const fold = main.querySelector('#tocfold'), open = main.querySelector('#tocopen');
+    if (fold) fold.addEventListener('click', () => { tocOff = true; keepScroll = true; try { localStorage.setItem('wiki-toc-off', '1'); } catch (e) {} route(); });
+    if (open) open.addEventListener('click', () => { tocOff = false; keepScroll = true; try { localStorage.removeItem('wiki-toc-off'); } catch (e) {} route(); });
+    bindTocHere();
     // 宽表格在窄屏里自己横向滚，别把整个页面撑宽
     for (const t of main.querySelectorAll('table')) {
       const par = t.parentElement;
@@ -10594,6 +10656,8 @@ function changesPage() {
       // 四列以上的表在窄屏按 560px 横向滚动，避免每列被压成两三个字；
       // 自带手机卡片布局的表（六列堆成卡片）不套这个宽度，否则会把卡片撑成横条。
       if (t.rows[0] && t.rows[0].cells.length >= 4 && !t.matches('#coverage-table, .ask, .event-list, .fam-power, .gate-list, .net-list, .npc-top, .shop-list, .story')) t.classList.add('wide');
+      // 超过 40 行的长表：桌面上给固定高度 + 吸顶表头，手机上仍走整页滚动。
+      if (t.rows.length > 40) box.classList.add('long');
       if (t.classList.contains('slot') || t.id === 'verify-records') {
         box.tabIndex = 0;
         box.setAttribute('role', 'region');
@@ -10607,6 +10671,7 @@ function changesPage() {
   async function route() {
     if (!D) return;
     const revision = ++routeRevision, searchVersion = searchInputVersion;
+    const keep = keepScroll; keepScroll = false;
     const loadFailed = (label, e) => {
       if (revision !== routeRevision) return;
       main.classList.remove('cols');
@@ -10793,6 +10858,7 @@ function changesPage() {
     for (const d of document.querySelectorAll('nav .navrow')) {
       d.classList.toggle('on', !!d.querySelector('a[data-t="' + tab + '"]'));
     }
+    if (NAV_APPLY) NAV_APPLY();
     renderContent(html, kind);
     if (kind === 'npc') {
       const af = main.querySelector('[data-ask-filter]');
@@ -10809,7 +10875,7 @@ function changesPage() {
     if (kind === 'topics') bindTopics();
     if (kind === 'moves') bindFilter('moves-q', 'moves-body', 'moves-count');
     if (kind === 'effects') bindFilter('pfx-q', 'pfx-body', 'pfx-count');
-    if (!page) window.scrollTo(0, 0);
+    if (!page && !keep) window.scrollTo(0, 0);
     document.title = (D.title || '') + ' 百科';
   }
 
@@ -10868,12 +10934,43 @@ function changesPage() {
 
   function setup() {
     const nav = $('nav');
-    nav.innerHTML = NAVBAR.map((g) =>
-      '<div class="navrow"><b class="navlabel">' + esc(g.label) + '</b><div class="navlinks">' +
+    // 桌面：一行分类签常驻，只展开当前分类的入口；手机仍把全部入口收进「目录」抽屉。
+    nav.innerHTML = '<div class="navtabs" role="tablist" aria-label="导航分类">' +
+        NAVBAR.map((g, i) => '<button type="button" class="navtab" role="tab" data-g="' + i + '" aria-selected="false">' + esc(g.label) + '</button>').join('') +
+        '<button type="button" class="navtab" role="tab" data-all="1" aria-selected="false">全部</button>' +
+      '</div><div class="navrows">' +
+      NAVBAR.map((g, i) => '<div class="navrow" data-g="' + i + '"><b class="navlabel">' + esc(g.label) + '</b><div class="navlinks">' +
       g.items.map(([k, t]) => '<a data-t="' + k + '" href="#/' + k + '">' + esc(t) + '</a>').join('') +
-      '</div></div>'
-    ).join('');
+      '</div></div>').join('') + '</div>';
     nav.setAttribute('aria-label', '百科导航');
+    const navRows = [...nav.querySelectorAll('.navrow')];
+    const navTabs = [...nav.querySelectorAll('.navtab')];
+    let navPick = null;   // null = 跟着当前页面；数字 = 手动展开的分类；'all' = 全部入口
+    const applyNav = () => {
+      const cur = navRows.findIndex((r) => r.classList.contains('on'));
+      const idx = navPick === 'all' ? 'all' : (navPick == null ? Math.max(0, cur) : navPick);
+      navRows.forEach((r, i) => r.classList.toggle('shown', idx === 'all' || i === idx));
+      navTabs.forEach((b) => {
+        const on = idx === 'all' ? b.dataset.all === '1' : Number(b.dataset.g) === idx;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+      });
+    };
+    navTabs.forEach((b) => b.addEventListener('click', () => {
+      navPick = b.dataset.all === '1' ? 'all' : Number(b.dataset.g);
+      applyNav();
+    }));
+    nav.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const i = navTabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const n = navTabs[(i + (e.key === 'ArrowRight' ? 1 : navTabs.length - 1)) % navTabs.length];
+      n.focus(); n.click();
+    });
+    NAV_APPLY = () => { navPick = null; applyNav(); };
+    applyNav();
     // 窄屏把整排导航收进「目录」抽屉；桌面宽屏不需要按钮
     const nt = $('#navtoggle');
     const setNav = (open) => {
@@ -10900,13 +10997,13 @@ function changesPage() {
     addEventListener('hashchange', () => setNav(false));
     const play = $('#play');
     if (play) play.href = '../' + enc(game) + '/';
-    // 配色主题：墨色（默认暗）/ 宣纸（暖白）/ 青竹（竹青白）/ 夜行（高对比暗）
+    // 配色主题：墨玉（默认暗）/ 宣纸（暖白）/ 青竹（竹青白）/ 夜行（高对比暗）
     const root = document.documentElement;
     const THEMES = {
-      ink:    { mode: 'dark',  color: '#111111' },
-      paper:  { mode: 'light', color: '#f6f4ef' },
-      bamboo: { mode: 'light', color: '#f1f5ec' },
-      night:  { mode: 'dark',  color: '#080a0d' },
+      ink:    { mode: 'dark',  color: '#121411' },
+      paper:  { mode: 'light', color: '#f2ead9' },
+      bamboo: { mode: 'light', color: '#eff3e7' },
+      night:  { mode: 'dark',  color: '#0a0c0a' },
     };
     const readTheme = () => {
       try {

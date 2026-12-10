@@ -275,6 +275,11 @@ export async function wikiSearchInputChecks(browser, base, check) {
       const tag = await page.locator('main a.tag').first().evaluate((e) => ({fg: getComputedStyle(e).color, bg: getComputedStyle(e).backgroundColor, under: getComputedStyle(document.body).backgroundColor}));
       check('wiki: light search filter tags are readable at ' + width, textContrast(tag.fg, tag.bg, tag.under) >= 4.5);
       if (width < 860) await page.click('#navtoggle');
+      const skillLink = page.locator('nav a[data-t="skills"]');
+      if (!(await skillLink.isVisible())) {
+        const g = await skillLink.evaluate((a) => (a.closest('.navrow') || {}).dataset?.g);
+        if (g != null) await page.click('nav .navtab[data-g="' + g + '"]');
+      }
       await page.click('nav a[data-t="skills"]');
       await page.waitForFunction(() => document.querySelector('nav a[data-t="skills"]')?.getAttribute('aria-current') === 'page', null, {timeout: 10000});
       if (width < 860) await page.click('#navtoggle');

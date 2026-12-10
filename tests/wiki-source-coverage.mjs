@@ -1575,7 +1575,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     await page.goto(base + 'wiki/?g=zjmud#/stats');
     await page.waitForSelector('#coverage-table');
     await page.selectOption('#theme', 'paper');
-    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light' && getComputedStyle(document.querySelector('main h2')).color === getComputedStyle(document.body).color, null, {timeout: 5000});
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light' && (() => { const m = getComputedStyle(document.querySelector('main h2')).color.match(/\d+/g); return m && Number(m[0]) + Number(m[1]) + Number(m[2]) < 400; })(), null, {timeout: 5000});
     const colors = await page.evaluate(() => ({background: getComputedStyle(document.body).backgroundColor, labels: [document.querySelector('main h2'), document.querySelector('#coverage-table tbody tr td'), document.querySelector('main .muted')].map((e) => getComputedStyle(e).color)}));
     const contrast = colors.labels.map((color) => textContrast(color, colors.background));
     check('wiki: light coverage heading, first row and notes meet text contrast', contrast.every((n) => n >= 4.5), {contrast: contrast.map((n) => Math.round(n * 100) / 100)});

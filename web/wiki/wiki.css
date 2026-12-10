@@ -183,7 +183,7 @@ a.btn { display: inline-block; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 td { padding: 7px 4px; border-bottom: 1px solid #212121; vertical-align: middle; }
 tbody tr:hover td, table tr:hover td { background: rgba(120,170,220,.05); }
-td.n { text-align: right; color: #a9b3bd; font-variant-numeric: tabular-nums; }
+td.n { text-align: right; color: #a9b3bd; white-space: nowrap; font-variant-numeric: tabular-nums; }
 table tr:first-child td { color: #93a2b0; font-size: 13px; }
 
 /* ---------- 药丸筛选 ---------- */
@@ -795,3 +795,150 @@ code { overflow-wrap: anywhere; word-break: break-word; }
 .calc-out { margin: 10px 0; }
 .calc-out table.verify td, .calc-out table.verify th { white-space: nowrap; }
 @media (max-width: 420px) { .calc-out table.verify td, .calc-out table.verify th { white-space: normal; } }
+
+/* ================= 书卷主题层 =================
+   只在原有结构上换视觉语言：宋体标题、朱砂印章、纸色与墨色；
+   布局、字号和可读性不动，所有页面共用同一套变量。 */
+:root {
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", ui-serif, serif;
+  /* 墨玉：默认暗色，偏墨绿而不是纯黑 */
+  --bg:#121411; --bg-card:#1a1d18; --bg-card2:#161814; --bg-head:#171a15; --bg-field:#20231d;
+  --line:#2a2d26; --line2:#33372e; --line3:#3d4236;
+  --fg:#e3dfd3; --fg-strong:#f7f2e4; --fg-dim:#9d9a8b; --fg-soft:#c6c1b1;
+  --accent:#d8a373; --link:#9ec7b7; --gold:#e0b96f; --ok:#86c98a; --bad:#ef8b7a;
+  --seal:#cf7358; --seal-soft:rgba(207,115,88,.16); --seal-line:#dd8f76;
+}
+/* 宣纸：暖米色纸面，朱砂做唯一强调色，链接用黛青 */
+html[data-palette="paper"], html[data-theme="light"]:not([data-palette]) {
+  --bg:#f2ead9; --bg-card:#fbf5e6; --bg-card2:#f6efdd; --bg-head:#ece1ca; --bg-field:#fffaf0;
+  --line:#ddcfb4; --line2:#d2c2a6; --line3:#c4b292;
+  --fg:#2b2418; --fg-strong:#201a10; --fg-dim:#6a604e; --fg-soft:#4a4232;
+  --accent:#9d3a26; --link:#315f66; --gold:#8a6516; --ok:#2f6f46; --bad:#a93226;
+  --seal:#9c3325; --seal-soft:rgba(156,51,37,.10); --seal-line:#b8563d;
+}
+html[data-palette="bamboo"] {
+  --bg:#eff3e7; --bg-card:#fafcf4; --bg-card2:#f3f8ec; --bg-head:#e4ebd8; --bg-field:#fcfdf8;
+  --line:#d6e0c8; --line2:#cbd8bb; --line3:#bdccab;
+  --fg:#222e1e; --fg-strong:#182315; --fg-dim:#4d5b44; --fg-soft:#3d4f35;
+  --accent:#2f7a4f; --link:#2f6350; --gold:#856510; --ok:#2f7d4f; --bad:#a93226;
+  --seal:#9e3d29; --seal-soft:rgba(158,61,41,.10); --seal-line:#b45a3f;
+}
+html[data-palette="night"] {
+  --bg:#0a0c0a; --bg-card:#121611; --bg-card2:#0e120e; --bg-head:#0c0f0c; --bg-field:#171d17;
+  --line:#232a22; --line2:#2b3429; --line3:#374233;
+  --fg:#e8e4d8; --fg-strong:#fbf6e8; --fg-dim:#98a291; --fg-soft:#c3cdbb;
+  --accent:#e0a37a; --link:#a9d3c3; --gold:#ffd479; --ok:#7fe08a; --bad:#ff8f80;
+  --seal:#d97a5f; --seal-soft:rgba(217,122,95,.18); --seal-line:#e3927a;
+}
+/* 标题用宋体，像书页的篇目 */
+header .top h1, h2, h3, .colside b.t, .navtab, .seal-src, .hseal, .todaycard b, .cards a b, .cards2 a b { font-family: var(--serif); }
+header .top h1 { letter-spacing: .08em; }
+h2 { font-size: 23px; letter-spacing: .03em; font-weight: 600; }
+h3 { color: var(--fg-strong); font-size: 16px; letter-spacing: .03em; border-left: 0; padding: 0 0 5px 15px; position: relative; }
+h3::before { content: ""; position: absolute; left: 1px; top: .58em; width: 7px; height: 7px; background: var(--seal); transform: rotate(45deg); }
+.phead h2 { letter-spacing: .05em; }
+
+/* 顶栏：一行分类签 + 当前分类的入口，首屏不再被五十个链接吃掉 */
+nav { display: block; padding: 0 6px 4px; border-top: 0; border-bottom: 1px solid var(--line2); }
+.navtabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.navtab { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--fg-dim);
+  font-size: 13px; letter-spacing: .05em; padding: 6px 10px; margin-bottom: -1px; cursor: pointer; }
+.navtab:hover { color: var(--fg); }
+.navtab.on { color: var(--seal); border-bottom-color: var(--seal); }
+.navrow { display: none; }
+.navrow.shown { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 3px; }
+.navlinks a { color: var(--fg-soft); border-radius: 2px; }
+.navlinks a:hover { color: var(--fg); background: var(--seal-soft); }
+.navlinks a.on, .navlinks a[aria-current="page"] { color: var(--seal); background: var(--seal-soft); border-color: var(--seal-line); box-shadow: none; }
+html[data-theme="light"] .navlinks a.on, html[data-theme="light"] .navlinks a[aria-current="page"] { color: var(--seal); }
+html[data-palette="night"] .navlinks a.on, html[data-palette="night"] .navlinks a[aria-current="page"] { color: var(--seal); background: var(--seal-soft); border-color: var(--seal-line); box-shadow: none; }
+html[data-palette="night"] .navlinks a:hover { background: var(--seal-soft); }
+
+/* 卡片：宣纸卡片 + 朱砂书脊 */
+.cards a, .cards2 a, .famcard, .isl { border-radius: 3px; border-color: var(--line2); }
+.cards a::before, .cards2 a::before { width: 3px; background: var(--seal); }
+.cards a b, .cards2 a b, .famcard b, .isl b { color: var(--fg-strong); font-weight: 600; }
+.cards a:hover, .cards2 a:hover, .famcard:hover, .isl:hover { transform: none; border-color: var(--seal-line); background: var(--bg-card2); }
+.famcard .bar i, .powerbar i { background: linear-gradient(90deg, var(--seal-line), var(--gold)); }
+
+/* 按钮、标签、筛选：统一用朱砂 */
+a:hover { color: var(--seal); }
+.colside a:hover { color: var(--seal); border-left-color: var(--seal); }
+.chips a:hover { color: var(--seal); border-color: var(--seal-line); background: var(--seal-soft); }
+a.btn, .go button, button.mini { background: var(--bg-card); color: var(--accent); border-color: var(--line3); border-radius: 3px; }
+a.btn:hover, .go button:hover, button.mini:hover { background: var(--seal-soft); border-color: var(--seal); color: var(--seal); }
+.chips a { border-radius: 3px; background: var(--bg-card); border-color: var(--line2); color: var(--fg-soft); }
+.chips a.on { background: var(--seal-soft); border-color: var(--seal); color: var(--seal); }
+.tag { border-radius: 3px; background: var(--bg-head); color: var(--fg-soft); }
+.chips.outline a { border-color: var(--line2); color: var(--fg-dim); }
+.chips.outline a.on { background: var(--seal-soft); border-color: var(--seal); color: var(--seal); }
+
+/* 表格：书页双线的表头；首行加重、数值右对齐 */
+th { text-align: left; font-weight: 600; font-size: 12.5px; letter-spacing: .04em; color: var(--fg-dim);
+  padding: 6px 4px; border-bottom: 1px solid var(--line3); }
+th.n { text-align: right; }
+thead th { background: var(--bg); }
+table tr:first-child th { color: var(--fg-dim); }
+td { border-bottom: 1px solid var(--line); }
+.row { border-bottom: 1px solid var(--line); }
+.row b { color: var(--fg-strong); }
+
+/* 展开的分类行不再重复分类名；手机上抽屉里每类仍带标签 */
+@media (min-width: 861px) { .navrow.shown .navlabel { display: none; } }
+
+/* 长表：桌面给一个固定视口 + 吸顶表头，滚到中间也知道列名 */
+@media (min-width: 900px) {
+  .tw.long { max-height: calc(100vh - 190px); overflow-y: auto; }
+  .tw.long thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); box-shadow: inset 0 -1px var(--line3); }
+}
+
+/* 右侧目录：当前章节高亮，可收起把正文放宽 */
+.colside b.t { display: flex; align-items: center; justify-content: space-between; gap: 8px; letter-spacing: .06em; }
+.colside a.here { color: var(--seal); border-left-color: var(--seal); }
+.tocfold { font: inherit; font-size: 11px; letter-spacing: 0; padding: 1px 6px; border: 1px solid var(--line2);
+  background: none; color: var(--fg-dim); cursor: pointer; border-radius: 2px; }
+.tocfold:hover { color: var(--seal); border-color: var(--seal); }
+.tocopenrow { margin: 0 0 8px; }
+.tocopenrow button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--line2);
+  background: var(--bg-card); color: var(--fg-dim); cursor: pointer; border-radius: 2px; }
+.tocopenrow button:hover { color: var(--seal); border-color: var(--seal); }
+
+/* 页面标题旁的「源」印：每页都能回到底层源码入口 */
+main, .colmain { position: relative; }
+main h2, .colmain h2 { padding-right: 32px; }
+.seal-src { position: absolute; top: 2px; right: 0; display: grid; place-items: center; width: 24px; height: 24px;
+  border: 1.5px solid var(--seal); border-radius: 2px; color: var(--seal); background: var(--bg);
+  font-size: 14px; line-height: 1; opacity: .82; z-index: 1; }
+.seal-src::after { content: "源"; }
+.seal-src:hover { background: var(--seal); color: var(--bg-card); opacity: 1; }
+@media (max-width: 600px) { .seal-src { width: 21px; height: 21px; font-size: 12px; top: -1px; right: 2px; } }
+
+/* 首页的小印章与「今日」 */
+.hseal { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 7px; vertical-align: 1px;
+  border: 1px solid var(--seal); border-radius: 2px; color: var(--seal); font-size: 11px; line-height: 1; }
+.todaycard { display: flex; flex-wrap: wrap; gap: 5px 16px; align-items: baseline; margin: 10px 0 2px;
+  padding: 9px 12px; background: var(--bg-card); border: 1px solid var(--line2); border-left: 3px solid var(--seal);
+  font-size: 13.5px; color: var(--fg-soft); }
+.todaycard b { color: var(--fg-strong); font-weight: 600; }
+.todaycard .muted { font-size: 12.5px; }
+
+/* 收起目录后的宽版阅读 */
+@media (min-width: 1100px) { main.wide-read { max-width: 980px; } }
+/* 窄屏用「目录」抽屉，分类签不出现 */
+@media (max-width: 860px) {
+  .navtabs { display: none; }
+  .navrow { display: block; }
+  html.hasdrawer nav:not(.open) { display: none; }
+}
+/* 招式表：招式名和伤害类型别被挤成一字一行 */
+table.moves th:nth-child(2), table.moves td:nth-child(2) { min-width: 4.6em; }
+table.moves th:last-child, table.moves td:last-child { white-space: nowrap; }
+html[data-theme="light"] header { background: var(--bg-head); }
+html[data-palette="bamboo"] header { background: var(--bg-head); }
+/* 首页每节已经有「图／事／典」小印章，不再叠一个菱形 */
+.home h3::before { display: none; }
+/* 完整度表：第一列给人看的类别名，别被条形挤成三行 */
+@media (min-width: 861px) {
+  #coverage-table th:nth-child(1), #coverage-table td:nth-child(1) { min-width: 104px; }
+  #coverage-table td.bar { min-width: 110px; }
+}
