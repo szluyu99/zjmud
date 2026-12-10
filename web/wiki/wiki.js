@@ -8348,6 +8348,16 @@ function changesPage() {
     }
     return [...g.values()].sort((a, b) => skName(a.sk).localeCompare(skName(b.sk), 'zh') || a.min - b.min);
   }
+  // 同一门武功的书可能按不同等级区间分好几组；热门榜按武功合并，别让「基本内功」出现五次。
+  function hotBooks() {
+    const merged = new Map();
+    for (const g of bookGroups(Object.entries(D.items))) {
+      const h = merged.get(g.sk);
+      if (h) { h.min = Math.min(h.min, g.min); h.max = Math.max(h.max, g.max); h.books += g.books.length; }
+      else merged.set(g.sk, { sk: g.sk, min: g.min, max: g.max, books: g.books.length });
+    }
+    return [...merged.values()].sort((a, b) => teachersFor(b.sk).length - teachersFor(a.sk).length || skName(a.sk).localeCompare(skName(b.sk), 'zh')).slice(0, 12);
+  }
   function teachersFor(sk, pool) {
     const s = D.skills[sk];
     if (!s) return [];
@@ -8382,15 +8392,17 @@ function changesPage() {
     }
     return null;
   };
-  function supplier(f, kind, page) {
+  function supplier(f, kind, page, prm) {
+    const sk = (prm && prm.get('sk')) || '';
     let pool = Object.entries(D.items);
     let title = '', list = null, more = null;
     const top = '<div class="chips">' + [['', '按用途'], ['book', '秘籍'], ['weapon', '武器'], ['armor', '防具'], ['food', '吃喝'], ['loot', '掉落'], ['ground', '地上'], ['seller', '商人']]
       .map(([v, t]) => '<a class="' + (v === kind ? 'on' : '') + '" href="#/find' + (v ? '/' + v : '') + '">' + t + '</a>').join('') + '</div>';
     if (kind === 'book') {
-      title = '秘籍：按武功排';
+      title = sk ? '秘籍：' + skName(sk) : '秘籍：按武功排';
       pool = pool.filter(([, i]) => i.book);
       list = bookGroups(pool).map((g) => ({ href: kind && g.books.length ? null : null, g }));
+      if (sk) list = list.filter(({ g }) => g.sk === sk);
     } else if (kind === 'weapon') {
       title = '武器：按伤害排';
       // 伤害区间：普通打法看最大值，蓄力看第二档；区间越宽越有意思，宽的排前面
@@ -8457,7 +8469,7 @@ function changesPage() {
     let body = '';
     if (list && list.some((x) => x.g)) {
       const P2 = 24, end2 = Math.min(list.length, (page + 1) * P2);
-      const more = list.length > end2 ? '<a class="more" href="#/find/book?p=' + (page + 1) + '">再看 ' + Math.min(P2, list.length - end2) + ' 类…</a>' : '';
+      const more = list.length > end2 ? '<a class="more" href="#/find/book?' + (sk ? 'sk=' + enc(sk) + '&' : '') + 'p=' + (page + 1) + '">再看 ' + Math.min(P2, list.length - end2) + ' 类…</a>' : '';
       body = '<div class="booklist">' + list.slice(0, end2).map(({ g }) => {
         const sell = new Map();
         for (const b of g.books) for (const n of D.items[b].sold) sell.set(n, (sell.get(n) || 0) + 1);
@@ -8530,8 +8542,8 @@ function changesPage() {
       '</div>' +
       '<div class="muted">想按名字找东西，用上面的搜索框；想按「我要什么用」找，从这里进。同一个条目里都会给「带我去」。</div>' +
       '<h3>热门秘籍（按江湖上师父最多的排）</h3>' +
-      bookGroups(Object.entries(D.items)).sort((a, b) => teachersFor(b.sk).length - teachersFor(a.sk).length).slice(0, 12).map((g) =>
-        '<a class="row" href="#/find/book"><b>' + esc(skName(g.sk)) + '</b><span class="s">' + g.min + '→' + g.max + ' 级 · ' +
+      hotBooks().map((g) =>
+        '<a class="row" href="#/find/book?sk=' + enc(g.sk) + '"><b>' + esc(skName(g.sk)) + '</b><span class="s">' + g.min + '→' + g.max + ' 级 · ' +
         teachersFor(g.sk).length + ' 位师父 · ' + g.books.length + ' 本</span></a>').join('');
   }
 
@@ -10833,7 +10845,7 @@ function changesPage() {
       case 'region': html = region(key, page); break;
       case 'room': html = room(key); break;
       case 'fams': html = famOverview(); break;
-      case 'find': html = supplier(t2s(f), t2s(key), page); break;
+      case 'find': html = supplier(t2s(f), t2s(key), page, prm); break;
       case 'atlas': html = atlasPage(key, prm.get('r') || ''); break;
       case 'me':
         html = mePage();

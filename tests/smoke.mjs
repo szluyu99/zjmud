@@ -304,6 +304,28 @@ async function zjmudExtras(page, ctx) {
   await p2.evaluate(() => { location.hash = '#/find/weapon'; });
   const fw = await until(p2, () => /武器：按伤害排（\d+ 件）/.test(document.querySelector('main')?.innerText || ''), 8000);
   check('zjmud: wiki 寻物 lists weapons by damage', fw && /伤害 \d+/.test(await p2.evaluate(() => document.querySelector('main').innerText)), await p2.evaluate(() => document.querySelector('main').innerText.slice(0, 60)));
+  await p2.evaluate(() => { location.hash = '#/find'; });
+  const hotOk = await until(p2, () => /热门秘籍/.test(document.querySelector('main')?.innerText || ''), 8000);
+  const hotNames = await p2.evaluate(() => {
+    const h = [...document.querySelectorAll('main h3')].find((x) => /热门秘籍/.test(x.textContent));
+    const names = [];
+    for (let e = h && h.nextElementSibling; e && e.tagName !== 'H3'; e = e.nextElementSibling) { const b = e.querySelector && e.querySelector('b'); if (b) names.push(b.textContent); }
+    return names;
+  });
+  check('zjmud: 寻物热门秘籍按武功合并，不再重复同一门', hotOk && hotNames.length >= 5 && new Set(hotNames).size === hotNames.length, JSON.stringify(hotNames));
+  const hotHref = await p2.evaluate(() => {
+    const h = [...document.querySelectorAll('main h3')].find((x) => /热门秘籍/.test(x.textContent));
+    const a = h && h.nextElementSibling;
+    return a && a.getAttribute ? a.getAttribute('href') : '';
+  });
+  check('zjmud: 热门秘籍点进去只看这一门的书', /^#\/find\/book\?sk=/.test(hotHref), hotHref);
+  await p2.evaluate(() => { location.hash = '#/find/book?sk=force'; });
+  const skOk = await until(p2, () => /秘籍：基本内功/.test(document.querySelector('main')?.innerText || ''), 8000);
+  const skRows = await p2.evaluate(() => ({
+    rows: document.querySelectorAll('.bookrow').length,
+    names: [...new Set([...document.querySelectorAll('.bookrow .bh b')].map((b) => b.textContent))],
+  }));
+  check('zjmud: 秘籍列表可按武功筛，只剩这一门', skOk && skRows.rows > 0 && skRows.names.length === 1 && skRows.names[0] === '基本内功', JSON.stringify(skRows));
   await p2.evaluate(() => { location.hash = '#/fams'; });
   const famOk = await until(p2, () => document.querySelectorAll('.cmp .c').length > 100, 8000);
   check('zjmud: wiki 门派 draws the compare matrix', famOk, await p2.evaluate(() => String(document.querySelectorAll('.cmp .c').length)));
