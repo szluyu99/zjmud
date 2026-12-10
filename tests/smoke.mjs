@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems', 'audit', 'calc', 'topics'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems', 'audit', 'calc', 'topics', 'moves', 'effects', 'npcvalue'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1595,6 +1595,48 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 状态页补上 54 个状态的完整矩阵',
       /全部 54 个状态/.test(stTxt) && /37 \/ 54/.test(stTxt) && /玄冥寒毒/.test(stTxt) && /动态传入/.test(stTxt) && /源码里的施加点/.test(stTxt),
       stTxt.slice(0, 120));
+    const mvTxt = await open('/moves');
+    const mvRows = await pg.evaluate(() => document.querySelectorAll('#moves-body tr').length);
+    check('zjmud: 招式数值总表列出 208 门武功与 1542 个招式',
+      /招式数值总表/.test(mvTxt) && mvRows === 208 && /1,542/.test(mvTxt) && /attack \/ dodge \/ parry/.test(mvTxt) && /有凤来仪|太极剑法/.test(mvTxt),
+      'rows=' + mvRows + ' ' + mvTxt.slice(0, 120));
+    await pg.fill('#moves-q', '剑法');
+    await pg.waitForTimeout(120);
+    check('zjmud: 招式总表可按武功筛选',
+      (await pg.evaluate(() => document.querySelector('#moves-count')?.textContent)) === '19',
+      await pg.evaluate(() => document.querySelector('#moves-count')?.textContent));
+    const mdTxt = await open('/moves/huashan-sword');
+    check('zjmud: 单个武功的招式数值页给出每一招的原文和修正',
+      /招式数值：华山剑法/.test(mdTxt) && /有凤来仪/.test(mdTxt) && /damage（%）/.test(mdTxt) && /刺伤/.test(mdTxt),
+      mdTxt.slice(0, 120));
+    const efTxt = await open('/effects');
+    const efRows = await pg.evaluate(() => document.querySelectorAll('#pfx-body tr').length);
+    check('zjmud: 绝招效果总表列出 309 个绝招及状态／增益',
+      /绝招效果总表/.test(efTxt) && efRows === 309 && /目标状态/.test(efTxt) && /自身临时加成/.test(efTxt) && /目标忙乱/.test(efTxt) && /黯然销魂/.test(efTxt),
+      'rows=' + efRows + ' ' + efTxt.slice(0, 120));
+    await pg.fill('#pfx-q', '玄冥');
+    await pg.waitForTimeout(120);
+    check('zjmud: 绝招效果总表可按武功或状态筛选',
+      (await pg.evaluate(() => document.querySelector('#pfx-count')?.textContent)) === '2',
+      await pg.evaluate(() => document.querySelector('#pfx-count')?.textContent));
+    const nvTxt = await open('/npcvalue');
+    const nvRows = await pg.evaluate(() => document.querySelectorAll('main a.row').length);
+    check('zjmud: NPC 经验与掉落按经验排出并显示掉落',
+      /NPC 经验与掉落/.test(nvTxt) && nvRows === 60 && /100,000,000/.test(nvTxt) && /按经验/.test(nvTxt) && /有掉落/.test(nvTxt),
+      'rows=' + nvRows + ' ' + nvTxt.slice(0, 120));
+    const nv2Txt = await open('/npcvalue?f=drop&s=drop');
+    const nv2Rows = await pg.evaluate(() => document.querySelectorAll('main a.row').length);
+    check('zjmud: NPC 收益页可按有掉落筛选和排序',
+      nv2Rows === 15 && /有掉落/.test(nv2Txt) && /北海谪龙/.test(nv2Txt),
+      'rows=' + nv2Rows + ' ' + nv2Txt.slice(0, 120));
+    const rmTxt = await open('/room/%2Fd%2Fcity%2Fdamo');
+    check('zjmud: 房间页把断头出口标在出口旁',
+      /目标源码不存在/.test(rmTxt) && /资料里对不上的地方/.test(rmTxt) && /road1/.test(rmTxt) && /一致性审计/.test(rmTxt),
+      rmTxt.slice(0, 120));
+    const rnTxt = await open('/room/%2Fd%2Fwudang%2Fnanyan1');
+    check('zjmud: 房间页说明运行时生成的常驻对象',
+      /资料里对不上的地方/.test(rnTxt) && /clone\/misc\/corpse/.test(rnTxt) && /运行时生成/.test(rnTxt),
+      rnTxt.slice(0, 120));
     check('zjmud: 师徒页补上门派身份与首席奖励',
       /门派里的身份/.test(scTxt) && /首席奖励/.test(scTxt) && /冲脉丹\[极品\]/.test(scTxt) && /out_family/.test(scTxt) && /family/.test(scTxt));
     await ctxN.close();

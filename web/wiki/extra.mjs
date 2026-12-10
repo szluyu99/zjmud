@@ -3651,18 +3651,25 @@ export function auditTable(mudlibDir, D) {
     more: Math.max(0, bad.length - 12), note,
   });
   const rooms = D.rooms || {}, npcs = D.npcs || {}, items = D.items || {}, skills = D.skills || {};
+  const detail = { exits: {}, objects: {} };
 
   let total = 0; let bad = [];
   for (const [f, r] of Object.entries(rooms)) for (const [d, t] of Object.entries(r.e || {})) {
     total++;
-    if (!rooms[t]) bad.push(f + ' ' + d + ' → ' + t + (srcHas(t) ? '（源码文件在）' : '（源码也没有这个文件）'));
+    if (!rooms[t]) {
+      bad.push(f + ' ' + d + ' → ' + t + (srcHas(t) ? '（源码文件在）' : '（源码也没有这个文件）'));
+      (detail.exits[f] = detail.exits[f] || []).push({ d, to: t, src: srcHas(t) });
+    }
   }
   add('房间出口', total, bad, '每个出口指向的房间要能在房间表里打开');
 
   total = 0; bad = [];
   for (const [f, r] of Object.entries(rooms)) for (const o of r.n || []) {
     total++;
-    if (!npcs[o] && !items[o]) bad.push(f + ' 常驻 ' + o + (srcHas(o) ? '（运行时生成）' : '（源码也没有）'));
+    if (!npcs[o] && !items[o]) {
+      bad.push(f + ' 常驻 ' + o + (srcHas(o) ? '（运行时生成）' : '（源码也没有）'));
+      (detail.objects[f] = detail.objects[f] || []).push({ o, src: srcHas(o) });
+    }
   }
   add('房间常驻对象', total, bad, '房间固定写死的 NPC／物品要能在人物表或物品表里找到');
 
@@ -3740,6 +3747,7 @@ export function auditTable(mudlibDir, D) {
   return {
     checks,
     badTotal: checks.reduce((a, c) => a + c.bad, 0),
+    detail,
     files: ['/adm/daemons/combatd.c', '/d/、/clone/、/kungfu/ 下的房间、人物、物品与武功文件'],
   };
 }
@@ -3784,4 +3792,38 @@ export function conditionSourceTable(mudlibDir, D) {
   for (const id of Object.keys(byId)) byId[id] = byId[id].slice(0, 16);
   const covered = Object.values(byId).filter((x) => x.length).length;
   return { byId, covered, total: ids.size, files: ['kungfu/condition/*.c', 'kungfu/skill/**', 'clone/**', 'd/**', 'adm/**'] };
+}
+
+// ---------- 绝招／运功的静态效果 ----------
+// 只读每个 perform/exert 自己的文件，按调用对象分成「对目标」「对自身」，
+// 不解释具体数值；伤害公式和命中判定的原文由技能数据里的 dmg / hit 字段提供。
+export function pfmEffectTable(mudlibDir, D) {
+  const out = {};
+  const read = (rel) => { try { return fs.readFileSync(path.join(mudlibDir, String(rel).replace(/^\//, '') + '.c'), 'utf8'); } catch { return ''; } };
+  for (const s of Object.values(D.skills || {})) {
+    for (const p of s.pfm || []) {
+      if (!p.f || out[p.f]) continue;
+      const src = read(p.f);
+      const cond = { target: new Set(), self: new Set() };
+      let dmgTarget = false, dmgSelf = false, heal = false, busyTarget = false, busySelf = false, buff = false;
+      if (src) {
+        const re = /((?:target|victim|ob)\s*->\s*|me\s*->\s*)?(?:apply_condition|affect_by)\s*\(\s*"([^"]+)"/g;
+        let m;
+        while ((m = re.exec(src))) (m[1] ? (m[1].startsWith('me') ? cond.self : cond.target) : cond.target).add(m[2]);
+        dmgTarget = /(?:target|victim|ob)\s*->\s*receive_(?:damage|wound)\s*\(/.test(src);
+        dmgSelf = /me\s*->\s*receive_(?:damage|wound)\s*\(/.test(src);
+        heal = /me\s*->\s*receive_(?:curing|heal)\s*\(|me\s*->\s*recover\s*\(/.test(src);
+        busyTarget = /(?:target|victim|ob)\s*->\s*(?:start_busy|add_busy|interrupt_me)\s*\(/.test(src);
+        busySelf = /me\s*->\s*(?:start_busy|add_busy)\s*\(/.test(src);
+        buff = /me\s*->\s*(?:add_temp|set_temp)\s*\(/.test(src);
+      }
+      out[p.f] = {
+        exists: !!src,
+        targetCond: [...cond.target],
+        selfCond: [...cond.self],
+        dmgTarget, dmgSelf, heal, busyTarget, busySelf, buff,
+      };
+    }
+  }
+  return out;
 }
