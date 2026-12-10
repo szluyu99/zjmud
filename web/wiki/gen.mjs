@@ -7,7 +7,7 @@
 //   const data = await genWiki({ driverDir, mudlibDir, config: 'config.zj' });
 import fs from 'node:fs';
 import { recruitInfo, apprenticeAccepts, learnSkills, learnFamily } from './recruit.mjs';
-import { refIndex, itemOrigin, literalCreationTargets, npcOrigin, carryTargets, skillStats, pfmStats, skillOrigin, toughTable, helpIndex, itemStems, rankTable, arenaTable, meridianTable, orgTable, tradeTable, gemTable, cmdTable, forgeTable, mountTable, penaltyTable, autoTable, topsTable, saleTable, swearTable, marryTable, titleTable, levelTable, dailyTable, suitTable, fightTable, trainTable, healTable, schoolTable, attrTable, mallTable, fubenTable, pkTable, shimenTable, casinoTable, escortTable, rebornTable, vipTable, inventTable, leagueTable, deepTable, fameTable, newsTable, chatTable, settingsTable, expTable, natureTable, giftTable, stealTable, breakupTable, deriveTable, begTable, poisonTable, combineTable } from './extra.mjs';
+import { refIndex, itemOrigin, literalCreationTargets, npcOrigin, carryTargets, skillStats, pfmStats, skillOrigin, toughTable, helpIndex, itemStems, rankTable, arenaTable, meridianTable, orgTable, tradeTable, gemTable, cmdTable, forgeTable, mountTable, penaltyTable, autoTable, topsTable, saleTable, swearTable, marryTable, titleTable, levelTable, dailyTable, suitTable, fightTable, trainTable, healTable, schoolTable, attrTable, mallTable, fubenTable, pkTable, shimenTable, casinoTable, escortTable, rebornTable, vipTable, inventTable, leagueTable, deepTable, fameTable, newsTable, chatTable, settingsTable, expTable, natureTable, giftTable, stealTable, breakupTable, deriveTable, begTable, poisonTable, combineTable, limitsTable } from './extra.mjs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -2478,6 +2478,7 @@ function stripC(src) {
   for (const f of (daily.streak && daily.streak.gifts) || []) if (items[f]) items[f].dailyGift = 1;
   const suit = suitTable(mudlibDir);
   const fight = fightTable(mudlibDir);
+  const limits = limitsTable(mudlibDir);
   const train = trainTable(mudlibDir);
   const heal = healTable(mudlibDir);
   const school = schoolTable(mudlibDir);
@@ -2617,7 +2618,7 @@ function stripC(src) {
   };
   const gift = giftTable(mudlibDir);
   for (const g of gift.gifts || []) for (const f of g.items || []) if (items[f]) items[f].eventGift = 1;
-  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest: rquestTable(mudlibDir), fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir),
+  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest: rquestTable(mudlibDir), fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits,
     escort,
     reborn, tough, rules, verify };
 }

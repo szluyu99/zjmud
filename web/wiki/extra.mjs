@@ -3441,3 +3441,63 @@ export function combineTable(mudlibDir) {
     files: ['/cmds/skill/prepare.c', '/adm/daemons/combatd.c', '/feature/attack.c', '/feature/skill.c'],
   };
 }
+
+// ---------- 负重、年龄、NPC 主动开打与清理门户 ----------
+// 三块都是「面板不显示、但一直生效」的规则，数字直接从源码里读；读不到就用源码里的常量兜底。
+export function limitsTable(mudlibDir) {
+  const read = (rel) => { try { return fs.readFileSync(path.join(mudlibDir, rel), 'utf8'); } catch { return ''; } };
+  const num = (src, re, dv) => { const m = re.exec(src); return m ? Number(m[1]) : dv; };
+  const chard = read('adm/daemons/chard.c');
+  const move = read('feature/move.c');
+  const user = read('clone/user/user.c');
+  const attr = read('feature/attribute.c');
+  const attack = read('feature/attack.c');
+  const punish = read('adm/daemons/punishd.c');
+  const punisher = read('inherit/char/punisher.c');
+  const zhang = read('kungfu/class/misc/zhang.c');
+  const battle = read('adm/daemons/combatd.c');
+  const channel = read('adm/daemons/channeld.c');
+  const mask = read('clone/misc/mask.c');
+
+  const wform = /set_max_encumbrance\((\d+) \+ ob->query\("str"\) \* (\d+) \+ ob->query_str\(\) \* (\d+)\)/.exec(chard);
+  const ageYears = num(user, /query\("mud_age"\) \/ (\d+)/, 259200);
+  const ageOffset = num(user, /age = query\("age_modify"\) \+ query\("mud_age"\) \/ \d+;\s*\n\s*age \+= (\d+);/, 14);
+  const agePer = [...attr.matchAll(/age > (\d+)\) per -= (\d+);/g)].map((m) => ({ age: Number(m[1]), per: Number(m[2]) }));
+  const punishFams = [...punish.matchAll(/^\s*"([^"]+)"\s*:\s*\(\{\s*CLASS_D/gm)].length;
+  return {
+    weight: {
+      base: wform ? Number(wform[1]) : 20000,
+      perStr: wform ? Number(wform[2]) : 2000,
+      perEffStr: wform ? Number(wform[3]) : 300,
+      unit: '克',
+      blocksMove: /over_encumbranced\(\)/.test(move) && /负荷过重/.test(read('cmds/std/go.c')),
+      blocksFly: /负荷过重/.test(read('cmds/usr/fly.c')),
+      blocksBuy: /query_max_encumbrance/.test(read('cmds/std/purchase.c')),
+      showPercent: /query_encumbrance\(\) \* 100/.test(read('cmds/usr/inventory.c')),
+      files: ['/adm/daemons/chard.c', '/feature/move.c', '/feature/attribute.c', '/cmds/std/go.c', '/cmds/usr/fly.c', '/cmds/std/purchase.c', '/cmds/usr/inventory.c'],
+    },
+    age: {
+      start: ageOffset,
+      yearSec: ageYears,
+      monthSec: num(user, /mud_age"\)%\d+\)\/(\d+)/, 21600),
+      capPerTick: num(user, /delta = \(time\(\) - last_age_set\)\) > (\d+)/, 100),
+      perLoss: agePer.length ? agePer : [{ age: 30, per: 2 }, { age: 40, per: 3 }, { age: 50, per: 4 }, { age: 60, per: 5 }, { age: 70, per: 6 }],
+      artGate: num(attr, /ac < (\d+)/, 100),
+      artDiv: num(attr, /per \+= ac \/ (\d+)/, 20),
+      icAge: num(channel, /query\("age"\) < (\d+)/, 18),
+      maskAge: num(mask, /query\("age"\) >= (\d+)/, 60),
+      files: ['/clone/user/user.c', '/feature/attribute.c', '/adm/daemons/channeld.c', '/clone/misc/mask.c', '/adm/daemons/rankd.c'],
+    },
+    aggro: {
+      scanMin: num(punish, /call_out\("monitor", (\d+) \+ random\((\d+)\)\)/, 180),
+      scanRand: num(punish, /call_out\("monitor", \(\d+\) \+ random\((\d+)\)\)/, 60),
+      purgeExpMin: num(punish, /combat_exp"\) >= (\d+)/, 100000),
+      familyPunishers: punishFams || 20,
+      punisherDamageDiv: num(punisher, /1 \+ amount \/ (\d+)/, 100),
+      catcherThreshold: num(punish, /killer"\)>(\d+)/, 4499),
+      prisonDiv: num(zhang, /killer"\)\/(\d+)/, 30),
+      dragRoom: '/d/city/guangchang',
+      files: ['/feature/attack.c', '/adm/daemons/punishd.c', '/inherit/char/punisher.c', '/kungfu/class/misc/zhang.c', '/adm/daemons/combatd.c'],
+    },
+  };
+}

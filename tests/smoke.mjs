@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1526,6 +1526,22 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 装备页补上五段养成路线', /养成路线：从开局到成型/.test(g2Txt) && /第一次换装/.test(g2Txt) && /套装与宝石/.test(g2Txt));
     const fTxt = await open('/fams');
     check('zjmud: 门派页补上入门门槛对比', /入门门槛对比/.test(fTxt) && /最好拜的师父/.test(fTxt) && /收徒条件最少/.test(fTxt) && /位/.test(fTxt));
+    const weTxt = await open('/weight');
+    check('zjmud: 负重页按源码算上限并说清超重后果',
+      /负重与携带上限/.test(weTxt) && /20,000 克/.test(weTxt) && /2,000/.test(weTxt) && /66,000/.test(weTxt) && /负荷过重/.test(weTxt) && /负重 N%/.test(weTxt),
+      weTxt.slice(0, 100));
+    const agTxt = await open('/age');
+    check('zjmud: 年龄页写清一岁多久、老了扣什么',
+      /年龄与岁月/.test(agTxt) && /259,200/.test(agTxt) && /14 岁/.test(agTxt) && /18 岁/.test(agTxt) && /art-cognize/.test(agTxt) && /−2/.test(agTxt),
+      agTxt.slice(0, 100));
+    const aoTxt = await open('/aggro');
+    check('zjmud: 先动手页只列源码里的三条自动开打并讲通缉',
+      /谁会先动手/.test(aoTxt) && /aggressive/.test(aoTxt) && /vendetta/.test(aoTxt) && /4,499/.test(aoTxt) && /火手判官/.test(aoTxt) && /清理门户/.test(aoTxt),
+      aoTxt.slice(0, 100));
+    const scTxt = await open('/school');
+    check('zjmud: 师徒页补上清理门户的时间与废武功细节',
+      /清理门户：谁会来/.test(scTxt) && /100,000/.test(scTxt) && /内功、轻功、招架、暗器整类删除/.test(scTxt) && /中央广场/.test(scTxt) && /detach\/times/.test(scTxt),
+      scTxt.slice(0, 100));
     await ctxN.close();
   }
 
