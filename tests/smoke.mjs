@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1550,6 +1550,23 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 加力页给出上限、消耗和伤害换算',
       /加力与内力/.test(jlTxt) && /enforce max/.test(jlTxt) && /÷ 300/.test(jlTxt) && /远程/.test(jlTxt) && /每击/.test(jlTxt),
       jlTxt.slice(0, 100));
+    const syTxt = await open('/systems');
+    const syRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+    check('zjmud: 源码系统对照表把玩法、入口文件和页面串起来',
+      /源码系统对照表/.test(syTxt) && syRows >= 30 && /战斗与死亡/.test(syTxt) && /adm\/daemons\/combatd\.c/.test(syTxt) && /后台守护进程/.test(syTxt) && /全部存在/.test(syTxt),
+      'rows=' + syRows + ' ' + syTxt.slice(0, 100));
+    const qaTxt = await open('/quest');
+    check('zjmud: 任务页补上任务链静态可完成性检查',
+      /任务链能不能走通/.test(qaTxt) && /任务类型脚本/.test(qaTxt) && /收货人就在收货点/.test(qaTxt) && /项检查全部通过/.test(qaTxt) && /不是实测/.test(qaTxt),
+      qaTxt.slice(0, 120));
+    const fiTxt = await open('/fight');
+    check('zjmud: 打斗页把一次出手拆成 11 层并区分绝招公式',
+      /一次普通出手的完整流水线/.test(fiTxt) && /calc_damage/.test(fiTxt) && /会心一击/.test(fiTxt) && /别和绝招混在一起/.test(fiTxt) && /do_damage/.test(fiTxt) && /1\/3/.test(fiTxt),
+      fiTxt.slice(0, 120));
+    const fsTxt = await open('/fam/' + encodeURIComponent('少林派'));
+    check('zjmud: 门派页按辈分排出学武路线',
+      /门派学武路线（按能教到的等级从低到高）/.test(fsTxt) && /第 40 代/.test(fsTxt) && /第 1 代/.test(fsTxt) && /代表师父/.test(fsTxt) && /最高等级/.test(fsTxt),
+      fsTxt.slice(0, 160));
     check('zjmud: 师徒页补上门派身份与首席奖励',
       /门派里的身份/.test(scTxt) && /首席奖励/.test(scTxt) && /冲脉丹\[极品\]/.test(scTxt) && /out_family/.test(scTxt) && /family/.test(scTxt));
     await ctxN.close();

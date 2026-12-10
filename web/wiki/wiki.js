@@ -3328,6 +3328,16 @@
           '</td><td class="muted">' + esc(nearText(near(r.room))) + '</td><td>' + goBtn(r.room, '去') + '</td></tr>';
       }).join('') + '</table>';
     }
+    const QA = D.questAudit;
+    if (QA) {
+      const auditRows = QA.checks.map((c) => '<tr><td>' + esc(c.name) + '</td><td class="n">' + c.total + '</td>' +
+        '<td>' + (c.missing.length ? '<b class="no">' + c.missing.length + ' 处缺失</b><br><span class="muted">' + c.missing.map(esc).join('、') + '</span>' : '<b class="ok">全部对上</b>') + '</td>' +
+        '<td class="muted">' + esc(c.note || '') + '</td></tr>').join('');
+      h += section('任务链能不能走通：静态检查', '<p class="muted">这一节<b>不是实测</b>，而是在构建时把任务源码里引用的文件、物品、房间、NPC、武功逐条拿出来，和百科的数据表对一遍。它回答的是「任务要你找的东西在数据里到底存不存在」，不是「跑起来顺不顺」。</p>' +
+        '<div class="tw"><table><thead><tr><th>检查项</th><th class="n">总数</th><th>结果</th><th>在查什么</th></tr></thead><tbody>' + auditRows + '</tbody></table></div>' +
+        '<p>' + (QA.missingTotal ? '目前共 <b>' + QA.missingTotal + '</b> 处引用对不上，按上表逐条看。' : '目前 <b>' + QA.checks.length + '</b> 项检查全部通过：任务点名的文件、货物、收货点、收货人和奖励物品，在数据里都能找到。') + '</p>' +
+        '<p class="muted">检查范围：' + esc(QA.files.join('、')) + '。通过只代表引用完整，任务的实际触发条件、时限和奖励概率仍以各任务页和源码为准；没有覆盖的玩法见<a href="#/dead">没接上的功能</a>和<a href="#/check">地图纠错</a>。</p>');
+    }
     return h;
   }
 
@@ -4214,6 +4224,23 @@ function changesPage() {
         '<li><b>没躲开再看招架</b>：<code>random(ap + pp) < pp</code> 就算架住（pp 是对方的招架值）。</li>' +
         '<li><b>都没挡住</b>才真的挨打，然后走伤害计算。</li>' +
         '</ol><p class="muted">换成概率说：躲开的机率是 <code>dp ÷ (ap+dp)</code>，躲不开又架住的机率是 <code>ap ÷ (ap+dp) × pp ÷ (ap+pp)</code>，剩下才是被打中。所以「提高轻功」和「提高招架」是两条独立的保命路。</p>') +
+      section('一次普通出手的完整流水线', '<p class="muted">按 <code>do_attack()</code> 的实际执行顺序拆成 11 层。上一层没通过（躲开、架住）就不会进入下一层；每一层都可能改伤害，最后一层才是扣气血。</p>' +
+        '<div class="tw"><table><thead><tr><th class="n">层</th><th>源码在做什么</th><th>结果</th></tr></thead><tbody>' +
+        '<tr><td class="n">0</td><td>选招：有兵器用兵器的 <code>skill_type</code>；空手按 <code>prepare</code> 选，两门时用 <code>action_flag</code> 切；随机挑一个部位</td><td>决定这一下用哪门功夫、打哪里、出什么招式文字</td></tr>' +
+        '<tr><td class="n">1</td><td><code>ap = skill_power(attack_skill, ATTACK)</code>；性格「阴险奸诈」<b>+20%</b>；最低 1</td><td>攻击值</td></tr>' +
+        '<tr><td class="n">2</td><td><code>dp = skill_power(dodge, DEFENSE)</code>；特殊轻功再加 <code>dp ÷ 200 × 效果</code>；<b>忙乱时 ÷' + F.busyDiv + '</b>；最低 1</td><td>躲闪值</td></tr>' +
+        '<tr><td class="n">3</td><td><code>random(ap + dp) &lt; dp</code></td><td>躲开：本下伤害记 −1，结束；没躲开才往下</td></tr>' +
+        '<tr><td class="n">4</td><td>招架差值 <code>delta</code>：对方有兵器而你空手 <b>+10</b>，你有兵器而对方空手 <b>−10</b>，否则 0；<code>pp = skill_power(parry, DEFENSE, delta)</code>；忙乱 ÷' + F.busyDiv + '；特殊招架再加 <code>pp ÷ 200 × 效果</code>；<code>random(ap + pp) &lt; pp</code></td><td>架住：本下伤害记 −2，结束；没架住才真的挨打</td></tr>' +
+        '<tr><td class="n">5</td><td>基础伤害：有兵器取 <code>apply/damage</code>，空手取 <code>apply/unarmed_damage</code>，先算 <code>(d + random(d)) ÷ 2</code>；再加招式自己的 <code>damage</code> 百分比</td><td>这一下的底子</td></tr>' +
+        '<tr><td class="n">6</td><td>额外伤害池 <code>damage_bonus</code>：先取<b>臂力</b>；有怒气就 <code>cost_craze</code>；狂化（怒气 &gt; 1000 且 <code>random(怒气+200) &gt; 200</code>）再加 <code>怒气 × 2</code>；开了加力且内力够，内功 <code>force_hit_ob</code> 再加一份；招式 <code>force</code> 百分比再放大</td><td>臂力、怒气、加力、招式四路加成汇总</td></tr>' +
+        '<tr><td class="n">7</td><td><code>damage += (damage_bonus + random(damage_bonus)) ÷ 3</code></td><td>额外伤害只有约 <b>1/3</b> 进到最终伤害，且带随机</td></tr>' +
+        '<tr><td class="n">8</td><td>防守钩子依次执行：轻功 <code>valid_damage</code> → 招架 <code>valid_damage</code> → 魔幻兽／护甲／衣服 <code>valid_damage</code> → 攻击方武功 <code>hit_ob</code> → 兵器（或空手）<code>hit_ob</code></td><td>每个钩子都能加减伤害或加一段特效文字；伤害 ≤0 就提前结束</td></tr>' +
+        '<tr><td class="n">9</td><td>性格「心狠手辣」伤害 <b>+20%</b>；「光明磊落」创伤 <b>−20%</b>；伤害与创伤各自递减：&gt;400 → <code>(x−400)÷4+300</code>，&gt;200 → <code>(x−200)÷2+200</code></td><td>性格修正与递减</td></tr>' +
+        '<tr><td class="n">10</td><td><code>calc_damage()</code>：减对方护甲加成 <code>gain_armor</code> 和 <code>apply/armor ÷ 4</code>；玩家打玩家整体 <b>×' + F.pvpDamage + '%</b>；最低 1 点；再看 <code>gain/2ap − gain/2dp &gt; random(150)</code> 是否触发<b>会心一击 ×2</b></td><td>护甲、PVP 缩放、暴击</td></tr>' +
+        '<tr><td class="n">11</td><td><code>receive_damage("qi")</code> 扣气血；有兵器或 <code>random(3)==1</code> 时算创伤，PVP 创伤 <b>×' + F.pvpWound + '%</b> 后 <code>receive_wound</code>；挨打方在忙就再忙 <code>2 + random(2)</code> 秒；非仇杀且气血 ≤ 上限 1/3 会停手；空挥且对方在守备时可能被快反或反击</td><td>扣血、扣上限、后续状态</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted"><b>别和绝招混在一起</b>：上面的递减是 &gt;200／&gt;400，臂力按「额外伤害池 ÷3」进伤害；而绝招／技能走的 <code>do_damage()</code> 是另一条线——臂力分 &lt;20、20–39、≥40 三段直接放大伤害，递减线是 &gt;500／&gt;1500，创伤还要先减 <code>random(护甲)</code>。两套公式不要互相套用。</p>' +
+        '<p class="muted">出处：<code>' + esc(F.files.combat) + '</code> 的 <code>do_attack()</code>、<code>calc_damage()</code>、<code>calc_wound()</code>、<code>do_damage()</code>。</p>') +
       section('ap、dp、pp 是什么', '<p>攻击值（ap）、躲闪值（dp）、招架值（pp）都用同一个算法，只换技能和属性：</p>' +
         '<p class="routecmd">（技能等级³ ÷ 10000 + 经验折算）× 属性 ÷ 30</p>' +
         '<table class="verify"><thead><tr><th>值</th><th>用哪门技能</th><th>乘哪个属性</th></tr></thead><tbody>' +
@@ -4229,16 +4256,9 @@ function changesPage() {
       section('中毒：看毒性与内功', '<p>淬毒兵器打中、或者空手打在淬毒的护甲上，都可能让对方 <code>affect_by(poison_type, ap)</code>。中毒后的第一下，源码拿<b>毒性的 level 和内功等级</b>比：毒不如对方内功时只会提示「似乎并无大碍」，攻势还会更紧；毒压过内功时对方会「神情痛苦」，并忙 <b>1–2 秒</b>（<code>1 + random(2)</code>）。毒发后的持续掉血和解毒见<a href="#/poison">毒药</a>页。</p>') +
       section('暗器与连招的消耗', '<p><b>暗器</b>要先拿在手里（<code>handing</code>），放暗器绝招时源码会检查手里有没有、数量够不够，然后消耗掉；具体哪些绝招要暗器，见<a href="#/pfm">绝招</a>页的「要求」列。</p>' +
         '<p><b>连招</b>不是把所有绝招排队放：源码只认 <code>prepare</code> 映射，默认用映射里的第一门，触发连击时用 <code>action_flag</code> 切到第二门紧跟着打一下。准备顺序、哪些功夫能互相连，见<a href="#/combo">组合筛选</a>页。</p><p class="muted">装备耐久和修理费见<a href="#/life">生活技能</a>，商店定价见<a href="#/economy">商店与物价</a>。</p>') +
-      section('伤害怎么一层层算出来', '<ol class="plainlist">' +
-        '<li>基础：武器的 <code>apply/damage</code>（空手用 <code>apply/unarmed_damage</code>），先算 <code>(d + random(d)) ÷ 2</code>。</li>' +
-        '<li>招式加成：招式自己的 <code>damage</code> 百分比加到上面。</li>' +
-        '<li>加力（<code>jiali</code>）：内功的 <code>force_hit_ob</code> 会加额外伤害，同时耗内力。</li>' +
-        '<li>怒气：<code>jianu</code> 高的时候可能触发，额外加成并消耗怒气。</li>' +
-        '<li>臂力分段：&lt;20 加 <code>伤害×臂力/50</code>；20–39 加 <code>((臂力−20)/2+20)/50</code>；≥40 加 <code>((臂力−40)/4+30)/50</code>。</li>' +
-        '<li>超过 500 点递减一半、超过 1500 点再递减一档（越高越钝）。</li>' +
-        '<li>减防御：减去 <code>apply/armor ÷ 4</code> 与对方护甲加成，最低保底 1 点。</li>' +
-        '<li>玩家打玩家：整体再乘 <b>' + F.pvpDamage + '%</b>（创伤乘 ' + F.pvpWound + '%），所以 PK 不会一击秒人。</li>' +
-        '</ol>') +
+      section('普通攻击和绝招的伤害公式不一样', '<p>普通一击走 <code>do_attack()</code>：兵器／空手伤害 → 臂力、怒气、加力合成额外伤害池 → 只有约 <b>1/3</b> 并入伤害 → 过防守钩子和护甲 → 递减线在 <b>200／400</b>。完整 11 层见上面「一次普通出手的完整流水线」。</p>' +
+        '<p>绝招和部分技能走 <code>do_damage()</code>：臂力分 <b>&lt;20、20–39、≥40</b> 三段，按 <code>伤害×臂力÷50</code> 之类的比例直接放大；递减线是 <b>500／1500</b>；创伤先减 <code>random(护甲)</code> 再结算。两套公式的常数不同，不要用普通攻击的数字去估绝招。</p>' +
+        '<p>共同点：玩家打玩家都会缩水——普通攻击 <b>×' + F.pvpDamage + '%</b>、创伤 <b>×' + F.pvpWound + '%</b>；护甲加成按两次不同的方式减（普通攻击固定 <code>apply/armor÷4</code>，创伤按 <code>random(apply/armor)</code>），最低都保底 1 点。</p>') +
       section('打不过怎么走', '<p>战斗中往任意方向走（<code>go &lt;方向&gt;</code>）就是逃跑；忙乱或闭关（<code>doing</code>）时根本不能移动。能动的时候，每个正在打你的人、以及专门拦路的守卫都会挨个判一次：</p>' +
         '<p class="routecmd">你的身法值 = 轻功等级 + 基础身法×' + F.fleeDexMul + '；拦你的人守备值 = 轻功等级 + 它的基础身法×' + F.fleeDexMul + '</p>' +
         '<p>判定是 <code>身法值÷2 + random(身法值) &lt; 守备值×' + F.fleeGuardDiv + '÷6</code>：成立就被拦下，逃跑失败并 <b>忙 ' + F.fleeBusy + ' 秒</b>。两边数值一样时大约 <b>2/3</b> 能走掉；你的身法值达到对方的 <b>5/3 倍</b>就必定成功，低到对方的 <b>5/9</b> 以下就必定被拦。这里的身法取存档里的基础值，不含轻功、装备和套装的加成；轻功等级则按基本＋激发＋加成算。</p>' +
@@ -5106,6 +5126,35 @@ function changesPage() {
         '<li>内功等级既决定上限、又决定每回合自然回复，所以练内功是加力收益的总开关，见<a href="#/train">修炼</a>和<a href="#/fight">打斗</a>。</li>' +
         '</ul>') +
       section('出处', '<p class="muted">' + L.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '：<code>enforce.c</code> 设上限与开关，<code>combatd.c</code> 扣内力并算 <code>jiali × damage ÷ ' + L.normalDiv + '</code>（远程 ' + L.remoteDiv + '），<code>hp.c</code> 显示当前加力。</p>');
+  }
+
+  // ---------- 源码系统对照表 ----------
+  // 玩家能碰到的每个系统，对应到源码入口和站内页面；只做「文件在不在」的静态核对。
+  function systemsPage() {
+    const S = D.systems;
+    if (!S) return notFound();
+    const pageLabel = (p) => (TABS[p] || p);
+    const srcCell = (list) => list.map((f) => '<code>' + esc('/' + f) + '</code>').join('<br>');
+    const sysRows = S.systems.map((s) => '<tr><td><b>' + esc(s.name) + '</b></td>' +
+      '<td>' + srcCell(s.src) + '</td>' +
+      '<td><a href="#/' + enc(s.page) + '">' + esc(pageLabel(s.page)) + '</a></td>' +
+      '<td>' + esc(s.note) + '</td></tr>').join('');
+    return '<h2>源码系统对照表</h2>' +
+      '<div class="muted">这一页回答「游戏里这件事是哪段源码在管、百科哪一页在讲」。共 <b>' + S.systems.length + '</b> 个玩家能碰到的系统；每个都检查过入口文件是否存在，' +
+      (S.missing.length ? '目前有 <b>' + S.missing.length + '</b> 个入口文件缺失（见下）。' : '目前入口文件<b>全部存在</b>。') +
+      '「存在」只说明文件在，不等于这套规则已经写全；内容完整度见<a href="#/stats">统计</a>。</div>' +
+      section('玩家系统 → 源码 → 页面', '<div class="tw"><table><thead><tr><th>系统</th><th>源码入口</th><th>百科页面</th><th>管什么</th></tr></thead><tbody>' + sysRows + '</tbody></table></div>') +
+      (S.missing.length ? section('入口文件缺失', '<p>下面这些系统的源码入口在这份 mudlib 里找不到，相关页面只能依据间接引用编写：</p><ul class="plainlist">' +
+        S.missing.map((s) => '<li><b>' + esc(s.name) + '</b>：' + s.src.map((f) => '<code>' + esc('/' + f) + '</code>').join('、') + '</li>').join('') + '</ul>') : '') +
+      section('后台守护进程', '<p class="muted">这些 daemon 没有单独的玩家页面，但登录、指令、聊天、备份、版本检查等基础功能靠它们跑。列在这里是为了查「某个功能到底谁在管」时有个入口。</p>' +
+        '<div class="tags">' + S.backend.map((f) => '<span class="tag"><code>' + esc('/' + f) + '</code></span>').join('') + '</div>') +
+      section('这张表是怎么来的', '<ul class="plainlist">' +
+        '<li>系统清单是人工挑的：只收玩家能直接碰到、或明显影响玩法的系统；纯后台工具（日志、版本号、安全审计）归到上面的 daemon 列表。</li>' +
+        '<li>每个系统给出 1–2 个最关键的入口文件，不追求列全；一个功能常常散在指令、继承文件、守护进程三处，页面上会分别标注。</li>' +
+        '<li>「文件存在」由构建时逐条 <code>fs.existsSync</code> 检查；缺失的系统会在这里单独列出，而不是悄悄漏掉。</li>' +
+        '<li>它<b>不判断</b>这套系统在游戏里是否真的能玩通——那是<a href="#/verify">实测</a>和<a href="#/check">地图纠错</a>的范围。本页只负责「源码在哪」。</li>' +
+        '</ul>') +
+      '<p class="muted">入口路径都相对于 mudlib 根目录；点页面链接去对应的规则说明，点文件路径本身不会打开源码（浏览器版不暴露源码浏览）。</p>';
   }
 
   function settingsPage() {
@@ -7317,6 +7366,36 @@ function changesPage() {
         '<li><b>出师／离开</b>：按规矩向师父 <code>detach</code>（再输一次确认）会追回本门秘学；直接改拜别派师父算判师，<b>威望清零</b>，而且每判师一次，能请教到的武功上限再降 2 级。三种代价见<a href="#/school">师徒</a>。</li>' +
         '<li><b>同门互助</b>：同门可以 <code>assist</code> 帮对方做师门任务；对方 <code>right</code> 同意后加入队伍，最多 12 人。见<a href="#/shimen">师门任务 · assist</a>。</li>' +
         '</ol>') +
+      (() => {
+        // 学武路线：按辈分从低到高（代数越大越靠后进师门），每代汇总「这一代能教到的最高等级」。
+        const by = new Map();
+        for (const [f, n] of teachList) {
+          if (!n.sk || !Object.keys(n.sk).length) continue;
+          const g = genOf(n);
+          if (!by.has(g)) by.set(g, { g, t: [], sk: {} });
+          const e = by.get(g);
+          e.t.push([f, n]);
+          for (const [s, lv] of Object.entries(n.sk)) if (D.skills[s] && D.skills[s].enable.length) e.sk[s] = Math.max(e.sk[s] || 0, lv);
+        }
+        const top = (e) => Math.max(0, ...Object.values(e.sk));
+        // 按这一代能教到的最高等级从低到高排；同高再让代数大的（更年轻的一辈）在前。
+        const stages = [...by.values()].sort((a, b) => top(a) - top(b) || (b.g || 0) - (a.g || 0));
+        if (!stages.length) return section('门派学武路线', '<p class="muted">本门没有记录会教武功的师父，无法从数据里排出学习顺序。</p>');
+        const rep = (e) => {
+          const list = e.t.slice().sort((a, b) => Math.max(...Object.values(b[1].sk || { 0: 0 })) - Math.max(...Object.values(a[1].sk || { 0: 0 })));
+          return list.slice(0, 2).map(([f]) => npcLink(f)).join('、') + (list.length > 2 ? ' 等 ' + list.length + ' 位' : '');
+        };
+        const skillCell = (e) => {
+          const list = Object.entries(e.sk).sort((a, b) => b[1] - a[1] || skName(a[0]).localeCompare(skName(b[0]), 'zh'));
+          return list.slice(0, 6).map(([s, lv]) => skLink(s) + ' <span class="muted">' + lv + '</span>').join('、') +
+            (list.length > 6 ? ' <span class="muted">等 ' + list.length + ' 门</span>' : '');
+        };
+        return section('门派学武路线（按能教到的等级从低到高）', '<p class="muted">同一代的师父能教的武功高度接近，这里按辈分合并，再按<b>这一代能教到的最高等级</b>从低到高排：先找教得浅的师父打基础，再找教得深的往上练。表里是该代师父能教到的最高等级；同一门取全代最高值，不代表每位师父都教到这么高。</p>' +
+          '<div class="tw"><table><thead><tr><th class="n">阶段</th><th>这一代</th><th>能学到的武功（最高等级）</th><th>代表师父</th></tr></thead><tbody>' +
+          stages.map((e, i) => '<tr><td class="n">' + (i + 1) + '</td><td>' + (e.g ? '第 ' + e.g + ' 代' : '没标辈分') + '<br><span class="muted">' + e.t.length + ' 位师父</span></td><td>' + skillCell(e) + '</td><td>' + rep(e) + '</td></tr>').join('') +
+          '</tbody></table></div>' +
+          '<p class="muted">泛用的练功顺序：先练<b>基本功</b>（拳脚、兵器、内功各一门）打底，再把<b>主兵器与对应内功</b>拉到当前能教的顶，然后补<b>轻功、招架</b>保命，最后练本门绝技和绝招。请教花潜能、读书有等级区间、打坐回内力，具体见<a href="#/train">修炼</a>；拜师条件和差什么，点师父页看。</p>');
+      })() +
       section('门派武功（师父会的特殊武功）', Object.keys(sks).length ? '<div class="tags">' + Object.keys(sks).sort((a, b) => sks[b] - sks[a]).map((s) => skLink(s).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
       section('人物（按辈分）', rows(ns.map(([f, n]) => row('#/npc/' + enc(f), n.name, genLabel(n) + (nameN[n.name] > 1 && n.title ? ' · ' + esc(n.title) : '') + (n.rand ? ' · 名字随机' : '') + (n.teach ? ' · 收徒' : ''), whereText(f, roomLabel) || '没有固定位置')))) +
       famProbe(k) +
@@ -8312,6 +8391,7 @@ function changesPage() {
     ['aggro', '谁会先动手', '主动开打 记仇 血债 通缉 捕快 安全区 aggressive vendetta', '哪些 NPC 会先动手、被通缉后谁来抓'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
     ['jiali', '加力与内力', '加力 jiali enforce 内力 伤害 消耗', '加力开多大、每击换多少伤害、什么时候该关'],
+    ['systems', '源码系统对照表', '系统 源码 入口 daemon 对照 哪个文件 哪个页面', '每个玩法的源码入口和对应百科页面'],
     ['nature', '天时', '天时 昼夜 季节 天气 时辰', '昼夜、季节、天气的时段与影响'],
     ['gift', '节日礼包', '节日礼包 礼包 节日', '什么时候发、里面有什么'],
     ['steal', '偷窃', '偷窃 偷 摸东西 steal', '从 NPC 身上摸东西的成功率与后果'],
@@ -9312,6 +9392,7 @@ function changesPage() {
       ['aggro', '谁会先动手', '哪些 NPC 会先动手、被通缉后谁来抓'],
       ['status', '状态与异常', '中毒、疾病、药效与驱散'],
       ['jiali', '加力与内力', '每击烧多少内力、换多少伤害'],
+      ['systems', '源码系统对照表', '每个玩法的源码入口、后台 daemon 和对应页面'],
       ['today', '今天', '每天、每周、每月固定时刻能做的事'],
       ['tops', '排行', '六个榜、上榜门槛'],
       ['cmd', '指令', (Array.isArray(D.cmd) && D.cmd.length ? D.cmd.length + ' 条玩家命令' : '玩家命令速查')]
@@ -9548,7 +9629,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -9750,6 +9831,7 @@ function changesPage() {
       case 'aggro': html = aggroPage(); break;
       case 'status': html = statusPage(); break;
       case 'jiali': html = jialiPage(); break;
+      case 'systems': html = systemsPage(); break;
       case 'league': html = leaguePage(); break;
       case 'steal': html = stealPage(); break;
       case 'pk': html = pkPage(); break;

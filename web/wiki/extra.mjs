@@ -3554,3 +3554,84 @@ export function conditionTable(mudlibDir) {
     files: list.map((x) => '/kungfu/condition/' + x.id + '.c'),
   };
 }
+
+// ---------- 源码系统地图 ----------
+// 每个玩家能碰到的系统对应到源码入口和百科页面；后台 daemon 单独归类。
+export function systemsTable(mudlibDir) {
+  const has = (rel) => fs.existsSync(path.join(mudlibDir, rel));
+  const S = [
+    ['战斗与死亡', ['adm/daemons/combatd.c', 'feature/damage.c'], 'fight', '打斗、伤害、死亡与替身傀儡'],
+    ['状态与中毒', ['inherit/condition/poison.c', 'kungfu/condition'], 'status', '中毒、疾病、药效、驱散'],
+    ['修炼与升级', ['adm/daemons/skillsd.c', 'feature/skill.c'], 'train', '请教、读书、打坐、武功上限'],
+    ['门派与师徒', ['adm/daemons/familyd.c', 'cmds/skill/apprentice.c'], 'school', '拜师、判师、出师、清理门户'],
+    ['门派竞技', ['include/jjenter.h'], 'jj', '竞技场、首席弟子'],
+    ['屠人赛', ['adm/daemons/pkd.c'], 'pk', '报名、积分、兑换'],
+    ['帮会', ['adm/daemons/banghuid.c'], 'org', '建帮、职位、帮战、兑换'],
+    ['结义／同盟', ['adm/daemons/leagued.c'], 'league', '同盟、结义'],
+    ['婚姻', ['cmds/usr/engage.c'], 'marry', '求婚、婚礼、夫妻武功'],
+    ['任务与师门', ['adm/daemons/questd.c', 'adm/daemons/autoquestd.c'], 'quest', '师门任务、任务类型、挂机'],
+    ['副本', ['adm/daemons/fubend.c'], 'fuben', '关卡、掉落、进入条件'],
+    ['经济与商店', ['adm/daemons/moneyd.c', 'feature/dealer.c'], 'economy', '定价、补货、货币'],
+    ['钱庄与买卖', ['cmds/std/purchase.c', 'cmds/usr/sellob.c'], 'trade', '存取、买卖、汇率'],
+    ['寄售与拍卖', ['adm/daemons/saled.c'], 'sale', '寄售抽成；拍卖行没接上'],
+    ['元宝商城', ['adm/daemons/vipd.c'], 'mall', '商城、VIP、会员'],
+    ['物品与装备', ['adm/daemons/itemd.c'], 'items', '物品、来源、耐久'],
+    ['铸造与宝石', ['adm/daemons/weapond.c'], 'forge', '打造、开光、镶嵌'],
+    ['负重与年龄', ['adm/daemons/chard.c', 'clone/user/user.c'], 'weight', '负重上限、年龄与容貌'],
+    ['加力与内力', ['cmds/skill/enforce.c', 'adm/daemons/combatd.c'], 'jiali', '每击耗内力换伤害'],
+    ['天气与时辰', ['adm/daemons/natured.c'], 'nature', '昼夜、季节、天气、疾病'],
+    ['每日与在线', ['cmds/usr/daysign.c', 'cmds/usr/getreward.c'], 'daily', '签到、在线奖励'],
+    ['节日礼包', ['adm/daemons/giftd.c'], 'gift', '节日、礼包'],
+    ['排行与名号', ['adm/daemons/topd.c', 'adm/daemons/rankd.c'], 'tops', '排行榜、称号、称呼'],
+    ['通缉与抓捕', ['adm/daemons/punishd.c', 'adm/daemons/familyd.c'], 'aggro', '通缉、捕快、门派执法'],
+    ['聊天与频道', ['adm/daemons/channeld.c'], 'chat', '频道、私聊、同门频道'],
+    ['新闻与公告', ['adm/daemons/newsd.c'], 'news', '登录新闻、公告'],
+    ['地图与寻路', ['adm/daemons/mapd.c', 'cmds/std/map.c'], 'atlas', '大地图、带路'],
+    ['NPC 生成与刷新', ['adm/daemons/autonpc.c', 'adm/daemons/npcd.c'], 'refresh', '随机 NPC、刷新'],
+    ['战斗事件与故事', ['adm/daemons/storyd.c', 'adm/daemons/eventd.c'], 'events', '定时事件、奇遇'],
+    ['存读档', ['adm/daemons/websaved.c', 'adm/daemons/updated.c'], 'web', '浏览器存档、导入导出'],
+  ].map((r) => ({ name: r[0], src: r[1], page: r[2], note: r[3], exists: r[1].every((f) => has(f)) }));
+  // 没有玩家页面、但确实在跑的后台 daemon（只列与玩家间接相关的）
+  const backend = ['logind', 'commandd', 'emoted', 'chinesed', 'moneyd', 'payd', 'securityd', 'examined', 'versiond', 'backupd', 'profiled', 'virtuald', 'inquiryd', 'mapd', 'meridiand']
+    .map((id) => 'adm/daemons/' + id + '.c').filter(has);
+  return { systems: S, missing: S.filter((x) => !x.exists), backend };
+}
+
+// ---------- 任务链静态可完成性 ----------
+// 只查「引用的文件/物品/房间/武功在不在」，不判断实际跑起来顺不顺。
+export function questAuditTable(mudlibDir, D) {
+  const has = (rel) => fs.existsSync(path.join(mudlibDir, rel));
+  const items = D.items || {}, rooms = D.rooms || {}, skills = D.skills || {}, npcs = D.npcs || {};
+  const q = D.quests || {}, rq = D.rquest || {};
+  const checks = [];
+  const add = (name, total, missing, note) => checks.push({ name, total, missing, note });
+  const types = rq.types || [];
+  add('任务类型脚本', types.length, types.filter((t) => !has(t.file || '') || !has(t.daemon || '')).map((t) => t.name), '每类任务的 clone 与 daemon 都要有文件');
+  const fams = q.families || [];
+  add('门派任务发放人', fams.length, fams.filter((x) => {
+    const id = String(x.file || '').replace(/\.c$/, '');
+    const n = npcs[id];
+    return !has(String(x.file || '').replace(/^\//, '')) || !n || !(n.at && n.at[0] && rooms[n.at[0]]);
+  }).map((x) => x.fam), '门派要有任务 NPC 文件，而且他得有固定房间');
+  const objs = (q.supplies && q.supplies.objs) || [];
+  add('供货任务货物', objs.length, objs.filter((f) => !items[f]), '货物必须在物品表里');
+  const hasSrc = (f) => {
+    const it = items[f]; if (!it) return false;
+    if (Array.isArray(it.orig) && it.orig.length) return true;
+    return ['sold', 'carried', 'found', 'randFound', 'drop'].some((k) => Array.isArray(it[k]) && it[k].length) || (Array.isArray(it.at) ? it.at.length > 0 : !!it.at);
+  };
+  add('货物有获取来源', objs.length, objs.filter((f) => items[f] && !hasSrc(f)), '每件货至少能买到、打到、捡到或在任务里拿到');
+  const rcv = (q.supplies && q.supplies.rcv) || [];
+  add('供货收货点', rcv.length, rcv.filter((x) => !rooms[x.room]).map((x) => x.room), '收货房间要存在');
+  add('收货人就在收货点', rcv.length, rcv.filter((x) => {
+    const r = rooms[x.room];
+    return !r || !(r.n || []).some((p) => npcs[p] && npcs[p].id === x.id);
+  }).map((x) => x.room), '房间的 NPC 名单里要有这个 id');
+  const rare = q.rare || [];
+  add('稀有奖励物品', rare.length, rare.filter((f) => !items[f]), '奖励物品要在物品表里');
+  const rewards = Object.values(q.rewards || {}).flat();
+  add('轮次奖励物品', rewards.length, rewards.filter((f) => !items[f]), '奖励物品要在物品表里');
+  const skr = q.skillRewards || [];
+  add('任务后教学武功', skr.length, skr.filter((s) => !skills[s]), '武功要在武功表里');
+  return { checks, missingTotal: checks.reduce((a, c) => a + c.missing.length, 0), files: ['clone/quest/*.c', 'adm/daemons/questd.c', 'adm/daemons/quest/*.c'] };
+}
