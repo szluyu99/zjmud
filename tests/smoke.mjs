@@ -1258,6 +1258,8 @@ async function zjmudExtras(page, ctx) {
     const hSys = ['#/fight', '#/train', '#/heal', '#/attr', '#/school', '#/meridian', '#/gem', '#/forge', '#/suit', '#/daily', '#/trade', '#/sale', '#/mall', '#/org', '#/swear', '#/marry', '#/penalty', '#/tops', '#/title', '#/jj', '#/auto', '#/cmd'];
     const hMiss = await pgh.evaluate((list) => list.filter((h) => !document.querySelector('main a[href="' + h + '"]')), hSys);
     check('zjmud: wiki 首页能点到所有系统页', hOk && !hMiss.length && hLinks >= 40 && !hErr.length, hErr[0] || ('缺 ' + hMiss.join(',') + ' links=' + hLinks));
+    const hData = await pgh.evaluate((list) => list.filter((h) => !document.querySelector('main a[href="' + h + '"]')), ['#/calc', '#/status', '#/moves', '#/effects', '#/npcvalue', '#/weapon', '#/choose', '#/timecost', '#/audit']);
+    check('zjmud: wiki 首页能点到数据工具', /数据工具/.test(hTxt) && !hData.length, hData);
     check('zjmud: wiki 首页标题是书名不是对象', /书剑江湖 百科/.test(hTxt) && !/\[object Object\]/.test(hTxt) && !/undefined/.test(hTxt), '');
     check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 8 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
     await ctxH.close();
