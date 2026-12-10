@@ -3809,14 +3809,14 @@
     }
     rows.sort((a, b) => b.maxLv - a.maxLv || b.t.length - a.t.length);
     const body = rows.map((r) => '<tr><td>' + link('fam', r.k, r.k) + '<br><span class="muted">' + r.t.length + ' 位收徒</span></td>' +
-      '<td>' + npcLink(r.low[0]) + '<br><span class="muted">' + (extra(r.low[1]).length ? extra(r.low[1]).map(esc).join('；') : '没有额外条件') + '</span></td>' +
-      '<td class="n">' + r.maxLv + ' 级</td>' +
-      '<td>' + (r.unique.length ? r.unique.slice(0, 5).map(skLink).join('、') + (r.unique.length > 5 ? ' 等 ' + r.unique.length + ' 门' : '') : '<span class="muted">没有独占武功</span>') + '</td>' +
-      '<td>' + (r.q ? (r.qr ? roomLink(r.qr) + ' ' : '') + (D.npcs[r.qn] ? npcLink(r.qn) : esc(r.qn)) : '<span class="muted">本版没有师门任务</span>') + '</td>' +
-      '<td>' + (r.region ? link('region', r.region, regionName(r.region)) : '<span class="muted">位置不固定</span>') + '</td></tr>').join('');
+      '<td data-l="最好拜的师父／条件">' + npcLink(r.low[0]) + '<br><span class="muted">' + (extra(r.low[1]).length ? extra(r.low[1]).map(esc).join('；') : '没有额外条件') + '</span></td>' +
+      '<td class="n" data-l="教学上限">' + r.maxLv + ' 级</td>' +
+      '<td data-l="独有武功">' + (r.unique.length ? r.unique.slice(0, 5).map(skLink).join('、') + (r.unique.length > 5 ? ' 等 ' + r.unique.length + ' 门' : '') : '<span class="muted">没有独占武功</span>') + '</td>' +
+      '<td data-l="师门任务">' + (r.q ? (r.qr ? roomLink(r.qr) + ' ' : '') + (D.npcs[r.qn] ? npcLink(r.qn) : esc(r.qn)) : '<span class="muted">本版没有师门任务</span>') + '</td>' +
+      '<td data-l="主要所在地">' + (r.region ? link('region', r.region, regionName(r.region)) : '<span class="muted">位置不固定</span>') + '</td></tr>').join('');
     return '<h2>选门派</h2>' +
       '<div class="muted">把各家的入门难度、能教到的最高等级、别的门派学不到的武功和师门任务放在一起。入门条件只列<b>最容易拜的那位师父</b>的额外条件；教学上限取本门所有师父里的最高值，不代表同一位师父全教到这么高。</div>' +
-      section('横向对比', '<div class="tw"><table class="choose"><thead><tr><th>门派</th><th>最好拜的师父 / 条件</th><th class="n">教学上限</th><th>独有武功</th><th>师门任务</th><th>主要所在地</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      section('横向对比', '<div class="tw"><table class="choose cardtbl"><thead><tr><th>门派</th><th>最好拜的师父 / 条件</th><th class="n">教学上限</th><th>独有武功</th><th>师门任务</th><th>主要所在地</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
         '<p class="muted">「独有武功」指只由这一家的师父教的武功；同一个技能由别家师父也能教的，不算独有。收徒条件的完整判定见各家<a href="#/fam/">门派页</a>和<a href="#/learn">收徒</a>页；判师、出师和清理门户的代价见<a href="#/school">师徒</a>。</p>');
   }
   // ---------- 时间账：能确定的时间和收益 ----------

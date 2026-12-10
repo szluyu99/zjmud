@@ -954,7 +954,8 @@ table.todaytbl td:first-child { white-space: normal; }
   table.cardtbl td { display: block; border: 0; padding: 1px 0; }
   table.cardtbl td.n { text-align: left; }
   table.cardtbl td[data-l]::before { content: attr(data-l); color: var(--fg-dim); font-size: 11px; letter-spacing: .04em; margin-right: 6px; }
-  table.cardtbl td:first-child { margin-bottom: 4px; white-space: normal; }
+  table.cardtbl td:first-child { margin-bottom: 4px; white-space: normal; font-size: 15px; }
+  table.cardtbl td:first-child a { font-weight: 600; }
   table.cardtbl td:first-child b { font-size: 15px; }
   table.cardtbl td:last-child { margin-top: 4px; }
 }

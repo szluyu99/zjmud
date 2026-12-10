@@ -1682,6 +1682,11 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 选门派页横向对比入门、教学上限与独有武功',
       /选门派/.test(chTxt) && chRows >= 20 && /少林派/.test(chTxt) && /教学上限/.test(chTxt) && /独有武功/.test(chTxt) && /师门任务/.test(chTxt) && /800 级/.test(chTxt),
       'rows=' + chRows + ' ' + chTxt.slice(0, 120));
+    const chM = await pg.evaluate(() => {
+      const t = document.querySelector('table.choose'), tw = t && t.closest('.tw'), tr = t && t.querySelector('tbody tr');
+      return { row: tr ? getComputedStyle(tr).display : '', scroll: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
+    });
+    check('zjmud: 选门派在手机上按门派堆成卡片', chM.row === 'block' && chM.scroll === 0 && chM.labels >= 5, JSON.stringify(chM));
     const tcTxt = await open('/timecost');
     const tcRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: 时间账只折算源码能确定的活动',
