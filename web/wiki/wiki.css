@@ -428,7 +428,7 @@ div.safe span.sf.near { color:var(--fg-dim) }
 
 /* 长路径别把手机版撑破 */
 table td code { word-break: break-all; }
-@media (max-width: 560px) { table { font-size: 12px; } table td code { font-size: 11px; } }
+@media (max-width: 560px) { table { font-size: 13px; } table td code { font-size: 12px; } }
 /* 完整度表在手机上改成一张张卡片：横条单独一行，说明不再被挤成一条缝 */
 @media (max-width: 560px) {
   #coverage-table thead { display: none; }
@@ -666,6 +666,8 @@ details.colsidetoc .backtop { display: block; margin-top: 6px; padding-top: 6px;
 /* 栅格里的块要允许被压窄，否则长路径会把整列顶宽 */
 .cards2 > div, .cards2 > a, .twocol > div, .famgrid > *, .homebar > * { min-width: 0; }
 .tw > table { min-width: 0; }
+/* 窄屏：四列以上的表保持可读宽度，横向自己滚，不再把每列压到两三个字 */
+@media (max-width: 560px) { .tw > table.wide { min-width: 560px; } }
 /* 标签里塞了长名字/长路径时别撑破 */
 .tag { max-width: 100%; overflow-wrap: anywhere; }
 /* 剧情表在窄屏上换行，别挤成一条 */

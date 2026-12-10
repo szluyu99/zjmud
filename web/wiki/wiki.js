@@ -2900,9 +2900,22 @@
     else es.sort((a, b) => b.v - a.v || (a.i.w || 0) - (b.i.w || 0));
     const bestW = W.slice().sort((a, b) => b.v - a.v)[0], bestA = A.slice().sort((a, b) => b.v - a.v)[0];
     const zeroArm = Object.values(D.items).filter((i) => i.arm != null && !i.arm && i.at).length;
+    const soldIds = new Set(Object.values(D.npcs).flatMap((n) => n.sell || []));
+    const cheapest = (pred) => W.concat(A).filter((e) => soldIds.has(e.k) && pred(e.i)).sort((a, b) => (a.i.value || 0) - (b.i.value || 0))[0];
+    const cheapW = cheapest((i) => i.skt && (i.dmg[0] || i.dmg[1]));
+    const cheapA = cheapest((i) => i.arm);
+    const stageHow = (e) => e ? itemLink(e.k) + '（值 ' + (e.i.value || 0) + (e.i.w ? '，重 ' + e.i.w : '') + '）' : '商店里没找到';
+    const stages = !f && !page ? section('养成路线：从开局到成型', '<div class="tw"><table class="verify"><thead><tr><th>阶段</th><th>目标</th><th>怎么做到</th></tr></thead><tbody>' +
+      '<tr><td><b>① 出生</b></td><td>先穿满六个部位，别空着</td><td>出生自带的衣物和兵器就够用；空手也能打，但伤害低。<a href="#/start">新手指引</a></td></tr>' +
+      '<tr><td><b>② 第一次换装</b></td><td>比出生装强一点，不花大钱</td><td>兵器看 <b>' + stageHow(cheapW) + '</b>；防具看 <b>' + stageHow(cheapA) + '</b>。都是商人现货里最便宜的有伤害／防御的货。</td></tr>' +
+      '<tr><td><b>③ 打怪与任务</b></td><td>换成掉落或任务给的装备</td><td>看物品页标了「掉落」「任务生成」的条目；同部位谁更强见<a href="#/slot">装备对比</a>。</td></tr>' +
+      '<tr><td><b>④ 自制</b></td><td>自己命名、开光，属性比店货高</td><td>攒胚子和材料去铸剑室，流程见<a href="#/forge">铸造</a>；耐久掉光了要修，见<a href="#/life">生活技能</a>。</td></tr>' +
+      '<tr><td><b>⑤ 套装与宝石</b></td><td>凑套装件数、往孔里镶宝石</td><td>四套套装按件数给加成（<a href="#/suit">套装</a>）；宝石链和镶嵌门槛见<a href="#/gem">宝石</a>。</td></tr>' +
+      '</tbody></table></div><p class="muted">装备只决定打得多疼、挨得多疼；能不能打中、能不能躲开看武功和<a href="#/attr">属性</a>。</p>') : '';
     return chips(kinds, f, '#/gear') +
       '<div class="muted">' + W.length + ' 件兵器、' + A.length + ' 件有防御值的防具' + (zeroArm ? '（另有 ' + zeroArm + ' 件防御为 0 的装备，只在<a href="#/slot">按部位对比</a>里列出）' : '') + '。伤害最高的兵器：' + (bestW ? itemLink(bestW.k) + '（' + bestW.v + '）' : '—') +
       '；防御最高的防具：' + (bestA ? itemLink(bestA.k) + '（' + bestA.v + '）' : '—') + '。<a href="#/slot/cloth">按部位对比 →</a></div>' +
+      stages +
       listPage(es, '#/gear' + (f ? '?f=' + f : ''), page, (e) => {
         const i = e.i;
         const from = sourceBrief(i) || '没写来源';
@@ -4513,6 +4526,30 @@ function changesPage() {
       '<p class="muted">「我这个经验现在该干什么」的答案：游戏把不同的活按经验分了档，有的档位是空的、有的档位会突然不给你派任务。下面按经验从低到高排，数字都出自源码。</p>' +
       '<div class="chips"><a class="tag" href="#/today">按时间看：今天能做什么</a> <a class="tag" href="#/shimen">师门任务的奖励公式</a></div>' +
       section('按经验分段', '<table class="verify"><thead><tr><th>经验</th><th>这一段能做的事</th><th>卡在哪</th><th>看哪页</th></tr></thead><tbody>' + stageRows + '</tbody></table>') +
+      section('武功按什么顺序练', (() => {
+        const pick = (sid) => {
+          const e = Object.entries(D.items).filter(([, i]) => i.book && i.book.s === sid)
+            .sort((a, b) => (b[1].book.max || 0) - (a[1].book.max || 0))[0];
+          if (!e) return null;
+          const [k, i] = e;
+          const from = i.sold && i.sold.length ? '有卖：' + i.sold.slice(0, 2).map((x) => npcLink(x)).join('、') : (i.at ? roomLink(i.at) : '');
+          return itemLink(k) + '（读到 ' + (i.book.max || 0) + ' 级' + (from ? '，' + from : '') + '）';
+        };
+        const row = (sid, role, how) => {
+          const s = D.skills[sid];
+          if (!s) return '';
+          return '<tr><td>' + skLink(sid) + '</td><td>' + role + '</td><td>' + how + '</td></tr>';
+        };
+        return '<div class="tw"><table class="verify"><thead><tr><th>基本功</th><th>为什么先练它</th><th>入门来源</th></tr></thead><tbody>' +
+          row('force', '内力上限和内功加力都从这里来，所有高级内功都要先有它', pick('force') || ('只能请教：' + (D.skills.force.teach.length) + ' 位师父能教')) +
+          row('dodge', '决定躲闪，被打中前先判它', pick('dodge') || ('只能请教：' + (D.skills.dodge.teach.length) + ' 位师父能教')) +
+          row('parry', '躲不掉时判招架，空手和兵器都能用', pick('parry') || ('只能请教：' + (D.skills.parry.teach.length) + ' 位师父能教')) +
+          row('sword', '用剑的门派最多，兵器武功先练一门够用', pick('sword') || ('只能请教：' + (D.skills.sword.teach.length) + ' 位师父能教')) +
+          row('blade', '用刀的路子，和剑二选一', pick('blade') || '只能请教') +
+          row('unarmed', '空手功夫，被卸了兵器也能打', pick('unarmed') || ('只能请教：' + (D.skills.unarmed.teach.length) + ' 位师父能教')) +
+          '</tbody></table></div>' +
+          '<p class="muted">顺序是：先把<b>基本内功</b>和一门<b>兵器／空手</b>武功学到能 <code>enable</code>，再补<b>轻功</b>和<b>招架</b>，然后去练本门的高级武功和绝招。基本功用 <code>enable</code> 挂上高级武功后，高级武功涨、基本功也跟着涨；具体系数见<a href="#/exp">武功升级</a>，读书和请教怎么选见<a href="#/train">修炼</a>。入门条件按门派看<a href="#/fams">门派</a>页，绝招门槛见<a href="#/pfm">绝招</a>。</p>';
+      })()) +
       section('几个容易踩的坑', '<ul class="plainlist">' +
         '<li>经验到 <b>3 万到 5 万</b>之间，师门任务会停：师父会说「先去练功吧」，这不是 bug。</li>' +
         '<li>技能自然成长的上限是 <b>' + esc('EXP_LIMIT ' + n(cap)) + '</b>，过了这条线打怪不再涨功夫，只能靠丹药/秘籍/请教。</li>' +
@@ -4742,6 +4779,171 @@ function changesPage() {
     msg_in: '巫师自定义入站消息颜色（字符串）',
     no_prefix: '巫师关闭消息前缀',
   };
+
+  // ---------- 身份与职业：谁给你改身份、哪些门派收徒要它 ----------
+  function vocationPage() {
+    const notes = {
+      bonze: '少林清风、雪山喇嘛可以剃度：说「剃度」再跪下（kneel），已婚、女性、无性都会被拒；剃完连名字一起换。少林俗家弟子不能进寺修行；峨嵋、少林、天龙寺的和尚不能求婚。',
+      taoist: '武当派收徒要求道士身份。',
+      beggar: '丐帮收徒要求乞丐身份；但乞讨看的是不是丐帮门人，光有身份还不能讨。',
+      dancer: '灵鹫宫收徒要求舞者身份。',
+      fighter: '华山派的矮老者、高老者收徒要求武士身份。',
+      eunach: '北京、泉州两位海公公会把你变成太监；拜师时太监身份不会被覆盖。',
+      huashan: '源码里只有岳夫人拜师时会设成这个身份，暂未找到其它判定。',
+    };
+    const reqBy = {};
+    for (const n of Object.values(D.npcs)) for (const r of ((n.rc && n.rc.req) || [])) {
+      const m = /身份必须是(.+)/.exec(r.t || '');
+      if (m) (reqBy[m[1]] = reqBy[m[1]] || new Set()).add((n.fam && n.fam.n) || '');
+    }
+    const rows = Object.entries(D.cls || {}).map(([k, list]) => {
+      const cn = k === 'huashan' ? '华山（内部身份）' : (CLASS_CN[k] || k);
+      const fams = [...(reqBy[cn] || [])];
+      const who = list.slice(0, 5).map((f) => npcLink(f) + (D.npcs[f] && D.npcs[f].at && D.npcs[f].at[0] ? ' <span class="muted">' + esc(roomName(D.npcs[f].at[0])) + '</span>' : '')).join('、') + (list.length > 5 ? ' 等 ' + list.length + ' 人' : '');
+      return '<tr><td><b>' + esc(cn) + '</b></td><td>' + who + '</td><td>' + (fams.length ? fams.map((x) => D.fams[x] ? '<a href="#/fam/' + enc(x) + '">' + esc(x) + '</a>' : esc(x)).join('、') : '<span class="muted">没有收徒条件直接要求</span>') + '</td><td class="muted">' + esc(notes[k] || '') + '</td></tr>';
+    }).join('');
+    return '<h2>身份与职业</h2>' +
+      '<p class="muted">身份（源码里的 <code>class</code>）不是玩家自选的职业，而是拜师、剃度时由师父写到你身上的一个标记。它不显示在 <code>score</code> 面板里，但门派收徒、婚配、乞讨和头顶称号都会看它。</p>' +
+      section('身份一览', '<div class="tw"><table class="verify"><thead><tr><th>身份</th><th>谁能给你改</th><th>收徒要求这个身份的门派</th><th>会影响什么</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+      section('身份怎么变', '<ul class="plainlist">' +
+        '<li>拜师时，师父会把自己的身份写给你（<code>feature/apprentice.c</code>）；但<b>和尚和太监身份不会被覆盖</b>。</li>' +
+        '<li>剃度、入宫遇到上表里的师父，会直接把身份改成和尚或太监。</li>' +
+        '<li>收徒条件写「身份必须是和尚」的师父会先看身份，不够就拒绝；先找能改身份的师父再来。</li>' +
+        '</ul>') +
+      section('还有哪些身份', '<p class="muted">源码的称号和 NPC 里还会出现书生、喇嘛、剑客、官员、药师等 <code>class</code>，但本版没有找到给玩家设置这些身份的入口；它们主要影响 NPC 或头顶称号。称号规则见<a href="#/rank">名号</a>页。</p>') +
+      section('出处', '<p class="muted"><code>feature/apprentice.c</code>（拜师写身份、和尚／太监不覆盖）、<code>cmds/usr/engage.c</code>（和尚求婚被拒）、<code>d/shaolin/guangchang1.c</code>（俗家弟子不得入寺）、<code>cmds/std/beg.c</code>（只有丐帮能乞讨）、<code>adm/daemons/rankd.c</code>（按身份给默认称号）；收徒条件来自 <code>kungfu/class/**/*.c</code> 的 <code>accept_apprentice</code>。</p>');
+  }
+
+  // ---------- 死亡与鬼魂：新手保护、真死损失、替身傀儡 ----------
+  function deathPage() {
+    const F = D.fight;
+    if (!F) return '<h2>死亡与鬼魂</h2><p class="muted">这一版数据里没有战斗配置。</p>';
+    const n = (x) => Number(x).toLocaleString('en-US');
+    const pct = (d) => Math.round(100 / d) + '%';
+    return '<h2>死亡与鬼魂</h2>' +
+      '<p class="muted">真死不是掉一点血：你会变成鬼魂被送到鬼门关，装备留在尸体里，还要按比例赔经验、威望和武功熟练度。这一页把「会不会真死、死了掉什么、怎么免单」按源码讲清楚。</p>' +
+      section('先看结论', '<ul class="plainlist">' +
+        '<li>被<b>玩家</b>主动下杀手打晕、而你实战经验不到 <b>' + n(F.noDieExp) + '</b> 时，会触发「神秘人出手相救」：<b>不会真死</b>，人被送到侠客岛石室，气血精神清零后复活。这是新手保护，只挡玩家，不挡 NPC 和毒。</li>' +
+        '<li>真死：实战经验 −<b>' + F.deathExpPct + '%</b>，正神、威望、江湖阅历各 −<b>' + pct(F.deathShenDiv) + '</b>；没推演的实战体会全部清零。</li>' +
+        '<li>身上带着<b>替身傀儡</b>（元宝商城 ' + F.kuileiYuanbao + ' 元宝）时会自动消耗 1 个，以上损失一条都不结算。</li>' +
+        '</ul>') +
+      section('真死会掉什么', '<div class="tw"><table class="verify"><thead><tr><th>项目</th><th>怎么扣</th></tr></thead><tbody>' +
+        '<tr><td>实战经验</td><td>−' + F.deathExpPct + '%（向下取整）</td></tr>' +
+        '<tr><td>正神／威望／江湖阅历</td><td>各 −' + pct(F.deathShenDiv) + '</td></tr>' +
+        '<tr><td>实战体会</td><td>压回「已吸收」的值，没推演的全部清空</td></tr>' +
+        '<tr><td>潜能</td><td>实战经验<b>超过</b> <b>' + n(F.deathPotentialExp) + '</b> 时，没学掉的潜能全部清零；没到这个数不动</td></tr>' +
+        '<tr><td>武功等级</td><td>同样要实战经验<b>超过</b> <b>' + n(F.deathPotentialExp) + '</b>；每门熟练度先扣 <code>((等级+1)² + 1) ÷ 5</code>，扣穿就掉 1 级。详见<a href="#/exp">武功升级</a></td></tr>' +
+        '<tr><td>自制装备</td><td>每件耐久 <code>consistence</code> −20，扣到 0 就彻底损坏、自动脱下</td></tr>' +
+        '</tbody></table></div>') +
+      section('变成鬼魂之后', '<p>人被送到 <a href="#/room/' + encodeURIComponent(F.deathRoom) + '">鬼门关</a>，气血和精神都压到 <b>1</b>；尸体留在原地，身上穿的装备在尸体里，可以捡回来。杀死你的人只有在实战经验比你低时才 +1 实战经验，另有 1/20 机率掉一个初级宝箱。</p>') +
+      section('替身傀儡：唯一的免单方式', '<p>' + esc('tishen kuilei') + '（元宝商城 <b>' + F.kuileiYuanbao + ' 元宝</b>一个）在真死那一下自动消耗 1 个，公告「使用了替身傀儡免去了死亡惩罚」：经验、威望、阅历、体会、潜能、武功、装备耐久一条都不扣，也不进鬼门关、不留尸体、死亡次数不 +1；人被送回 <a href="#/room/' + encodeURIComponent(F.kuileiRoom) + '">扬州武庙</a>，气血和精神仍然是 1。傀儡不能丢、给、卖。</p>') +
+      section('死亡保护其实等于没有', '<p>源码在死亡时写入 <b>' + F.dieProtect + ' 小时</b>的 <code>die_protect</code>，只在玩家之间生效、屠人场里不算；判定写的是「上次死亡 + ' + F.dieProtect + ' 小时 &gt; 现在 + ' + (F.dieProtectGrace / 3600) + ' 小时」，净保护期只有 <b>' + Math.max(0, F.dieProtect - F.dieProtectGrace / 3600) + ' 小时</b>，等于挡不住。而且主动对别人动手还会删掉自己的保护字段，PK 时别指望它。</p>') +
+      section('出处', '<p class="muted"><code>' + esc(F.files.damage) + '</code>（死亡、尸体、鬼魂、鬼门关、保护字段）、<code>' + esc(F.files.kuilei) + '</code>（替身傀儡）、<code>' + esc(F.files.combat) + '</code>（死亡惩罚与击杀奖励）、<code>' + esc(F.files.user) + '</code>（死亡保护判定）。完整战斗公式见<a href="#/fight">打斗</a>页。</p>');
+  }
+
+  // ---------- 进城办事：钱庄、当铺、武庙、镖局、车马行、赌场、屠人赛 ----------
+  function servicesPage() {
+    const T = D.trade || {}, M = D.mount || {}, JJ = D.jj || {}, PK = D.pk || {}, C = D.casino || {}, F = D.forge || {};
+    const bank = (T.bank && T.bank.npcs) || [];
+    const bankOk = bank.filter((x) => x.cmds && x.cmds.length);
+    const pawn = (T.pawn && T.pawn.rooms) || [];
+    const shops = Object.values(D.npcs).filter((x) => x.sell && x.sell.length).length;
+    const places = (M.places || []).map((x) => '<tr><td>' + esc(x.name) + '</td><td>' + roomLink(x.room) + '</td></tr>').join('');
+    const bankRows = bankOk.map((x) => '<tr><td>' + esc(x.city || '') + '</td><td>' + (D.npcs[x.id] ? npcLink(x.id) : esc(x.name)) + '</td><td><code>check</code> 查、<code>cun</code> 存、<code>qu</code> 取、<code>duihuan</code> 换零钱</td></tr>').join('');
+    const deadCasino = (C.dead || []).map((x) => esc(x.short) + '（' + roomLink(x.room) + '）').join('、');
+    return '<h2>进城办事</h2>' +
+      '<p class="muted">江湖里真正要办的手续就那么几处：存钱、签到、押镖、坐车、报名比赛。这一页把地点、能做的事和对应百科页放一起，进城前先扫一眼。</p>' +
+      section('钱庄', '<div class="tw"><table class="verify"><thead><tr><th>城市</th><th>伙计</th><th>能办什么</th></tr></thead><tbody>' + bankRows + '</tbody></table></div><p class="muted">存款上限 ' + Number(T.bank && T.bank.cap || 0).toLocaleString('en-US') + ' 文，没有利息；单次存取最多 ' + Number(T.bank && T.bank.withdrawMax || 0).toLocaleString('en-US') + ' 文。规则见<a href="#/trade">买卖</a>页。</p>') +
+      section('当铺（坏了的）', '<p>源码里登记了 <b>' + pawn.length + '</b> 间当铺（' + pawn.map((x) => esc(x.city) + ' ' + roomLink(x.id)).join('、') + '），但每间都没有老板、典当函数也是空壳，<b>现在当不了东西</b>。别专门跑一趟；换钱走<a href="#/money">赚钱</a>页里的路子。</p>') +
+      section('武庙', '<p><a href="#/room/' + encodeURIComponent((D.daily && D.daily.temple && D.daily.temple.room) || '/d/city/wumiao') + '">扬州武庙</a>：<code>day_sign</code> 签到，给 <b>5,000</b> 经验和潜能，再送一颗冲脉丹；死亡时替身傀儡也会把你送回这里。完整奖励见<a href="#/daily">每日</a>页。</p>') +
+      section('镖局', '<p><a href="#/room/' + encodeURIComponent((D.escort && D.escort.room) || '/d/fuzhou/biaojuzt') + '">福州福威镖局</a>：找 ' + npcLink((D.escort && D.escort.giver) || '/d/fuzhou/hubiao/linzhennan') + ' 用 <code>' + esc((D.escort && D.escort.ask) || 'ask lin zhennan about 护镖') + '</code> 接镖。门槛、押金和奖励见<a href="#/escort">护镖</a>页。</p>') +
+      section('车马行', '<div class="tw"><table class="verify"><thead><tr><th>城市</th><th>马厩</th></tr></thead><tbody>' + places + '</tbody></table></div><p class="muted">车费、谁能免票和坐骑规则见<a href="#/mount">车马坐骑</a>页。</p>') +
+      section('竞技场与屠人赛', '<p>门派竞技场共 <b>' + (JJ.arenas || []).length + '</b> 处，报名在各自门派的竞技场，见<a href="#/jj">门派竞技</a>；屠人赛在 <a href="#/room/' + encodeURIComponent((PK.rooms && PK.rooms.entry) || '/d/pk/entry') + '">屠人场入口</a> 找乌老大 <code>sign</code>，见<a href="#/pk">屠人赛</a>。</p>') +
+      section('赌场', '<p>能玩的两处：<a href="#/room/' + encodeURIComponent((C.bigsmall && C.bigsmall.room) || '/d/city/daxiao') + '">扬州赌场</a>（押大小）、<a href="#/room/' + encodeURIComponent((C.dice && C.dice.room) || '/d/changan/duchang') + '">长安赌场</a>（摇骰子）。' + (deadCasino ? '<span class="muted">另有 ' + deadCasino + ' 源码里没有任何赌局动作，进不去。</span>' : '') + '赔率和抽水见<a href="#/casino">赌场</a>页。</p>') +
+      section('铸剑室与商店', '<p>铸造在 ' + ((F.room && F.room.forge) ? roomLink(F.room.forge) + '（' + esc(F.room.short || '铸剑室') + '）' : '铸剑室') + '，见<a href="#/forge">铸造</a>；全服 <b>' + shops + '</b> 个商人卖东西，按城市看货见<a href="#/shops">补给</a>页。</p>') +
+      section('出处', '<p class="muted"><code>' + esc((T.bank && T.bank.source) || 'feature/dealer.c') + '</code>（钱庄存取）、<code>' + esc((T.pawn && T.pawn.source) || 'd/*/dangpu.c') + '</code>（当铺）、<code>d/fuzhou/hubiao/hubiao.h</code>（护镖）、<code>d/*/majiu.c</code>（马厩）、<code>d/city/daxiao.c</code>、<code>d/changan/duchang.c</code>、<code>d/pk/entry.c</code>、<code>' + esc((F.room && F.room.forge) || 'd/item/xiaowu.c') + '</code>。</p>');
+  }
+
+  // ---------- 赚钱：单机版真正能换到钱的路子 ----------
+  function moneyPage() {
+    const T = D.trade || {}, E = D.escort || {}, DL = D.daily || {}, P = D.pk || {}, C = D.casino || {};
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    const sell = T.sell || {};
+    const onlineCap = (DL.online && DL.online.cap) || 43200;
+    const fish = Object.entries(D.items).filter(([, i]) => (i.fishAt || []).length && i.value).sort((a, b) => (b[1].value || 0) - (a[1].value || 0)).slice(0, 5);
+    const ex = (P.exchange || []).slice(0, 4);
+    return '<h2>赚钱</h2>' +
+      '<p class="muted">浏览器单机版里没有别的玩家，寄售和拍卖没有人接盘，所以能稳定换到钱的只有少数几条路。下面按「现在就能做」到「要本钱」排，数字都从源码读出来。</p>' +
+      section('能稳定换钱的', '<div class="tw"><table class="verify"><thead><tr><th>路子</th><th>门槛</th><th>大概收入</th><th>注意</th></tr></thead><tbody>' +
+        '<tr><td><b>卖东西给商店</b> <code>sellob</code></td><td>物品能卖</td><td>按价值的 <b>' + (sell.percent || 50) + '%</b>，最低 ' + (sell.minValue || 2) + ' 文；有耐久的按剩耐折算</td><td>钱、活物、标了不卖的、吃剩的东西不收；少林庙产和明教的东西也不收</td></tr>' +
+        '<tr><td><b>在线奖励</b> <code>getreward -online</code></td><td>累计在线满 30 分钟</td><td>铜钱 = 秒数，经验同样多、潜能一半；最多按 ' + Math.round(onlineCap / 3600) + ' 小时算，约 <b>' + n(onlineCap) + ' 文</b></td><td>领完在线时长清零，重新攒</td></tr>' +
+        '<tr><td><b>护镖</b></td><td>' + n((E.perPlayer && E.perPlayer.expMin) || 500000) + ' 经验、存款 ' + n((E.perPlayer && E.perPlayer.balanceMin) || 1000000) + ' 文、' + ((E.team && E.team.min) || 2) + '–' + ((E.team && E.team.max) || 4) + ' 人</td><td>押金 ' + (E.depositGold || 50) + ' 两黄金，成功退押金再补 ' + ((E.reward && E.reward.bonusGold) || 5) + ' 两（约 <b>' + n(((E.reward && E.reward.bonusGold) || 5) * 10000) + ' 文</b>）；经验 ' + n((E.reward && E.reward.expMin) || 2000) + '+random(' + n((E.reward && E.reward.expRand) || 1001) + ')，潜能是经验的 1/9</td><td>一天 ' + (E.dailyJobs || 5) + ' 次；失败押金赔掉</td></tr>' +
+        '<tr><td><b>钓鱼卖店</b></td><td>钓竿、鱼饵</td><td>' + (fish.length ? fish.map(([f, i]) => itemLink(f) + ' ' + i.value + ' 文').join('、') : '看鱼的价值') + '</td><td>卖店只给半价；钓鱼流程见<a href="#/life">生活技能</a></td></tr>' +
+        '</tbody></table></div>') +
+      section('不算收入、但值得知道的', '<ul class="plainlist">' +
+        '<li><b>屠人赛</b>给的是积分，能换' + (ex.length ? ex.map((x) => esc(x.name)).join('、') : '丹药') + '，不直接给钱；见<a href="#/pk">屠人赛</a>。</li>' +
+        '<li><b>师门任务</b>给经验、潜能和门派贡献，不给钱；见<a href="#/shimen">师门任务</a>。</li>' +
+        '<li><b>赌场</b>是负期望：押大小赢面只有 <b>' + ((C.bigsmall && C.bigsmall.winOutcomes) || 105) + ' / ' + ((C.bigsmall && C.bigsmall.total) || 216) + '</b>，骰子头彩 ' + (C.dice && C.dice.kinds && C.dice.kinds[0] ? (Math.round(C.dice.kinds[0].p * 10000) / 100) + '%' : '2.78%') + '，庄家抽水，别当成赚钱手段；赔率见<a href="#/casino">赌场</a>。</li>' +
+        '<li><b>寄售与拍卖</b>要有人买才成交；单机版只有你一个人，挂上去也没人接。</li>' +
+        '<li><b>当铺</b>源码里是坏的，没有老板也没有典当动作，别去。</li>' +
+        '</ul>') +
+      section('花钱的地方', '<p class="muted">押镖要押金、死亡要赔经验、修理要材料费、买药和干粮要现钱；赌场和拍卖只是把钱换个地方。价格怎么定见<a href="#/economy">商店与物价</a>，装备开销见<a href="#/gear">装备</a>。</p>') +
+      section('出处', '<p class="muted"><code>' + esc((T.sell && T.sell.cmd) ? 'cmds/usr/' + T.sell.cmd + '.c' : 'cmds/usr/sellob.c') + '</code>（卖店折扣）、<code>cmds/usr/getreward.c</code>（在线奖励，30 分钟起领、12 小时封顶）、<code>d/fuzhou/hubiao/hubiao.h</code>、<code>d/fuzhou/hubiao/obj/cart.c</code>（护镖押金与奖励）、<code>d/city/daxiao.c</code>（赌场期望）。</p>');
+  }
+
+  // ---------- 名词速查：面板上看不到、但一直在算的词 ----------
+  function glossaryPage() {
+    const terms = [
+      ['气血 / 精神', '<code>qi</code>／<code>jing</code>，当前值；掉到 0 以下进入昏死或死亡结算。', 'heal'],
+      ['有效上限', '<code>eff_qi</code>／<code>eff_jing</code>，受伤后的真实上限；创伤没治好，喝药也回不满。', 'fight'],
+      ['内力 / 精力', '<code>neili</code>／<code>jingli</code>，放绝招、加力和一些技能要消耗；上限靠打坐和内功。', 'train'],
+      ['食物 / 饮水', '<code>food</code>／<code>water</code>，见底后不再回内力和精力，并进入饥饿掉血状态。', 'heal'],
+      ['实战经验', '<code>combat_exp</code>，打斗涨；决定等级压制、师门任务分段和很多门槛。', 'exp'],
+      ['潜能', '<code>potential</code>，练功、请教要花；有上限，满了就不再涨。', 'train'],
+      ['实战体会', '<code>experience</code>，打斗时先攒着，推演后才变成实战经验；死亡会清空未推演部分。', 'derive'],
+      ['江湖阅历', '<code>score</code>，做任务和打斗涨；影响护镖、比赛和部分判定。', 'quest'],
+      ['威望', '<code>weiwang</code>，师门任务和打斗涨；部分门派收徒会看。', 'shimen'],
+      ['侠义 / 杀气', '<code>shen</code>／<code>killer</code>，正邪立场与通缉值；影响 NPC 态度和通缉。', 'penalty'],
+      ['门派贡献', '<code>gongxian</code>，每完成一次师门任务 +1，放弃任务扣 10。', 'shimen'],
+      ['膂力 / 悟性 / 根骨 / 身法', '四项先天属性；影响伤害、学习速度、气血和躲闪，天赋点和仙丹能加。', 'attr'],
+      ['容貌', '<code>per</code>，出生随机、不直接显示；<code>look</code> 的形容会随它变。', 'attr'],
+      ['忙乱', '<code>busy</code>，出招、被打中、放绝招后会进入；忙乱时躲闪和招架大幅下降。', 'fight'],
+      ['创伤', '<code>receive_wound</code> 扣的是有效上限，普通回复补不回来，要治愈创伤。', 'heal'],
+      ['鬼魂 / 鬼门关', '真死后的状态与地点，气血精神压到 1，装备留在尸体里。', 'death'],
+      ['替身傀儡', '元宝道具，真死时自动消耗一个，免掉全部死亡损失。', 'death'],
+      ['道行 / 灵慧', '<code>magic_points</code>，转世和部分高级玩法会看；来源见转世页。', 'reborn'],
+    ];
+    const rows = terms.map(([t, d, k]) => '<tr><td><b>' + t + '</b></td><td>' + d + '</td><td><a class="mini" href="#/' + k + '">看详细</a></td></tr>').join('');
+    return '<h2>名词速查</h2>' +
+      '<p class="muted">面板上不一定显示、但判定时一直在用的词。想知道具体公式，点右边的「看详细」。</p>' +
+      section('常用词', '<div class="tw"><table class="verify"><thead><tr><th>词</th><th>一句话解释</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+      section('出处', '<p class="muted">各项含义与公式分别来自<a href="#/rules">规则</a>、<a href="#/attr">属性</a>、<a href="#/train">修炼</a>、<a href="#/heal">恢复</a>、<a href="#/fight">打斗</a>、<a href="#/exp">武功升级</a>和<a href="#/death">死亡</a>页列出的源码文件。</p>');
+  }
+
+  // ---------- 浏览器版：存档、离线、和原服的区别 ----------
+  function webPage() {
+    return '<h2>浏览器版说明</h2>' +
+      '<p class="muted">这个站点上的《书剑江湖》是单机版：FluffOS 驱动编译成 WebAssembly，直接在你的浏览器里跑，不需要连服务器。下面这些和原服不一样，第一次玩先看。</p>' +
+      section('存档在哪', '<ul class="plainlist">' +
+        '<li>存档保存在<b>本浏览器的 IndexedDB</b>（库名 <code>mudwasm</code>），刷新、关页面都不会丢。</li>' +
+        '<li>游戏会在切走页面、关闭页面时自动保存，平时输入命令后约 2 秒也会同步一次。</li>' +
+        '<li>游戏页右下角的「存档」按钮可以<b>导出存档</b>（下载 <code>zjmud-save-日期.json</code>）、<b>导入存档</b>或<b>重置</b>。换浏览器、换设备就靠导出文件搬。</li>' +
+        '</ul>') +
+      section('什么时候会丢', '<ul class="plainlist">' +
+        '<li>清除浏览器数据、无痕模式结束，会连存档一起删掉。</li>' +
+        '<li>Safari 对 7 天没访问的站点会清 IndexedDB；站点会申请持久化存储，但仍建议定期导出，或把游戏「添加到主屏幕」再玩。</li>' +
+        '<li>Android Chrome 在存储紧张时也可能清理；导出文件是最稳的备份。</li>' +
+        '</ul>') +
+      section('没网也能玩', '<p>站点装了 Service Worker：第一次打开后，游戏和百科的主要文件会进离线缓存，之后断网也能打开。百科本身也是静态页面，第二次打开起可以离线翻。</p>') +
+      section('和原服的区别', '<ul class="plainlist">' +
+        '<li><b>只有你一个玩家</b>：聊天频道没有别人，寄售、拍卖、结婚、结义这些需要另一个玩家的玩法没有对象。</li>' +
+        '<li><b>没有充值、账号和社群</b>：原服的充值、账号找回、玩家社群说明不适用于这里；元宝是游戏内货币。</li>' +
+        '<li>原服的活动、开服时间和公告可能和源码里的玩法对不上，以百科按源码整理的页面为准。</li>' +
+        '<li>远征（<a href="../zjrogue/">书剑江湖·远征</a>）是另一个实验玩法，<b>存档和主游戏分开</b>。</li>' +
+        '</ul>') +
+      section('入口', '<p><a class="btn" href="../zjmud/">进游戏 →</a> <a class="btn" href="#/start">第一天怎么走 →</a> <a class="btn" href="#/settings">游戏内设置 →</a></p>' +
+        '<p class="muted">存档代码在 <code>web/mudwasm.js</code>（IndexedDB、导出／导入／重置、离线缓存），游戏页的「存档」面板由 <code>web/build.mjs</code> 生成。</p>');
+  }
 
   function settingsPage() {
     const S = D.settings;
@@ -7265,6 +7467,24 @@ function changesPage() {
     return { k, n: ns.length, teach: teach.length, skills: sks, top, gen: gens, shen, byExp, power,
       rooms: new Set(ns.flatMap((n) => n.at.map((f) => f.split('/').slice(0, 3).join('/')))) };
   }
+  // 入门门槛：按收徒条件数排，挑「额外条件最少」的那位师父
+  function famEntry() {
+    const extra = (n) => ((n.rc && n.rc.req) || []).map((r) => r.t).filter((t) => t && !/不能已有其他门派/.test(t));
+    const direct = (n) => extra(n).filter((t) => !/^须先拜入/.test(t));
+    const rows = Object.keys(D.fams).map((k) => {
+      const t = (D.fams[k] || []).map((id) => [id, D.npcs[id]]).filter(([, n]) => n && n.teach);
+      if (!t.length) return null;
+      t.sort((a, b) => direct(a[1]).length - direct(b[1]).length || extra(a[1]).length - extra(b[1]).length || (a[1].exp || 0) - (b[1].exp || 0));
+      const [id, low] = t[0];
+      const reqs = [...new Set(t.flatMap(([, n]) => extra(n)))];
+      const shown = extra(low);
+      return { k, id, low, n: t.length, shown, reqs };
+    }).filter(Boolean).sort((a, b) => a.shown.length - b.shown.length || a.n - b.n);
+    const body = rows.map((r) => '<tr><td>' + link('fam', r.k, r.k) + '</td><td>' + npcLink(r.id) + '</td><td>' + (r.shown.length ? r.shown.map((x) => esc(x)).join('；') : '<span class="muted">没有额外条件</span>') + '</td><td class="n muted">' + r.n + ' 位</td></tr>').join('');
+    return section('入门门槛对比', '<p class="muted">每家只列<b>收徒条件最少</b>的那位师父（「不能已有其他门派」这种人人都有的不算）；条件一样多时，挑自己经验低的。师父自己的经验不是收徒门槛，所以不列。</p>' +
+      '<div class="tw"><table class="verify"><thead><tr><th>门派</th><th>最好拜的师父</th><th>他还要什么</th><th class="n">收徒人数</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="muted">条件按源码原文列，可能还要性别、身份、技能等级或正气；完整判定见各家<a href="#/learn">收徒</a>页和<a href="#/vocation">身份</a>页。若某家只剩「须先拜入本门」的师父，说明没解析到能直接收外人的那位，不代表进不去。</p>');
+  }
   function famOverview() {
     const all = Object.keys(D.fams).map(famStats).sort((a, b) => b.teach - a.teach || b.n - a.n);
     const maxExp = Math.max(...all.map((f) => (f.top ? f.top.exp : 0)), 1);
@@ -7275,7 +7495,7 @@ function changesPage() {
           '<span class="s">' + f.n + ' 人 · ' + f.teach + ' 位收徒 · ' + f.skills.size + ' 门武功</span>' +
           '<span class="bar"><i style="width:' + Math.max(4, pct) + '%"></i></span>' +
           '<span class="s">掌门/核心 ' + (f.top ? esc(f.top.name) : '—') + (f.top ? ' · ' + expText(f.top) : '') + (f.top && f.top.rand ? '（名字随机）' : '') + '</span></a>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' + famEntry() +
       '<h3>门派势力</h3>' + famPower() +
       '<h3>门派对比（同名武功：哪个门派的师父教得最高）</h3>' + famCompare() +
       '<h3>武功重叠</h3>' + famOverlap();
@@ -7896,6 +8116,12 @@ function changesPage() {
     ['news', '新闻', '新闻 公告 未读', '登录时念的未读新闻与公告'],
     ['chat', '聊天', '聊天 频道 私聊 tell 表情', '频道、私聊、表情与刷屏限制'],
     ['settings', '设置', '设置 set alias nick 开关', 'set 开关、alias、nick 和哪些设置没人读'],
+    ['vocation', '身份与职业', '身份 职业 class 和尚 道士 乞丐 舞者 太监 拜师 剃度', '身份是谁给的、哪些门派收徒要它、会影响什么'],
+    ['death', '死亡与鬼魂', '死亡 真死 鬼魂 鬼门关 尸体 替身傀儡 死亡保护 新手保护 掉经验', '真死掉什么、鬼门关在哪、傀儡怎么免单'],
+    ['services', '进城办事', '城市服务 钱庄 当铺 武庙 镖局 车马行 赌场 屠人赛 铸剑室', '存钱、签到、押镖、坐车、报名比赛都去哪'],
+    ['money', '赚钱', '赚钱 铜钱 卖店 在线奖励 护镖 钓鱼 赌场', '单机版里真正能稳定换到钱的几条路'],
+    ['glossary', '名词速查', '名词 术语 速查 qi jing eff 潜能 体会 威望 忙乱', '面板上看不到、但判定一直在用的词'],
+    ['web', '浏览器版说明', '浏览器 单机 WASM 存档 IndexedDB 导出 离线 和原服区别', '存档在哪、什么时候会丢、和原服有什么不同'],
     ['nature', '天时', '天时 昼夜 季节 天气 时辰', '昼夜、季节、天气的时段与影响'],
     ['gift', '节日礼包', '节日礼包 礼包 节日', '什么时候发、里面有什么'],
     ['steal', '偷窃', '偷窃 偷 摸东西 steal', '从 NPC 身上摸东西的成功率与后果'],
@@ -8059,7 +8285,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -8885,6 +9111,12 @@ function changesPage() {
       ['news', '新闻', '登录时念的未读新闻与公告'],
       ['chat', '聊天', '频道、私聊、表情与刷屏限制'],
       ['settings', '设置', 'set 开关、alias、nick 和哪些设置没人读'],
+      ['vocation', '身份与职业', '身份是谁给的、哪些门派收徒要它'],
+      ['death', '死亡与鬼魂', '真死掉什么、鬼门关、替身傀儡与死亡保护'],
+      ['services', '进城办事', '钱庄、武庙、镖局、车马行、赌场各在哪'],
+      ['money', '赚钱', '单机版里真正能稳定换到钱的几条路'],
+      ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
+      ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['today', '今天', '每天、每周、每月固定时刻能做的事'],
       ['tops', '排行', '六个榜、上榜门槛'],
       ['cmd', '指令', (Array.isArray(D.cmd) && D.cmd.length ? D.cmd.length + ' 条玩家命令' : '玩家命令速查')]
@@ -9120,17 +9352,17 @@ function changesPage() {
 
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1,
-    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化' };
+    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1 };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
-    { label: '江湖', items: [['atlas', '全景图'], ['news', '新闻'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['refresh', '刷新'], ['check', '地图纠错'], ['gates', '进不去']] },
-    { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['rank', '名号'], ['org', '帮会'], ['tree', '师承'], ['school', '师徒'], ['attr', '属性'], ['mall', '元宝商城'], ['vip', 'VIP'], ['invent', '自创武功'], ['league', '结义同盟'], ['fame', '声望'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
+    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
+    { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['pfm', '绝招'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
-    { label: '任务', items: [['quest', '任务'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['dead', '没接上'], ['auto', '挂机'], ['penalty', '通缉悬赏'], ['fuben', '副本'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['verify', '实测'], ['changes', '版本变化'], ['help', '帮助'], ['cmd', '指令'], ['gap', '缺口说明'], ['about', '关于']] },
+    { label: '任务', items: [['quest', '任务'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
   const TAB_OF = { skill: 'skills', fam: 'fams', npc: 'npcs', item: 'items', room: 'rooms', region: 'rooms' };
@@ -9180,6 +9412,9 @@ function changesPage() {
       }
       // 表头都标成列头，读屏横向读表时才知道每个数字属于哪一列
       for (const th of t.querySelectorAll('tr:first-child th')) th.scope = 'col';
+      // 四列以上的表在窄屏按 560px 横向滚动，避免每列被压成两三个字；
+      // 自带手机卡片布局的表（六列堆成卡片）不套这个宽度，否则会把卡片撑成横条。
+      if (t.rows[0] && t.rows[0].cells.length >= 4 && !t.matches('#coverage-table, .ask, .event-list, .fam-power, .gate-list, .net-list, .npc-top, .shop-list, .story')) t.classList.add('wide');
       if (t.classList.contains('slot') || t.id === 'verify-records') {
         box.tabIndex = 0;
         box.setAttribute('role', 'region');
@@ -9309,6 +9544,12 @@ function changesPage() {
       case 'gift': html = giftPage(); break;
       case 'chat': html = chatPage(); break;
       case 'settings': html = settingsPage(); break;
+      case 'vocation': html = vocationPage(); break;
+      case 'death': html = deathPage(); break;
+      case 'services': html = servicesPage(); break;
+      case 'money': html = moneyPage(); break;
+      case 'glossary': html = glossaryPage(); break;
+      case 'web': html = webPage(); break;
       case 'league': html = leaguePage(); break;
       case 'steal': html = stealPage(); break;
       case 'pk': html = pkPage(); break;

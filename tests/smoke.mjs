@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1476,6 +1476,53 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 全部页面里的每条路由都能打开', !badRoutes.length, 'bad=' + JSON.stringify(badRoutes));
     check('zjmud: 全部页面的正文没有 undefined／NaN／[object Object]', !badText.length, 'bad=' + JSON.stringify(badText));
     await ctxA.close();
+  }
+
+  // 身份、死亡、办事、赚钱、名词、浏览器版：内容来自源码，数字要跟数据一致
+  {
+    const ctxN = await phone(), pg = await ctxN.newPage();
+    const nErr = [];
+    pg.on('pageerror', (e) => nErr.push(e.message));
+    const open = async (route) => {
+      await pg.goto(BASE + 'wiki/?g=zjmud#' + route, { waitUntil: 'domcontentloaded' });
+      await pg.waitForTimeout(300);
+      return pg.evaluate(() => (document.querySelector('main')?.innerText || '').replace(/\s+/g, ' '));
+    };
+    const vTxt = await open('/vocation');
+    const vRows = await pg.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
+    check('zjmud: 身份页按身份列出谁给你改、哪些门派要它',
+      /身份与职业/.test(vTxt) && vRows >= 6 && /和尚/.test(vTxt) && /峨嵋派/.test(vTxt) && /太监/.test(vTxt) && /剃度/.test(vTxt) && /kneel/.test(vTxt) && !nErr.length,
+      'rows=' + vRows + (nErr[0] ? ' ' + nErr[0] : ''));
+    const dTxt = await open('/death');
+    check('zjmud: 死亡页写清新手保护、真死损失和替身傀儡',
+      /死亡与鬼魂/.test(dTxt) && /150,000/.test(dTxt) && /337,500/.test(dTxt) && /鬼门关/.test(dTxt) && /替身傀儡/.test(dTxt) && /侠客岛/.test(dTxt) && /鬼魂/.test(dTxt),
+      dTxt.slice(0, 120));
+    const sTxt = await open('/services');
+    const sRows = await pg.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
+    check('zjmud: 办事页给出钱庄、车马行和坏掉的当铺',
+      /进城办事/.test(sTxt) && sRows >= 8 && /钱庄/.test(sTxt) && /存钱/.test(sTxt) && /车马行/.test(sTxt) && /当不了东西/.test(sTxt) && /铸剑室/.test(sTxt),
+      'rows=' + sRows);
+    const mTxt = await open('/money');
+    check('zjmud: 赚钱页只列单机版真能换钱的路子',
+      /赚钱/.test(mTxt) && /43,200/.test(mTxt) && /sellob/.test(mTxt) && /护镖/.test(mTxt) && /105 \/ 216/.test(mTxt) && /寄售与拍卖/.test(mTxt) && /当铺/.test(mTxt),
+      mTxt.slice(0, 120));
+    const gTxt = await open('/glossary');
+    const gRows = await pg.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
+    check('zjmud: 名词速查每条都链到详细页',
+      /名词速查/.test(gTxt) && gRows >= 15 && /实战体会/.test(gTxt) && /门派贡献/.test(gTxt) && /鬼门关/.test(gTxt),
+      'rows=' + gRows);
+    const wTxt = await open('/web');
+    const wOut = await pg.evaluate(() => [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href')));
+    check('zjmud: 浏览器版说明讲清存档、丢失场景和原服差异',
+      /浏览器版说明/.test(wTxt) && /IndexedDB/.test(wTxt) && /导出存档/.test(wTxt) && /7 天/.test(wTxt) && /只有你一个玩家/.test(wTxt) && wOut.includes('../zjmud/'),
+      wTxt.slice(0, 120));
+    const rTxt = await open('/roadmap');
+    check('zjmud: 成长路线补上武功练习顺序', /武功按什么顺序练/.test(rTxt) && /基本内功/.test(rTxt) && /读到 \d+ 级/.test(rTxt) && /enable/.test(rTxt));
+    const g2Txt = await open('/gear');
+    check('zjmud: 装备页补上五段养成路线', /养成路线：从开局到成型/.test(g2Txt) && /第一次换装/.test(g2Txt) && /套装与宝石/.test(g2Txt));
+    const fTxt = await open('/fams');
+    check('zjmud: 门派页补上入门门槛对比', /入门门槛对比/.test(fTxt) && /最好拜的师父/.test(fTxt) && /收徒条件最少/.test(fTxt) && /位/.test(fTxt));
+    await ctxN.close();
   }
 
   // 实测按类别筛
