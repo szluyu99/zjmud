@@ -10684,6 +10684,13 @@ function changesPage() {
       // 四列以上的表在窄屏按 560px 横向滚动，避免每列被压成两三个字；
       // 自带手机卡片布局的表（六列堆成卡片）不套这个宽度，否则会把卡片撑成横条。
       if (t.rows[0] && t.rows[0].cells.length >= 4 && !t.matches('#coverage-table, .ask, .event-list, .fam-power, .gate-list, .net-list, .npc-top, .shop-list, .story, .todaytbl, .cardtbl')) t.classList.add('wide');
+      // 手机上第一张宽表前给一句提示：右边还有列，可以横着滑
+      if (t.classList.contains('wide') && window.innerWidth <= 560 && !main.querySelector('.swipehint')) {
+        const hint = document.createElement('p');
+        hint.className = 'muted swipehint';
+        hint.textContent = '表格较宽，可左右滑动查看';
+        (box || t).before(hint);
+      }
       // 超过 40 行的长表：桌面上给固定高度 + 吸顶表头，手机上仍走整页滚动。
       if (t.rows.length > 40) box.classList.add('long');
       if (t.classList.contains('slot') || t.id === 'verify-records') {

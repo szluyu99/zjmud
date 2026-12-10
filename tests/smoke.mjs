@@ -295,6 +295,9 @@ async function zjmudExtras(page, ctx) {
     return { docW: document.documentElement.scrollWidth, vw: innerWidth, cols: getComputedStyle(nav).display };
   });
   check('zjmud: wiki 窄屏不横向溢出', thin.docW <= thin.vw + 1 && thin.cols !== 'grid', JSON.stringify(thin));
+  await p2.evaluate(() => { location.hash = '#/fight'; });
+  const hintOk = await until(p2, () => !!document.querySelector('.swipehint'), 8000);
+  check('zjmud: wiki 窄屏宽表前提示可以左右滑', hintOk && await p2.evaluate(() => getComputedStyle(document.querySelector('.swipehint')).display !== 'none'), '');
 
   await p2.evaluate(() => { location.hash = '#/room/' + encodeURIComponent('/d/city/guangchang'); });
   const detOk = await until(p2, () => !!document.querySelector('details.colsidetoc'), 8000);

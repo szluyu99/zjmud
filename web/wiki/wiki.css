@@ -961,6 +961,8 @@ table.todaytbl td:first-child { white-space: normal; }
   table.cardtbl td:last-child { margin-top: 4px; }
 }
 /* 兵器页的长名单：先露前几项，其余点开看 */
+.swipehint { display: none; }
+@media (max-width: 560px) { .swipehint { display: block; margin: 6px 0 2px; font-size: 12px; } }
 details.morelist { margin-top: 3px; }
 details.morelist summary { color: var(--fg-dim); font-size: 12px; cursor: pointer; }
 details.morelist summary:hover { color: var(--seal); }
