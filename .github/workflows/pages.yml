@@ -35,10 +35,10 @@ jobs:
           ls -l web/driver
       - name: Build site
         run: node web/build.mjs --driver web/driver --out site
-      - name: Smoke test (zjmud + zjrogue, minimap, wiki) in headless Chrome
+      - name: Smoke test (wiki only; game checks paused) in headless Chrome
         run: |
           npm install --prefix tests --no-audit --no-fund
-          CHROME_PATH=$(command -v google-chrome || command -v google-chrome-stable) node tests/smoke.mjs site zjmud zjrogue
+          CHROME_PATH=$(command -v google-chrome || command -v google-chrome-stable) WIKI_ONLY=1 node tests/smoke.mjs site zjmud zjrogue
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

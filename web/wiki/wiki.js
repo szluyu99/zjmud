@@ -10634,7 +10634,9 @@ function changesPage() {
     main.classList.toggle('cols', !!side);
     main.classList.toggle('wide-read', hasToc && tocOff && window.innerWidth >= 1100);
     main.classList.toggle('colmain', false);
-    main.innerHTML = side ? '<div class="colmain">' + content + '</div>' + side : content;
+    // 窄屏的目录卡片放正文前面，DOM 顺序和看到的顺序一致；桌面侧栏仍走两栏网格。
+    const tocFirst = !!side && side.startsWith('<details');
+    main.innerHTML = side ? (tocFirst ? side + '<div class="colmain">' + content + '</div>' : '<div class="colmain">' + content + '</div>' + side) : content;
     // 每页标题旁留一枚「源」印：内容来自源码，点进源码系统对照表。
     // 放在正文末尾但绝对定位到右上角，既不打断标题的文本顺序，也不会多出一行。
     const host = main.querySelector('.colmain') || main;
