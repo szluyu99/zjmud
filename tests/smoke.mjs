@@ -1778,10 +1778,10 @@ async function zjmudExtras(page, ctx) {
       await pgl.goto(BASE + 'wiki/?g=zjmud#/today', { waitUntil: 'domcontentloaded' });
       await until(pgl, () => /今天能做什么/.test(document.querySelector('main')?.innerText || ''), 15000);
       const tdl = await pgl.evaluate(() => {
-        const th = [...document.querySelectorAll('table.todaytbl thead th')].pop();
-        return th ? { w: Math.round(th.getBoundingClientRect().width), h: Math.round(th.getBoundingClientRect().height) } : { w: 0, h: 0 };
+        const t = document.querySelector('table.todaytbl'), th = [...t.querySelectorAll('thead th')].pop(), tw = t && t.closest('.tw');
+        return th ? { w: Math.round(th.getBoundingClientRect().width), h: Math.round(th.getBoundingClientRect().height), scroll: tw ? tw.scrollWidth - tw.clientWidth : -1 } : { w: 0, h: 0, scroll: -1 };
       });
-      check('zjmud: 今天页桌面「看哪页」不被挤成竖排', tdl.w >= 40 && tdl.h <= 34, JSON.stringify(tdl));
+      check('zjmud: 今天页桌面「看哪页」不被挤成竖排', tdl.w >= 40 && tdl.h <= 34 && tdl.scroll === 0, JSON.stringify(tdl));
       await pgl.goto(BASE + 'wiki/?g=zjmud#/calc', { waitUntil: 'domcontentloaded' });
       await until(pgl, () => /战斗数值计算器/.test(document.querySelector('main')?.innerText || ''), 15000);
       const calSide = await pgl.evaluate(() => document.querySelectorAll('main .colside a[href^="#sec"]').length);

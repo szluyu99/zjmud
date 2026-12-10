@@ -939,8 +939,14 @@ html[data-palette="bamboo"] header { background: var(--bg-head); }
 .home h3::before { display: none; }
 /* 「今天能做什么」：桌面最后一列别挤成一字一行；手机上一条一张卡 */
 table.todaytbl th:last-child, table.todaytbl td:last-child { white-space: nowrap; }
-table.todaytbl th:nth-child(2), table.todaytbl td:nth-child(2) { min-width: 7em; }
-table.todaytbl th:nth-child(3), table.todaytbl td:nth-child(3) { min-width: 4.5em; }
+table.todaytbl td:first-child { white-space: normal; }
+@media (min-width: 861px) {
+  table.todaytbl { table-layout: fixed; width: 100%; }
+  table.todaytbl th:nth-child(1) { width: 13%; }
+  table.todaytbl th:nth-child(2) { width: 15%; }
+  table.todaytbl th:nth-child(3) { width: 10%; }
+  table.todaytbl th:nth-child(5) { width: 9%; }
+}
 @media (max-width: 640px) {
   table.todaytbl, table.todaytbl tbody, table.todaytbl tr { display: block; }
   table.todaytbl thead { display: none; }
@@ -967,3 +973,5 @@ details.morelist[open] summary { margin-bottom: 3px; }
 @media (min-width: 1100px) {
   .colside { top: 126px; max-height: calc(100vh - 140px); }
 }
+/* 320 这类窄屏：主题下拉换行后靠右，别孤零零挂在左边 */
+@media (max-width: 400px) { #theme { margin-left: auto; } }
