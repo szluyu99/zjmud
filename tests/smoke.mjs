@@ -1688,8 +1688,53 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 兵器与武功按 enable 类别横向对照',
       /兵器与武功/.test(wpTxt) && wpRows >= 10 && /剑法/.test(wpTxt) && /至尊剑/.test(wpTxt) && /空手/.test(wpTxt) && /skill_type/.test(wpTxt) && /伤害 500/.test(wpTxt),
       'rows=' + wpRows + ' ' + wpTxt.slice(0, 120));
+    const dnTxt = await open('/gap');
+    check('zjmud: 缺口页按同名复核零引用人物',
+      /人物死文件复核：同名人物另有位置/.test(dnTxt) && /58/.test(dnTxt) && /同名人物与位置/.test(dnTxt),
+      dnTxt.slice(0, 160));
+    const diTxt = await open('/item/%2Fclone%2Fbaotu%2Fheifeng1');
+    check('zjmud: 零引用物品详情页写出同名可获取版本',
+      /同名物品另有可获取版本/.test(diTxt) && /死物复核/.test(diTxt),
+      diTxt.slice(0, 160));
+    await open('/npcvalue?f=at&s=ratio');
+    const nv3 = await pg.evaluate(() => ({
+      txt: document.querySelector('main')?.innerText || '',
+      rows: document.querySelectorAll('main a.row').length,
+      on: [...document.querySelectorAll('.chips a.on')].map((a) => a.textContent),
+    }));
+    check('zjmud: NPC 收益页可按经验/气血排并过滤固定位置',
+      nv3.rows > 0 && /经验\/气血/.test(nv3.txt) && /按掉落值/.test(nv3.txt) && nv3.on.includes('按经验/气血') && nv3.on.includes('有固定位置'),
+      'rows=' + nv3.rows + ' on=' + JSON.stringify(nv3.on));
+    const ef2Txt = await open('/effects');
+    check('zjmud: 绝招页给出按公式估算的性价比',
+      /绝招性价比/.test(ef2Txt) && /每点内力伤害/.test(ef2Txt) && /气血与内力上限 10,000/.test(ef2Txt) && /是打某个人的实际伤害/.test(ef2Txt),
+      ef2Txt.slice(0, 160));
+    const ps2Txt = await open('/poison');
+    check('zjmud: 毒药页给出毒病药效的来源与解法闭环',
+      /毒、病、药效的来源与解法/.test(ps2Txt) && /祛疮粉/.test(ps2Txt) && /只有定义/.test(ps2Txt) && /谁让你中/.test(ps2Txt),
+      ps2Txt.slice(0, 160));
     check('zjmud: 师徒页补上门派身份与首席奖励',
       /门派里的身份/.test(scTxt) && /首席奖励/.test(scTxt) && /冲脉丹\[极品\]/.test(scTxt) && /out_family/.test(scTxt) && /family/.test(scTxt));
+    // 桌面宽度：长路径不能再把第一列压成一字一行，状态矩阵也不该出现横向滚动。
+    {
+      const ctxL = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const pgl = await ctxL.newPage();
+      await pgl.goto(BASE + 'wiki/?g=zjmud#/myth', { waitUntil: 'domcontentloaded' });
+      await until(pgl, () => /定时奇遇/.test(document.querySelector('main')?.innerText || ''), 15000);
+      const lay = await pgl.evaluate(() => {
+        const t = document.querySelector('main table'), tw = t && t.closest('.tw'), td = t && t.querySelector('tbody td');
+        return { first: Math.round((td || t).getBoundingClientRect().width), ov: document.documentElement.scrollWidth - innerWidth, scroll: tw ? tw.scrollWidth - tw.clientWidth : 0 };
+      });
+      check('zjmud: 奇遇表第一列不再被长路径压成竖排', lay.first >= 150 && lay.ov === 0, JSON.stringify(lay));
+      await pgl.goto(BASE + 'wiki/?g=zjmud#/status', { waitUntil: 'domcontentloaded' });
+      await until(pgl, () => /全部 54 个状态/.test(document.querySelector('main')?.innerText || ''), 15000);
+      const st = await pgl.evaluate(() => {
+        const tables = [...document.querySelectorAll('main table')], t = tables[tables.length - 1], tw = t && t.closest('.tw');
+        return { scroll: tw ? tw.scrollWidth - tw.clientWidth : 0, heads: t ? [...t.querySelectorAll('thead th')].map((h) => h.innerText) : [] };
+      });
+      check('zjmud: 状态矩阵在桌面上不产生横向滚动', st.scroll === 0 && st.heads.includes('清除／解药'), JSON.stringify(st));
+      await ctxL.close();
+    }
     await ctxN.close();
   }
 

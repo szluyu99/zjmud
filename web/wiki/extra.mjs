@@ -3856,6 +3856,25 @@ export function deadItemReview(D) {
   return { total: (D.gap && D.gap.items && D.gap.items.dead || []).length, withAlt, without, alts };
 }
 
+// ---------- 零引用人物文件的同名复核 ----------
+// 和物品同样的口径：文件没人引用，但同名人物可能另有带位置／随机刷新点的定义。
+export function deadNpcReview(D) {
+  const alive = (n) => !!((n.at || []).length || (n.randAt || []).length || n.refAny || (n.orig || []).length);
+  const byName = new Map();
+  for (const [f, n] of Object.entries(D.npcs || {})) {
+    if (!n || !n.name) continue;
+    if (!byName.has(n.name)) byName.set(n.name, []);
+    byName.get(n.name).push(f);
+  }
+  const alts = {};
+  let withAlt = 0, without = 0;
+  for (const x of (D.gap && D.gap.npcs && D.gap.npcs.dead) || []) {
+    const list = (byName.get(x.name) || []).filter((g) => g !== x.f && D.npcs[g] && alive(D.npcs[g]));
+    if (list.length) { alts[x.f] = list.slice(0, 4); withAlt++; } else without++;
+  }
+  return { total: (D.gap && D.gap.npcs && D.gap.npcs.dead || []).length, withAlt, without, alts };
+}
+
 // ---------- 绝招／运功的静态效果 ----------
 // 只读每个 perform/exert 自己的文件，按调用对象分成「对目标」「对自身」，
 // 不解释具体数值；伤害公式和命中判定的原文由技能数据里的 dmg / hit 字段提供。

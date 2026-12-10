@@ -183,7 +183,7 @@ a.btn { display: inline-block; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 td { padding: 7px 4px; border-bottom: 1px solid #212121; vertical-align: middle; }
 tbody tr:hover td, table tr:hover td { background: rgba(120,170,220,.05); }
-td.n { text-align: right; color: #a9b3bd; white-space: nowrap; }
+td.n { text-align: right; color: #a9b3bd; font-variant-numeric: tabular-nums; }
 table tr:first-child td { color: #93a2b0; font-size: 13px; }
 
 /* ---------- 药丸筛选 ---------- */
@@ -251,6 +251,9 @@ ul.how li { margin: 1px 0; }
 .famcard .bar, .powerbar, .sectrow .b2 { display: block; height: 6px; border-radius: 3px; margin: 9px 0 4px; background: #232323; overflow: hidden; }
 .famcard .bar i, .powerbar i { display: block; height: 100%; background: linear-gradient(90deg, #3f7a5c, #6aa8d8); }
 table.fam-power td:nth-child(4) { width: 45%; }
+/* 门派对比：门派名和「教学上限」不要被挤成一字一行 */
+table.choose td:first-child, table.choose th:first-child { min-width: 88px; }
+table.choose td:nth-child(3), table.choose th:nth-child(3) { min-width: 78px; white-space: nowrap; }
 .sectrow { display: block; padding: 9px 0; border-bottom: 1px solid var(--line); color: inherit; }
 .sectrow b { color: #eee; font-weight: 500; }
 .sectrow .b2 { height: 5px; margin-top: 5px; }
@@ -426,8 +429,9 @@ div.safe span.sf.near { color:var(--fg-dim) }
   border-radius: var(--r-sm); padding: 9px 12px; margin: 10px 0; color: var(--fg-soft); font-size: 13px; line-height: 1.7; }
 .note code { color: #9fb8cc; }
 
-/* 长路径别把手机版撑破 */
-table td code { word-break: break-all; }
+/* 长路径：只在放不下时换行，别让 break-all 把整列压成一个字宽。
+   table 外层有 .tw 横向滚动兜底，手机也不会撑破页面。 */
+table td code { word-break: normal; overflow-wrap: break-word; }
 @media (max-width: 560px) { table { font-size: 13px; } table td code { font-size: 12px; } }
 /* 完整度表在手机上改成一张张卡片：横条单独一行，说明不再被挤成一条缝 */
 @media (max-width: 560px) {

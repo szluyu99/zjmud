@@ -2119,7 +2119,7 @@
         const ids = [i.name].concat(i.id || []).filter(Boolean);
         if (!ids.length) return '';
         const who = Object.entries(D.npcs).filter(([, n]) => (n.ask || []).some(([k]) => ids.indexOf(k) >= 0));
-        return who.length ? '<table>' + who.slice(0, 12).map(([f2, n]) => '<tr><td>' + npcLink(f2) + '</td><td class="n">' + esc(whereText(f2)) +
+        return who.length ? '<table>' + who.slice(0, 12).map(([f2, n]) => '<tr><td>' + npcLink(f2) + '</td><td>' + esc(whereText(f2)) +
           '</td></tr>').join('') + '</table><p class="muted">他们会问起这件东西，通常意味着任务或奇遇的线索。</p>' : '';
       })()) +
       section('问话／剧情会给', (() => {
@@ -2138,7 +2138,7 @@
         });
         if (!uniqWho.length) return '';
         return '<table>' + uniqWho.slice(0, 12).map((x) => '<tr><td>' + npcLink(x.nf) + '</td><td>' +
-          (x.topic ? '问「' + esc(x.topic) + '」' : '剧情给') + '</td><td class="n">' + esc(whereText(x.nf) || '位置不固定') +
+          (x.topic ? '问「' + esc(x.topic) + '」' : '剧情给') + '</td><td>' + esc(whereText(x.nf) || '位置不固定') +
           '</td></tr>').join('') + '</table><p class="muted">源码里这个问话或剧情会创建这件东西；触发条件、次数看人物页。</p>';
       })()) +
       section('活动发放', (() => {
@@ -2151,7 +2151,7 @@
       section('谁会随机给', (() => {
         const who = Object.entries(D.npcs || {}).filter(([, n]) => Array.isArray(n.randGives) && n.randGives.indexOf(f) >= 0);
         if (!who.length) return '';
-        return '<table>' + who.slice(0, 12).map(([nf, n]) => '<tr><td>' + npcLink(nf) + '</td><td class="n">' +
+        return '<table>' + who.slice(0, 12).map(([nf, n]) => '<tr><td>' + npcLink(nf) + '</td><td>' +
           esc(whereText(nf) || '位置不固定') + '</td></tr>').join('') +
           '</table><p class="muted">源码里这个人会从一批东西里随机给一件；条件、次数和概率看人物页。</p>';
       })()) +
@@ -2184,7 +2184,13 @@
       ((i.fishAt || []).length ? section('在哪能钓到', '<table>' + i.fishAt.map((r) => '<tr><td>' + roomLink(r) + '</td><td>' + goBtn(r, '去') + '</td></tr>').join('') + '</table><p class="muted">这些房间的 <code>resource/fish</code> 名单里有它；要带钓竿和鱼饵（<code>diao gan</code>、<code>yu er</code>）才能钓。</p>') : '') +
       (i.partOf ? section('怎么分割到', '<p class="muted">先从 ' + partLink(i.partOf.f) + ' 上取：源码数据表里这一部位对应「' + esc(i.partOf.v) + '」，要有那具尸体／猎物，再对它 <code>cut</code> 下这个部位；最好用刀剑类利器，空手需要基本内功 90 以上。</p>') : '') +
       (i.pointsShop ? section('在哪兑换', '<p class="muted">在 ' + (D.rooms[i.pointsShop.f] ? roomLink(i.pointsShop.f) : npcLink(i.pointsShop.f)) + ' 用 ' + esc(i.pointsShop.v) + (D.rooms[i.pointsShop.f] ? ' 兑换；进游戏看这间房的兑换指令。' : ' 兑换，先问价再换。') + '</p>') : '') +
-      ((i.orig && (i.orig.length || !mallItem)) ? section('从哪来（源码反查）', itemTracedNote(f, i) + origHtml(i.orig) + (i.quest ? '<p class="muted">' + (i.questRare ? '这件在师门任务奖池的稀有档：第 50 轮约 3% 会发到这一档。' : '这件在师门任务奖池的常见档：第 50 轮约 97% 会从这一档里抽。') + '奖励规则见<a href="#/shimen">师门任务</a>。</p>' : '')) : '') +
+      ((i.orig && (i.orig.length || !mallItem)) ? section('从哪来（源码反查）', itemTracedNote(f, i) + origHtml(i.orig) + (() => {
+        const alts = (D.deadReview && D.deadReview.alts && D.deadReview.alts[f]) || [];
+        if (!alts.length) return '';
+        return '<div class="note">这一份文件在全库零引用，游戏里拿不到；同名物品另有可获取版本：' +
+          alts.map((g) => itemLink(g) + (sourceBrief(D.items[g] || {}) ? '（' + sourceBrief(D.items[g] || {}) + '）' : '')).join('、') +
+          '。完整复核见<a href="#/gap">缺口说明</a>的「死物复核」。</div>';
+      })() + (i.quest ? '<p class="muted">' + (i.questRare ? '这件在师门任务奖池的稀有档：第 50 轮约 3% 会发到这一档。' : '这件在师门任务奖池的常见档：第 50 轮约 97% 会从这一档里抽。') + '奖励规则见<a href="#/shimen">师门任务</a>。</p>' : '')) : '') +
       itemProbe(f) +
       (merOfItem(f) ? section('用处：冲奇经八脉', merOfItem(f)) : '') +
       (!hasSource(i, f) && !i.orig ? '<p class="muted">' + (i.use && i.use.length
@@ -2319,7 +2325,7 @@
     const cell = (v, k, note) => '<a href="' + (v) + '"><b>' + k + '</b><span>' + note + '</span></a>';
     const tbl = (rows, head, cls) => '<table' + (cls ? ' class="' + cls + '"' : '') + '>' + (head ? '<tr>' + head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr>' : '') + rows.join('') + '</table>';
     const num = (n) => (+n || 0).toLocaleString('zh-CN');
-    const npcRow = (f) => '<tr><td>' + npcLink(f) + '</td><td class="n">' + esc((mine(f).at || []).map(roomName).join('、') || whereText(f) || npcPlaceText(mine(f))) + '</td><td class="r">' + statText(mine(f).qi, mine(f).qiRange) + '</td><td class="r">' + expText(mine(f)) + '</td></tr>';
+    const npcRow = (f) => '<tr><td>' + npcLink(f) + '</td><td>' + esc((mine(f).at || []).map(roomName).join('、') || whereText(f) || npcPlaceText(mine(f))) + '</td><td class="r">' + statText(mine(f).qi, mine(f).qiRange) + '</td><td class="r">' + expText(mine(f)) + '</td></tr>';
     const topRange = [...qiTop, ...expTop].some((f) => varyR(N[f].qiRange) || varyR(N[f].expRange));
     // 完整度看板：每一类「该有的东西」有多少已经写清楚了；缺口可以点进去看是哪些
     const pct = (a, b) => (b ? Math.round(a * 1000 / b) / 10 : 0);
@@ -3125,7 +3131,7 @@
   function mythPage() {
     const M = D.myth;
     if (!M) return notFound();
-    const evRows = (M.events || []).map((e) => '<tr><td><b>' + esc(e.name) + '</b><br><span class="muted"><code>' + esc(e.source) + '</code></span></td><td class="n">' + esc(e.when) + '<br>' + roomLink(e.room) + '</td><td>' +
+    const evRows = (M.events || []).map((e) => '<tr><td><b>' + esc(e.name) + '</b><br><span class="muted"><code>' + esc(e.source) + '</code></span></td><td>' + esc(e.when) + '<br>' + roomLink(e.room) + '</td><td>' +
       (e.tiers || []).map((t) => '<div><span class="muted">' + esc(t.odds) + '</span> <b>' + esc(t.title) + '</b>' + ((t.gain || []).length ? '：' + t.gain.map(mythGain).join('；') : '：没有收获') + '</div>').join('') + '</td></tr>').join('');
     const storyRows = (M.stories || []).map((s) => {
       const gifts = (s.gifts || []).map((g) => mythGain(g)).filter(Boolean);
@@ -3774,7 +3780,7 @@
       '<td>' + (r.region ? link('region', r.region, regionName(r.region)) : '<span class="muted">位置不固定</span>') + '</td></tr>').join('');
     return '<h2>选门派</h2>' +
       '<div class="muted">把各家的入门难度、能教到的最高等级、别的门派学不到的武功和师门任务放在一起。入门条件只列<b>最容易拜的那位师父</b>的额外条件；教学上限取本门所有师父里的最高值，不代表同一位师父全教到这么高。</div>' +
-      section('横向对比', '<div class="tw"><table><thead><tr><th>门派</th><th>最好拜的师父 / 条件</th><th class="n">教学上限</th><th>独有武功</th><th>师门任务</th><th>主要所在地</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      section('横向对比', '<div class="tw"><table class="choose"><thead><tr><th>门派</th><th>最好拜的师父 / 条件</th><th class="n">教学上限</th><th>独有武功</th><th>师门任务</th><th>主要所在地</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
         '<p class="muted">「独有武功」指只由这一家的师父教的武功；同一个技能由别家师父也能教的，不算独有。收徒条件的完整判定见各家<a href="#/fam/">门派页</a>和<a href="#/learn">收徒</a>页；判师、出师和清理门户的代价见<a href="#/school">师徒</a>。</p>');
   }
   // ---------- 时间账：能确定的时间和收益 ----------
@@ -5269,14 +5275,14 @@ function changesPage() {
         const GN = { poison: '毒', illness: '疾病', drug: '药效', combat: '战斗', misc: '杂项', other: '其它' };
         const APPLY = ['apply', 'affect', 'dynamic', 'config'];
         const ROLE = { apply: '写死施加', affect: 'affect 施加', dynamic: '经变量施加', config: '配置里写明', clear: '可清除', check: '会查询' };
-        const one = (x) => x.kind === 'skill' ? skLink(x.key) : x.kind === 'npc' ? npcLink(x.key) : x.kind === 'item' ? itemLink(x.key) : '<code>' + esc(x.rel) + '</code>';
+        const one = (x) => x.kind === 'skill' ? skLink(x.key) : x.kind === 'npc' ? npcLink(x.key) : x.kind === 'item' ? itemLink(x.key) : '<code title="' + esc(x.rel) + '">' + esc(String(x.rel).split('/').slice(-2).join('/')) + '</code>';
         const cell = (id, want) => {
           const l = ((CS.byId && CS.byId[id]) || []).filter((x) => want.some((r) => (x.roles || []).includes(r)));
           if (!l.length) return '';
-          return l.slice(0, 4).map((x) => {
+          return l.slice(0, 3).map((x) => {
             const tags = (x.roles || []).filter((r) => r === 'dynamic' || r === 'config').map((r) => ROLE[r]);
             return one(x) + (tags.length ? '<span class="muted">（' + tags.join('、') + '）</span>' : '');
-          }).join('、') + (l.length > 4 ? ' 等 ' + l.length + ' 处' : '');
+          }).join('、') + (l.length > 3 ? ' 等 ' + l.length + ' 处' : '');
         };
         const srcCell = (id) => {
           const apply = cell(id, APPLY);
@@ -5286,8 +5292,8 @@ function changesPage() {
         };
         const clearCell = (id) => cell(id, ['clear']) || '<span class="muted">—</span>';
         const full = C.list.slice().sort((a, b) => (GO[a.group] ?? 9) - (GO[b.group] ?? 9) || a.name.localeCompare(b.name, 'zh')).map((c) => {
-          const flags = [c.poison ? '毒' : '', c.damage ? '掉血／伤上限' : '', c.dispel ? '有专属驱散' : ''].filter(Boolean).join(' · ') || '—';
-          return '<tr><td>' + (c.name !== c.id ? '<b>' + esc(c.name) + '</b><br>' : '') + '<code>' + esc(c.id) + '</code></td><td>' + (GN[c.group] || '其它') + '</td><td>' + srcCell(c.id) + '</td><td>' + clearCell(c.id) + '</td><td class="muted">' + flags + '</td></tr>';
+          const flags = [c.poison ? '毒' : '', c.damage ? '掉血／伤上限' : '', c.dispel ? '有专属驱散' : ''].filter(Boolean).join(' · ');
+          return '<tr><td>' + (c.name !== c.id ? '<b>' + esc(c.name) + '</b><br>' : '') + '<code>' + esc(c.id) + '</code><br><span class="muted">' + (GN[c.group] || '其它') + (flags ? ' · ' + flags : '') + '</span></td><td>' + srcCell(c.id) + '</td><td>' + clearCell(c.id) + '</td></tr>';
         }).join('');
         const nameOf = (id) => { const c = C.list.find((x) => x.id === id); return c && c.name !== c.id ? c.name : ''; };
         const defOnly = CS.defOnly || [], queryOnly = CS.queryOnly || [];
@@ -5295,7 +5301,7 @@ function changesPage() {
           '共 <b>' + (CS.covered || 0) + ' / ' + C.total + '</b> 个状态能找到施加处' +
           (queryOnly.length ? '；<b>' + queryOnly.length + '</b> 个只在别处被查询、没有施加调用（' + queryOnly.map((id) => '<code>' + esc(id) + '</code>' + (nameOf(id) ? '（' + esc(nameOf(id)) + '）' : '')).join('、') + '）' : '') +
           (defOnly.length ? '；<b>' + defOnly.length + '</b> 个只有定义、全库没有任何施加或查询，正常游戏里遇不到' + (defOnly.some(nameOf) ? '：' + defOnly.map((id) => '<code>' + esc(id) + '</code>' + (nameOf(id) ? '（' + esc(nameOf(id)) + '）' : '')).join('、') : '') : '') + '。</p>' +
-          '<div class="tw"><table><thead><tr><th>状态</th><th>类别</th><th>源码里的施加点</th><th>清除／解药</th><th>结算特点</th></tr></thead><tbody>' + full + '</tbody></table></div>');
+          '<div class="tw"><table><thead><tr><th>状态（类别 · 特点）</th><th>源码里的施加点</th><th>清除／解药</th></tr></thead><tbody>' + full + '</tbody></table></div>');
       })() +
       section('出处', '<p class="muted"><code>inherit/condition/poison.c</code>（中毒通用结算与驱散）、<code>inherit/condition/illness.c</code>（疾病驱散）、<code>adm/daemons/natured.c</code>（天气得病）、<code>kungfu/condition/*.c</code>（各状态自己的伤害与特殊解法）、<code>kungfu/skill/force/dispel.c</code>（<code>exert dispel</code>）。完整清单共 ' + C.total + ' 个，按类统计：毒 ' + C.groups.poison + '、疾病 ' + C.groups.illness + '、药效 ' + C.groups.drug + '、战斗 ' + C.groups.combat + '、其它 ' + (C.groups.misc + C.groups.other) + '。</p>');
   }
@@ -5462,12 +5468,40 @@ function changesPage() {
         '<td>' + (cost.length ? cost.join(' · ') : '<span class="muted">—</span>') + '</td>' +
         '<td>' + effectCell(x) + '</td></tr>';
     }).join('');
+    // 性价比：只拿能代入的伤害公式算，统一参数，结果只用于横向比较。
+    const V0 = { ap: 1800, dp: 1800, skill: 200, lvl: 200, related: 200, maxqi: 10000, maxneili: 10000, targetneili: 10000 };
+    const val = [];
+    let noCost = 0, noEval = 0, capDep = 0;
+    for (const x of list) {
+      const p = x.p;
+      if (!p.dmg || p.k === 'exert') continue;
+      if (!p.neili) { noCost++; continue; }
+      // 按气血／内力上限计算的公式（反伤之类）跟 ap 类公式不能用同一组参数比，单独计数。
+      if (/max_qi|max_neili/.test(p.dmg)) { capDep++; continue; }
+      const lo = evalDmgExpr(p.dmg, V0, false), hi = evalDmgExpr(p.dmg, V0, true);
+      if (lo == null || hi == null) { noEval++; continue; }
+      const mid = (Math.max(0, Math.min(lo, hi)) + Math.max(lo, hi)) / 2;
+      if (mid <= 0) { noEval++; continue; }
+      val.push({ x, lo: Math.min(lo, hi), hi: Math.max(lo, hi), mid, per: mid / p.neili });
+    }
+    val.sort((a, b) => b.per - a.per || b.mid - a.mid);
+    const vRows = val.slice(0, 30).map((v, i) => '<tr>' +
+      '<td class="n">' + (i + 1) + '</td>' +
+      '<td><b>' + esc(v.x.p.name) + '</b><br><a href="#/skill/' + enc(v.x.k) + '">' + esc(v.x.s.name) + '</a></td>' +
+      '<td><code>' + esc(v.x.p.dmg) + '</code></td>' +
+      '<td class="n">' + Math.round(v.lo).toLocaleString('en-US') + ' – ' + Math.round(v.hi).toLocaleString('en-US') + '</td>' +
+      '<td class="n">' + v.x.p.neili + '</td>' +
+      '<td class="n"><b>' + (Math.round(v.per * 10) / 10).toLocaleString('en-US') + '</b></td>' +
+      '<td class="n">' + (v.x.p.busy || '—') + '</td></tr>').join('');
     return '<h2>绝招效果总表</h2>' +
       '<div class="muted">把 <b>' + list.length + '</b> 个绝招／运功按“对目标做什么、对自己做什么”归一遍：伤害公式、状态、忙乱、临时加成、回复和代价。伤害与命中判定照抄技能数据，状态和增益来自绝招文件里的静态调用。想按武功看单个绝招，去<a href="#/pfm">绝招页</a>或武功页。</div>' +
       section('全部绝招', '<form class="routeform" id="pfx-form"><label>筛选绝招、武功、需求或状态 <input id="pfx-q" type="search" placeholder="例如：玄冥、busy、内力"></label></form>' +
         '<p class="pline">显示 <b id="pfx-count">' + list.length + '</b> 个绝招</p>' +
         '<div class="tw"><table><thead><tr><th>绝招</th><th>需求</th><th>消耗／忙乱</th><th>源码里的效果</th></tr></thead><tbody id="pfx-body">' + rows + '</tbody></table></div>' +
-        '<p class="muted">效果是静态归纳：<b>对目标</b>只统计 <code>target/victim/ob-&gt;</code> 的调用，<b>自身</b>统计 <code>me-&gt;</code>；变量传入或经公共函数转手的调用可能漏掉。数值以源码为准，见<a href="#/fight">打斗</a>和<a href="#/status">状态</a>。</p>');
+        '<p class="muted">效果是静态归纳：<b>对目标</b>只统计 <code>target/victim/ob-&gt;</code> 的调用，<b>自身</b>统计 <code>me-&gt;</code>；变量传入或经公共函数转手的调用可能漏掉。数值以源码为准，见<a href="#/fight">打斗</a>和<a href="#/status">状态</a>。</p>') +
+      section('绝招性价比：每点内力打出多少伤害（' + val.length + ' 个可代入）', '<p class="muted">用同一组参数代入伤害公式：<code>ap</code> 1,800、<code>skill</code>／相关武功 200 级、气血与内力上限 10,000；<code>random(x)</code> 按 0 到 x−1 取区间。结果只用来横向比较“同样内力谁打得多”，不是打某个人的实际伤害——真实伤害还要过命中、对方防御钩子和 PVP 缩放。</p>' +
+        (vRows ? '<div class="tw"><table class="verify"><thead><tr><th class="n">#</th><th>绝招 · 武功</th><th>公式</th><th class="n">伤害区间</th><th class="n">耗内力</th><th class="n">每点内力伤害</th><th class="n">自己忙</th></tr></thead><tbody>' + vRows + '</tbody></table></div>' : '<p class="muted">没有可代入的伤害公式。</p>') +
+        '<p class="muted">另 ' + noCost + ' 个写了伤害公式但没有内力消耗，' + noEval + ' 个公式含运行时对象或结果为 0，' + capDep + ' 个按气血／内力上限计算（统一参数代入会失真，如斗转星移），未列入。只排了前 30 个；全部公式和消耗见上面的总表。</p>');
   }
 
   // ---------- NPC 经验与掉落总表 ----------
@@ -5477,19 +5511,34 @@ function changesPage() {
       if (Array.isArray(n.expRange) && n.expRange.length) return (n.expRange[0] + n.expRange[n.expRange.length - 1]) / 2;
       return 0;
     };
-    let list = Object.entries(D.npcs || {}).map(([f, n]) => ({ f, n, exp: exNum(n), drops: n.drop || [] }));
+    const qiNum = (n) => {
+      if (typeof n.qi === 'number') return n.qi;
+      if (Array.isArray(n.qiRange) && n.qiRange.length) return (n.qiRange[0] + n.qiRange[n.qiRange.length - 1]) / 2;
+      return 0;
+    };
+    let list = Object.entries(D.npcs || {}).map(([f, n]) => {
+      const exp = exNum(n), qi = qiNum(n);
+      const drops = n.drop || [];
+      const value = drops.reduce((a, d) => a + ((D.items[d] && D.items[d].value) || 0), 0);
+      return { f, n, exp, qi, drops, ratio: qi > 0 ? exp / qi : 0, value };
+    });
     if (filt === 'drop') list = list.filter((x) => x.drops.length);
     else if (filt === 'teach') list = list.filter((x) => x.n.teach);
     else if (filt === 'rand') list = list.filter((x) => x.n.rand);
+    else if (filt === 'at') list = list.filter((x) => (x.n.at || []).length);
+    if (sort === 'ratio') list = list.filter((x) => x.qi > 0 && x.exp > 0);
+    if (sort === 'value') list = list.filter((x) => x.value > 0);
     const cmp = {
       exp: (a, b) => b.exp - a.exp || a.n.name.localeCompare(b.n.name, 'zh'),
-      qi: (a, b) => (+b.n.qi || 0) - (+a.n.qi || 0) || a.n.name.localeCompare(b.n.name, 'zh'),
+      qi: (a, b) => b.qi - a.qi || a.n.name.localeCompare(b.n.name, 'zh'),
       drop: (a, b) => b.drops.length - a.drops.length || b.exp - a.exp,
+      ratio: (a, b) => b.ratio - a.ratio || b.exp - a.exp,
+      value: (a, b) => b.value - a.value || b.exp - a.exp,
       name: (a, b) => a.n.name.localeCompare(b.n.name, 'zh'),
     }[sort] || ((a, b) => b.exp - a.exp || a.n.name.localeCompare(b.n.name, 'zh'));
     list.sort(cmp);
-    const SORTS = [['exp', '按经验'], ['qi', '按气血'], ['drop', '按掉落数'], ['name', '按名字']];
-    const FILTS = [['', '全部'], ['drop', '有掉落'], ['teach', '会收徒'], ['rand', '随机刷新']];
+    const SORTS = [['exp', '按经验'], ['qi', '按气血'], ['ratio', '按经验/气血'], ['value', '按掉落值'], ['drop', '按掉落数'], ['name', '按名字']];
+    const FILTS = [['', '全部'], ['at', '有固定位置'], ['drop', '有掉落'], ['teach', '会收徒'], ['rand', '随机刷新']];
     const q = (k, v) => (v ? k + '=' + enc(v) : '');
     const sortLinks = '<div class="chips">' + SORTS.map(([v, t]) => {
       const qs = [q('s', v), q('f', filt)].filter(Boolean).join('&');
@@ -5504,17 +5553,68 @@ function changesPage() {
       const skills = Object.entries(n.sk || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => (D.skills[id] ? skLink(id) : esc(id))).join('、');
       const drops = x.drops.slice(0, 3).map((d) => itemLink(d)).join('、') + (x.drops.length > 3 ? ' 等 ' + x.drops.length + ' 样' : '');
       const where = n.at && n.at[0] ? roomLink(n.at[0]) : (n.randAt && n.randAt.length ? '<span class="muted">随机刷新 ' + n.randAt.length + ' 处</span>' : '<span class="muted">位置不固定</span>');
+      const metrics = (x.ratio > 0 ? ' · 经验/气血 ' + (Math.round(x.ratio * 10) / 10) : '') + (x.value > 0 ? ' · 掉落值 ' + x.value.toLocaleString('en-US') : '');
       return '<a class="row" href="#/npc/' + enc(x.f) + '"><span class="r">' + esc(expText(n)) + '</span><b>' + esc(n.name) + '</b>' +
-        '<span class="s">' + where + (skills ? ' · ' + skills : '') + (drops ? ' · 掉落 ' + drops : '') + (n.teach ? ' · 收徒' : '') + (n.rand ? ' · 名字随机' : '') + '</span></a>';
+        '<span class="s">' + where + (skills ? ' · ' + skills : '') + (drops ? ' · 掉落 ' + drops : '') + metrics + (n.teach ? ' · 收徒' : '') + (n.rand ? ' · 名字随机' : '') + '</span></a>';
     };
+    const totalN = Object.keys(D.npcs || {}).length;
     return '<h2>NPC 经验与掉落</h2>' +
-      '<div class="muted">按源码里的实战经验、气血和掉落表横向排 NPC：去哪练、打谁能掉什么。经验是模板值或随机区间，不是击杀后实际到手（还要看死亡结算）；共 <b>' + Object.keys(D.npcs || {}).length + '</b> 人。</div>' +
-      section('筛选与排序', filtLinks + sortLinks) +
+      '<div class="muted">按源码里的实战经验、气血和掉落表横向排 NPC：去哪练、打谁能掉什么。经验是模板值或随机区间，不是击杀后实际到手（还要看死亡结算）；共 <b>' + totalN + '</b> 人。</div>' +
+      section('筛选与排序', '<p class="muted">「经验/气血」只拿模板经验除以模板气血，用来比较<b>同样打掉一条命</b>谁给的经验多，不代表实际每秒收益（还看命中、伤害和刷新）。「掉落值」是把掉落表里物品的标价加起来，源码没写概率，也不代表每只都掉。两个指标都受随机区间影响，先看<a href="#/npcvalue?f=at&s=ratio">有固定位置、按经验/气血排</a>，再点人物看细节。</p>' + filtLinks + sortLinks) +
       section('名单', listPage(list, '#/npcvalue' + (filt || sort ? '?' + [q('f', filt), q('s', sort)].filter(Boolean).join('&') : ''), page, mk) +
         '<p class="muted">点人物看气血、武功、位置和完整掉落；随机刷新人物的经验／气血是区间。掉落只列源码 <code>drop</code> 表，任务、对话、箱子里给的东西不算。</p>');
   }
 
   // ---------- 战斗数值计算器 ----------
+  // 只做四则运算和 random() 的 LPC 公式求值；random(x) 取 0..x-1，除法按 LPC 的整数截断。
+  // 计算器和绝招性价比表共用；遇到运行时对象（ob[i] 之类）返回 null。
+  const evalDmgExpr = (src, V, hi) => {
+    let e = src
+      .replace(/me\s*->\s*query\s*\(\s*"max_qi"\s*\)/g, 'maxqi')
+      .replace(/me\s*->\s*query\s*\(\s*"max_neili"\s*\)/g, 'maxneili')
+      .replace(/target\s*->\s*query\s*\(\s*"max_neili"\s*\)/g, 'targetneili')
+      .replace(/me\s*->\s*query_skill\s*\(\s*"[^"]+"\s*,\s*1\s*\)/g, 'related')
+      .replace(/me\s*->\s*query_skill\s*\(\s*"[^"]+"\s*\)/g, 'related')
+      .replace(/\s+/g, '');
+    if (!e) return null;
+    const toks = e.match(/\d+|[a-zA-Z_]+|[()+\-*/]/g) || [];
+    let i = 0;
+    const next = () => toks[i++];
+    const peek = () => toks[i];
+    const factor = () => {
+      const t = next();
+      if (t === '(') { const v = expr(); if (next() !== ')') throw 0; return v; }
+      if (t === 'random') {
+        if (next() !== '(') throw 0;
+        const v = expr();
+        if (next() !== ')') throw 0;
+        return hi ? Math.max(0, v - 1) : 0;
+      }
+      if (/^\d+$/.test(t)) return Number(t);
+      if (Object.prototype.hasOwnProperty.call(V, t)) return V[t];
+      throw 0;
+    };
+    const term = () => {
+      let v = factor();
+      while (peek() === '*' || peek() === '/') {
+        const op = next(), r = factor();
+        if (op === '/' && r === 0) throw 0;
+        v = op === '*' ? v * r : Math.trunc(v / r);
+      }
+      return v;
+    };
+    const expr = () => {
+      let v = term();
+      while (peek() === '+' || peek() === '-') { const op = next(), r = term(); v = op === '+' ? v + r : v - r; }
+      return v;
+    };
+    try {
+      const v = expr();
+      if (i !== toks.length || !Number.isFinite(v)) return null;
+      return v;
+    } catch (e2) { return null; }
+  };
+
   function calcPage() {
     const IN = (id, label, val, step) => '<label>' + label + '<input id="' + id + '" type="number" inputmode="decimal" step="' + (step || '1') + '" value="' + val + '"></label>';
     const actSkills = Object.entries(D.skills || {}).filter(([, sk]) => sk.st && (sk.st.act || []).length).sort((a, b) => a[1].name.localeCompare(b[1].name, 'zh'));
@@ -5612,53 +5712,7 @@ function changesPage() {
       const a = actsOf(skillId)[Number(mv.value)];
       if (a) apply(a);
     };
-    // 只做四则运算和 random() 的公式求值；random(x) 取 0..x-1，减号按 LPC 的整数除法截断。
-    const evalDmg = (src, V, hi) => {
-      let e = src
-        .replace(/me\s*->\s*query\s*\(\s*"max_qi"\s*\)/g, 'maxqi')
-        .replace(/me\s*->\s*query\s*\(\s*"max_neili"\s*\)/g, 'maxneili')
-        .replace(/target\s*->\s*query\s*\(\s*"max_neili"\s*\)/g, 'targetneili')
-        .replace(/me\s*->\s*query_skill\s*\(\s*"[^"]+"\s*,\s*1\s*\)/g, 'related')
-        .replace(/me\s*->\s*query_skill\s*\(\s*"[^"]+"\s*\)/g, 'related')
-        .replace(/\s+/g, '');
-      if (!e) return null;
-      const toks = e.match(/\d+|[a-zA-Z_]+|[()+\-*/]/g) || [];
-      let i = 0;
-      const next = () => toks[i++];
-      const peek = () => toks[i];
-      const factor = () => {
-        const t = next();
-        if (t === '(') { const v = expr(); if (next() !== ')') throw 0; return v; }
-        if (t === 'random') {
-          if (next() !== '(') throw 0;
-          const v = expr();
-          if (next() !== ')') throw 0;
-          return hi ? Math.max(0, v - 1) : 0;
-        }
-        if (/^\d+$/.test(t)) return Number(t);
-        if (Object.prototype.hasOwnProperty.call(V, t)) return V[t];
-        throw 0;
-      };
-      const term = () => {
-        let v = factor();
-        while (peek() === '*' || peek() === '/') {
-          const op = next(), r = factor();
-          if (op === '/' && r === 0) throw 0;
-          v = op === '*' ? v * r : Math.trunc(v / r);
-        }
-        return v;
-      };
-      const expr = () => {
-        let v = term();
-        while (peek() === '+' || peek() === '-') { const op = next(), r = term(); v = op === '+' ? v + r : v - r; }
-        return v;
-      };
-      try {
-        const v = expr();
-        if (i !== toks.length || !Number.isFinite(v)) return null;
-        return v;
-      } catch (e2) { return null; }
-    };
+    const evalDmg = evalDmgExpr;
     const run = () => {
       const atkLv = num('c-atk-lv'), str = num('c-str'), aexp = Math.max(0, num('c-aexp')), atkExtra = num('c-atk-extra');
       const dodgeLv = num('c-dodge-lv'), parryLv = num('c-parry-lv'), dex = num('c-dex'), dexp = Math.max(0, num('c-dexp')), defExtra = num('c-def-extra');
@@ -6339,6 +6393,28 @@ function changesPage() {
     parts.push(section('源码里能找到的三包毒', tbl(['毒药', '等级', '持续', '炼制者', '能不能涂', '文件'], itemRows) +
       '<p>三笑逍遥散 <code>can_daub 0</code>，它只能走「服下 / 洒出」两条路；蛇毒和毒丸三种用法都支持（<code>can_pour</code>、<code>can_daub</code>、<code>can_drug</code> 都是 1）。</p>' +
       '<p class="muted">穿戴带毒的非手套类防具会调用 <code>check_poison()</code>；<b>普通带毒衣物只是捡进背包，不会触发这项自检</b>。搬起重量超过 20000、被标为角色的对象时，<code>get</code> 才会检查其衣物或自身；不要把这条规则套在所有物品上。</p>'));
+
+    // 毒／病／药效的闭环：来源和解药都从状态来源表里取，和状态页共用一份数据。
+    const CS = D.conditionSources || { byId: {}, defOnly: [] };
+    const COND = D.conditions || { list: [] };
+    const CN2 = {};
+    for (const c of COND.list || []) CN2[c.id] = c.name !== c.id ? c.name : c.id;
+    const cOne = (x) => x.kind === 'skill' ? skLink(x.key) : x.kind === 'npc' ? npcLink(x.key) : x.kind === 'item' ? itemLink(x.key) : '<code title="' + esc(x.rel) + '">' + esc(String(x.rel).split('/').slice(-2).join('/')) + '</code>';
+    const cList = (id, roles) => ((CS.byId && CS.byId[id]) || []).filter((x) => roles.some((r) => (x.roles || []).includes(r)));
+    const trigRows = (COND.list || []).filter((c) => ['poison', 'illness', 'drug'].includes(c.group)).map((c) => {
+      const trg = cList(c.id, ['apply', 'affect', 'dynamic', 'config']);
+      const cure = cList(c.id, ['clear']);
+      const dead = (CS.defOnly || []).includes(c.id);
+      const t = dead ? '<span class="muted">没有施加调用（只有定义）</span>'
+        : trg.length ? trg.slice(0, 3).map(cOne).join('、') + (trg.length > 3 ? ' 等 ' + trg.length + ' 处' : '')
+        : '<span class="muted">只在别处被查询</span>';
+      const cu = cure.length ? cure.slice(0, 3).map(cOne).join('、') + (cure.length > 3 ? ' 等 ' + cure.length + ' 处' : '')
+        : (c.group === 'illness' ? '<code>exert dispel</code>（门槛 = 持续回合 + 60）' : '<code>exert dispel</code>');
+      return '<tr><td><b>' + esc(CN2[c.id] || c.id) + '</b><br><code>' + esc(c.id) + '</code>' + (dead ? '<br><span class="muted">源码里遇不到</span>' : '') + '</td><td>' + t + '</td><td>' + cu + '</td></tr>';
+    }).join('');
+    if (trigRows) parts.push(section('毒、病、药效的来源与解法', '<p class="muted">只列毒、疾病和药效三类，重点放在「谁让你中」和「拿什么解」；全部 54 个状态（含通缉、剧情标记）和源码角色见<a href="#/status">状态与异常</a>。「经变量施加」指天气、通用毒、吃药这类通过变量传入的调用；「只有定义」表示全库没有任何施加调用，正常游戏里遇不到。</p>' +
+      '<div class="tw"><table class="verify"><thead><tr><th>状态</th><th>谁让你中</th><th>解药／清除</th></tr></thead><tbody>' + trigRows + '</tbody></table></div>' +
+      '<p class="muted">解药列只统计源码里显式 <code>clear_condition</code> 的物品或文件；没写的毒仍可用 <code>exert dispel</code> 按毒等级驱散，寒冰掌毒、玄冥寒毒、灵蛇巨毒和断肠花毒有额外限制，见上面的驱散说明。</p>'));
 
     parts.push(section('和别的系统怎么搭', '<ul class="tight">' +
       '<li>伤势恢复与主动驱毒是两件事：恢复玩法见 <a href="#/heal">恢复</a>，主动去毒用 <code>exert dispel</code>。</li>' +
@@ -7324,6 +7400,7 @@ function changesPage() {
       '<tr><td>武功：全库零引用（残留模板）</td><td>' + deadSkills.length + ' / ' + (S.total || 0) + '</td><td>' + pc(deadSkills.length, S.total) + '</td></tr>' +
       '<tr><td>人物：没有固定位置</td><td>' + (N.noAt || []).length + ' / ' + (N.total || 0) + '</td><td>' + pc((N.noAt || []).length, N.total) + '</td></tr>' +
       '<tr><td>人物：全库零引用（残留模板）</td><td>' + deadNpcs.length + ' / ' + (N.total || 0) + '</td><td>' + pc(deadNpcs.length, N.total) + '</td></tr>' +
+      '<tr><td>其中：同名人物另有位置</td><td>' + ((D.deadNpc && D.deadNpc.withAlt) || 0) + ' / ' + deadNpcs.length + '</td><td>' + pc((D.deadNpc && D.deadNpc.withAlt) || 0, deadNpcs.length) + '</td></tr>' +
       '<tr><td>人物：没有问话话题</td><td>' + (N.noAsk || 0) + ' / ' + (N.dlg || N.total || 0) + '</td><td>' + pc(N.noAsk || 0, N.dlg || N.total) + '</td></tr>' +
       '</tbody></table>';
 
@@ -7410,6 +7487,23 @@ function changesPage() {
       '<p><b>怎么理解</b>：这类文件多半是残留模板或旧版本文件，可能不会在游戏里出现；但不能排除动态拼接路径恰好没被引用表覆盖。零引用不等于绝对见不到，只是没有任何静态入口可核。它们不再混在「没有固定位置」的待核对里。</p>' +
       (deadNpcs.length ? '<p class="muted">按目录分：' + dirBrief(deadNpcs, '人') + '。</p>' : '') +
       '<table class="verify"><thead><tr><th>人物</th><th>文件</th><th>备注</th></tr></thead><tbody>' + deadNpcRows + '</tbody></table>' + more(deadNpcs.length, '#/npcs?f=dead', '在人物列表里看全部'));
+
+    // 人物死文件和物品一样按同名复核：零引用的是这一份文件，同名的人可能在别处正常出现。
+    (() => {
+      const DN = D.deadNpc || { total: deadNpcs.length, withAlt: 0, without: deadNpcs.length, alts: {} };
+      const rows = deadNpcs.filter((x) => (DN.alts || {})[x.f]).slice(0, CAP).map((x) => {
+        const alts = DN.alts[x.f].map((g) => {
+          const n = D.npcs[g] || {};
+          const where = whereText(g) || (n.randAt && n.randAt.length ? '随机刷新 ' + n.randAt.length + ' 处' : '');
+          return npcLink(g) + (where ? ' <span class="muted">' + esc(where) + '</span>' : '');
+        }).join('、');
+        return '<tr><td><a href="#/npc/' + enc(x.f) + '">' + esc(x.name) + '</a></td><td><code>' + esc(x.f) + '</code></td><td>' + alts + '</td></tr>';
+      }).join('');
+      h += section('人物死文件复核：同名人物另有位置（' + (DN.withAlt || 0) + '）',
+        '<p><b>怎么复核的</b>：先确认这个人物文件在全库没有被创建或引用，再按<b>人物中文名</b>找同名的其它定义，看那一份有没有固定位置、随机刷新点或生成记录。能对上的一律列出，避免把「这一份文件没人用」误当成「这个人不存在」。</p>' +
+        '<p>当前 ' + (DN.total || 0) + ' 个零引用人物文件里，<b>' + (DN.withAlt || 0) + '</b> 个有同名且能找到位置的人物，<b>' + (DN.without || 0) + '</b> 个连同名版本也没有。下表最多列 4 个同名版本。</p>' +
+        (rows ? '<div class="tw"><table class="verify"><thead><tr><th>零引用文件里的人物</th><th>这一份的文件</th><th>同名人物与位置</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">当前构建没有同名替代。</p>'));
+    })();
 
     h += section('人物：没有问话话题（' + (N.noAsk || 0) + '）',
       '<p>分母只算源码里真有问话入口的 ' + (N.dlg || 0) + ' 人（<code>inquiry</code> 或 <code>accept_ask</code>）；' + ((N.dlg || 0) - (N.noAsk || 0)) + ' 人有静态话题记录。剩下的多为 <code>accept_ask</code> 动态回答，答什么取决于任务进度，列不出来。' +
