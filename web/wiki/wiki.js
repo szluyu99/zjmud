@@ -6365,7 +6365,8 @@ function changesPage() {
       section('用法', (prose
         ? '<p>源码帮助的开头是一句说明：' + esc(c.usage) + '</p>'
         : '<div class="routecmd"><code>' + esc(c.usage) + '</code><button class="mini" data-copy="' + esc(c.usage) + '">复制</button></div>') +
-        (aliases.length > 1 ? '<p>固定别名：' + aliases.slice(1).map((a) => '<code>' + esc(a) + '</code>').join('、') + '</p>' : '')) +
+        (aliases.length > 1 ? '<p>固定别名：' + aliases.slice(1).map((a) => '<code>' + esc(a) + '</code>').join('、') + '</p>' : '') +
+        (c.wiz ? '<p class="muted">这条在源码主函数开头就挡掉非巫师：普通玩家执行会被直接拒绝。</p>' : '')) +
       section(bodyTitle, body + (HELPSET.has(c.id) ? '<p><a class="btn" href="#/help/' + enc(c.id) + '">看游戏里的 help 原文 →</a></p>' : '')) +
       (near ? section('同类的其他指令（' + same.length + '）', '<div class="tags">' + near + (same.length > 16 ? ' …' : '') + '</div>') : '') +
       section('出处', '<p class="muted"><code>' + esc(c.file || '') + '</code></p>') +
