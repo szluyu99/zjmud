@@ -3752,13 +3752,34 @@ export function auditTable(mudlibDir, D) {
   };
 }
 
-// ---------- 状态（condition）的静态施加点 ----------
-// 扫源码里写死的 apply_condition("id"…) / affect_by("id"…)；用变量传入的（例如通用毒）无法静态列出。
+// ---------- 状态（condition）的静态施加与清除点 ----------
+// 不只找写死的 apply_condition("id"…) / affect_by("id"…)：
+// 经变量施加的（天气病、通用毒、吃药、擂台恢复）按「文件里出现了这个 id，且同文件有 apply_condition/affect_by 调用」记为 dynamic；
+// 只作为物品配置出现的（poison_type）记为 config；clear_condition / query_condition 记为清除与查询。
+// 这样能区分「有人施加」「只有定义」「只被查询没人施加」三种情况，不把定义文件自续当成施加来源。
 export function conditionSourceTable(mudlibDir, D) {
-  const ids = new Set(((D.conditions && D.conditions.list) || []).map((x) => x.id));
+  const ids = [...new Set(((D.conditions && D.conditions.list) || []).map((x) => x.id))];
   const byId = {};
+  const def = {};
   for (const id of ids) byId[id] = [];
-  const skip = /(^|\/)kungfu\/condition\//;
+  const pat = {};
+  for (const id of ids) {
+    const q = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    pat[id] = {
+      apply: new RegExp('apply_condition\\s*\\(\\s*"' + q + '"'),
+      affect: new RegExp('affect_by\\s*\\(\\s*"' + q + '"'),
+      clear: new RegExp('clear_condition\\s*\\(\\s*"' + q + '"'),
+      check: new RegExp('query_condition\\s*\\(\\s*"' + q + '"'),
+    };
+  }
+  const owner = (rel) => {
+    const sk = rel.match(/^\/kungfu\/skill\/([^/]+?)(?:\.c|\/)/);
+    if (sk && D.skills[sk[1]]) return { kind: 'skill', key: sk[1], label: D.skills[sk[1]].name };
+    const base = rel.replace(/\.c$/, '');
+    if (D.npcs[base]) return { kind: 'npc', key: base, label: D.npcs[base].name };
+    if (D.items[base]) return { kind: 'item', key: base, label: D.items[base].name };
+    return { kind: 'file', key: rel, label: rel };
+  };
   const scan = (dir) => {
     let ents = [];
     try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
@@ -3767,31 +3788,72 @@ export function conditionSourceTable(mudlibDir, D) {
       if (e.isDirectory()) { scan(p); continue; }
       if (!e.name.endsWith('.c')) continue;
       const rel = '/' + path.relative(mudlibDir, p).split(path.sep).join('/');
-      if (skip.test(rel)) continue;
       let src = '';
       try { src = fs.readFileSync(p, 'utf8'); } catch { continue; }
-      if (!/apply_condition|affect_by/.test(src)) continue;
-      const re = /(?:apply_condition|affect_by)\s*\(\s*"([^"]+)"/g;
-      let m;
-      while ((m = re.exec(src))) {
-        const id = m[1];
-        if (!ids.has(id)) continue;
-        let label = rel, kind = 'file', key = rel;
-        const sk = rel.match(/^\/kungfu\/skill\/([^/]+?)(?:\.c|\/)/);
-        if (sk && D.skills[sk[1]]) { kind = 'skill'; key = sk[1]; label = D.skills[key].name; }
-        else {
-          const base = rel.replace(/\.c$/, '');
-          if (D.npcs[base]) { kind = 'npc'; key = base; label = D.npcs[base].name; }
-          else if (D.items[base]) { kind = 'item'; key = base; label = D.items[base].name; }
-        }
-        if (!byId[id].some((x) => x.kind === kind && x.key === key)) byId[id].push({ kind, key, rel, label });
+      if (src.indexOf('"') < 0) continue;
+      const hasCall = /(?:apply_condition|affect_by)\s*\(/.test(src);
+      for (const id of ids) {
+        if (src.indexOf('"' + id + '"') < 0) continue;
+        if (rel === '/kungfu/condition/' + id + '.c') { def[id] = rel; continue; }
+        const roles = [];
+        if (pat[id].apply.test(src)) roles.push('apply');
+        if (pat[id].affect.test(src)) roles.push('affect');
+        if (pat[id].clear.test(src)) roles.push('clear');
+        if (pat[id].check.test(src)) roles.push('check');
+        if (hasCall && !roles.includes('apply') && !roles.includes('affect')) roles.push('dynamic');
+        if (!roles.length) roles.push('config');
+        const o = owner(rel);
+        byId[id].push({ ...o, rel, roles });
       }
     }
   };
   for (const d of ['kungfu', 'clone', 'd', 'adm', 'cmds', 'inherit', 'feature']) scan(path.join(mudlibDir, d));
-  for (const id of Object.keys(byId)) byId[id] = byId[id].slice(0, 16);
-  const covered = Object.values(byId).filter((x) => x.length).length;
-  return { byId, covered, total: ids.size, files: ['kungfu/condition/*.c', 'kungfu/skill/**', 'clone/**', 'd/**', 'adm/**'] };
+  const rank = (x) => {
+    const r = x.roles;
+    if (r.includes('apply') || r.includes('affect')) return 0;
+    if (r.includes('dynamic')) return 1;
+    if (r.includes('config')) return 2;
+    if (r.includes('clear')) return 3;
+    return 4;
+  };
+  const applied = [], queryOnly = [], defOnly = [];
+  for (const id of ids) {
+    byId[id].sort((a, b) => rank(a) - rank(b) || a.rel.localeCompare(b.rel));
+    byId[id] = byId[id].slice(0, 16);
+    const strong = byId[id].some((x) => rank(x) <= 2);
+    if (strong) applied.push(id);
+    else if (byId[id].length) queryOnly.push(id);
+    else defOnly.push(id);
+  }
+  return {
+    byId, def, applied, queryOnly, defOnly,
+    covered: applied.length, total: ids.length,
+    files: ['kungfu/condition/*.c', 'kungfu/skill/**', 'clone/**', 'd/**', 'adm/**', 'cmds/**', 'inherit/**', 'feature/**'],
+  };
+}
+
+// ---------- 全库零引用物品的复核 ----------
+// 这些物品自己的文件里没有任何创建／引用（refIndex 已查过路径、宏、拼接）。
+// 再按「同名物品」核一遍：同一件东西换个文件放，可能另有可获取的定义；
+// 能对上就写清替代文件，对不上才保留「都拿不到」的结论。
+export function deadItemReview(D) {
+  const alive = (it) => !!((it.sold || []).length || (it.carried || []).length || (it.found || []).length || (it.randFound || []).length ||
+    (it.drop || []).length || (it.inner || []).length || it.recipe || it.quest || it.askGive || it.storyGive || it.randRoom || it.randNpc ||
+    it.roomAct || it.eventGift || it.made || it.boxGive || it.gemMake || it.gemFrom || (it.fishAt || []).length || it.partOf ||
+    it.pointsShop || it.questSpawn || it.dailyGift || it.planBuy || it.marryGift || it.killGive || (it.orig || []).length);
+  const byName = new Map();
+  for (const [f, it] of Object.entries(D.items || {})) {
+    if (!it || !it.name) continue;
+    if (!byName.has(it.name)) byName.set(it.name, []);
+    byName.get(it.name).push(f);
+  }
+  const alts = {};
+  let withAlt = 0, without = 0;
+  for (const x of (D.gap && D.gap.items && D.gap.items.dead) || []) {
+    const list = (byName.get(x.name) || []).filter((g) => g !== x.f && D.items[g] && alive(D.items[g]));
+    if (list.length) { alts[x.f] = list.slice(0, 4); withAlt++; } else without++;
+  }
+  return { total: (D.gap && D.gap.items && D.gap.items.dead || []).length, withAlt, without, alts };
 }
 
 // ---------- 绝招／运功的静态效果 ----------

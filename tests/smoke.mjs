@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems', 'audit', 'calc', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems', 'audit', 'calc', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'weapon'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1593,8 +1593,11 @@ async function zjmudExtras(page, ctx) {
     const tp2 = await pg.evaluate(() => ({ n: document.querySelector('#topics-count')?.textContent, vis: [...document.querySelectorAll('#topics-body tr')].filter((t) => !t.hidden).length }));
     check('zjmud: 问话总表可以按话题筛选', tp2.n === '1' && tp2.vis === 1, JSON.stringify(tp2));
     check('zjmud: 状态页补上 54 个状态的完整矩阵',
-      /全部 54 个状态/.test(stTxt) && /37 \/ 54/.test(stTxt) && /玄冥寒毒/.test(stTxt) && /动态传入/.test(stTxt) && /源码里的施加点/.test(stTxt),
+      /全部 54 个状态/.test(stTxt) && /45 \/ 54/.test(stTxt) && /玄冥寒毒/.test(stTxt) && /经变量施加/.test(stTxt) && /源码里的施加点/.test(stTxt),
       stTxt.slice(0, 120));
+    check('zjmud: 状态页区分施加、清除与只有定义',
+      /清除／解药/.test(stTxt) && /只有定义/.test(stTxt) && /rose_poison/.test(stTxt) && /祛疮粉/.test(stTxt) && /prostitute/.test(stTxt),
+      stTxt.slice(0, 200));
     const mvTxt = await open('/moves');
     const mvRows = await pg.evaluate(() => document.querySelectorAll('#moves-body tr').length);
     check('zjmud: 招式数值总表列出 208 门武功与 1542 个招式',
@@ -1651,6 +1654,9 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 缺口页给未识别武功逐门静态结论',
       /未识别武功的逐门结论/.test(gpTxt) && /62/.test(gpTxt) && /静态结论/.test(gpTxt) && /仅 NPC 使用/.test(gpTxt) && /没有静态获取入口/.test(gpTxt) && /所在门派可拜师/.test(gpTxt),
       gpTxt.slice(0, 120));
+    check('zjmud: 缺口页复核零引用物品的同名可获取版本',
+      /死物复核：同名物品另有来源/.test(gpTxt) && /176/.test(gpTxt) && /同名可获取版本/.test(gpTxt) && /全库没有被创建或引用/.test(gpTxt),
+      gpTxt.slice(0, 200));
     const caTxt2 = await open('/calc');
     check('zjmud: 计算器可选武功招式并自动带出修正',
       /自动带出这一招/.test(caTxt2) && (await pg.evaluate(() => document.querySelectorAll('#c-atk-skill option').length)) > 100,
@@ -1665,6 +1671,23 @@ async function zjmudExtras(page, ctx) {
     await pg.waitForTimeout(150);
     const pf = await pg.evaluate(() => document.getElementById('c-pfm-out')?.innerText || '');
     check('zjmud: 绝招伤害估算按公式算出区间', /ap \+ random\(ap \/ 2\)/.test(pf) && /1,800 – 2,699/.test(pf), pf.slice(0, 120));
+    const npGroups = await pg.evaluate(() => document.querySelectorAll('#c-npc optgroup').length);
+    await pg.fill('#c-npc-q', '李管家');
+    await pg.waitForTimeout(150);
+    await pg.selectOption('#c-npc', '/d/baituo/npc/li');
+    await pg.waitForTimeout(150);
+    const np = await pg.evaluate(() => ({
+      filtered: document.querySelectorAll('#c-npc option').length,
+      out: document.getElementById('c-npc-out')?.innerText || '',
+    }));
+    check('zjmud: 计算器可按 NPC 属性估算命中、击杀与承伤',
+      npGroups >= 4 && np.filtered === 2 && /李管家/.test(np.out) && /命中/.test(np.out) && /打空约/.test(np.out) && /护甲/.test(np.out) && /经验 250,000/.test(np.out),
+      'groups=' + npGroups + ' filtered=' + np.filtered + ' ' + np.out.replace(/\s+/g, ' ').slice(0, 160));
+    const wpTxt = await open('/weapon');
+    const wpRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+    check('zjmud: 兵器与武功按 enable 类别横向对照',
+      /兵器与武功/.test(wpTxt) && wpRows >= 10 && /剑法/.test(wpTxt) && /至尊剑/.test(wpTxt) && /空手/.test(wpTxt) && /skill_type/.test(wpTxt) && /伤害 500/.test(wpTxt),
+      'rows=' + wpRows + ' ' + wpTxt.slice(0, 120));
     check('zjmud: 师徒页补上门派身份与首席奖励',
       /门派里的身份/.test(scTxt) && /首席奖励/.test(scTxt) && /冲脉丹\[极品\]/.test(scTxt) && /out_family/.test(scTxt) && /family/.test(scTxt));
     await ctxN.close();

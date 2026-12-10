@@ -7,7 +7,7 @@
 //   const data = await genWiki({ driverDir, mudlibDir, config: 'config.zj' });
 import fs from 'node:fs';
 import { recruitInfo, apprenticeAccepts, learnSkills, learnFamily } from './recruit.mjs';
-import { refIndex, itemOrigin, literalCreationTargets, npcOrigin, carryTargets, skillStats, pfmStats, skillOrigin, toughTable, helpIndex, itemStems, rankTable, arenaTable, meridianTable, orgTable, tradeTable, gemTable, cmdTable, forgeTable, mountTable, penaltyTable, autoTable, topsTable, saleTable, swearTable, marryTable, titleTable, levelTable, dailyTable, suitTable, fightTable, trainTable, healTable, schoolTable, attrTable, mallTable, fubenTable, pkTable, shimenTable, casinoTable, escortTable, rebornTable, vipTable, inventTable, leagueTable, deepTable, fameTable, newsTable, chatTable, settingsTable, expTable, natureTable, giftTable, stealTable, breakupTable, deriveTable, begTable, poisonTable, combineTable, limitsTable, conditionTable, systemsTable, questAuditTable, auditTable, conditionSourceTable, pfmEffectTable } from './extra.mjs';
+import { refIndex, itemOrigin, literalCreationTargets, npcOrigin, carryTargets, skillStats, pfmStats, skillOrigin, toughTable, helpIndex, itemStems, rankTable, arenaTable, meridianTable, orgTable, tradeTable, gemTable, cmdTable, forgeTable, mountTable, penaltyTable, autoTable, topsTable, saleTable, swearTable, marryTable, titleTable, levelTable, dailyTable, suitTable, fightTable, trainTable, healTable, schoolTable, attrTable, mallTable, fubenTable, pkTable, shimenTable, casinoTable, escortTable, rebornTable, vipTable, inventTable, leagueTable, deepTable, fameTable, newsTable, chatTable, settingsTable, expTable, natureTable, giftTable, stealTable, breakupTable, deriveTable, begTable, poisonTable, combineTable, limitsTable, conditionTable, systemsTable, questAuditTable, auditTable, conditionSourceTable, deadItemReview, pfmEffectTable } from './extra.mjs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -1396,6 +1396,39 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     return out;
   };
 
+  // NPC 的先天属性写在源码 set("str"/"dex"/"con"/"int", N) 里；面板不常看，但战斗估算要用。
+  const npcAttrCache = new Map();
+  const npcAttrOf = (f) => {
+    if (npcAttrCache.has(f)) return npcAttrCache.get(f);
+    const out = {};
+    try {
+      const src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8');
+      for (const k of ['str', 'dex', 'con', 'int']) {
+        const m = new RegExp('set\\s*\\(\\s*"' + k + '"\\s*,\\s*(\\d+)\\s*\\)').exec(src);
+        if (m) out[k] = +m[1];
+      }
+    } catch (e) { /* 读不到就留空 */ }
+    npcAttrCache.set(f, out);
+    return out;
+  };
+  // NPC 在 create 里用 set_temp("apply/damage"…)、apply/unarmed_damage、apply/armor 写死战斗数值；
+  // 对局估算要用它们，否则空手 NPC 会被当成只有臂力。
+  const npcTempCache = new Map();
+  const npcTempOf = (f) => {
+    if (npcTempCache.has(f)) return npcTempCache.get(f);
+    const out = {};
+    try {
+      const src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8');
+      const maxOf = (re) => { let best = 0; for (const m of src.matchAll(re)) best = Math.max(best, +m[1] || 0); return best; };
+      const dmg = Math.max(maxOf(/(?:set|add)_temp\s*\(\s*"apply\/(?:unarmed_)?damage"\s*,\s*(\d+)/g));
+      const arm = maxOf(/(?:set|add)_temp\s*\(\s*"apply\/armor"\s*,\s*(\d+)/g);
+      if (dmg) out.dmg = dmg;
+      if (arm) out.arm = arm;
+    } catch (e) { /* 读不到就留空 */ }
+    npcTempCache.set(f, out);
+    return out;
+  };
+
   // npcs
   const npcs = {};
   for (const n of raw.npc) {
@@ -1411,7 +1444,7 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     npcs[f] = {
       name: plain(n.name), id: (n.ids || [])[0] || '', nick: plain(n.nick), title: titleText(n.title), rand: ni.rand, randWhy: ni.rand ? ni.why : undefined, randFam: randFam(f),
       gender: typeof n.gender === 'string' ? n.gender : '', age: num(n.age), ageRange: rangeOf(f, 'age'), exp: num(n.exp), expRange: expRangeOf(f), qi: num(n.qi), qiRange: rangeOf(f, 'max_qi'), jing: num(n.jing), jingRange: rangeOf(f, 'max_jing'), neili: num(n.neili), neiliRange: rangeOf(f, 'max_neili'),
-      shen: num(n.shen), long: plain(n.long),
+      shen: num(n.shen), long: plain(n.long), attr: npcAttrOf(f), tmp: npcTempOf(f),
       fam: n.fam && typeof n.fam.n === 'string' ? { n: plain(n.fam.n), g: num(n.fam.g), t: titleText(n.fam.t) } : null,
       sk, skRange, map: n.map && typeof n.map === 'object' ? n.map : {},
       teachFn: n.teach ? 1 : 0, teach: n.teach && appt !== 0 ? 1 : 0, appNo: n.teach && appt === 0 ? 1 : 0,
@@ -2621,7 +2654,8 @@ function stripC(src) {
   const gift = giftTable(mudlibDir);
   for (const g of gift.gifts || []) for (const f of g.items || []) if (items[f]) items[f].eventGift = 1;
   const rquest = rquestTable(mudlibDir);
-  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
+  const deadReview = deadItemReview({ items, gap });
+  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
     escort,
     reborn, tough, rules, verify };
 }
