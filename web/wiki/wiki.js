@@ -8554,7 +8554,7 @@ function changesPage() {
       '<h3>热门秘籍（按江湖上师父最多的排）</h3>' +
       hotBooks().map((g) =>
         '<a class="row" href="#/find/book?sk=' + enc(g.sk) + '"><b>' + esc(skName(g.sk)) + '</b><span class="s">' + g.min + '→' + g.max + ' 级 · ' +
-        teachersFor(g.sk).length + ' 位师父 · ' + g.books.length + ' 本</span></a>').join('');
+        teachersFor(g.sk).length + ' 位师父 · ' + g.books + ' 本</span></a>').join('');
   }
 
   // ---------- 路程：从各城落脚点走过去的步数（房间图 BFS，只用来排序/显示远近） ----------

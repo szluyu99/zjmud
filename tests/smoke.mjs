@@ -312,7 +312,8 @@ async function zjmudExtras(page, ctx) {
     for (let e = h && h.nextElementSibling; e && e.tagName !== 'H3'; e = e.nextElementSibling) { const b = e.querySelector && e.querySelector('b'); if (b) names.push(b.textContent); }
     return names;
   });
-  check('zjmud: 寻物热门秘籍按武功合并，不再重复同一门', hotOk && hotNames.length >= 5 && new Set(hotNames).size === hotNames.length, JSON.stringify(hotNames));
+  const hotTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
+  check('zjmud: 寻物热门秘籍按武功合并，不再重复同一门', hotOk && hotNames.length >= 5 && new Set(hotNames).size === hotNames.length && !/undefined/.test(hotTxt), JSON.stringify(hotNames));
   const hotHref = await p2.evaluate(() => {
     const h = [...document.querySelectorAll('main h3')].find((x) => /热门秘籍/.test(x.textContent));
     const a = h && h.nextElementSibling;
