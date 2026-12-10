@@ -10956,6 +10956,7 @@ function changesPage() {
       const cur = navRows.findIndex((r) => r.classList.contains('on'));
       const idx = navPick === 'all' ? 'all' : (navPick == null ? Math.max(0, cur) : navPick);
       navRows.forEach((r, i) => r.classList.toggle('shown', idx === 'all' || i === idx));
+      nav.classList.toggle('navall', idx === 'all');
       navTabs.forEach((b) => {
         const on = idx === 'all' ? b.dataset.all === '1' : Number(b.dataset.g) === idx;
         b.classList.toggle('on', on);

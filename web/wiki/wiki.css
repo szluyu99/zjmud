@@ -884,7 +884,7 @@ td { border-bottom: 1px solid var(--line); }
 .row b { color: var(--fg-strong); }
 
 /* 展开的分类行不再重复分类名；手机上抽屉里每类仍带标签 */
-@media (min-width: 861px) { .navrow.shown .navlabel { display: none; } }
+@media (min-width: 861px) { nav:not(.navall) .navrow.shown .navlabel { display: none; } nav.navall .navrow.shown .navlabel { display: inline-block; margin-left: 4px; } }
 
 /* 长表：桌面给一个固定视口 + 吸顶表头，滚到中间也知道列名 */
 @media (min-width: 900px) {

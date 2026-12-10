@@ -2544,6 +2544,14 @@ async function zjmudExtras(page, ctx) {
   });
   check('zjmud: 分类签点一下展开该分类的入口', navTab.tab && navTab.links >= 10 && navTab.seg === 'true', JSON.stringify(navTab));
 
+  const navAll = await p2.evaluate(() => {
+    const b = [...document.querySelectorAll('.navtab')].find((x) => x.textContent === '全部');
+    if (b) b.click();
+    const rows = [...document.querySelectorAll('.navrow.shown')];
+    return { rows: rows.length, labels: rows.filter((r) => getComputedStyle(r.querySelector('.navlabel')).display !== 'none').length };
+  });
+  check('zjmud: 全部视图展开所有分类并保留分类名', navAll.rows >= 7 && navAll.labels >= 7, JSON.stringify(navAll));
+
   const navClick = await p2.evaluate(() => {
     const tab = [...document.querySelectorAll('.navtab')].find((x) => x.textContent === '人物');
     if (tab) tab.click();
