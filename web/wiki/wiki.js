@@ -3863,8 +3863,8 @@
     ];
     return '<h2>时间账</h2>' +
       '<div class="muted">把源码里同时写清「多久一次」和「给多少」的活动放在一张表里。能按秒折算的只有在线奖励；其余要么奖励随机、要么实际耗时取决于赶路和队伍，<b>不硬凑每小时数字</b>。</div>' +
-      section('能确定的部分', '<div class="tw"><table><thead><tr><th>活动</th><th>频率 / 时限</th><th>单次收益</th><th>折算</th><th>说明</th></tr></thead><tbody>' +
-        rows.map((r) => '<tr><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td class="muted">' + r[4] + '</td></tr>').join('') +
+      section('能确定的部分', '<div class="tw"><table class="cardtbl"><thead><tr><th>活动</th><th>频率 / 时限</th><th>单次收益</th><th>折算</th><th>说明</th></tr></thead><tbody>' +
+        rows.map((r) => '<tr><td><b>' + r[0] + '</b></td><td data-l="频率／时限">' + r[1] + '</td><td data-l="单次收益">' + r[2] + '</td><td data-l="折算">' + r[3] + '</td><td class="muted" data-l="说明">' + r[4] + '</td></tr>').join('') +
         '</tbody></table></div>') +
       section('为什么不列打怪和练功', '<p>打怪的经验取决于对手、你的等级和死亡结算；练功的熟练度取决于潜能、师父等级和当前上限；副本收益取决于队伍和掉落。这些源码里没有「每小时」的固定值，写出来只会是猜的。想知道单次给多少，看<a href="#/npcvalue">NPC 经验与掉落</a>、<a href="#/train">修炼</a>和<a href="#/exp">武功升级</a>。</p>') +
       section('出处', '<p class="muted"><code>cmds/usr/getreward.c</code>（在线奖励门槛与上限）、<code>adm/daemons/questd.c</code>（师门时限与奖励）、<code>d/fuzhou/hubiao/hubiao.h</code>（护镖每日次数与奖励）、<code>adm/daemons/pkd.c</code>（屠人赛时段与积分）、<code>adm/daemons/quest/*.c</code>（随机任务时限）。</p>');

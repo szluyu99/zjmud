@@ -1692,6 +1692,11 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 时间账只折算源码能确定的活动',
       /时间账/.test(tcTxt) && tcRows === 6 && /3,600 经验／小时/.test(tcTxt) && /15 分 47 秒/.test(tcTxt) && /43,200/.test(tcTxt) && /不能折算成固定每小时/.test(tcTxt),
       'rows=' + tcRows + ' ' + tcTxt.slice(0, 120));
+    const tcM = await pg.evaluate(() => {
+      const t = document.querySelector('table.cardtbl'), tw = t && t.closest('.tw'), tr = t && t.querySelector('tbody tr');
+      return { row: tr ? getComputedStyle(tr).display : '', scroll: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
+    });
+    check('zjmud: 时间账在手机上按活动堆成卡片', tcM.row === 'block' && tcM.scroll === 0 && tcM.labels >= 12, JSON.stringify(tcM));
     const gpTxt = await open('/gap');
     check('zjmud: 缺口页给未识别武功逐门静态结论',
       /未识别武功的逐门结论/.test(gpTxt) && /62/.test(gpTxt) && /静态结论/.test(gpTxt) && /仅 NPC 使用/.test(gpTxt) && /没有静态获取入口/.test(gpTxt) && /所在门派可拜师/.test(gpTxt),
