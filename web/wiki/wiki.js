@@ -1275,7 +1275,7 @@
         (cond ? '<div class="need">前提：' + cond + '</div>' : '<span class="muted">无静态前提</span>') + (give ? '<div>得到：' + give + '</div>' : '') + (learn ? '<div>学到：' + learn + '</div>' : '') +
         '</td><td><a class="mini" href="#/npc/' + enc(f) + '">看人物</a></td></tr>';
     }).join('');
-    return '<h2>任务向导：问谁、说什么、下一步</h2><div class="muted">把 NPC 的问话和剧情动作集中查。输入物品、武功、任务关键词，会同时搜话题、回答、前提和奖励；点人物页看完整剧情线。</div>' +
+    return '<h2>任务向导：问谁、说什么、下一步</h2><div class="muted">把 NPC 的问话和剧情动作集中查。输入物品、武功、任务关键词，会同时搜话题、回答、前提和奖励；点人物页看完整剧情线。想按话题本身浏览，见<a href="#/topics">问话主题总表</a>。</div>' +
       '<form id="ask-go-form" class="routeform"><label>目标关键词 <input id="ask-go-q" type="search" value="' + esc(query || '') + '" placeholder="例如：易经、拜师、九阴" autofocus></label><button class="btn">查下一步</button></form>' +
       (q ? '<p class="pline">找到 <b>' + hits.length + '</b> 条相关线索' + (hits.length > 160 ? '（只显示前 160 条）' : '') + '</p>' + (loose ? '<p class="muted">没有同时包含这些词的结果，下面按其中任一词列出。</p>' : '') : '<div class="note">先输入你想完成的目标或物品名。也可以直接从 NPC 页的「问话模拟」进入。</div>') +
       (rows ? '<div class="tw"><table class="decision"><thead><tr><th>谁</th><th>问什么/做什么</th><th>前提与结果</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '');
@@ -3219,7 +3219,7 @@
     const tbl = (list, note) => '<table>' + list.slice(0, 60).map((f) => '<tr><td>' + roomLink(f) + '</td><td class="n">' + esc(roomLabel(f)) + '</td><td>' + (R[f].go ? goBtn(f, '去') : '') + '</td></tr>').join('') + '</table>' +
       (list.length > 60 ? '<p class="muted">另有 ' + (list.length - 60) + ' 处</p>' : '') + (note ? '<p class="muted">' + note + '</p>' : '');
     return '<h2>地图纠错</h2>' +
-      '<div class="muted">数据里的通道不一定都能走：有的靠 knock、enter、swim 这类特殊动作，有的要走暗门。这里按「走不进去 / 画不全 / 费劲」三类列出来，方便判断哪些是真问题。</div>' +
+      '<div class="muted">数据里的通道不一定都能走：有的靠 knock、enter、swim 这类特殊动作，有的要走暗门。这里按「走不进去 / 画不全 / 费劲」三类列出来，方便判断哪些是真问题。出口目标是否存在等全库引用对账，见<a href="#/audit">一致性审计</a>。</div>' +
       '<div class="stats">' +
       '<a href="#chk-oneway"><b>' + ow.length + '</b><span>单行道</span><i>走出去回不来，多半是跳崖、掉坑、单向门</i></a>' +
       '<a href="#chk-dead"><b>' + dp.length + '</b><span>没出口</span><i>房间一个出口都没读到，可能被困住，也可能靠暗门</i></a>' +
@@ -4240,7 +4240,8 @@ function changesPage() {
         '<tr><td class="n">11</td><td><code>receive_damage("qi")</code> 扣气血；有兵器或 <code>random(3)==1</code> 时算创伤，PVP 创伤 <b>×' + F.pvpWound + '%</b> 后 <code>receive_wound</code>；挨打方在忙就再忙 <code>2 + random(2)</code> 秒；非仇杀且气血 ≤ 上限 1/3 会停手；空挥且对方在守备时可能被快反或反击</td><td>扣血、扣上限、后续状态</td></tr>' +
         '</tbody></table></div>' +
         '<p class="muted"><b>别和绝招混在一起</b>：上面的递减是 &gt;200／&gt;400，臂力按「额外伤害池 ÷3」进伤害；而绝招／技能走的 <code>do_damage()</code> 是另一条线——臂力分 &lt;20、20–39、≥40 三段直接放大伤害，递减线是 &gt;500／&gt;1500，创伤还要先减 <code>random(护甲)</code>。两套公式不要互相套用。</p>' +
-        '<p class="muted">出处：<code>' + esc(F.files.combat) + '</code> 的 <code>do_attack()</code>、<code>calc_damage()</code>、<code>calc_wound()</code>、<code>do_damage()</code>。</p>') +
+        '<p class="muted">出处：<code>' + esc(F.files.combat) + '</code> 的 <code>do_attack()</code>、<code>calc_damage()</code>、<code>calc_wound()</code>、<code>do_damage()</code>。</p>' +
+        '<p>想把具体等级和属性代进去，用<a href="#/calc">战斗数值计算器</a>。</p>') +
       section('ap、dp、pp 是什么', '<p>攻击值（ap）、躲闪值（dp）、招架值（pp）都用同一个算法，只换技能和属性：</p>' +
         '<p class="routecmd">（技能等级³ ÷ 10000 + 经验折算）× 属性 ÷ 30</p>' +
         '<table class="verify"><thead><tr><th>值</th><th>用哪门技能</th><th>乘哪个属性</th></tr></thead><tbody>' +
@@ -5098,6 +5099,24 @@ function changesPage() {
         '<li><code>hunger</code>：断粮／断水时由身体自己加，越拖越重，13 回合后开始真掉气血和上限；16 岁以下会有人送吃的。见<a href="#/heal">恢复</a>。</li>' +
         '<li><code>bonze_jail</code>、<code>vote_clear</code>、<code>vote_suspension</code> 等是剧情／选举标记，不是战斗状态。</li>' +
         '</ul>') +
+      (() => {
+        const CS = D.conditionSources || { byId: {}, covered: 0, total: C.total };
+        const GO = { poison: 0, illness: 1, drug: 2, combat: 3, misc: 4, other: 5 };
+        const GN = { poison: '毒', illness: '疾病', drug: '药效', combat: '战斗', misc: '杂项', other: '其它' };
+        const srcCell = (id) => {
+          const l = (CS.byId && CS.byId[id]) || [];
+          if (!l.length) return '<span class="muted">动态传入／未静态定位</span>';
+          const one = (x) => x.kind === 'skill' ? skLink(x.key) : x.kind === 'npc' ? npcLink(x.key) : x.kind === 'item' ? itemLink(x.key) : '<code>' + esc(x.rel) + '</code>';
+          return l.slice(0, 5).map(one).join('、') + (l.length > 5 ? ' 等 ' + l.length + ' 处' : '');
+        };
+        const full = C.list.slice().sort((a, b) => (GO[a.group] ?? 9) - (GO[b.group] ?? 9) || a.name.localeCompare(b.name, 'zh')).map((c) => {
+          const flags = [c.poison ? '毒' : '', c.damage ? '掉血／伤上限' : '', c.dispel ? '有专属驱散' : ''].filter(Boolean).join(' · ') || '—';
+          return '<tr><td>' + (c.name !== c.id ? '<b>' + esc(c.name) + '</b><br>' : '') + '<code>' + esc(c.id) + '</code></td><td>' + (GN[c.group] || '其它') + '</td><td>' + srcCell(c.id) + '</td><td class="muted">' + flags + '</td></tr>';
+        }).join('');
+        return section('全部 ' + C.total + ' 个状态（按源码分类）', '<p class="muted">「谁能施加」只统计源码里直接写 <code>apply_condition("id"…)</code> 或 <code>affect_by("id"…)</code> 的位置；通用毒等通过变量传入的无法静态列出，会标「动态传入」。' +
+          '共 <b>' + (CS.covered || 0) + ' / ' + C.total + '</b> 个状态能定位到至少一个静态施加点。</p>' +
+          '<div class="tw"><table><thead><tr><th>状态</th><th>类别</th><th>源码里的施加点</th><th>结算特点</th></tr></thead><tbody>' + full + '</tbody></table></div>');
+      })() +
       section('出处', '<p class="muted"><code>inherit/condition/poison.c</code>（中毒通用结算与驱散）、<code>inherit/condition/illness.c</code>（疾病驱散）、<code>adm/daemons/natured.c</code>（天气得病）、<code>kungfu/condition/*.c</code>（各状态自己的伤害与特殊解法）、<code>kungfu/skill/force/dispel.c</code>（<code>exert dispel</code>）。完整清单共 ' + C.total + ' 个，按类统计：毒 ' + C.groups.poison + '、疾病 ' + C.groups.illness + '、药效 ' + C.groups.drug + '、战斗 ' + C.groups.combat + '、其它 ' + (C.groups.misc + C.groups.other) + '。</p>');
   }
 
@@ -5155,6 +5174,182 @@ function changesPage() {
         '<li>它<b>不判断</b>这套系统在游戏里是否真的能玩通——那是<a href="#/verify">实测</a>和<a href="#/check">地图纠错</a>的范围。本页只负责「源码在哪」。</li>' +
         '</ul>') +
       '<p class="muted">入口路径都相对于 mudlib 根目录；点页面链接去对应的规则说明，点文件路径本身不会打开源码（浏览器版不暴露源码浏览）。</p>';
+  }
+
+  // ---------- 全库一致性审计 ----------
+  function auditPage() {
+    const A = D.audit;
+    if (!A) return notFound();
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    const total = A.checks.reduce((a, c) => a + c.total, 0);
+    const rows = A.checks.map((c) => '<tr><td><b>' + esc(c.name) + '</b></td><td class="n">' + n(c.total) + '</td>' +
+      '<td>' + (c.bad ? '<b class="no">' + n(c.bad) + ' 处对不上</b>' : '<b class="ok">全部对上</b>') + '</td>' +
+      '<td class="muted">' + esc(c.note) + '</td></tr>').join('');
+    const badBlocks = A.checks.filter((c) => c.bad).map((c) => '<h4>' + esc(c.name) + '（' + n(c.bad) + ' 处）</h4>' +
+      '<ul class="plainlist">' + c.samples.map((s) => '<li><code>' + esc(s) + '</code></li>').join('') + '</ul>' +
+      (c.more ? '<p class="muted">另有 ' + n(c.more) + ' 处未列出。</p>' : '')).join('');
+    return '<h2>全库一致性审计</h2>' +
+      '<div class="muted">这一页在构建时把数据表之间的引用逐条对一遍：房间出口指向的房间、人物会的武功、物品的卖家、武功的师父和秘籍、门派成员、指令文件。共 <b>' + n(total) + '</b> 条引用，' +
+      (A.badTotal ? '其中 <b class="no">' + n(A.badTotal) + '</b> 条对不上。' : '全部对得上。') +
+      '它只回答「数据里有没有这个东西」，不判断游戏里玩起来顺不顺。</div>' +
+      section('检查结果', '<div class="tw"><table><thead><tr><th>检查项</th><th class="n">引用数</th><th>结果</th><th>在查什么</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+      (badBlocks ? section('对不上的条目', '<p class="muted">括号里标注的是源码里有没有这个文件：<b>源码也没有</b> 多半是源码本身写错的断头引用；<b>源码文件在</b> 或 <b>运行时生成</b> 则是 dump 阶段没有生成，不代表游戏里一定缺。</p>' + badBlocks) : '') +
+      section('审计范围与盲区', '<ul class="plainlist">' +
+        '<li>只做<b>静态引用</b>：每个出口目标、常驻对象、人物位置、武功、卖货、掉落、地面来源、师父、秘籍、门派成员、指令文件逐条查存在性。</li>' +
+        '<li>不检查数值对不对、触发概率、条件是否可达；这些散在各页的规则说明里。任务链的专项检查在<a href="#/quest">任务页</a>。</li>' +
+        '<li>房间常驻对象里有一部分是运行时 <code>clone</code> 出来的（例如尸体），数据表里本来就没有；审计会标「运行时生成」。</li>' +
+        '<li>源码入口文件是否存在的总览见<a href="#/systems">源码系统对照表</a>；百科和游戏对不上的已确认问题见<a href="#/check">地图纠错</a>。</li>' +
+        '</ul>' +
+        '<p class="muted">审计文件：' + A.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '。每次构建重新计算，数据变了这里跟着变。</p>');
+  }
+
+  // ---------- 战斗数值计算器 ----------
+  function calcPage() {
+    const IN = (id, label, val, step) => '<label>' + label + '<input id="' + id + '" type="number" inputmode="decimal" step="' + (step || '1') + '" value="' + val + '"></label>';
+    return '<h2>战斗数值计算器</h2>' +
+      '<div class="muted">按源码里的 <code>skill_power()</code> 和普通攻击公式算：输入双方等级、属性、经验、兵器与护甲，得到 ap／dp／pp、躲开／架住／打中的概率和伤害区间。全部在浏览器里算，不读取存档。</div>' +
+      section('输入', '<form id="calc-form">' +
+        '<div class="calcgrp"><b>攻击方</b><div class="calcgrid">' +
+          IN('c-atk-lv', '武功等级', 200) + IN('c-str', '臂力', 30) + IN('c-aexp', '实战经验', 1000000, 1000) +
+          IN('c-atk-extra', '额外攻击等级', 0) + IN('c-wd', '兵器伤害 apply/damage', 100) +
+          IN('c-dmgpct', '招式伤害 %', 0) + IN('c-jiali', '加力 jiali', 0) +
+          '<label class="check"><input id="c-cunning" type="checkbox"> 性格「阴险奸诈」</label>' +
+        '</div></div>' +
+        '<div class="calcgrp"><b>防守方</b><div class="calcgrid">' +
+          IN('c-dodge-lv', '轻功等级', 200) + IN('c-parry-lv', '招架等级', 200) + IN('c-dex', '身法', 30) +
+          IN('c-dexp', '实战经验', 1000000, 1000) + IN('c-def-extra', '额外防御等级', 0) +
+          IN('c-armor', '护甲 apply/armor', 100) +
+          '<label>双方兵器<select id="c-weapon"><option value="both">都有兵器</option><option value="atk">只有攻方有</option><option value="def">只有守方有</option><option value="none">都空手</option></select></label>' +
+          '<label class="check"><input id="c-busy" type="checkbox"> 守方正在忙乱</label>' +
+          '<label class="check"><input id="c-pvp" type="checkbox"> 玩家打玩家</label>' +
+        '</div></div>' +
+      '</form>') +
+      section('结果', '<div id="calc-out" class="calc-out"></div>' +
+        '<p class="muted">这是<b>普通攻击</b>的估算：没有算武功 <code>hit_ob</code>、装备特效、暴击、性格「心狠手辣」和内功 <code>force_hit_ob</code> 的具体实现；加力按 <code>jiali × 伤害 ÷ ' + ((D.limits && D.limits.jiali && D.limits.jiali.normalDiv) || 300) + '</code> 估。绝招／技能走 <code>do_damage()</code>，公式不同。规则出处见<a href="#/fight">打斗</a>。</p>');
+  }
+
+  function bindCalc() {
+    const form = $('#calc-form'), out = $('#calc-out');
+    if (!form || !out) return;
+    const num = (id) => { const e = document.getElementById(id); const v = e ? Number(e.value) : 0; return Number.isFinite(v) ? v : 0; };
+    const chk = (id) => { const e = document.getElementById(id); return !!(e && e.checked); };
+    const sel = (id) => { const e = document.getElementById(id); return e ? e.value : ''; };
+    const validPower = (exp) => {
+      if (exp < 2000000) return Math.floor(exp / 1000);
+      exp -= 2000000;
+      if (exp < 1000000) return 2000 + Math.floor(exp / 10000);
+      return 2000 + 100 + Math.floor((exp - 1000000) / 2000);
+    };
+    const levelPower = (lv, exp, attr, extra) => {
+      const level = lv + extra;
+      if (level < 1) return Math.floor(validPower(exp) / 2 / 30 * attr);
+      const cubed = level > 500 ? Math.floor(level * level / 10000 * level) : Math.floor(level * level * level / 10000);
+      return Math.floor((cubed + validPower(exp)) / 30 * attr);
+    };
+    const cap = (x) => x > 400 ? Math.floor((x - 400) / 4) + 300 : x > 200 ? Math.floor((x - 200) / 2) + 200 : x;
+    const run = () => {
+      const atkLv = num('c-atk-lv'), str = num('c-str'), aexp = Math.max(0, num('c-aexp')), atkExtra = num('c-atk-extra');
+      const dodgeLv = num('c-dodge-lv'), parryLv = num('c-parry-lv'), dex = num('c-dex'), dexp = Math.max(0, num('c-dexp')), defExtra = num('c-def-extra');
+      const wd = Math.max(0, num('c-wd')), dmgPct = num('c-dmgpct'), jiali = Math.max(0, num('c-jiali')), armor = Math.max(0, num('c-armor'));
+      let ap = Math.max(1, levelPower(atkLv, aexp, str, atkExtra));
+      if (chk('c-cunning')) ap += Math.floor(ap * 20 / 100);
+      let dp = Math.max(1, levelPower(dodgeLv, dexp, dex, defExtra));
+      if (chk('c-busy')) dp = Math.floor(dp / 3);
+      const w = sel('c-weapon');
+      const delta = w === 'def' ? 10 : w === 'atk' ? -10 : 0;
+      let pp = Math.max(1, levelPower(parryLv, dexp, dex, defExtra + delta));
+      if (chk('c-busy')) pp = Math.floor(pp / 3);
+      const dodgePct = dp / (ap + dp) * 100;
+      const parryGiven = pp / (ap + pp) * 100;
+      const hitPct = (1 - dp / (ap + dp)) * (1 - pp / (ap + pp)) * 100;
+      // 普通攻击伤害：底子 -> 招式% -> 额外伤害池/3 -> 性格与递减 -> 护甲 -> PVP
+      const baseMin = Math.floor(wd / 2), baseMax = Math.max(baseMin, wd - 1);
+      const mid = Math.floor((baseMin + baseMax) / 2);
+      const pmin = baseMin + Math.floor(dmgPct * baseMin / 100);
+      const pmax = baseMax + Math.floor(dmgPct * baseMax / 100);
+      const bonus = Math.max(0, Math.floor(str + (jiali > 0 ? jiali * mid / 300 : 0)));
+      let dmin = cap(pmin + Math.floor(bonus / 3));
+      let dmax = cap(pmax + Math.floor((2 * bonus - 1) / 3));
+      const cut = Math.floor(armor / 4);
+      dmin = Math.max(1, dmin - cut);
+      dmax = Math.max(dmin, dmax - cut);
+      if (chk('c-pvp')) { dmin = Math.max(1, Math.floor(dmin * 70 / 100)); dmax = Math.max(dmin, Math.floor(dmax * 70 / 100)); }
+      const pct = (x) => (Math.round(x * 10) / 10).toFixed(1) + '%';
+      const n = (x) => Math.round(x).toLocaleString('en-US');
+      out.innerHTML = '<div class="tw"><table class="verify"><tbody>' +
+        '<tr><th>攻击值 ap</th><td class="n">' + n(ap) + '</td><th>躲闪值 dp</th><td class="n">' + n(dp) + '</td><th>招架值 pp</th><td class="n">' + n(pp) + '</td></tr>' +
+        '<tr><th>躲开</th><td class="n">' + pct(dodgePct) + '</td><th>没躲开时架住</th><td class="n">' + pct(parryGiven) + '</td><th>最终打中</th><td class="n"><b>' + pct(hitPct) + '</b></td></tr>' +
+        '<tr><th>伤害区间</th><td class="n" colspan="5"><b>' + n(dmin) + ' – ' + n(dmax) + '</b>（约 ' + n((dmin + dmax) / 2) + '，已减护甲 ' + n(cut) + (chk('c-pvp') ? '，按 PVP 70%' : '') + '）</td></tr>' +
+        '</tbody></table></div><p class="muted">额外伤害池 = 臂力 ' + n(str) + (jiali > 0 ? ' + 加力估算 ' + n(Math.floor(jiali * mid / 300)) : '') + '，只有约 1/3 进最终伤害；伤害递减线是 200／400。</p>';
+    };
+    form.addEventListener('input', run);
+    form.addEventListener('change', run);
+    run();
+  }
+
+  // ---------- 问话主题总表 ----------
+  function topicsPage() {
+    const map = new Map();
+    for (const [f, n] of Object.entries(D.npcs || {})) {
+      for (const e of n.qa || []) {
+        if (!e || !e.k) continue;
+        if (!map.has(e.k)) map.set(e.k, { k: e.k, people: new Map(), gifts: new Set(), cond: 0, n: 0, say: '' });
+        const t = map.get(e.k);
+        t.n++;
+        t.people.set(f, n);
+        for (const g of [...(e.give || []), ...(e.items || [])]) if (D.items[g]) t.gifts.add(g);
+        if ((e.cond || []).length) t.cond++;
+        const say = (e.ans && e.ans[0]) || e.a || '';
+        if (!t.say && say && say.length <= 90) t.say = say;
+      }
+    }
+    const list = [...map.values()].sort((a, b) => b.people.size - a.people.size || b.n - a.n || a.k.localeCompare(b.k, 'zh'));
+    const people = (t) => {
+      const fs = [...t.people.keys()];
+      return fs.slice(0, 4).map(npcLink).join('、') + (fs.length > 4 ? ' 等 ' + fs.length + ' 位' : '');
+    };
+    const reward = (t) => {
+      const gs = [...t.gifts];
+      return (gs.length ? gs.slice(0, 4).map((g) => itemLink(g)).join('、') + (gs.length > 4 ? ' 等 ' + gs.length + ' 样' : '') : '')
+        + (t.cond ? (gs.length ? '<br>' : '') + '<span class="muted">' + t.cond + ' 条要先满足前提</span>' : '');
+    };
+    const rows = list.map((t) => {
+      const names = [...t.people.values()].map((n) => n.name).join(' ');
+      const gifts = [...t.gifts].map((g) => (D.items[g] || {}).name || '').join(' ');
+      return '<tr class="topic-row" data-s="' + esc((t.k + ' ' + names + ' ' + gifts + ' ' + t.say).toLowerCase()) + '">' +
+        '<td><code>' + esc(t.k) + '</code>' + (t.say ? '<br><span class="muted">「' + esc(t.say.slice(0, 60)) + (t.say.length > 60 ? '…' : '') + '」</span>' : '') + '</td>' +
+        '<td>' + people(t) + '</td><td>' + (reward(t) || '<span class="muted">—</span>') + '</td><td class="n">' + t.n + '</td></tr>';
+    }).join('');
+    return '<h2>问话主题总表</h2>' +
+      '<div class="muted">把 ' + Object.keys(D.npcs || {}).length + ' 个人物源码里登记的问话话题按主题汇总：同一个话题谁说、会给你什么、有没有前提。共 <b>' + list.length + '</b> 个话题、' + list.reduce((a, t) => a + t.n, 0) + ' 条问话。想按目标反查（我要某件东西／某门武功）用<a href="#/ask">任务向导</a>。</div>' +
+      section('按话题浏览', '<form class="routeform" id="topics-form"><label>筛选话题、人物或奖励 <input id="topics-q" type="search" placeholder="例如：剃度、郭靖、玄铁"></label></form>' +
+        '<p class="pline">显示 <b id="topics-count">' + list.length + '</b> 个话题</p>' +
+        '<div class="tw"><table><thead><tr><th>话题</th><th>谁能回答</th><th>会给什么 / 前提</th><th class="n">条数</th></tr></thead><tbody id="topics-body">' + rows + '</tbody></table></div>') +
+      section('这张表怎么读', '<ul class="plainlist">' +
+        '<li>话题来自 NPC 源码里的 <code>ask</code> 话题表和 <code>inquiry</code> 问话函数；同一话题在不同人那里可能有不同回答。</li>' +
+        '<li>「会给什么」只列源码里明确 <code>give</code>／<code>item</code> 登记的东西；教武功、开门、改状态等效果不在这张表里，点人物页看完整剧情线。</li>' +
+        '<li>「要先满足前提」表示该条问话带条件判断；具体条件在人物页的问话模拟里逐条列出。</li>' +
+        '<li>话题按「多少人在说」排序。像 <code>here</code>、<code>name</code> 这种是通用问法，不是专有线索。</li>' +
+        '</ul>' +
+        '<p class="muted">只收静态登记的问话；靠运行时变量生成的回答无法列出。人物页的「问话」区和<a href="#/ask">任务向导</a>共用同一份数据。</p>');
+  }
+
+  function bindTopics() {
+    const q = $('#topics-q'), body = $('#topics-body'), cnt = $('#topics-count');
+    if (!q || !body) return;
+    const rows = [...body.querySelectorAll('tr.topic-row')];
+    const run = () => {
+      const s = q.value.trim().toLowerCase();
+      let n = 0;
+      for (const tr of rows) {
+        const on = !s || (tr.dataset.s || '').includes(s);
+        tr.hidden = !on;
+        if (on) n++;
+      }
+      if (cnt) cnt.textContent = String(n);
+    };
+    q.addEventListener('input', run);
+    run();
   }
 
   function settingsPage() {
@@ -8392,6 +8587,9 @@ function changesPage() {
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
     ['jiali', '加力与内力', '加力 jiali enforce 内力 伤害 消耗', '加力开多大、每击换多少伤害、什么时候该关'],
     ['systems', '源码系统对照表', '系统 源码 入口 daemon 对照 哪个文件 哪个页面', '每个玩法的源码入口和对应百科页面'],
+    ['audit', '全库一致性审计', '审计 一致性 引用 断链 出口 卖货 师父 检查', '房间出口、物品来源、人物武功等引用逐条对账'],
+    ['calc', '战斗数值计算器', '计算器 ap dp pp 命中 躲闪 招架 伤害 加力', '输入等级与属性，算命中概率和伤害区间'],
+    ['topics', '问话主题总表', '问话 话题 ask 对话 线索 谁回答', '按话题查谁说、会给你什么'],
     ['nature', '天时', '天时 昼夜 季节 天气 时辰', '昼夜、季节、天气的时段与影响'],
     ['gift', '节日礼包', '节日礼包 礼包 节日', '什么时候发、里面有什么'],
     ['steal', '偷窃', '偷窃 偷 摸东西 steal', '从 NPC 身上摸东西的成功率与后果'],
@@ -8555,7 +8753,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'topics' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -9393,6 +9591,9 @@ function changesPage() {
       ['status', '状态与异常', '中毒、疾病、药效与驱散'],
       ['jiali', '加力与内力', '每击烧多少内力、换多少伤害'],
       ['systems', '源码系统对照表', '每个玩法的源码入口、后台 daemon 和对应页面'],
+      ['audit', '全库一致性审计', '房间出口、物品来源、人物武功、师父与秘籍引用逐条对账'],
+      ['calc', '战斗数值计算器', '输入等级、属性、兵器与护甲，算 ap/dp/pp、命中率和伤害区间'],
+      ['topics', '问话主题总表', '按话题查谁回答、会给什么、有什么前提'],
       ['today', '今天', '每天、每周、每月固定时刻能做的事'],
       ['tops', '排行', '六个榜、上榜门槛'],
       ['cmd', '指令', (Array.isArray(D.cmd) && D.cmd.length ? D.cmd.length + ' 条玩家命令' : '玩家命令速查')]
@@ -9629,7 +9830,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -9832,6 +10033,9 @@ function changesPage() {
       case 'status': html = statusPage(); break;
       case 'jiali': html = jialiPage(); break;
       case 'systems': html = systemsPage(); break;
+      case 'audit': html = auditPage(); break;
+      case 'calc': html = calcPage(); break;
+      case 'topics': html = topicsPage(); break;
       case 'league': html = leaguePage(); break;
       case 'steal': html = stealPage(); break;
       case 'pk': html = pkPage(); break;
@@ -9893,6 +10097,8 @@ function changesPage() {
     if (kind === 'net' && !key) bindNetGraph();
     if (kind === 'about') bindAbout();
     if (kind === 'slot') bindEquipmentSort();
+    if (kind === 'calc') bindCalc();
+    if (kind === 'topics') bindTopics();
     if (!page) window.scrollTo(0, 0);
     document.title = (D.title || '') + ' 百科';
   }

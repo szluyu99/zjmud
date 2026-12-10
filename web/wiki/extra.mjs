@@ -3635,3 +3635,153 @@ export function questAuditTable(mudlibDir, D) {
   add('任务后教学武功', skr.length, skr.filter((s) => !skills[s]), '武功要在武功表里');
   return { checks, missingTotal: checks.reduce((a, c) => a + c.missing.length, 0), files: ['clone/quest/*.c', 'adm/daemons/questd.c', 'adm/daemons/quest/*.c'] };
 }
+
+// ---------- 全库一致性审计 ----------
+// 只查「数据表之间互相引用的东西在不在」，不判断游戏里跑起来对不对。
+// 每条给总数和缺失样本；缺失样本会附带源码里有没有这个文件，便于区分「dump 漏了」和「源码本身就断了」。
+export function auditTable(mudlibDir, D) {
+  const srcHas = (rel) => {
+    const p = String(rel || '').replace(/^\//, '');
+    return !!(p && (fs.existsSync(path.join(mudlibDir, p)) || fs.existsSync(path.join(mudlibDir, p + '.c'))));
+  };
+  const checks = [];
+  const add = (name, total, bad, note) => checks.push({
+    name, total, bad: bad.length,
+    samples: bad.slice(0, 12).map((x) => (typeof x === 'string' ? x : x.s)),
+    more: Math.max(0, bad.length - 12), note,
+  });
+  const rooms = D.rooms || {}, npcs = D.npcs || {}, items = D.items || {}, skills = D.skills || {};
+
+  let total = 0; let bad = [];
+  for (const [f, r] of Object.entries(rooms)) for (const [d, t] of Object.entries(r.e || {})) {
+    total++;
+    if (!rooms[t]) bad.push(f + ' ' + d + ' → ' + t + (srcHas(t) ? '（源码文件在）' : '（源码也没有这个文件）'));
+  }
+  add('房间出口', total, bad, '每个出口指向的房间要能在房间表里打开');
+
+  total = 0; bad = [];
+  for (const [f, r] of Object.entries(rooms)) for (const o of r.n || []) {
+    total++;
+    if (!npcs[o] && !items[o]) bad.push(f + ' 常驻 ' + o + (srcHas(o) ? '（运行时生成）' : '（源码也没有）'));
+  }
+  add('房间常驻对象', total, bad, '房间固定写死的 NPC／物品要能在人物表或物品表里找到');
+
+  total = 0; bad = [];
+  for (const [f, n] of Object.entries(npcs)) for (const a of n.at || []) {
+    total++;
+    if (!rooms[a]) bad.push(f + ' @ ' + a);
+  }
+  add('人物固定位置', total, bad, '人物的固定房间要存在');
+
+  total = 0; bad = [];
+  for (const [f, n] of Object.entries(npcs)) for (const s of Object.keys(n.sk || {})) {
+    total++;
+    if (!skills[s]) bad.push(f + ' 会 ' + s);
+  }
+  add('人物武功', total, bad, '人物会用的武功要能在武功表里找到');
+
+  total = 0; bad = [];
+  for (const [f, n] of Object.entries(npcs)) for (const it of n.sell || []) {
+    total++;
+    if (!items[it]) bad.push(f + ' 卖 ' + it);
+  }
+  add('人物卖货', total, bad, '商人卖的东西要在物品表里');
+
+  total = 0; bad = [];
+  for (const [f, i] of Object.entries(items)) for (const x of [...(i.sold || []), ...(i.carried || [])]) {
+    total++;
+    if (!npcs[x]) bad.push(f + ' 卖家／携带者 ' + x);
+  }
+  add('物品卖家', total, bad, '物品登记的卖家或携带者要存在');
+
+  total = 0; bad = [];
+  for (const [f, i] of Object.entries(items)) for (const x of i.drop || []) {
+    total++;
+    if (!npcs[x]) bad.push(f + ' 掉落 ' + x);
+  }
+  add('物品掉落', total, bad, '掉落表里的 NPC 要存在');
+
+  total = 0; bad = [];
+  for (const [f, i] of Object.entries(items)) for (const x of [...(i.found || []), ...(i.randFound || [])]) {
+    total++;
+    if (!rooms[x]) bad.push(f + ' 地上／随机 ' + x);
+  }
+  add('物品地面来源', total, bad, '地上和随机刷出的房间要存在');
+
+  total = 0; bad = [];
+  for (const [f, s] of Object.entries(skills)) for (const e of [...(s.teach || []), ...(s.learn || [])]) {
+    const n = Array.isArray(e) ? e[0] : e;
+    total++;
+    if (!npcs[n]) bad.push(f + ' 师父 ' + n);
+  }
+  add('武功师父', total, bad, '教武功的师父要存在');
+
+  total = 0; bad = [];
+  for (const [f, s] of Object.entries(skills)) for (const b of s.books || []) {
+    total++;
+    if (!items[b]) bad.push(f + ' 书 ' + b);
+  }
+  add('武功秘籍', total, bad, '能读的秘籍物品要存在');
+
+  total = 0; bad = [];
+  for (const [fam, list] of Object.entries(D.fams || {})) for (const f of list || []) {
+    total++;
+    if (!npcs[f]) bad.push(fam + ' 成员 ' + f);
+  }
+  add('门派成员', total, bad, '门派成员要能在人物表里找到');
+
+  total = 0; bad = [];
+  for (const c of D.cmd || []) {
+    total++;
+    if (!srcHas(c.file)) bad.push(c.id + ' ' + c.file);
+  }
+  add('指令文件', total, bad, '指令表里的源码文件要存在');
+
+  return {
+    checks,
+    badTotal: checks.reduce((a, c) => a + c.bad, 0),
+    files: ['/adm/daemons/combatd.c', '/d/、/clone/、/kungfu/ 下的房间、人物、物品与武功文件'],
+  };
+}
+
+// ---------- 状态（condition）的静态施加点 ----------
+// 扫源码里写死的 apply_condition("id"…) / affect_by("id"…)；用变量传入的（例如通用毒）无法静态列出。
+export function conditionSourceTable(mudlibDir, D) {
+  const ids = new Set(((D.conditions && D.conditions.list) || []).map((x) => x.id));
+  const byId = {};
+  for (const id of ids) byId[id] = [];
+  const skip = /(^|\/)kungfu\/condition\//;
+  const scan = (dir) => {
+    let ents = [];
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { scan(p); continue; }
+      if (!e.name.endsWith('.c')) continue;
+      const rel = '/' + path.relative(mudlibDir, p).split(path.sep).join('/');
+      if (skip.test(rel)) continue;
+      let src = '';
+      try { src = fs.readFileSync(p, 'utf8'); } catch { continue; }
+      if (!/apply_condition|affect_by/.test(src)) continue;
+      const re = /(?:apply_condition|affect_by)\s*\(\s*"([^"]+)"/g;
+      let m;
+      while ((m = re.exec(src))) {
+        const id = m[1];
+        if (!ids.has(id)) continue;
+        let label = rel, kind = 'file', key = rel;
+        const sk = rel.match(/^\/kungfu\/skill\/([^/]+?)(?:\.c|\/)/);
+        if (sk && D.skills[sk[1]]) { kind = 'skill'; key = sk[1]; label = D.skills[key].name; }
+        else {
+          const base = rel.replace(/\.c$/, '');
+          if (D.npcs[base]) { kind = 'npc'; key = base; label = D.npcs[base].name; }
+          else if (D.items[base]) { kind = 'item'; key = base; label = D.items[base].name; }
+        }
+        if (!byId[id].some((x) => x.kind === kind && x.key === key)) byId[id].push({ kind, key, rel, label });
+      }
+    }
+  };
+  for (const d of ['kungfu', 'clone', 'd', 'adm', 'cmds', 'inherit', 'feature']) scan(path.join(mudlibDir, d));
+  for (const id of Object.keys(byId)) byId[id] = byId[id].slice(0, 16);
+  const covered = Object.values(byId).filter((x) => x.length).length;
+  return { byId, covered, total: ids.size, files: ['kungfu/condition/*.c', 'kungfu/skill/**', 'clone/**', 'd/**', 'adm/**'] };
+}

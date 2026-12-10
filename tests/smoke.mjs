@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems', 'audit', 'calc', 'topics'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1567,6 +1567,34 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 门派页按辈分排出学武路线',
       /门派学武路线（按能教到的等级从低到高）/.test(fsTxt) && /第 40 代/.test(fsTxt) && /第 1 代/.test(fsTxt) && /代表师父/.test(fsTxt) && /最高等级/.test(fsTxt),
       fsTxt.slice(0, 160));
+    const auTxt = await open('/audit');
+    const auRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+    check('zjmud: 一致性审计页列出 12 项引用检查与断头出口',
+      /全库一致性审计/.test(auTxt) && auRows === 12 && /房间出口/.test(auTxt) && /13 处对不上/.test(auTxt) && /源码也没有这个文件/.test(auTxt) && /运行时生成/.test(auTxt) && /指令文件/.test(auTxt),
+      'rows=' + auRows + ' ' + auTxt.slice(0, 120));
+    const caTxt = await open('/calc');
+    check('zjmud: 数值计算器默认给出 ap/dp/pp、命中和伤害区间',
+      /战斗数值计算器/.test(caTxt) && /攻击值 ap/.test(caTxt) && /最终打中/.test(caTxt) && /伤害区间/.test(caTxt) && /skill_power/.test(caTxt) && /1,800/.test(caTxt),
+      caTxt.slice(0, 120));
+    await pg.fill('#c-atk-lv', '300');
+    await pg.fill('#c-dodge-lv', '100');
+    await pg.fill('#c-parry-lv', '0');
+    await pg.waitForTimeout(120);
+    const ca2 = await pg.evaluate(() => document.querySelector('#calc-out')?.innerText || '');
+    check('zjmud: 数值计算器随输入实时重算', /3,700/.test(ca2) && /22\.9%/.test(ca2) && /67\.9%/.test(ca2), ca2.slice(0, 120));
+    const tpTxt = await open('/topics');
+    const tpRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+    const tpCnt = await pg.evaluate(() => document.querySelector('#topics-count')?.textContent || '');
+    check('zjmud: 问话总表按话题列出 536 条并给出回答者',
+      /问话主题总表/.test(tpTxt) && tpRows >= 500 && tpCnt === '536' && /谁能回答/.test(tpTxt) && /剃度/.test(tpTxt),
+      'rows=' + tpRows + ' cnt=' + tpCnt);
+    await pg.fill('#topics-q', '剃度');
+    await pg.waitForTimeout(120);
+    const tp2 = await pg.evaluate(() => ({ n: document.querySelector('#topics-count')?.textContent, vis: [...document.querySelectorAll('#topics-body tr')].filter((t) => !t.hidden).length }));
+    check('zjmud: 问话总表可以按话题筛选', tp2.n === '1' && tp2.vis === 1, JSON.stringify(tp2));
+    check('zjmud: 状态页补上 54 个状态的完整矩阵',
+      /全部 54 个状态/.test(stTxt) && /37 \/ 54/.test(stTxt) && /玄冥寒毒/.test(stTxt) && /动态传入/.test(stTxt) && /源码里的施加点/.test(stTxt),
+      stTxt.slice(0, 120));
     check('zjmud: 师徒页补上门派身份与首席奖励',
       /门派里的身份/.test(scTxt) && /首席奖励/.test(scTxt) && /冲脉丹\[极品\]/.test(scTxt) && /out_family/.test(scTxt) && /family/.test(scTxt));
     await ctxN.close();
