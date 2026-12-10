@@ -1461,7 +1461,7 @@ async function zjmudExtras(page, ctx) {
     const badLines = wantLines.filter((s) => !aTxt.includes(s));
     check('zjmud: 全部页面的商城、自创武功、指令简介数字都从数据来',
       !badLines.length, 'missing=' + JSON.stringify(badLines));
-    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems', 'audit', 'calc', 'topics', 'moves', 'effects', 'npcvalue'];
+    const mustRoutes = ['all', 'rank', 'deep', 'learn', 'shops', 'cmp', 'plan', 'events', 'fuben', 'labels', 'school', 'exp', 'nature', 'steal', 'beg', 'poison', 'breakup', 'derive', 'fame', 'gift', 'news', 'chat', 'settings', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'systems', 'audit', 'calc', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost'];
     const noRoute = mustRoutes.filter((k) => !aLinks.includes('#/' + k));
     check('zjmud: 全部页面不会漏掉导航里的系统页',
       !noRoute.length, 'missing=' + JSON.stringify(noRoute));
@@ -1637,6 +1637,34 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 房间页说明运行时生成的常驻对象',
       /资料里对不上的地方/.test(rnTxt) && /clone\/misc\/corpse/.test(rnTxt) && /运行时生成/.test(rnTxt),
       rnTxt.slice(0, 120));
+    const chTxt = await open('/choose');
+    const chRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+    check('zjmud: 选门派页横向对比入门、教学上限与独有武功',
+      /选门派/.test(chTxt) && chRows >= 20 && /少林派/.test(chTxt) && /教学上限/.test(chTxt) && /独有武功/.test(chTxt) && /师门任务/.test(chTxt) && /800 级/.test(chTxt),
+      'rows=' + chRows + ' ' + chTxt.slice(0, 120));
+    const tcTxt = await open('/timecost');
+    const tcRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+    check('zjmud: 时间账只折算源码能确定的活动',
+      /时间账/.test(tcTxt) && tcRows === 6 && /3,600 经验／小时/.test(tcTxt) && /15 分 47 秒/.test(tcTxt) && /43,200/.test(tcTxt) && /不能折算成固定每小时/.test(tcTxt),
+      'rows=' + tcRows + ' ' + tcTxt.slice(0, 120));
+    const gpTxt = await open('/gap');
+    check('zjmud: 缺口页给未识别武功逐门静态结论',
+      /未识别武功的逐门结论/.test(gpTxt) && /62/.test(gpTxt) && /静态结论/.test(gpTxt) && /仅 NPC 使用/.test(gpTxt) && /没有静态获取入口/.test(gpTxt) && /所在门派可拜师/.test(gpTxt),
+      gpTxt.slice(0, 120));
+    const caTxt2 = await open('/calc');
+    check('zjmud: 计算器可选武功招式并自动带出修正',
+      /自动带出这一招/.test(caTxt2) && (await pg.evaluate(() => document.querySelectorAll('#c-atk-skill option').length)) > 100,
+      caTxt2.slice(0, 120));
+    await pg.selectOption('#c-atk-skill', 'huashan-sword');
+    await pg.waitForTimeout(100);
+    await pg.selectOption('#c-atk-move', '0');
+    await pg.waitForTimeout(150);
+    const cf = await pg.evaluate(() => ({ dmg: document.getElementById('c-dmgpct')?.value, atk: document.getElementById('c-act-atk')?.value, out: document.getElementById('calc-out')?.innerText || '' }));
+    check('zjmud: 选招式会带出伤害和 attack 修正', cf.dmg === '30' && cf.atk === '10' && /1,980/.test(cf.out), JSON.stringify(cf).slice(0, 120));
+    await pg.selectOption('#c-pfm', '0');
+    await pg.waitForTimeout(150);
+    const pf = await pg.evaluate(() => document.getElementById('c-pfm-out')?.innerText || '');
+    check('zjmud: 绝招伤害估算按公式算出区间', /ap \+ random\(ap \/ 2\)/.test(pf) && /1,800 – 2,699/.test(pf), pf.slice(0, 120));
     check('zjmud: 师徒页补上门派身份与首席奖励',
       /门派里的身份/.test(scTxt) && /首席奖励/.test(scTxt) && /冲脉丹\[极品\]/.test(scTxt) && /out_family/.test(scTxt) && /family/.test(scTxt));
     await ctxN.close();

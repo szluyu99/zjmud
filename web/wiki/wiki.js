@@ -3671,8 +3671,111 @@
 
   function famsPage() {
     const es = Object.entries(D.fams).sort((a, b) => b[1].length - a[1].length);
-    return rows(es.map(([k, l]) => row('#/fam/' + enc(k), k, l.length + ' 人', l.filter((f) => D.npcs[f].teach).length + ' 位可拜师')));
+    return '<p><a class="btn" href="#/choose">按入门门槛、教学上限和独有武功选门派 →</a></p>' +
+      rows(es.map(([k, l]) => row('#/fam/' + enc(k), k, l.length + ' 人', l.filter((f) => D.npcs[f].teach).length + ' 位可拜师')));
   }
+
+  // ---------- 选门派：把入门门槛、教学上限、独有武功放在一张表里 ----------
+  function choosePage() {
+    const skillFams = new Map();
+    for (const [k, list] of Object.entries(D.fams || {})) for (const id of list) {
+      const n = D.npcs[id];
+      if (!n || !n.teach) continue;
+      for (const s of Object.keys(n.sk || {})) {
+        if (!D.skills[s]) continue;
+        if (!skillFams.has(s)) skillFams.set(s, new Set());
+        skillFams.get(s).add(k);
+      }
+    }
+    const extra = (n) => ((n.rc && n.rc.req) || []).map((r) => r.t).filter((t) => t && !/不能已有其他门派/.test(t));
+    const direct = (n) => extra(n).filter((t) => !/^须先拜入/.test(t));
+    const rows = [];
+    for (const [k, list] of Object.entries(D.fams || {})) {
+      const t = list.map((id) => [id, D.npcs[id]]).filter(([, n]) => n && n.teach);
+      if (!t.length) continue;
+      t.sort((a, b) => direct(a[1]).length - direct(b[1]).length || extra(a[1]).length - extra(b[1]).length || (a[1].exp || 0) - (b[1].exp || 0));
+      const skills = new Set();
+      let maxLv = 0;
+      const reg = {};
+      for (const [, n] of t) {
+        for (const [s, lv] of Object.entries(n.sk || {})) {
+          if (!D.skills[s]) continue;
+          skills.add(s);
+          if (lv > maxLv) maxLv = lv;
+        }
+        const at = (n.at || [])[0];
+        if (at) { const r = regionOf(at); reg[r] = (reg[r] || 0) + 1; }
+      }
+      const unique = [...skills].filter((s) => (skillFams.get(s) || new Set()).size === 1);
+      const q = ((D.quests && D.quests.families) || []).find((x) => x.fam === k);
+      const qn = q ? String(q.file || '').replace(/\.c$/, '') : '';
+      const qr = qn && D.npcs[qn] && (D.npcs[qn].at || [])[0];
+      const region = Object.entries(reg).sort((a, b) => b[1] - a[1])[0];
+      rows.push({ k, t, low: t[0], maxLv, unique, q, qn, qr, region: region ? region[0] : '' });
+    }
+    rows.sort((a, b) => b.maxLv - a.maxLv || b.t.length - a.t.length);
+    const body = rows.map((r) => '<tr><td>' + link('fam', r.k, r.k) + '<br><span class="muted">' + r.t.length + ' 位收徒</span></td>' +
+      '<td>' + npcLink(r.low[0]) + '<br><span class="muted">' + (extra(r.low[1]).length ? extra(r.low[1]).map(esc).join('；') : '没有额外条件') + '</span></td>' +
+      '<td class="n">' + r.maxLv + ' 级</td>' +
+      '<td>' + (r.unique.length ? r.unique.slice(0, 5).map(skLink).join('、') + (r.unique.length > 5 ? ' 等 ' + r.unique.length + ' 门' : '') : '<span class="muted">没有独占武功</span>') + '</td>' +
+      '<td>' + (r.q ? (r.qr ? roomLink(r.qr) + ' ' : '') + (D.npcs[r.qn] ? npcLink(r.qn) : esc(r.qn)) : '<span class="muted">本版没有师门任务</span>') + '</td>' +
+      '<td>' + (r.region ? link('region', r.region, regionName(r.region)) : '<span class="muted">位置不固定</span>') + '</td></tr>').join('');
+    return '<h2>选门派</h2>' +
+      '<div class="muted">把各家的入门难度、能教到的最高等级、别的门派学不到的武功和师门任务放在一起。入门条件只列<b>最容易拜的那位师父</b>的额外条件；教学上限取本门所有师父里的最高值，不代表同一位师父全教到这么高。</div>' +
+      section('横向对比', '<div class="tw"><table><thead><tr><th>门派</th><th>最好拜的师父 / 条件</th><th class="n">教学上限</th><th>独有武功</th><th>师门任务</th><th>主要所在地</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+        '<p class="muted">「独有武功」指只由这一家的师父教的武功；同一个技能由别家师父也能教的，不算独有。收徒条件的完整判定见各家<a href="#/fam/">门派页</a>和<a href="#/learn">收徒</a>页；判师、出师和清理门户的代价见<a href="#/school">师徒</a>。</p>');
+  }
+  // ---------- 时间账：能确定的时间和收益 ----------
+  function timePage() {
+    const S = D.shimen || {}, L = S.limits || {}, E = D.escort || {}, DL = D.daily || {}, P = D.pk || {}, RQ = D.rquest || {};
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    const realSec = (days) => Math.round(days * ((S.once && S.once.realPerMudDay) || 236.7));
+    const dur = (sec) => Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒';
+    const O = DL.online || {}, rate = O.perSec || 1;
+    const onlineGateMin = Math.round((O.gate || 1800) / rate / 60);
+    const onlineCapH = Math.round((O.cap || 43200) / rate / 3600);
+    const escortLo = (E.reward && E.reward.expMin) || 2000, escortRand = (E.reward && E.reward.expRand) || 1001;
+    const rows = [
+      ['在线奖励 <code>getreward -online</code>',
+        '累计在线 ' + onlineGateMin + ' 分钟起领，最多按 ' + onlineCapH + ' 小时算',
+        '每 ' + ((O.beatMs || 2000) / 1000) + ' 秒 +' + (O.per || 2) + ' 点（约每秒 ' + rate + ' 点）；领时经验=点数、潜能=点数÷2、铜钱=点数',
+        '约 ' + n(3600 * rate) + ' 经验／小时，潜能 ' + n(1800 * rate) + '，铜钱 ' + n(3600 * rate) + '（领完清零）',
+        '唯一能按秒精确折算的活动；攒满 ' + n(O.cap || 43200) + ' 点就不涨了'],
+      ['师门任务',
+        '每轮限 ' + (L.mudDays || 4) + ' 游戏日（约 ' + dur(realSec(L.mudDays || 4)) + '）；西域任务 ' + (L.westMudDays || 8) + ' 游戏日（约 ' + dur(realSec(L.westMudDays || 8)) + '）；每周最多 ' + n((S.gates && S.gates.weeklyCap) || 3500) + ' 次',
+        '基础 ' + ((S.base && S.base.exp) || 10) + '+random(' + ((S.base && S.base.expRand) || 5) + ') 经验、' + ((S.base && S.base.pot) || 5) + '+random(' + ((S.base && S.base.potRand) || 3) + ') 潜能；连做 10/100/200/500 轮后每轮另有加成',
+        '源码没给单轮实际耗时（赶路和任务类型不同），不能把限时当成耗时来乘',
+        '奖励档位和每周上限见<a href="#/shimen">师门任务</a>'],
+      ['护镖',
+        '每天 ' + (E.dailyJobs || 5) + ' 次；单次 ' + (E.team && E.team.min || 2) + '–' + (E.team && E.team.max || 4) + ' 人组队；' + Math.round((E.idleFailSeconds || 300) / 60) + ' 分钟不动算失败',
+        '经验 ' + n(escortLo) + '–' + n(escortLo + escortRand - 1) + '，潜能是经验的 1/' + ((E.reward && E.reward.potDiv) || 9) + '；成功退押金 ' + (E.depositGold || 50) + ' 两黄金，再补 ' + ((E.reward && E.reward.bonusGold) || 5) + ' 两',
+        '按每天 ' + (E.dailyJobs || 5) + ' 次算：经验 ' + n(escortLo * (E.dailyJobs || 5)) + '–' + n((escortLo + escortRand - 1) * (E.dailyJobs || 5)) + '／天；每小时取决于路程',
+        '押金和失败规则见<a href="#/escort">护镖</a>'],
+      ['武庙签到 <code>day_sign</code>',
+        '每天一次',
+        n((DL.temple && DL.temple.exp) || 5000) + ' 经验与潜能，再给一颗冲脉丹',
+        '每天一次，无法叠加',
+        '连续签到另有奖励，见<a href="#/daily">每日</a>'],
+      ['屠人赛',
+        (P.tiers || []).map((t) => t.name + ' ' + t.from + '–' + t.to).join('；'),
+        '报名 ' + n(P.signExp || 1000) + ' 经验、入场 ' + n(P.joinExp || 3000) + ' 经验；每档 ' + (P.pointsPerTier || 30) + ' 积分换丹药',
+        '每天两场，各 30 分钟；名次和淘汰时间决定实际积分，不能折算成固定每小时',
+        '积分兑换与门槛见<a href="#/pk">屠人赛</a>'],
+      ['随机任务',
+        (RQ.types || []).length + ' 类，时限 ' + Math.min(...((RQ.types || []).map((t) => t.live || 0))) + '–' + Math.max(...((RQ.types || []).map((t) => t.live || 0))) + ' 秒',
+        '奖励按任务类型写在源码里（物品、经验、潜能），没有统一的数值档位',
+        '生成间隔和同时上限见<a href="#/quest">任务页</a>；无法算固定每小时收益',
+        '要靠打听消息找任务，见<a href="#/quest">任务</a>和<a href="#/topics">问话总表</a>'],
+    ];
+    return '<h2>时间账</h2>' +
+      '<div class="muted">把源码里同时写清「多久一次」和「给多少」的活动放在一张表里。能按秒折算的只有在线奖励；其余要么奖励随机、要么实际耗时取决于赶路和队伍，<b>不硬凑每小时数字</b>。</div>' +
+      section('能确定的部分', '<div class="tw"><table><thead><tr><th>活动</th><th>频率 / 时限</th><th>单次收益</th><th>折算</th><th>说明</th></tr></thead><tbody>' +
+        rows.map((r) => '<tr><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td class="muted">' + r[4] + '</td></tr>').join('') +
+        '</tbody></table></div>') +
+      section('为什么不列打怪和练功', '<p>打怪的经验取决于对手、你的等级和死亡结算；练功的熟练度取决于潜能、师父等级和当前上限；副本收益取决于队伍和掉落。这些源码里没有「每小时」的固定值，写出来只会是猜的。想知道单次给多少，看<a href="#/npcvalue">NPC 经验与掉落</a>、<a href="#/train">修炼</a>和<a href="#/exp">武功升级</a>。</p>') +
+      section('出处', '<p class="muted"><code>cmds/usr/getreward.c</code>（在线奖励门槛与上限）、<code>adm/daemons/questd.c</code>（师门时限与奖励）、<code>d/fuzhou/hubiao/hubiao.h</code>（护镖每日次数与奖励）、<code>adm/daemons/pkd.c</code>（屠人赛时段与积分）、<code>adm/daemons/quest/*.c</code>（随机任务时限）。</p>');
+  }
+
   // ---------- 名号：look 一个人，头顶那个【…】是怎么来的 ----------
   // rankd.c 的 query_rank 先看 fight_rank（天下第几），再按性别分两套阶梯：
   // 正气/邪气/偷窃分档 → 门派专属一串 → 按身份兜底。称呼（respect/rude/self）是另一套。
@@ -5346,16 +5449,27 @@ function changesPage() {
   // ---------- 战斗数值计算器 ----------
   function calcPage() {
     const IN = (id, label, val, step) => '<label>' + label + '<input id="' + id + '" type="number" inputmode="decimal" step="' + (step || '1') + '" value="' + val + '"></label>';
+    const actSkills = Object.entries(D.skills || {}).filter(([, sk]) => sk.st && (sk.st.act || []).length).sort((a, b) => a[1].name.localeCompare(b[1].name, 'zh'));
+    const skillOpts = (id) => '<label>武功<select id="' + id + '"><option value="">（不选）</option>' +
+      actSkills.map(([k, sk]) => '<option value="' + esc(k) + '">' + esc(sk.name) + '</option>').join('') + '</select></label>';
+    const moveOpts = (id) => '<label>招式<select id="' + id + '"><option value="">先选武功</option></select></label>';
+    const pfmList = [];
+    for (const [k, sk] of Object.entries(D.skills || {})) for (const p of sk.pfm || []) if (p.dmg) pfmList.push({ k, sk, p });
+    pfmList.sort((a, b) => a.sk.name.localeCompare(b.sk.name, 'zh') || a.p.name.localeCompare(b.p.name, 'zh'));
     return '<h2>战斗数值计算器</h2>' +
-      '<div class="muted">按源码里的 <code>skill_power()</code> 和普通攻击公式算：输入双方等级、属性、经验、兵器与护甲，得到 ap／dp／pp、躲开／架住／打中的概率和伤害区间。全部在浏览器里算，不读取存档。</div>' +
+      '<div class="muted">按源码里的 <code>skill_power()</code> 和普通攻击公式算：输入双方等级、属性、经验、兵器与护甲，得到 ap／dp／pp、躲开／架住／打中的概率和伤害区间。也可以直接选武功和招式，自动带出这一招的伤害与攻防修正。全部在浏览器里算，不读取存档。</div>' +
       section('输入', '<form id="calc-form">' +
         '<div class="calcgrp"><b>攻击方</b><div class="calcgrid">' +
+          skillOpts('c-atk-skill') + moveOpts('c-atk-move') +
+          IN('c-act-atk', '动作 attack %', 0) + IN('c-dmgpct', '招式伤害 %', 0) +
           IN('c-atk-lv', '武功等级', 200) + IN('c-str', '臂力', 30) + IN('c-aexp', '实战经验', 1000000, 1000) +
           IN('c-atk-extra', '额外攻击等级', 0) + IN('c-wd', '兵器伤害 apply/damage', 100) +
-          IN('c-dmgpct', '招式伤害 %', 0) + IN('c-jiali', '加力 jiali', 0) +
+          IN('c-jiali', '加力 jiali', 0) +
           '<label class="check"><input id="c-cunning" type="checkbox"> 性格「阴险奸诈」</label>' +
         '</div></div>' +
         '<div class="calcgrp"><b>防守方</b><div class="calcgrid">' +
+          skillOpts('c-def-skill') + moveOpts('c-def-move') +
+          IN('c-def-dodge', '动作 dodge %', 0) + IN('c-def-parry', '动作 parry %', 0) +
           IN('c-dodge-lv', '轻功等级', 200) + IN('c-parry-lv', '招架等级', 200) + IN('c-dex', '身法', 30) +
           IN('c-dexp', '实战经验', 1000000, 1000) + IN('c-def-extra', '额外防御等级', 0) +
           IN('c-armor', '护甲 apply/armor', 100) +
@@ -5365,7 +5479,16 @@ function changesPage() {
         '</div></div>' +
       '</form>') +
       section('结果', '<div id="calc-out" class="calc-out"></div>' +
-        '<p class="muted">这是<b>普通攻击</b>的估算：没有算武功 <code>hit_ob</code>、装备特效、暴击、性格「心狠手辣」和内功 <code>force_hit_ob</code> 的具体实现；加力按 <code>jiali × 伤害 ÷ ' + ((D.limits && D.limits.jiali && D.limits.jiali.normalDiv) || 300) + '</code> 估。绝招／技能走 <code>do_damage()</code>，公式不同。规则出处见<a href="#/fight">打斗</a>。</p>');
+        '<p class="muted">这是<b>普通攻击</b>的估算：没有算武功 <code>hit_ob</code>、装备特效、暴击、性格「心狠手辣」和内功 <code>force_hit_ob</code> 的具体实现；加力按 <code>jiali × 伤害 ÷ ' + ((D.limits && D.limits.jiali && D.limits.jiali.normalDiv) || 300) + '</code> 估。动作的 attack／dodge／parry 修正只在该方正在战斗时由源码的 <code>fight</code> 临时表提供，这里按「选了就生效」估算。绝招／技能走 <code>do_damage()</code>，公式不同。规则出处见<a href="#/fight">打斗</a>。</p>') +
+      section('绝招伤害估算', '<p class="muted">选一个源码里写了伤害公式的绝招，把公式里的 <code>ap</code>、<code>skill</code>、气血上限等代入。公式从 <code>pfm</code> 数据原样读取；<code>random(x)</code> 按 0 到 x−1 计算区间，含 <code>ob[i]</code> 这类运行时对象的公式无法在这里代入。</p>' +
+        '<div class="calcgrid">' +
+          '<label>绝招<select id="c-pfm"><option value="">（不选）</option>' +
+            pfmList.map((x, i) => '<option value="' + i + '" data-dmg="' + esc(x.p.dmg) + '">' + esc(x.sk.name + ' · ' + x.p.name) + '</option>').join('') + '</select></label>' +
+          IN('c-pfm-ap', '公式里的 ap', 1800) + IN('c-pfm-dp', '公式里的 dp', 1800) +
+          IN('c-pfm-skill', '公式里的 skill / lvl', 200) + IN('c-pfm-related', '相关武功等级', 200) +
+          IN('c-pfm-maxqi', '气血上限 max_qi', 10000, 100) + IN('c-pfm-neili', '内力上限 max_neili', 10000, 100) +
+          IN('c-pfm-tneili', '对方内力上限', 10000, 100) +
+        '</div><div id="c-pfm-out" class="calc-out"></div>');
   }
 
   function bindCalc() {
@@ -5387,17 +5510,83 @@ function changesPage() {
       return Math.floor((cubed + validPower(exp)) / 30 * attr);
     };
     const cap = (x) => x > 400 ? Math.floor((x - 400) / 4) + 300 : x > 200 ? Math.floor((x - 200) / 2) + 200 : x;
+    const actsOf = (id) => ((D.skills[id] || {}).st || {}).act || [];
+    const fillMoves = (skillId, moveId) => {
+      const mv = document.getElementById(moveId);
+      if (!mv) return;
+      const acts = actsOf(skillId);
+      mv.innerHTML = '<option value="">（不选）</option>' + acts.map((a, i) => '<option value="' + i + '">' + esc(a.n || ('第 ' + (i + 1) + ' 招')) + '</option>').join('');
+    };
+    const fillAction = (skillId, moveId, apply) => {
+      const mv = document.getElementById(moveId);
+      if (!mv || mv.value === '') return;
+      const a = actsOf(skillId)[Number(mv.value)];
+      if (a) apply(a);
+    };
+    // 只做四则运算和 random() 的公式求值；random(x) 取 0..x-1，减号按 LPC 的整数除法截断。
+    const evalDmg = (src, V, hi) => {
+      let e = src
+        .replace(/me\s*->\s*query\s*\(\s*"max_qi"\s*\)/g, 'maxqi')
+        .replace(/me\s*->\s*query\s*\(\s*"max_neili"\s*\)/g, 'maxneili')
+        .replace(/target\s*->\s*query\s*\(\s*"max_neili"\s*\)/g, 'targetneili')
+        .replace(/me\s*->\s*query_skill\s*\(\s*"[^"]+"\s*,\s*1\s*\)/g, 'related')
+        .replace(/me\s*->\s*query_skill\s*\(\s*"[^"]+"\s*\)/g, 'related')
+        .replace(/\s+/g, '');
+      if (!e) return null;
+      const toks = e.match(/\d+|[a-zA-Z_]+|[()+\-*/]/g) || [];
+      let i = 0;
+      const next = () => toks[i++];
+      const peek = () => toks[i];
+      const factor = () => {
+        const t = next();
+        if (t === '(') { const v = expr(); if (next() !== ')') throw 0; return v; }
+        if (t === 'random') {
+          if (next() !== '(') throw 0;
+          const v = expr();
+          if (next() !== ')') throw 0;
+          return hi ? Math.max(0, v - 1) : 0;
+        }
+        if (/^\d+$/.test(t)) return Number(t);
+        if (Object.prototype.hasOwnProperty.call(V, t)) return V[t];
+        throw 0;
+      };
+      const term = () => {
+        let v = factor();
+        while (peek() === '*' || peek() === '/') {
+          const op = next(), r = factor();
+          if (op === '/' && r === 0) throw 0;
+          v = op === '*' ? v * r : Math.trunc(v / r);
+        }
+        return v;
+      };
+      const expr = () => {
+        let v = term();
+        while (peek() === '+' || peek() === '-') { const op = next(), r = term(); v = op === '+' ? v + r : v - r; }
+        return v;
+      };
+      try {
+        const v = expr();
+        if (i !== toks.length || !Number.isFinite(v)) return null;
+        return v;
+      } catch (e2) { return null; }
+    };
     const run = () => {
       const atkLv = num('c-atk-lv'), str = num('c-str'), aexp = Math.max(0, num('c-aexp')), atkExtra = num('c-atk-extra');
       const dodgeLv = num('c-dodge-lv'), parryLv = num('c-parry-lv'), dex = num('c-dex'), dexp = Math.max(0, num('c-dexp')), defExtra = num('c-def-extra');
       const wd = Math.max(0, num('c-wd')), dmgPct = num('c-dmgpct'), jiali = Math.max(0, num('c-jiali')), armor = Math.max(0, num('c-armor'));
       let ap = Math.max(1, levelPower(atkLv, aexp, str, atkExtra));
+      const actAtk = num('c-act-atk');
+      if (actAtk) ap += Math.floor(ap * actAtk / 100);
       if (chk('c-cunning')) ap += Math.floor(ap * 20 / 100);
       let dp = Math.max(1, levelPower(dodgeLv, dexp, dex, defExtra));
+      const actDodge = num('c-def-dodge');
+      if (actDodge) dp += Math.floor(dp * actDodge / 100);
       if (chk('c-busy')) dp = Math.floor(dp / 3);
       const w = sel('c-weapon');
       const delta = w === 'def' ? 10 : w === 'atk' ? -10 : 0;
       let pp = Math.max(1, levelPower(parryLv, dexp, dex, defExtra + delta));
+      const actParry = num('c-def-parry');
+      if (actParry) pp += Math.floor(pp * actParry / 100);
       if (chk('c-busy')) pp = Math.floor(pp / 3);
       const dodgePct = dp / (ap + dp) * 100;
       const parryGiven = pp / (ap + pp) * 100;
@@ -5421,9 +5610,42 @@ function changesPage() {
         '<tr><th>躲开</th><td class="n">' + pct(dodgePct) + '</td><th>没躲开时架住</th><td class="n">' + pct(parryGiven) + '</td><th>最终打中</th><td class="n"><b>' + pct(hitPct) + '</b></td></tr>' +
         '<tr><th>伤害区间</th><td class="n" colspan="5"><b>' + n(dmin) + ' – ' + n(dmax) + '</b>（约 ' + n((dmin + dmax) / 2) + '，已减护甲 ' + n(cut) + (chk('c-pvp') ? '，按 PVP 70%' : '') + '）</td></tr>' +
         '</tbody></table></div><p class="muted">额外伤害池 = 臂力 ' + n(str) + (jiali > 0 ? ' + 加力估算 ' + n(Math.floor(jiali * mid / 300)) : '') + '，只有约 1/3 进最终伤害；伤害递减线是 200／400。</p>';
+      const pfmOut = document.getElementById('c-pfm-out');
+      if (pfmOut) {
+        const ps = document.getElementById('c-pfm');
+        const opt = ps && ps.value !== '' ? ps.options[ps.selectedIndex] : null;
+        if (!opt || !opt.dataset.dmg) pfmOut.innerHTML = '<p class="muted">选一个绝招看伤害区间。</p>';
+        else {
+          const f = opt.dataset.dmg;
+          const V = { ap: num('c-pfm-ap'), dp: num('c-pfm-dp'), skill: num('c-pfm-skill'), lvl: num('c-pfm-skill'), related: num('c-pfm-related'), maxqi: num('c-pfm-maxqi'), maxneili: num('c-pfm-neili'), targetneili: num('c-pfm-tneili') };
+          const lo = evalDmg(f, V, false), hi = evalDmg(f, V, true);
+          pfmOut.innerHTML = '<div class="tw"><table class="verify"><tbody><tr><th>公式</th><td colspan="3"><code>' + esc(f) + '</code></td></tr><tr><th>伤害区间</th><td class="n"><b>' +
+            (lo == null || hi == null ? '公式含运行时对象，无法在这里代入' : n(Math.min(lo, hi)) + ' – ' + n(Math.max(lo, hi))) + '</b></td><th>按变量</th><td>' +
+            (lo == null ? '看源码' : 'ap ' + n(V.ap) + '，skill ' + n(V.skill) + '，max_qi ' + n(V.maxqi)) + '</td></tr></tbody></table></div>' +
+            '<p class="muted">random(x) 按 0 到 x−1 展开，所以区间是理论范围；实际还受命中判定、对方防御钩子和 PVP 缩放影响。</p>';
+        }
+      }
     };
+    const atkSkill = document.getElementById('c-atk-skill'), atkMove = document.getElementById('c-atk-move');
+    const defSkill = document.getElementById('c-def-skill'), defMove = document.getElementById('c-def-move');
+    if (atkSkill && atkMove) atkSkill.addEventListener('change', () => { fillMoves(atkSkill.value, 'c-atk-move'); });
+    if (defSkill && defMove) defSkill.addEventListener('change', () => { fillMoves(defSkill.value, 'c-def-move'); });
+    if (atkMove) atkMove.addEventListener('change', () => fillAction(atkSkill.value, 'c-atk-move', (a) => {
+      document.getElementById('c-dmgpct').value = a.damage == null ? 0 : a.damage;
+      document.getElementById('c-act-atk').value = a.attack == null ? 0 : a.attack;
+    }));
+    if (defMove) defMove.addEventListener('change', () => fillAction(defSkill.value, 'c-def-move', (a) => {
+      document.getElementById('c-def-dodge').value = a.dodge == null ? 0 : a.dodge;
+      document.getElementById('c-def-parry').value = a.parry == null ? 0 : a.parry;
+    }));
     form.addEventListener('input', run);
     form.addEventListener('change', run);
+    const pfmSel = document.getElementById('c-pfm');
+    if (pfmSel) pfmSel.addEventListener('change', run);
+    for (const id of ['c-pfm-ap', 'c-pfm-dp', 'c-pfm-skill', 'c-pfm-related', 'c-pfm-maxqi', 'c-pfm-neili', 'c-pfm-tneili']) {
+      const e = document.getElementById(id);
+      if (e) e.addEventListener('input', run);
+    }
     run();
   }
 
@@ -7000,6 +7222,38 @@ function changesPage() {
         const list = Object.entries(D.npcs).filter(([, n]) => n.dlg && !(n.ask || []).length && !(n.qa || []).length);
         return list.length ? '<div class="tags">' + list.map(([f]) => npcLink(f).replace('<a ', '<a class="tag" ')).join('') + '</div><p class="muted">这 ' + list.length + ' 位都写了 <code>accept_ask</code>，回答内容由函数按任务进度决定，没有静态话题表。</p>' : '';
       })());
+
+    // 未识别获取方式的武功逐门核对：看谁会、属于哪个门派、那个门派本版有没有收徒入口。
+    const unresolved = (S.list || []).map((x) => {
+      const sk = D.skills[x.id] || {};
+      const users = ((sk.orig && sk.orig.npc) || []).filter((f) => D.npcs[f]);
+      const fams = new Set();
+      for (const f of users) { const n = D.npcs[f]; if (n && n.fam && n.fam.n) fams.add(n.fam.n); }
+      const joinable = [...fams].filter((fam) => (D.fams[fam] || []).some((id) => D.npcs[id] && D.npcs[id].teach));
+      let verdict, cls;
+      if ((sk.teach || []).length || (sk.learn || []).length || (sk.books || []).length || (sk.kt || []).length) { verdict = '有静态学习途径（见武功页）'; cls = 'ok'; }
+      else if (users.length && fams.size && joinable.length) { verdict = '仅 NPC 使用；所在门派可拜师，可向同门请教核对'; cls = ''; }
+      else if (users.length && fams.size) { verdict = '仅 NPC 使用；所在门派本版没有收徒入口'; cls = 'no'; }
+      else if (users.length) { verdict = '仅 NPC 使用；没有门派归属'; cls = ''; }
+      else if (sk.questBonus) { verdict = '师门任务极小概率传功'; cls = ''; }
+      else { verdict = '没有静态获取入口（可能残留或动态生成）'; cls = 'no'; }
+      return { x, sk, users, fams: [...fams], joinable, verdict, cls };
+    });
+    const vc = (pred) => unresolved.filter(pred).length;
+    const unRead = unresolved.filter((u) => u.cls === 'no').length;
+    const unJoin = unresolved.filter((u) => /可拜师/.test(u.verdict)).length;
+    const unPfm = unresolved.filter((u) => /仅 NPC 使用；没有门派/.test(u.verdict)).length;
+    h += section('未识别武功的逐门结论（' + unresolved.length + '）',
+      '<p><b>怎么判定的</b>：这些武功已经在前面被标为「未解析到教学、请教或秘籍」。这里再看谁会这门功夫、他们属于哪个门派、那个门派有没有能收外人的师父，给出一个静态结论。' +
+      '<b>' + unJoin + '</b> 门只剩「同门可拜师」这条间接路，<b>' + unPfm + '</b> 门只有无门派的 NPC 会，<b>' + unRead + '</b> 门完全找不到静态入口。</p>' +
+      '<p class="muted">结论只基于静态文件：动态拼接、运行时赋值、任务临时传授都可能漏掉。标「没有静态获取入口」不等于玩家绝对学不到。</p>' +
+      (unresolved.length ? '<div class="tw"><table class="verify"><thead><tr><th>武功</th><th>类型</th><th>谁会</th><th>门派</th><th>静态结论</th></tr></thead><tbody>' +
+        unresolved.slice(0, 80).map((u) => '<tr><td><a href="#/skill/' + enc(u.x.id) + '">' + esc(u.x.name) + '</a><br><code>' + esc(u.x.id) + '</code></td>' +
+          '<td>' + (u.x.type === 'martial' ? '武学' : u.x.type === 'knowledge' ? '知识' : esc(u.x.type || '')) + '</td>' +
+          '<td>' + (u.users.length ? u.users.slice(0, 2).map(npcLink).join('、') + (u.users.length > 2 ? ' 等 ' + u.users.length + ' 人' : '') : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (u.fams.length ? u.fams.slice(0, 3).map((f) => link('fam', f, f)).join('、') : '<span class="muted">—</span>') + '</td>' +
+          '<td class="' + u.cls + '">' + esc(u.verdict) + '</td></tr>').join('') +
+        '</tbody></table></div>' + more(unresolved.length, '#/gap', '') : ''));
 
     h += '<p class="muted">出处：本次构建的引用表、教学／秘籍聚合和 <code>skillOrigin()</code> 分类。源码或提取规则变化后数量会重新计算；不能把静态解析缺口当成游戏功能不存在的结论。</p>';
     return h;
@@ -8738,6 +8992,8 @@ function changesPage() {
     ['moves', '招式数值总表', '招式 数值 action damage attack dodge parry force', '每门武功普通出招的伤害与攻防修正'],
     ['effects', '绝招效果总表', '绝招 perform exert 效果 伤害 状态 忙乱 增益', '每个绝招对目标和自身做什么'],
     ['npcvalue', 'NPC 经验与掉落', 'NPC 经验 掉落 练级 打谁 收益 气血', '按经验和掉落横向排 NPC'],
+    ['choose', '选门派', '选门派 入门 教学上限 独有武功 师门任务 对比', '入门门槛、教学上限和独有武功横向比'],
+    ['timecost', '时间账', '时间 收益 每小时 在线奖励 师门 护镖 签到 屠人赛', '哪些活动能折算时间，哪些不能'],
     ['nature', '天时', '天时 昼夜 季节 天气 时辰', '昼夜、季节、天气的时段与影响'],
     ['gift', '节日礼包', '节日礼包 礼包 节日', '什么时候发、里面有什么'],
     ['steal', '偷窃', '偷窃 偷 摸东西 steal', '从 NPC 身上摸东西的成功率与后果'],
@@ -8901,7 +9157,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -9745,6 +10001,8 @@ function changesPage() {
       ['moves', '招式数值总表', '每门武功普通出招的伤害%、命中与攻防修正'],
       ['effects', '绝招效果总表', '每个绝招的伤害、状态、忙乱、增益与代价'],
       ['npcvalue', 'NPC 经验与掉落', '按经验、气血、掉落数和收徒筛选人物'],
+      ['choose', '选门派', '各门派入门门槛、教学上限、独有武功和师门任务对比'],
+      ['timecost', '时间账', '在线奖励、师门、护镖、签到和屠人赛的时间与收益'],
       ['today', '今天', '每天、每周、每月固定时刻能做的事'],
       ['tops', '排行', '六个榜、上榜门槛'],
       ['cmd', '指令', (Array.isArray(D.cmd) && D.cmd.length ? D.cmd.length + ' 条玩家命令' : '玩家命令速查')]
@@ -9981,7 +10239,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -10190,6 +10448,8 @@ function changesPage() {
       case 'moves': html = key ? movesDetail(key) : movesPage(); break;
       case 'effects': html = effectsPage(); break;
       case 'npcvalue': html = npcValuePage(page, prm.get('f') || '', prm.get('s') || ''); break;
+      case 'choose': html = choosePage(); break;
+      case 'timecost': html = timePage(); break;
       case 'league': html = leaguePage(); break;
       case 'steal': html = stealPage(); break;
       case 'pk': html = pkPage(); break;
