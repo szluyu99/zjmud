@@ -133,6 +133,27 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 单位乱码按源码原样说明，不冒充正常单位',
     /玛瑙/.test(oddItem) && /乱码字符/.test(oddItem) && /Щ/.test(oddItem),
     oddItem.slice(0, 160));
+  const actItem = await open('/item/%2Fclone%2Fbook%2Fkuihua');
+  check('zjmud: 物品页列出源码注册的命令',
+    /葵花宝典/.test(actItem) && /能打什么命令/.test(actItem) && /study/.test(actItem) && /du/.test(actItem),
+    actItem.slice(0, 180));
+  const lockItem = await open('/item/%2Fclone%2Fvip%2Fxiandan');
+  check('zjmud: 物品页列出不能捡、不能卖等限制',
+    /醍醐仙丹/.test(lockItem) && /不能做的事/.test(lockItem) && /商店不收/.test(lockItem) && /不能捡起/.test(lockItem),
+    lockItem.slice(0, 180));
+  const matItem = await open('/item/%2Fclone%2Fweapon%2Fchangjian');
+  check('zjmud: 物品页写出源码材质',
+    /长剑/.test(matItem) && /材质/.test(matItem) && /钢/.test(matItem),
+    matItem.slice(0, 160));
+  const qmTxt = await open('/questmap');
+  const qmRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+  check('zjmud: 任务链页串起师门、跑腿和随机任务',
+    /任务链/.test(qmTxt) && /师门任务链/.test(qmTxt) && /跑腿任务链/.test(qmTxt) && /随机任务链/.test(qmTxt) && qmRows >= 50,
+    'rows=' + qmRows + ' ' + qmTxt.slice(0, 140));
+  const duanTxt = await open('/learn/' + encodeURIComponent('段氏皇族'));
+  check('zjmud: 段正淳的收徒门槛写明 permit_recruit 只挡叛徒',
+    /段正淳/.test(duanTxt) && /permit_recruit/.test(duanTxt) && /叛出/.test(duanTxt),
+    duanTxt.slice(0, 180));
   check('zjmud: 近期页面没有脚本错误', errs.length === 0, errs.slice(0, 2));
   await ctx.close();
 
@@ -141,7 +162,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'questmap', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

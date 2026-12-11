@@ -1727,6 +1727,23 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     const l = /set\(\s*"liquid"\s*,\s*"([^"]+)"/.exec(src);
     if (l) it.liquid = l[1];
   }
+  // 物品自己能接的命令、不能做哪些操作、以及材质。
+  {
+    const FLAGS = ['no_get', 'no_drop', 'no_sell', 'no_give', 'no_put', 'no_steal'];
+    for (const [f, it] of Object.entries(items)) {
+      let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+      const acts = [...new Set([...src.matchAll(/add_action\s*\(\s*"(\w+)"\s*,\s*"([^"]+)"/g)].map((m) => m[2].trim()))];
+      if (acts.length) it.acts = acts;
+      const flags = [];
+      for (const k of FLAGS) {
+        const m = new RegExp('set\\(\\s*"' + k + '"\\s*,\\s*(1|"((?:[^"\\\\]|\\\\.)*)")\\s*\\)').exec(src);
+        if (m) flags.push({ k, why: (m[2] || '').replace(/\\n/g, ' ').trim() });
+      }
+      if (flags.length) it.flags = flags;
+      const mat = /set\(\s*"material"\s*,\s*"([^"]+)"/.exec(src);
+      if (mat) it.material = mat[1];
+    }
+  }
   // 不能解析变量的动态前缀，人工核对过的结论（源码依据写在 why 里）。
   const dynChecked = [
     ['/clone/money/thousand-gold', 'item', '仍无入口', 'caishen/gbeg 只会取 coin／silver／gold 三种钱，没有 thousand-gold'],
