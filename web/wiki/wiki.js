@@ -2468,7 +2468,7 @@
     });
     const srcOf = (f, i) => {
       const bits = [];
-      if ((i.sold || []).length) bits.push(i.sold.slice(0, 2).map((x) => npcLink(x)).join('、') + (i.sold.length > 2 ? ' 等 ' + i.sold.length + ' 家' : '') + ' 卖');
+      if ((i.sold || []).length) bits.push(i.sold.slice(0, 2).map((x) => npcLink(x)).join('、') + (i.sold.length > 2 ? ' 等 ' + i.sold.length + ' 家' : '') + ' 卖' + (i.value ? '（标价 ' + Number(i.value).toLocaleString('en-US') + ' 文）' : ''));
       if ((i.carried || []).length) bits.push(npcLink(i.carried[0]) + ' 身上');
       if ((i.found || []).length) bits.push(roomLink(i.found[0]) + ' 地上');
       if ((i.drop || []).length) bits.push(npcLink(i.drop[0]) + ' 倒下会掉');
@@ -2476,6 +2476,15 @@
       if (i.dyn) bits.push('动态产出：' + esc(i.dyn.how));
       if (i.boxGive) bits.push('宝箱里开');
       if ((i.fuben || []).length) bits.push('副本掉落');
+      if (i.askGive) bits.push('问话给（问谁看<a href="#/item/' + enc(f) + '">物品页</a>）');
+      if (i.storyGive) bits.push('剧情给');
+      if (i.roomAct) bits.push('房间机关');
+      if (i.quest) bits.push('任务奖励');
+      if (i.recipe) bits.push('按药方配');
+      if (i.made) bits.push('自己打造／制作');
+      if (i.partOf) bits.push('从别的东西上分割');
+      if ((i.inner || []).length) bits.push('装在别的物品里');
+      if (i.eventGift) bits.push('活动发放');
       if (!bits.length && (i.orig || []).length) bits.push('源码提到，未识别固定来源');
       return bits.length ? bits.join('；') : '<span class="muted">资料里没有直接来源</span>';
     };
@@ -2519,7 +2528,7 @@
         '</tbody></table></div>' +
         '<p class="muted">葵花宝典还有走火风险：辟邪剑法 >10 时，根骨判定不过再判 1/100，最大内力会掉 10+random(10)；鬼脉有 2/3 机会避开。精神低于 60 时它会自动让你吃护心丹、等 20 秒再继续。降龙十八掌秘笈源码里有一段「降龙十八掌 &lt;80 读不懂」，但整段被注释掉了，实际不检查。</p>') +
       section('全部秘籍', '<form class="searchbar" id="book-form"><input id="book-q" type="search" placeholder="按书名、武功或文件筛，例如：木偶、force、/clone/book"><button type="submit">筛选</button></form>' +
-        '<p class="muted">当前 <b id="book-count">' + books.length + '</b> 本。</p>' +
+        '<p class="muted">当前 <b id="book-count">' + books.length + '</b> 本。出处写「资料里没有直接来源」的，可能是运行时生成、问话或还没识别到的路径，不代表游戏里拿不到，见<a href="#/gap">缺口说明</a>。</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>秘籍</th><th>武功</th><th>可读等级</th><th>门槛</th><th>每行</th><th>出处</th></tr></thead><tbody id="book-body">' + rows + '</tbody></table></div>');
   }
 
