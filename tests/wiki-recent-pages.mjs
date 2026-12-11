@@ -194,6 +194,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 地点页链接同名的其他几间',
     /山路/.test(roomSameTxt) && /同名的其他地点|同名地点/.test(roomSameTxt) && /看全部同名地点/.test(roomSameTxt),
     roomSameTxt.slice(0, 180));
+  const idTxt = await open('/idclash');
+  const idRows = await pg.evaluate(() => document.querySelectorAll('#idclash-body tr').length);
+  check('zjmud: 同名 id 页列出被多份文件共用的 id',
+    /同名 id 与命令冲突/.test(idTxt) && idRows >= 500 && /cloth/.test(idTxt) && /布衣/.test(idTxt) && /145/.test(idTxt),
+    'rows=' + idRows + ' ' + idTxt.slice(0, 140));
   const mdTxt = await open('/muding');
   check('zjmud: 木鼎页列出抓虫权重、冰蚕条件与练毒制毒公式',
     /毒虫与木鼎/.test(mdTxt) && /星宿派储藏室/.test(mdTxt) && /冰蚕/.test(mdTxt) && /465,000/.test(mdTxt) && /160,000/.test(mdTxt) && /liandu/.test(mdTxt) && /make du/.test(mdTxt) && /神木王鼎/.test(mdTxt),
@@ -229,7 +234,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'books', 'muding', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'books', 'muding', 'idclash', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
