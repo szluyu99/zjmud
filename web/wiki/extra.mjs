@@ -3649,7 +3649,7 @@ export function auditTable(mudlibDir, D) {
   const checks = [];
   const add = (name, total, bad, note) => checks.push({
     name, total, bad: bad.length,
-    samples: bad.slice(0, 12).map((x) => (typeof x === 'string' ? x : x.s)),
+    samples: bad.slice(0, 24).map((x) => (typeof x === 'string' ? x : x.s)),
     more: Math.max(0, bad.length - 12), note,
   });
   const rooms = D.rooms || {}, npcs = D.npcs || {}, items = D.items || {}, skills = D.skills || {};

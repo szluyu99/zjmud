@@ -7566,7 +7566,7 @@ function changesPage() {
         return section('这一版的复核状态', '<ul class="plainlist">' +
           '<li><b>物品：只反查到引用 ' + tracedItems.length + ' 件</b>：已逐条核对并给出结论（管理员命令、系统对象、任务货物、单机导入）。</li>' +
           '<li><b>物品：零引用 ' + (I.dead || []).length + ' 件 / 人物：零引用 ' + (N.dead || []).length + ' 个</b>：确认没有静态创建或引用；同名替代已单独复核。动态路径复核又找回 <b>' + dynHits + '</b> 个毒虫（木鼎名单），不再算零引用。</li>' +
-          '<li><b>武功：未识别 ' + (S.list || []).length + ' 门</b>：逐门给出静态结论（有间接路径 / 仅 NPC 使用 / 无静态入口），不是只列数量。</li>' +
+          '<li><b>武功：未识别 ' + (S.list || []).length + ' 门</b>：逐门给出静态结论——仅 NPC 使用 ' + (counts.npc || 0) + ' 门、有赋值／提升代码 ' + (counts.source || 0) + ' 门、已有核对说明 ' + (counts.explained || 0) + ' 门、未识别 ' + (counts.unknown || 0) + ' 门。</li>' +
           '<li><b>人物：没有固定位置 ' + (N.noAt || []).length + ' 个</b>：按随机刷新、明确创建、无入口、零引用分类；仍有少量只被提到、无法确定出现方式的，页面里明确写「未识别」。</li>' +
           '<li><b>断引用 ' + (A.badTotal || 0) + ' 处</b>：每一条都能在<a href="#/audit">一致性审计</a>里看到所属检查项和样本。</li>' +
           '<li><b>动态路径</b>：同文件/子类的数组和映射字面量已经解析；不能解析变量的前缀逐条核对，结论见下面的「动态路径复核」。运行时状态（称号、战况、任务进度）仍无法静态确认。</li>' +
@@ -7667,10 +7667,11 @@ function changesPage() {
     const noAtMk = (N.noAt || []).filter((x) => { const n = D.npcs[x.f] || {}; return !((n.randAt || []).length) && npcHasMk(n); }).length;
     const noAtKnown = (N.noAt || []).filter((x) => NPC_SPAWN_SHORT[x.f]).length;
     const noAtNoEntry = (N.noAt || []).filter((x) => NPC_NO_ENTRY_SHORT[x.f]).length;
-    const noAtZero = (N.noAt || []).filter((x) => { const n = D.npcs[x.f] || {}; return !((n.orig || []).length) && !((n.randAt || []).length) && !n.refAny; }).length;
+    const noAtDyn = (N.noAt || []).filter((x) => { const n = D.npcs[x.f] || {}; return n.dyn && !(n.orig || []).length && !(n.randAt || []).length && !n.refAny; }).length;
+    const noAtZero = (N.noAt || []).filter((x) => { const n = D.npcs[x.f] || {}; return !((n.orig || []).length) && !((n.randAt || []).length) && !n.dyn && !n.refAny; }).length;
     h += section('人物：没有固定位置（' + (N.noAt || []).length + '）',
       '<p><b>怎么判定的</b>：当前房间聚合中没有它的固定出生位置（<code>at</code> 为空）。</p>' +
-      '<p>这 ' + (N.noAt || []).length + ' 人里，<b>' + noAtRand + '</b> 人只可能在某些房间随机刷新，<b>' + noAtKnown + '</b> 人已核对出现场景（其中 <b>' + noAtMk + '</b> 人明确写了 <code>new</code>／<code>clone_object</code> 创建他），<b>' + noAtNoEntry + '</b> 人只有被注释或未启用的引用、未找到入口，<b>' + noAtZero + '</b> 人全库零引用（多半是残留模板，见<a href="#/npcs?f=dead">残留模板</a>）。</p>' +
+      '<p>这 ' + (N.noAt || []).length + ' 人里，<b>' + noAtRand + '</b> 人只可能在某些房间随机刷新，<b>' + noAtKnown + '</b> 人已核对出现场景（其中 <b>' + noAtMk + '</b> 人明确写了 <code>new</code>／<code>clone_object</code> 创建他），<b>' + noAtNoEntry + '</b> 人只有被注释或未启用的引用、未找到入口，<b>' + noAtDyn + '</b> 人由木鼎毒虫名单动态抓出，<b>' + noAtZero + '</b> 人全库零引用（多半是残留模板，见<a href="#/npcs?f=dead">残留模板</a>）。</p>' +
       '<p><b>怎么继续查</b>：随机刷新看房间的 <code>set("objects")</code> 表；明确创建的看引用文件里的触发条件；只被提到的可能只是问话、条件或剧情引用，不能当成出现方式。详情页已经分别写明出现场景、无入口原因或残留模板，不再把「提到过」一律说成「生成引用」。</p>' +
       '<table class="verify"><thead><tr><th>人物</th><th>文件</th></tr></thead><tbody>' + npcRows + '</tbody></table>' + more((N.noAt || []).length, '#/npcs?f=noat', '在人物列表里看全部'));
 
