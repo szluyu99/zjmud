@@ -2018,6 +2018,7 @@
     const fromBrief = WHERE_OF(i, f) || sourceWord(i) || '资料里没写';
     return '<h2>' + esc(i.name) + '</h2><div class="muted">' + esc(itemKindText(i)) + (i.skt ? ' · ' + esc(skName(i.skt)) : '') + (i.at ? ' · ' + esc(i.at) : '') +
       (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + '</div>' +
+      (i.dyn ? '<div class="note">动态产出：' + esc(i.dyn.how) + '（源码 <code>' + esc(i.dyn.f) + '</code>）。它不是固定货架，也不是零引用模板。</div>' : '') +
       kv([['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '')],
         ['元宝商城', mallItem ? '<a href="#/mall">' + mallItem.yuanbao + ' 元宝</a>' + (mallItem.noShop ? '<span class="muted">（不摆出来）</span>' : '') : ''],
         ['食物', i.food ? '可吃 ' + i.food : ''], ['饮水', i.water ? '可以喝' : '']]) +
@@ -3653,6 +3654,15 @@
         '<p class="muted">所以「商店缺货」通常不是补货慢，而是这件货本来就不在货单里、或者只在某个巡游商人身上；用<a href="#/shops">补给</a>页按城市查货单最准。</p>') +
       section('耐久与修理：装备的持有成本', '<p>装备不是买到就一劳永逸：命中／挨打会掉耐久，耐久到 0 直接损坏并卸下。修满的钱按 <code>max(' + (R.costMin || 80) + ', 基础值) × ' + (R.costMul || 1000) + ' × (100 − 耐久) ÷ 100</code> 算，最低一件也要 <b>' + minRepair.toLocaleString('en-US') + ' 文</b>。' +
         '便宜装备修起来相对更贵，贵重装备则随 <code>magic/power</code>、<code>point</code> 和等级上涨。材质、掉耐久概率和铁匠位置见<a href="#/life">生活技能 · 修理</a>。</p>') +
+      section('一件东西从买到卖的价格链', '<div class="tw"><table class="cardtbl"><thead><tr><th>环节</th><th>价格怎么算</th><th>源码／说明</th></tr></thead><tbody>' +
+        '<tr><td>基准价</td><td>物品的 <code>value</code>／<code>base_value</code>；重量随机的物品还会按重量折算</td><td>物品文件</td></tr>' +
+        '<tr><td>商人货单</td><td>按基准价原价卖（系数 ' + (S.protoFactor || 10) + '/10）；货单里写死单价的按写死价</td><td><code>vendor_goods</code></td></tr>' +
+        '<tr><td>商人现货</td><td>基准价 ×' + ((S.stockFactor || 12) / 10).toFixed(1) + '（系数 ' + (S.stockFactor || 12) + '/10）</td><td>商人背包</td></tr>' +
+        '<tr><td>卖回商店</td><td><b>这条链是断的</b>：<code>do_sell</code> 直接拒绝，商店不收玩家卖回去的东西</td><td><code>noPlayerSell</code></td></tr>' +
+        '<tr><td>黑市寄售</td><td>成交后扣 <b>10%</b> 税，卖家到手 90%；流拍按规则返还</td><td><code>saled.c</code> 的 <code>TAX 10</code></td></tr>' +
+        '<tr><td>玩家交易</td><td>卖家自定价，不经系统抽成；规则见<a href="#/sale">黑市寄售</a>与<a href="#/trade">买卖</a></td><td>玩家之间</td></tr>' +
+        '<tr><td>修理成本</td><td><code>max(' + (R.costMin || 80) + ', 基础值) × ' + (R.costMul || 1000) + ' × (100 − 耐久) ÷ 100</code>，最低一件 ' + minRepair + ' 文</td><td><code>' + esc(R.source || '修理') + '</code></td></tr>' +
+        '</tbody></table></div><p class="muted">所以同一件东西：商人卖给你是基准价或 ×1.2，你想卖回去商店不收，只能走黑市（扣一成税）或玩家交易；装备还要再算上修理费。元宝商品不走这条银两链，直接扣元宝。</p>') +
       '<p class="muted">出处：<code>' + esc(S.source || '') + '</code>。商店货单按城市见<a href="#/shops">补给</a>，玩家挂卖规则见<a href="#/sale">黑市寄售</a>。</p>';
   }
   function region(k, page) {
@@ -5392,6 +5402,53 @@ function changesPage() {
     '/feature/itemmake.c': '自制装备与等级',
     '/feature/transport.c': '车马与路线',
     '/feature/quester.c': '把问话转给 questd',
+    '/adm/daemons/aliasd.c': '命令别名（l、n、e 这类缩写）',
+    '/adm/daemons/backupd.c': '玩家存档备份',
+    '/adm/daemons/commandd.c': '命令分发与权限入口',
+    '/adm/daemons/emoted.c': '表情（emote）',
+    '/adm/daemons/fingerd.c': '在线玩家查询（finger）',
+    '/adm/daemons/inquiryd.c': '问话与 inquiry 表',
+    '/adm/daemons/leagued.c': '结义同盟',
+    '/adm/daemons/newsd.c': '新闻与公告',
+    '/adm/daemons/payd.c': '支付与扣款',
+    '/adm/daemons/profiled.c': '性能统计',
+    '/adm/daemons/punishd.c': '通缉与捕快',
+    '/adm/daemons/rankd.c': '称呼（小姑娘／老人家等）',
+    '/adm/daemons/saled.c': '黑市寄售与抽成',
+    '/adm/daemons/updated.c': '版本更新与热更新',
+    '/adm/daemons/versiond.c': '版本号',
+    '/adm/daemons/virtuald.c': '虚拟对象',
+    '/adm/daemons/websaved.c': '网页版存档',
+    '/adm/daemons/named.c': '名字管理与重名处理',
+    '/adm/daemons/bossd.c': '世界 BOSS／挑战事件',
+    '/adm/daemons/pigd.c': '养猪与 feed',
+    '/adm/daemons/band.c': '封禁',
+    '/adm/daemons/configd.c': '配置读取',
+    '/adm/daemons/dbased.c': '存档数据基类',
+    '/adm/daemons/cpud.c': 'CPU 占用限制',
+    '/adm/daemons/memoryd.c': '内存回收',
+    '/adm/daemons/buildd.c': '建房／文件构建（巫师）',
+    '/adm/daemons/warsd.c': '帮会战争数据（全库无引用，死代码）',
+    '/feature/action.c': '动作系统',
+    '/feature/alias.c': '命令别名',
+    '/feature/attribute.c': '属性计算与年龄影响',
+    '/feature/autoload.c': '自动存档装备',
+    '/feature/banker.c': '钱庄与存款',
+    '/feature/coagent.c': '同伴／帮手',
+    '/feature/damage.c': '伤害计算',
+    '/feature/dbase.c': '数据基类',
+    '/feature/edit.c': '编辑器（巫师）',
+    '/feature/level.c': '等级',
+    '/feature/more.c': '分页显示',
+    '/feature/move.c': '移动',
+    '/feature/name.c': '名字',
+    '/feature/save.c': '存档',
+    '/feature/shadow.c': '影子对象',
+    '/feature/skill.c': '技能基类',
+    '/feature/suit.c': '套装',
+    '/feature/treemap.c': '树图（巫师）',
+    '/feature/unique.c': '唯一对象',
+    '/feature/vi.c': 'vi 编辑器（巫师）',
   };
   // 内部模块 → 百科里的玩法页（同一模块可能对应多页）
   const INTERNAL_PAGES = {
@@ -7679,7 +7736,7 @@ function changesPage() {
         const dynHits = (D.dyn && D.dyn.hits || []).length;
         return section('这一版的复核状态', '<ul class="plainlist">' +
           '<li><b>物品：只反查到引用 ' + tracedItems.length + ' 件</b>：已逐条核对并给出结论（管理员命令、系统对象、任务货物、单机导入）。</li>' +
-          '<li><b>物品：零引用 ' + (I.dead || []).length + ' 件 / 人物：零引用 ' + (N.dead || []).length + ' 个</b>：确认没有静态创建或引用；同名替代已单独复核。动态路径复核又找回 <b>' + dynHits + '</b> 个毒虫（木鼎名单），不再算零引用。</li>' +
+          '<li><b>物品：零引用 ' + (I.dead || []).length + ' 件 / 人物：零引用 ' + (N.dead || []).length + ' 个</b>：确认没有静态创建或引用；同名替代已单独复核。动态路径复核又找回 <b>' + dynHits + '</b> 个动态条目（毒虫、药等），其中 3 个原来算零引用。</li>' +
           '<li><b>武功：未识别 ' + (S.list || []).length + ' 门</b>：逐门给出静态结论——仅 NPC 使用 ' + (counts.npc || 0) + ' 门、有赋值／提升代码 ' + (counts.source || 0) + ' 门、已有核对说明 ' + (counts.explained || 0) + ' 门、未识别 ' + (counts.unknown || 0) + ' 门。</li>' +
           '<li><b>人物：没有固定位置 ' + (N.noAt || []).length + ' 个</b>：按随机刷新、明确创建、无入口、零引用分类；仍有少量只被提到、无法确定出现方式的，页面里明确写「未识别」。</li>' +
           '<li><b>断引用 ' + (A.badTotal || 0) + ' 处</b>：每一条都能在<a href="#/audit">一致性审计</a>里看到所属检查项和样本。</li>' +

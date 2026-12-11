@@ -1618,6 +1618,28 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
       }
     }
   } catch (e) { /* 读不到就不标 */ }
+  // 通用动态名单：new("前缀/" + 名单[random(...)])，名单在同一文件里（如襄阳里屋按医药等级找药）。
+  try {
+    const want = new Set([...Object.keys(items), ...Object.keys(npcs)]);
+    for (const f of [...Object.keys(rooms), ...Object.keys(npcs), ...Object.keys(items)]) {
+      let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+      if (src.indexOf('new(') < 0 || src.indexOf('random') < 0) continue;
+      for (const m of src.matchAll(/new\s*\(\s*(?:"([^"]*\/)"|__DIR__\s*"([^"]*\/)")\s*\+\s*(\w+)\s*\[\s*random/g)) {
+        const pre = m[1] || (path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2])) + '/');
+        const cap = src.match(new RegExp('\\b' + m[3] + '\\s*=\\s*\\(\\{([\\s\\S]{0,1200}?)\\}\\)'));
+        if (!cap) continue;
+        const vals = [...cap[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+        for (const lit of vals) {
+          const p = path.posix.normalize(pre + lit).replace(/\.c$/, '');
+          if (!want.has(p)) continue;
+          const obj = items[p] || npcs[p];
+          if (obj.dyn) continue;
+          obj.dyn = { f: (f.startsWith('/') ? f : '/' + f) + '.c', how: '按源码名单随机生成（' + m[3] + ' 共 ' + vals.length + ' 项）' };
+          dynHits.push({ p, kind: items[p] ? 'item' : 'npc', name: obj.name, from: (f.startsWith('/') ? f : '/' + f) + '.c', how: '源码名单随机' });
+        }
+      }
+    }
+  } catch (e) { /* 读不到就不标 */ }
   // 不能解析变量的动态前缀，人工核对过的结论（源码依据写在 why 里）。
   const dynChecked = [
     ['/clone/money/thousand-gold', 'item', '仍无入口', 'caishen/gbeg 只会取 coin／silver／gold 三种钱，没有 thousand-gold'],
@@ -2679,7 +2701,7 @@ function stripC(src) {
   }
 
   // ---- 数据缺口：只写「静态反查能看到的事实」，不猜价值 ----
-  const gapPlain = (it) => !!((it.sold || []).length || (it.carried || []).length || (it.found || []).length || (it.randFound || []).length || (it.drop || []).length || (it.inner || []).length || it.recipe || it.quest || it.askGive || it.storyGive || it.randRoom || it.randNpc || it.roomAct || it.eventGift || it.made || it.boxGive || it.gemMake || it.gemFrom || (it.fishAt || []).length || it.partOf || it.pointsShop || it.questSpawn || it.dailyGift || it.planBuy || it.marryGift || it.killGive);
+  const gapPlain = (it) => !!((it.sold || []).length || (it.carried || []).length || (it.found || []).length || (it.randFound || []).length || (it.drop || []).length || (it.inner || []).length || it.recipe || it.quest || it.askGive || it.storyGive || it.randRoom || it.randNpc || it.roomAct || it.eventGift || it.made || it.boxGive || it.gemMake || it.gemFrom || (it.fishAt || []).length || it.partOf || it.pointsShop || it.questSpawn || it.dailyGift || it.planBuy || it.marryGift || it.killGive || it.dyn);
   // 元宝商城摆出来卖的也算来源；标了 no_shop（不摆出来）的不算
   const mallBuyable = new Set((mall.items || []).filter((x) => !x.noShop).map((x) => x.id.replace(/\.c$/, '')));
   const gapItems = [];

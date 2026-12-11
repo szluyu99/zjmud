@@ -31,6 +31,7 @@ import { wikiFubenChecks } from './wiki-fuben.mjs';
 import { wikiMallItemChecks } from './wiki-mall-item.mjs';
 import { wikiWorldChecks } from './wiki-world.mjs';
 import { wikiLifeChecks } from './wiki-life.mjs';
+import { wikiRecentPagesChecks } from './wiki-recent-pages.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -162,6 +163,7 @@ if (GAMES.includes('zjmud')) {
   await wikiWorldChecks(browser, BASE, check);
   await wikiLifeChecks(browser, BASE, check);
   await wikiMallItemChecks(browser, BASE, check);
+  await wikiRecentPagesChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------
@@ -1613,20 +1615,6 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 先动手页只列源码里的三条自动开打并讲通缉',
       /谁会先动手/.test(aoTxt) && /aggressive/.test(aoTxt) && /vendetta/.test(aoTxt) && /4,499/.test(aoTxt) && /火手判官/.test(aoTxt) && /清理门户/.test(aoTxt),
       aoTxt.slice(0, 100));
-    const gdTxt = await open('/guard');
-    check('zjmud: 守门页列出守卫、方向、门派规则和通行令牌',
-      /守门与通行/.test(gdTxt) && /守门人清单（37）/.test(gdTxt) && /出生门派/.test(gdTxt) && /通行令牌/.test(gdTxt) && /空见/.test(gdTxt) && /平四/.test(gdTxt) && /check_enemy/.test(gdTxt),
-      gdTxt.slice(0, 120));
-    const afkTxt = await open('/afk');
-    check('zjmud: 挂机任务页写清管理员入口、两项任务和奖励',
-      /挂机任务（管理员）/.test(afkTxt) && /抄书/.test(afkTxt) && /打铁/.test(afkTxt) && /valid_grant/.test(afkTxt) && /普通玩家没有入口/.test(afkTxt) && /测试中/.test(afkTxt),
-      afkTxt.slice(0, 120));
-    const intTxt = await open('/internal');
-    check('zjmud: 内部模块页列出守护进程、feature 和管理/巫师指令',
-      /内部模块与工具/.test(intTxt) && /combatd/.test(intTxt) && /guarder/.test(intTxt) && /管理／巫师指令/.test(intTxt) && /securityd/.test(intTxt),
-      intTxt.slice(0, 120));
-    const intLinks = await p2.evaluate(() => [...document.querySelectorAll('#internal-body a')].map((a) => a.getAttribute('href')));
-    check('zjmud: 内部模块页给模块挂上玩法页链接', intLinks.includes('#/guard') && intLinks.includes('#/status') && intLinks.includes('#/trade') && intLinks.includes('#/fuben'), JSON.stringify([...new Set(intLinks)].slice(0, 8)));
     const scTxt = await open('/school');
     check('zjmud: 师徒页补上清理门户的时间与废武功细节',
       /清理门户：谁会来/.test(scTxt) && /100,000/.test(scTxt) && /内功、轻功、招架、暗器整类删除/.test(scTxt) && /中央广场/.test(scTxt) && /detach\/times/.test(scTxt),
