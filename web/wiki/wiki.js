@@ -2072,10 +2072,12 @@
     if (!i) return notFound();
     const mallItem = D.mall && (D.mall.items || []).find((x) => x.id === f + '.c');
     const inner = i.inner || [];
+    const sameItems = Object.keys(D.items).filter((k) => k !== f && D.items[k].name === i.name);
     const fromBrief = WHERE_OF(i, f) || sourceWord(i) || '资料里没写';
     return '<h2>' + esc(i.name) + '</h2><div class="muted">' + esc(itemKindText(i)) + (i.skt ? ' · ' + esc(skName(i.skt)) : '') + (i.at ? ' · ' + esc(i.at) : '') +
       (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
       (i.dyn ? '<div class="note">动态产出：' + esc(i.dyn.how) + '（源码 <code>' + esc(i.dyn.f) + '</code>）。它不是固定货架，也不是零引用模板。</div>' : '') +
+      (sameItems.length ? section('同名的其他几件（' + sameItems.length + '）', '<p class="muted">源码里还有 ' + sameItems.length + ' 个同名但不同文件的物品，价格和来源可能不同；这里不逐条展开。</p><p><a class="btn" href="#/sameitems">看同名物品对照 →</a></p>') : '') +
       kv([['单位', i.unit ? (i.unit === 'Щ' ? 'Щ（源码把单位写成了这个乱码字符，游戏里也这样显示）' : i.unit) : ''], ['材质', i.material ? (MAT_K[i.material] || i.material) : ''], ['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '源码没标价（不是 0 文）')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '源码没写重量')],
         ['元宝商城', mallItem ? '<a href="#/mall">' + mallItem.yuanbao + ' 元宝</a>' + (mallItem.noShop ? '<span class="muted">（不摆出来）</span>' : '') : ''],
         ['食物', i.food ? '可吃 ' + i.food + (i.bites ? '，' + i.bites + ' 口' : '') : ''], ['饮水', i.water ? '可以喝' + (i.liquid ? '（' + i.liquid + '）' : '') : '']]) +
@@ -2381,6 +2383,25 @@
       '<p class="muted">当前 <b id="food-count">' + list.length + '</b> 种。</p>' +
       '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>食物</th><th>饮水</th><th>口数</th><th>来源</th></tr></thead><tbody id="food-body">' + rows + '</tbody></table></div>' +
       '<p class="muted">「口数」来自源码的 <code>food_remaining</code>；没有写这个字段的食物按一口吃完处理。酒袋这类饮水物品的液体类型也来自源码。</p>';
+  }
+
+  function sameItemsPage() {
+    const groups = {};
+    for (const [f, i] of Object.entries(D.items)) (groups[i.name] = groups[i.name] || []).push(f);
+    const list = Object.entries(groups).filter(([, fs2]) => fs2.length > 1).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'zh'));
+    const total = list.reduce((a, [, fs2]) => a + fs2.length, 0);
+    const dead = list.reduce((a, [, fs2]) => a + fs2.filter((f) => { const i = D.items[f]; return !hasSource(i, f) && !(i.orig || []).length && !i.refAny; }).length, 0);
+    const rows = list.map(([name, fs2]) => '<tr data-s="' + esc((name + ' ' + fs2.join(' ')).toLowerCase()) + '">' +
+      '<td><b>' + esc(name) + '</b><br><span class="muted">' + fs2.length + ' 份</span></td><td>' +
+      fs2.map((f) => {
+        const i = D.items[f];
+        const src = sourceBrief(i) || (hasSource(i, f) ? '' : '<span class="muted">来源不明</span>');
+        return itemLink(f) + '<br><span class="muted"><code>' + esc(f) + '</code>' + (i.value ? ' · ' + money(i.value) : '') + (src ? ' · ' + src : '') + '</span>';
+      }).join('<br>') + '</td></tr>').join('');
+    return '<h2>同名物品对照</h2><div class="muted">源码里同名但不同文件的物品：共 <b>' + list.length + '</b> 个名字、<b>' + total + '</b> 份文件，其中 ' + dead + ' 份是零引用旧文件。同名不代表同价同源，点进物品页看各自的数值和出处。</div>' +
+      '<form class="searchbar" id="same-form"><input id="same-q" type="search" placeholder="按名字或文件筛，例如：布衣、藏宝图、/clone/cloth"><button type="submit">筛选</button></form>' +
+      '<p class="muted">当前 <b id="same-count">' + list.length + '</b> 个名字。</p>' +
+      '<div class="tw"><table class="cardtbl"><thead><tr><th>名字</th><th>各份文件与出处</th></tr></thead><tbody id="same-body">' + rows + '</tbody></table></div>';
   }
 
   function specialPage() {
@@ -9983,6 +10004,7 @@ function changesPage() {
     ['weapon', '兵器与武功', '兵器 适配 武器 剑 刀 鞭 杖 棍 暗器 空手 enable skill_type', '每类兵器能挂哪些武功、这类里伤害最高的是哪几件'],
     ['slot', '装备对比', '装备对比 同部位 谁更强', '同一部位谁更强'],
     ['items', '物品', '物品 东西 道具 秘籍 残留模板 零引用 随机刷出 任务生成', '兵器、护甲、丹药、秘籍，标出处和同类里排第几'],
+    ['sameitems', '同名物品', '同名 重名 布衣 藏宝图 多份文件', '同名但不同文件的物品对照'],
     ['npcs', '人物', '人物 NPC 师父 商人 在哪 随机刷新 没有固定位置', '一千多个人物，按门派、收徒、位置筛'],
     ['fams', '门派', '门派 帮派 门派列表', '各家的收徒师父、本门武功、专属称号'],
     ['rooms', '地点', '地点 房间 地图 出口', '三千多间房，出口、动武、进门条件'],
@@ -10220,7 +10242,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -10966,6 +10988,7 @@ function changesPage() {
       ['npcs', '人物', '随机刷新 没有固定位置 一千多个人物，按门派、会不会收徒、在哪个房间筛'],
       ['learn', '收徒', '谁收徒、教到几级、不拜师能不能请教'],
       ['items', '物品', '残留模板 零引用 随机刷出 兵器、护甲、丹药、秘籍，标出处和同类里排第几'],
+      ['sameitems', '同名物品', '同名但不同文件的物品，价格和来源分开列'],
       ['shops', '补给', '按城市看商人卖什么、怎么走过去'],
       ['rooms', '地点', '随机刷新 三千多间房，出口、能不能动武、进门要不要条件'],
       ['cities', '城市一览', '每片区域的商店、问话人、师门任务和钓鱼点'],
@@ -11313,15 +11336,15 @@ function changesPage() {
 
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
-    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1 };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
-    { label: '物品', items: [['items', '物品'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
+    { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
@@ -11521,6 +11544,7 @@ function changesPage() {
       case 'medicine': html = medicinePage(); break;
       case 'special': html = specialPage(); break;
       case 'food': html = foodPage(); break;
+      case 'sameitems': html = sameItemsPage(); break;
       case 'rank': html = rankPage(prm.get('g') || '', prm.get('f') || ''); break;
       case 'meridian': html = meridianPage(key); break;
       case 'org': html = orgPage(); break;
@@ -11657,6 +11681,7 @@ function changesPage() {
     if (kind === 'looks') bindFilter('looks-q', 'looks-body', 'looks-count');
     if (kind === 'medicine') bindFilter('med-q', 'med-body', 'med-count');
     if (kind === 'food') bindFilter('food-q', 'food-body', 'food-count');
+    if (kind === 'sameitems') bindFilter('same-q', 'same-body', 'same-count');
     if (kind === 'moves') bindFilter('moves-q', 'moves-body', 'moves-count');
     if (kind === 'internal') bindFilter('internal-q', 'internal-body', 'internal-count');
     if (kind === 'effects') bindFilter('pfx-q', 'pfx-body', 'pfx-count');
