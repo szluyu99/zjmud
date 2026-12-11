@@ -194,6 +194,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 地点页链接同名的其他几间',
     /山路/.test(roomSameTxt) && /同名的其他地点|同名地点/.test(roomSameTxt) && /看全部同名地点/.test(roomSameTxt),
     roomSameTxt.slice(0, 180));
+  const oddTxt = await open('/oddjobs');
+  check('zjmud: 冷门手艺页写清针灸、包扎、擦鞋和驱蜂的判定',
+    /冷门手艺与小道具/.test(oddTxt) && /针灸/.test(oddTxt) && /tear/.test(oddTxt) && /擦鞋/.test(oddTxt) && /驱蜂/.test(oddTxt) && /姚春/.test(oddTxt) && /blood_soaked/.test(oddTxt),
+    oddTxt.slice(0, 220));
+  const healTxt2 = await open('/heal');
+  check('zjmud: 恢复页链到冷门手艺', /#\/oddjobs/.test(await pg.content()), healTxt2.slice(0, 100));
   const musTxt = await open('/music');
   check('zjmud: 琴箫页列出乐器、技法与七首曲目的效果',
     /琴箫与曲谱/.test(musTxt) && /古筝技法/.test(musTxt) && /笑傲江湖曲/.test(musTxt) && /碧海潮生曲/.test(musTxt) && /舞蛇曲/.test(musTxt) && /play xiaoao-jianghu/.test(musTxt) && /欧阳锋/.test(musTxt),
@@ -244,7 +250,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
