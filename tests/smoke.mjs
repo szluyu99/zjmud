@@ -1435,6 +1435,7 @@ async function zjmudExtras(page, ctx) {
       /20:00、21:00 有屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每周日 21:00 华山论剑/.test(tTxt) && !/20:00 或 21:00/.test(tTxt), '');
     check('zjmud: wiki 今天页的简介和师门时限也按数据拼',
       /每天固定时段的 2 场屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每月 1–3 号的元宝打折/.test(tTxt) && /约 16 分钟的时限/.test(tTxt), tTxt.slice(0, 260));
+    check('zjmud: wiki 今天页列出五绝称号奖励的领取窗口', /lunjiangift/.test(tTxt) && /本周前五/.test(tTxt), '');
     await ctxT.close();
   }
 
