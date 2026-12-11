@@ -772,6 +772,14 @@
       c('#/economy', '商店与物价', '定价、补货和修理费怎么算') +
       c('#/check', '地图纠错', '哪些房间走不通、画不全') +
       c('#/gates', '进不去的地方', '哪里在拦人、要什么条件') + '</div>' +
+      '<h3><span class="hseal">杂</span>杂学与小玩意</h3><div class="cards">' +
+      c('#/books', '秘籍与读书', '154 本书读到几级、每行耗多少神') +
+      c('#/music', '琴箫与曲谱', '三套演奏技法、七首曲子的实际效果') +
+      c('#/fishing', '钓鱼', '7 处钓点、拉杆时机和鱼会烂') +
+      c('#/muding', '毒虫与木鼎', '抓虫权重、冰蚕条件和练毒制毒') +
+      c('#/archery', '弓箭与射击', '四种弓的威力、命中判定和百步穿杨') +
+      c('#/oddjobs', '冷门手艺', '针灸、包扎、擦鞋、驱蜂和小道具') +
+      c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
       c('#/gear', '装备', '伤害防御排行，谁卖谁掉') +

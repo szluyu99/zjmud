@@ -194,6 +194,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 地点页链接同名的其他几间',
     /山路/.test(roomSameTxt) && /同名的其他地点|同名地点/.test(roomSameTxt) && /看全部同名地点/.test(roomSameTxt),
     roomSameTxt.slice(0, 180));
+  const homeTxt = await open('/');
+  check('zjmud: 首页补上杂学与小玩意入口',
+    /杂学与小玩意/.test(homeTxt) && /秘籍与读书/.test(homeTxt) && /弓箭与射击/.test(homeTxt) && /冷门手艺/.test(homeTxt),
+    homeTxt.slice(0, 160));
   const arcTxt = await open('/archery');
   check('zjmud: 弓箭页列出弓的威力、shot 判定和百步穿杨',
     /弓箭与射击/.test(arcTxt) && /短弓/.test(arcTxt) && /百步穿杨/.test(arcTxt) && /inarrow/.test(arcTxt) && /凤尾箭/.test(arcTxt) && /250,000/.test(arcTxt) && /accuracy|准确度/.test(arcTxt),
