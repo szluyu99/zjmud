@@ -1744,8 +1744,8 @@ async function zjmudExtras(page, ctx) {
       rnTxt.slice(0, 120));
     const chTxt = await open('/choose');
     const chRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
-    check('zjmud: 选门派页横向对比入门、教学上限与独有武功',
-      /选门派/.test(chTxt) && chRows >= 20 && /少林派/.test(chTxt) && /教学上限/.test(chTxt) && /独有武功/.test(chTxt) && /师门任务/.test(chTxt) && /800 级/.test(chTxt),
+    check('zjmud: 选门派页横向对比入门、教学上限、内功系数与独有武功',
+      /选门派/.test(chTxt) && chRows >= 20 && /少林派/.test(chTxt) && /教学上限/.test(chTxt) && /内功系数/.test(chTxt) && /系数 330/.test(chTxt) && /独有武功/.test(chTxt) && /师门任务/.test(chTxt) && /800 级/.test(chTxt),
       'rows=' + chRows + ' ' + chTxt.slice(0, 120));
     const chM = await pg.evaluate(() => {
       const t = document.querySelector('table.choose'), tw = t && t.closest('.tw'), tr = t && t.querySelector('tbody tr');

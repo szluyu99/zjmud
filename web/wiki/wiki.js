@@ -4763,23 +4763,33 @@
         if (at) { const r = regionOf(at); reg[r] = (reg[r] || 0) + 1; }
       }
       const unique = [...skills].filter((s) => (skillFams.get(s) || new Set()).size === 1);
+      // 本门师父能教的最高内功加成系数，方便比较「入门后内力上限能推到多高」。
+      let bestF = null;
+      for (const s of skills) {
+        const sk = D.skills[s];
+        const m = /(\d+)\s*\*\s*(\d+)\s*\/\s*100\s*\/\s*200/.exec((sk && sk.st && sk.st.ni) || '');
+        if (!m) continue;
+        const c = +m[1] * +m[2];
+        if (!bestF || c > bestF.c) bestF = { id: s, c };
+      }
       const q = ((D.quests && D.quests.families) || []).find((x) => x.fam === k);
       const qn = q ? String(q.file || '').replace(/\.c$/, '') : '';
       const qr = qn && D.npcs[qn] && (D.npcs[qn].at || [])[0];
       const region = Object.entries(reg).sort((a, b) => b[1] - a[1])[0];
-      rows.push({ k, t, low: t[0], maxLv, unique, q, qn, qr, region: region ? region[0] : '' });
+      rows.push({ k, t, low: t[0], maxLv, unique, bestF, q, qn, qr, region: region ? region[0] : '' });
     }
     rows.sort((a, b) => b.maxLv - a.maxLv || b.t.length - a.t.length);
     const body = rows.map((r) => '<tr><td>' + link('fam', r.k, r.k) + '<br><span class="muted">' + r.t.length + ' 位收徒</span></td>' +
       '<td data-l="最好拜的师父／条件">' + npcLink(r.low[0]) + '<br><span class="muted">' + (extra(r.low[1]).length ? extra(r.low[1]).map(esc).join('；') : '没有额外条件') + '</span></td>' +
       '<td class="n" data-l="教学上限">' + r.maxLv + ' 级</td>' +
+      '<td class="n" data-l="内功系数">' + (r.bestF ? skLink(r.bestF.id) + '<br><span class="muted">系数 ' + r.bestF.c + '</span>' : '<span class="muted">—</span>') + '</td>' +
       '<td data-l="独有武功">' + (r.unique.length ? r.unique.slice(0, 5).map(skLink).join('、') + (r.unique.length > 5 ? ' 等 ' + r.unique.length + ' 门' : '') : '<span class="muted">没有独占武功</span>') + '</td>' +
       '<td data-l="师门任务">' + (r.q ? (r.qr ? roomLink(r.qr) + ' ' : '') + (D.npcs[r.qn] ? npcLink(r.qn) : esc(r.qn)) : '<span class="muted">本版没有师门任务</span>') + '</td>' +
       '<td data-l="主要所在地">' + (r.region ? link('region', r.region, regionName(r.region)) : '<span class="muted">位置不固定</span>') + '</td></tr>').join('');
     return '<h2>选门派</h2>' +
-      '<div class="muted">把各家的入门难度、能教到的最高等级、别的门派学不到的武功和师门任务放在一起。入门条件只列<b>最容易拜的那位师父</b>的额外条件；教学上限取本门所有师父里的最高值，不代表同一位师父全教到这么高。</div>' +
-      section('横向对比', '<div class="tw"><table class="choose cardtbl"><thead><tr><th>门派</th><th>最好拜的师父 / 条件</th><th class="n">教学上限</th><th>独有武功</th><th>师门任务</th><th>主要所在地</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
-        '<p class="muted">「独有武功」指只由这一家的师父教的武功；同一个技能由别家师父也能教的，不算独有。收徒条件的完整判定见各家<a href="#/fam/">门派页</a>和<a href="#/learn">收徒</a>页；判师、出师和清理门户的代价见<a href="#/school">师徒</a>。</p>');
+      '<div class="muted">把各家的入门难度、能教到的最高等级、本门最好的内功系数、别的门派学不到的武功和师门任务放在一起。入门条件只列<b>最容易拜的那位师父</b>的额外条件；教学上限取本门所有师父里的最高值，不代表同一位师父全教到这么高。内功系数只算师父能教的内功，系数越高，同等级给的内力上限越多。</div>' +
+      section('横向对比', '<div class="tw"><table class="choose cardtbl"><thead><tr><th>门派</th><th>最好拜的师父 / 条件</th><th class="n">教学上限</th><th class="n">内功系数</th><th>独有武功</th><th>师门任务</th><th>主要所在地</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+        '<p class="muted">「独有武功」指只由这一家的师父教的武功；同一个技能由别家师父也能教的，不算独有。内功系数的算法和排行见<a href="#/neili">内功与内力上限</a>。收徒条件的完整判定见各家<a href="#/fam/">门派页</a>和<a href="#/learn">收徒</a>页；判师、出师和清理门户的代价见<a href="#/school">师徒</a>。</p>');
   }
   // ---------- 时间账：能确定的时间和收益 ----------
   function timePage() {
