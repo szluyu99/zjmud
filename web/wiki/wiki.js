@@ -787,6 +787,7 @@
       c('#/switchforce', '内功切换与遗忘', '换内功清零、兼容判断和 abandon 代价') +
       c('#/pretend', '易容与面具', '易容条件、面具来源和巡捕识破') +
       c('#/persuade', '渡世济人', '峨嵋劝架的判定、收益与技能来源') +
+      c('#/meditate', '门派静修', '少林静修与峨嵋静坐的门槛和结算') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2733,6 +2734,27 @@
         '<li>第一次成功劝架时，<code>improve_skill</code> 会把这门技能从无到有建到 0 级，然后按上面给的熟练度往上涨；不需要先学。</li>' +
         '<li>NPC 里峨嵋派的人有到 160 级的（灭绝师太），但那是 NPC 的数值，不是玩家教学上限。</li></ul>' +
         '<p class="muted">源码：<code>cmds/skill/persuade.c</code>、<code>kungfu/skill/persuading.c</code>、<code>feature/skill.c</code> 的 <code>improve_skill</code>、峨嵋派 NPC 的 <code>set_skill("persuading", …)</code>。</p>');
+  }
+
+  // 门派静修：少林 jingxiu 参禅、峨嵋 jingzuo 静坐，各自的门槛和结算。
+  function meditatePage() {
+    return '<h2>门派静修：少林静修与峨嵋静坐</h2><div class="muted">两条只在门派内可用的修行命令：少林 <code>jingxiu</code> 用精神换禅宗心法熟练度；峨嵋 <code>jingzuo</code> 把自己定住 1–45 秒，醒来换潜能和经验。都不能在 <code>no_fight</code> 房间里做。</div>' +
+      section('两条命令的门槛', '<div class="tw"><table class="cardtbl"><thead><tr><th>命令</th><th>门派</th><th>前置</th><th>消耗 / 时间</th></tr></thead><tbody>' +
+        '<tr><td data-l="命令"><code>jingxiu</code>（静修）</td><td data-l="门派">少林派</td><td data-l="前置">精神 ≥50；' + skLink('buddhism') + ' ≥200；不在战斗、不忙；房间不能 <code>no_fight</code>。</td><td data-l="消耗 / 时间">精神 40–49；自己忙 1–3 秒；没有冷却。</td></tr>' +
+        '<tr><td data-l="命令"><code>jingzuo</code>（静坐）</td><td data-l="门派">峨嵋派</td><td data-l="前置">有效精神 ≥50；' + skLink('mahayana') + ' ≥40；不在战斗、不忙；房间不能 <code>no_fight</code>；距上次静坐 ≥120 秒。</td><td data-l="消耗 / 时间">被定住 1–45 秒；醒来时精神 −15、精神创伤 −3（房间若为 <code>no_fight</code> 再多 −5）。</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">两条命令都先查房间的 <code>no_fight</code>；峨嵋静坐还会在结算时再看一次当时所在的房间，所以静坐期间房间属性变了会影响最后的创伤。</p>') +
+      section('少林静修：只涨禅宗心法', '<ul class="plainlist">' +
+        '<li>成功一次固定耗精神 <code>40 + random(10)</code>，禅宗心法熟练度 +<code>5 + random(先天悟性)</code>。</li>' +
+        '<li>自己忙 <code>1 + random(3)</code> 秒；没有经验、潜能或实战收益，纯练' + skLink('buddhism') + '。</li>' +
+        '<li>提示语按随机三种之一播放（入定／魂游天外／似梦似醒），但效果完全相同。</li></ul>') +
+      section('峨嵋静坐：定住自己换潜能和经验', '<ul class="plainlist">' +
+        '<li>开始后设置 <code>block_msg/all</code>、<code>no_get</code>、<code>no_get_from</code>，并用 <code>disable_player</code> 把人标成「静坐中」；1–45 秒后自动醒来。别人不能在这时把你搬走或拿走东西。</li>' +
+        '<li>结算时先按' + skLink('mahayana') + '等级和经验做两段封顶：<code>skillslvl = 大乘等级</code>，超过 100 的部分按 <code>(等级−100)÷2 + 100</code> 折算；<code>exppot = 实战经验÷100,000</code>，超过 150 按 <code>(经验−150)÷4 + 100</code>，超过 50 按 <code>(经验−50)÷2 + 50</code>。</li>' +
+        '<li>潜能收益 <code>addp = random(skillslvl)÷5 + 先天悟性÷10</code>；经验收益 <code>addc = random(skillslvl)÷3 + exppot</code>。</li>' +
+        '<li>经验 ≥1,500,000、≥3,000,000、≥5,000,000 时，经验收益分别再除以 2（三段累加，最高会变成原来的 1/8）。</li>' +
+        '<li>醒来后 <code>improve_potential(addp)</code>、实战经验 +addc，记录 <code>jingzuo_time</code>，并提示「感觉到好累」。</li></ul>') +
+        '<p class="muted">源码：<code>cmds/skill/jingxiu.c</code>、<code>cmds/skill/jingzuo.c</code>；门派限制写死在命令第一段。</p>';
   }
 
   // 吸功与斗转：三门吸功的被动免伤与主动吸取，加上斗转星移的化解与反弹。
@@ -10780,6 +10802,7 @@ function changesPage() {
     ['switchforce', '内功切换与遗忘', '内功 切换 enable force abandon 遗忘 散功 valid_force 兼容 改投 当前内力清零', '换内功的代价、兼容表和 abandon 规则'],
     ['pretend', '易容与面具', '易容 易容术 pretending 面具 mask pretend 驻颜 百变道人 张三 阿朱 百变神通 萧员外 湘湘', '面具来源、使用条件、伪装效果和巡捕识破'],
     ['persuade', '渡世济人', '渡世济人 劝架 persuade quanjia persuading 峨嵋 福缘 精神 stop', '峨嵋专属劝架的判定、成功收益与技能来源'],
+    ['meditate', '门派静修', '静修 静坐 jingxiu jingzuo 少林 峨嵋 禅宗心法 大乘涅磐功 潜能 经验', '少林静修与峨嵋静坐的门槛、消耗和结算'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -11001,7 +11024,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11821,6 +11844,7 @@ function changesPage() {
       ['switchforce', '内功切换与遗忘', '换内功清零、兼容判断和 abandon 代价'],
       ['pretend', '易容与面具', '面具来源、使用条件与巡捕识破'],
       ['persuade', '渡世济人', '峨嵋劝架的判定、收益与技能来源'],
+      ['meditate', '门派静修', '少林静修与峨嵋静坐的门槛和结算'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -12124,7 +12148,7 @@ function changesPage() {
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -12339,6 +12363,7 @@ function changesPage() {
       case 'switchforce': html = switchForcePage(); break;
       case 'pretend': html = pretendPage(); break;
       case 'persuade': html = persuadePage(); break;
+      case 'meditate': html = meditatePage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
