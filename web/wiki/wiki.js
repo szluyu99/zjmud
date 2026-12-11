@@ -2081,16 +2081,25 @@
     if (itemKind(i) === '武器') baseCmds.push('wield ' + cmdId, 'hand ' + cmdId);
     const itemCmds = [...new Set([...(i.acts || []), ...baseCmds])];
     const fromBrief = WHERE_OF(i, f) || sourceWord(i) || '资料里没写';
-    const mudingNote = {
+    const extraNote = {
       '/clone/misc/muding': '抓虫、练毒和制毒的权重与公式见<a href="#/muding">毒虫与木鼎</a>。',
       '/clone/misc/swmuding': '阿紫身上那只容量 700 的鼎；抓虫、练毒和制毒见<a href="#/muding">毒虫与木鼎</a>。',
       '/clone/misc/xiangliao': '点香抓虫每次消耗 1 份；去哪拿、抓什么虫见<a href="#/muding">毒虫与木鼎</a>。',
       '/clone/misc/duwan': '木鼎 <code>make du</code> 炼出的毒丸；等级和持续值算法见<a href="#/muding">毒虫与木鼎</a>，涂毒见<a href="#/poison">毒药与涂毒</a>。',
+      '/clone/book/zhengpu': '古筝技法书，能读到 10–150 级；演奏与曲目见<a href="#/music">琴箫与曲谱</a>。',
+      '/clone/book/qin': '弹琴技法书，能读到 10–150 级；演奏与曲目见<a href="#/music">琴箫与曲谱</a>。',
+      '/clone/book/xiaopu': '吹箫技法书，能读到 10–150 级；演奏与曲目见<a href="#/music">琴箫与曲谱</a>。',
+      '/d/baituo/obj/zheng': '古筝：<code>play &lt;曲目&gt;</code>，对应古筝技法；曲目效果见<a href="#/music">琴箫与曲谱</a>。',
+      '/d/baituo/obj/tiezheng': '铁筝：<code>play &lt;曲目&gt;</code>，对应古筝技法；曲目效果见<a href="#/music">琴箫与曲谱</a>。',
+      '/d/changan/npc/obj/muqin': '木琴：<code>play &lt;曲目&gt;</code>，对应弹琴技法；曲目效果见<a href="#/music">琴箫与曲谱</a>。',
+      '/d/dali/npc/obj/yaoqin': '瑶琴：<code>play &lt;曲目&gt;</code>，对应弹琴技法；曲目效果见<a href="#/music">琴箫与曲谱</a>。',
+      '/d/taohua/obj/zhuxiao': '竹萧：<code>play &lt;曲目&gt;</code>，对应吹箫技法；曲目效果见<a href="#/music">琴箫与曲谱</a>。',
+      '/d/xingxiu/obj/dongbula': '冬不拉：<code>play dongbula</code> 只随机说三句歌词，不需要技法或曲目；完整列表见<a href="#/music">琴箫与曲谱</a>。',
     }[f];
     return '<h2>' + esc(i.name) + '</h2><div class="muted">' + esc(itemKindText(i)) + (i.skt ? ' · ' + esc(skName(i.skt)) : '') + (i.at ? ' · ' + esc(i.at) : '') +
       (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
       (i.dyn ? '<div class="note">动态产出：' + esc(i.dyn.how) + '（源码 <code>' + esc(i.dyn.f) + '</code>）。它不是固定货架，也不是零引用模板。</div>' : '') +
-      (mudingNote ? '<p class="muted">' + mudingNote + '</p>' : '') +
+      (extraNote ? '<p class="muted">' + extraNote + '</p>' : '') +
       (sameItems.length ? section('同名的其他几件（' + sameItems.length + '）', '<p class="muted">源码里还有 ' + sameItems.length + ' 个同名但不同文件的物品，价格和来源可能不同；这里不逐条展开。</p><p><a class="btn" href="#/sameitems">看同名物品对照 →</a></p>') : '') +
       kv([['单位', i.unit ? (i.unit === 'Щ' ? 'Щ（源码把单位写成了这个乱码字符，游戏里也这样显示）' : i.unit) : ''], ['材质', i.material ? (MAT_K[i.material] || i.material) : ''], ['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '源码没标价（不是 0 文）')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '源码没写重量')],
         ['元宝商城', mallItem ? '<a href="#/mall">' + mallItem.yuanbao + ' 元宝</a>' + (mallItem.noShop ? '<span class="muted">（不摆出来）</span>' : '') : ''],
@@ -2480,6 +2489,52 @@
       '<form class="searchbar" id="idclash-form"><input id="idclash-q" type="search" placeholder="按 id 或名字筛，例如：cloth、sword、长剑"><button type="submit">筛选</button></form>' +
       '<p class="muted">当前 <b id="idclash-count">' + list.length + '</b> 个 id。</p>' +
       '<div class="tw"><table class="cardtbl"><thead><tr><th>id</th><th>共用的对象</th></tr></thead><tbody id="idclash-body">' + rows + '</tbody></table></div>';
+  }
+
+  // 琴箫是一整套知识类武学：三种演奏技法 + 七首曲子，效果分别写在各自的 do_effect 里。
+  function musicPage() {
+    const instr = [
+      ['/d/baituo/obj/zheng', '古筝技法', '白驼山·武器库地上，标价 50 文'],
+      ['/d/baituo/obj/tiezheng', '古筝技法', '欧阳锋身上，标价 5,000 文'],
+      ['/d/changan/npc/obj/muqin', '弹琴技法', '长安刘老实卖，标价 50 文'],
+      ['/d/dali/npc/obj/yaoqin', '弹琴技法', '大理歌女身上，标价 300 文'],
+      ['/d/taohua/obj/zhuxiao', '吹箫技法', '桃花岛·道具房地上，标价 10 文'],
+      ['/d/xingxiu/obj/dongbula', '不需要技法', '星宿买卖提卖 100 文，阿凡提身上也有；<code>play dongbula</code> 只随机唱三句词'],
+    ];
+    const tech = [
+      ['guzheng-jifa', [['/kungfu/class/ouyang/ouyangfeng', 300], ['/kungfu/class/ouyang/ouyangke', 125]], '/clone/book/zhengpu', '基础悟性 &lt;24 且有效悟性 &lt;35 时拒绝（<code>query("int") &lt; 24 &amp;&amp; query_int() &lt; 35</code>）'],
+      ['tanqin-jifa', [['/kungfu/class/huashan/linghu', 250]], '/clone/book/qin', '基础悟性 &lt;24 直接拒绝'],
+      ['chuixiao-jifa', [['/kungfu/class/taohua/huang', 300]], '/clone/book/xiaopu', '基础悟性 &lt;24 直接拒绝'],
+    ];
+    const songs = [
+      ['xiaoao-jianghu', '笑傲江湖曲', '箫／琴', '曲 ≥100；听众 30 秒内先听过箫（或琴）、再由另一个人接上，就触发合奏：攻和闪避 +min(曲等级, 听众基本内功)÷6，持续 曲等级÷2 秒。源码里琴的“另一半”也记成琴，所以两个人先后弹琴同样能合奏。'],
+      ['qingxin-pushan', '清心普善咒', '琴', '弹琴技法÷2 + 曲 ≥100；同屋除自己外每个人回复精神 random(lvl÷10)+10。'],
+      ['taohua-yuan', '桃花怨', '箫', '吹箫技法÷2 + 曲 ≥100；回精效果和清心普善咒一样。'],
+      ['bihai-chaosheng', '碧海潮生曲', '箫', '吹箫技法÷2 + 曲 ≥150，禁战斗／禁啸房间不生效；对同屋活人判 <code>lvl = (lvl÷5 + 基本内功)÷2</code>，对方曲等级达到你的 2/3 就跳过；<code>lvl+random(lvl)</code> 低于对方内功则被顶住；否则按（你的最大内力 − 对方最大内力）÷10 掉精神、÷3 受伤，并直接开打。'],
+      ['xiyu-tiezheng', '西域铁筝音', '筝', '古筝技法÷2 + 曲 ≥150，判定和伤害同碧海潮生曲，只是换成古筝音。'],
+      ['wushe-qu', '舞蛇曲', '筝', '古筝技法÷2 + 曲 ≥50；禁战斗房间无效。内力 ≥50，演奏耗 20+random(10)；房间要有 <code>resource/snake</code> 名单，场上蛇 ≤12 且 <code>random(150+lvl) ≥ 150</code> 才引出一条，蛇毒等级再 +random(lvl÷5)。'],
+      ['chinese-anthem', '义勇军进行曲', '箫／琴', '曲 ≥200；同屋若有人正在打 <code>nation</code> 为「日本」的对手，那名攻击者额外连击 (曲−200)÷10 次（最多 10 次）。资料里没有教这首的 NPC 或书。'],
+    ];
+    return '<h2>琴箫与曲谱</h2><div class="muted">琴、筝、箫不是摆设：三套知识类技法各对应一类乐器，学会曲目后 <code>play &lt;曲目&gt;</code> 就能演奏。演奏本身要忙 3–5 秒，真正的效果写在每首曲子的 <code>do_effect()</code> 里。</div>' +
+      section('怎么演奏', '<ul class="plainlist">' +
+        '<li>身上带着乐器，输入 <code>play &lt;曲目代码&gt;</code>，例如 <code>play xiaoao-jianghu</code>；也可以写成 <code>play &lt;曲目&gt; with &lt;乐器id&gt;</code>。</li>' +
+        '<li>乐器必须属于这套技法（筝／琴／箫），曲子也必须写成能由这套技法演奏（<code>valid_enable</code>）；不会这首曲会提示「你不会演奏这首曲子」。</li>' +
+        '<li>演奏后 <code>start_busy(3 + random(3))</code>；同时把曲目等级加上技法等级的一半当作“演奏水平”，只影响描述文字，实际效果按每首曲子自己的公式。</li>' +
+        '<li>三种技法都是 <code>knowledge</code> 类：找师父请教，或读对应的谱（都能读到 10–150 级）。</li></ul>') +
+      section('乐器与技法', '<div class="tw"><table class="cardtbl"><thead><tr><th>乐器</th><th>对应技法</th><th>在哪拿</th></tr></thead><tbody>' +
+        instr.map(([f, t, s]) => '<tr><td data-l="乐器">' + itemLink(f) + '</td><td data-l="对应技法">' + (t === '不需要技法' ? esc(t) : esc(t)) + '</td><td data-l="在哪拿">' + s + '</td></tr>').join('') +
+        '</tbody></table></div>' +
+        '<p class="muted">四种乐器文件分别继承 <code>MI_ZHENG</code>、<code>MI_QIN</code>、<code>MI_XIAO</code>（见 <code>include/music.h</code>）；冬不拉是自己写的 <code>do_play</code>，和三套技法无关。</p>') +
+      section('三套演奏技法', '<div class="tw"><table class="cardtbl"><thead><tr><th>技法</th><th>谁能教到几级</th><th>可读的谱</th><th>学习门槛</th></tr></thead><tbody>' +
+        tech.map(([s, ts, b, gate]) => '<tr><td data-l="技法">' + skLink(s) + '</td><td data-l="谁能教">' +
+          ts.map(([f, lv]) => npcLink(f) + ' ' + lv + ' 级').join('、') + '</td><td data-l="可读的谱">' + itemLink(b) + '</td><td data-l="学习门槛">' + gate + '</td></tr>').join('') +
+        '</tbody></table></div>') +
+      section('七首曲目与效果', '<div class="tw"><table class="cardtbl"><thead><tr><th>曲目</th><th>乐器</th><th>效果（源码）</th></tr></thead><tbody>' +
+        songs.map(([s, nm, ins, eff]) => '<tr><td data-l="曲目"><b>' + esc(nm) + '</b><br><span class="muted"><code>' + esc(s) + '</code> · ' + (D.skills[s] ? skLink(s) : '') + '</span></td>' +
+          '<td data-l="乐器">' + esc(ins) + '</td><td data-l="效果">' + eff + '</td></tr>').join('') +
+        '</tbody></table></div>' +
+        '<p class="muted">曲目代码就是 <code>play</code> 后面的参数。笑傲江湖曲、清心普善咒向令狐冲学（250 级）；碧海潮生曲、桃花怨向黄药师学（300／250 级）；舞蛇曲向欧阳锋或欧阳克学（300／125 级）；西域铁筝音向欧阳锋学（300 级）。</p>') +
+      '<p class="muted">源码：<code>inherit/misc/_zheng.c</code>、<code>_qin.c</code>、<code>_xiao.c</code>、<code>kungfu/skill/{guzheng,tanqin,chuixiao}-jifa.c</code> 与各曲目文件。</p>';
   }
 
   // 信箱是 clone/misc/mailbox.c 里挂五个命令的临时物品；信件本体存在 /data/mail/<首字母>/<id>。
@@ -10309,6 +10364,7 @@ function changesPage() {
     ['muding', '毒虫与木鼎', '毒虫 木鼎 神木王鼎 香料 冰蚕 练毒 制毒 毒丸 liandu make du', '点香抓虫的权重、冰蚕条件、练毒与制毒的公式'],
     ['idclash', '同名 id', 'id 别名 冲突 重名 cloth sword dan book 命令 拿错', '同一个 id 被多件物品或人物共用时的对照'],
     ['mail', '驿站与信箱', '信箱 邮件 寄信 收信 mail from read forward discard 杜宽 驿站', '怎么拿信箱、五个寄信命令和信件存在哪'],
+    ['music', '琴箫与曲谱', '琴 筝 箫 乐器 演奏 play 曲目 技法 笑傲江湖 碧海潮生 清心普善 舞蛇 桃花怨 铁筝 冬不拉 琴谱 筝谱 箫谱', '乐器来源、三套演奏技法、七首曲目的实际效果'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10530,7 +10586,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11339,6 +11395,7 @@ function changesPage() {
       ['muding', '毒虫与木鼎', '抓虫权重、冰蚕条件、练毒和制毒公式'],
       ['idclash', '同名 id', '同一个 id 被多件物品或人物共用的对照'],
       ['mail', '驿站与信箱', '拿信箱、寄信、转发和读信的五个命令'],
+      ['music', '琴箫与曲谱', '乐器来源、演奏技法与七首曲目的效果'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -11632,13 +11689,13 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -11844,6 +11901,7 @@ function changesPage() {
       case 'muding': html = mudingPage(); break;
       case 'idclash': html = idClashPage(); break;
       case 'mail': html = mailPage(); break;
+      case 'music': html = musicPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
       case 'samenpcs': html = sameNpcsPage(); break;
       case 'samerooms': html = sameRoomsPage(); break;
