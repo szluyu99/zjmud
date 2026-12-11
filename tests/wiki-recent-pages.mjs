@@ -271,6 +271,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /大乘涅磐功 ≥40/.test(mdTxt2) && /120 秒/.test(mdTxt2) && /40 \+ random\(10\)/.test(mdTxt2) &&
       /random\(skillslvl\)/.test(mdTxt2) && /block_msg\/all/.test(mdTxt2) && /1–45 秒/.test(mdTxt2),
     mdTxt2.slice(0, 260));
+  const paTxt = await open('/paint');
+  check('zjmud: 绘画与地图页写清收益、作画和建房死路',
+    /绘画与地图/.test(paTxt) && /map here/.test(paTxt) && /20 \+ random\(30\)/.test(paTxt) && /been_known/.test(paTxt) &&
+      /draw here/.test(paTxt) && /30–79/.test(paTxt) && /query_autoload/.test(paTxt) && /price_build/.test(paTxt) && /鲁班/.test(paTxt),
+    paTxt.slice(0, 260));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -336,7 +341,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
