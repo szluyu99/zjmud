@@ -109,7 +109,7 @@ tools/                   百科实测工具
 
 ## 百科
 
-`web/wiki/` 在构建时用无头 FluffOS 导出游戏数据，再由 `gen.mjs` 加工成 `site/wiki/zjmud.*.json`；`wiki.js` 是一个纯静态的 hash 路由单页。百科只覆盖书剑江湖和远征。改完百科后先本地构建，再跑 `node tests/smoke.mjs site zjmud zjrogue`，绿了再推送。
+`web/wiki/` 在构建时用无头 FluffOS 导出游戏数据，再由 `gen.mjs` 加工成 `site/wiki/zjmud.*.json`；`wiki.js` 是一个纯静态的 hash 路由单页。百科只覆盖书剑江湖；远征是同一世界上的玩法，不再单独做百科（它的数据仍会生成一份给游戏小地图用）。改完百科后先本地构建，再跑 `WIKI_ONLY=1 node tests/smoke.mjs site zjmud`，绿了再推送。
 
 ## 来源与版权
 
