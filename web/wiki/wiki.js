@@ -2725,7 +2725,7 @@
       section('判定与结果', '<ul class="plainlist">' +
         '<li>念完经不是立刻生效，而是 3 秒后结算；这 3 秒里目标离开房间就失败。</li>' +
         '<li><code>sp = 渡世济人等级 + 福缘×5</code>（最少 1），<code>dp = 目标当前精神</code>。</li>' +
-        '<li>成功判定：<code>random(sp + dp) &gt; dp</code>，也就是概率约 <code>sp ÷ (sp + dp)</code>。成功后目标 <code>remove_all_enemy(1)</code>，停止当前所有战斗。</li>' +
+        '<li>成功判定：<code>random(sp + dp) &gt; dp</code>，也就是概率 <code>(sp−1) ÷ (sp + dp)</code>。成功后目标 <code>remove_all_enemy(1)</code>，停止当前所有战斗。</li>' +
         '<li>成功时自己涨 <code>2 × random(先天悟性)</code> 点渡世济人熟练度，潜能没到上限时 +1 潜能、+2 实战经验；不忙的话自己忙 3 秒。</li>' +
         '<li>失败时再判一次 <code>random(sp) &gt; dp ÷ 2</code>：中了对方会喝一句「滚！」；没中就是「理都不理」。</li></ul>') +
       section('这门技能怎么涨', '<ul class="plainlist">' +
