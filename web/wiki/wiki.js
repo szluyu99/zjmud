@@ -2482,6 +2482,33 @@
       '<div class="tw"><table class="cardtbl"><thead><tr><th>id</th><th>共用的对象</th></tr></thead><tbody id="idclash-body">' + rows + '</tbody></table></div>';
   }
 
+  // 信箱是 clone/misc/mailbox.c 里挂五个命令的临时物品；信件本体存在 /data/mail/<首字母>/<id>。
+  function mailPage() {
+    const mb = D.items['/clone/misc/mailbox'];
+    return '<h2>驿站与信箱</h2><div class="muted">游戏里能寄信：扬州驿站找驿长要一个自己的信箱，然后 <code>mail</code>、<code>from</code>、<code>read</code>、<code>forward</code>、<code>discard</code> 五个命令。信件按玩家 id 存在存档目录里，和在线离线无关。</div>' +
+      section('先要一个信箱', '<ul class="plainlist">' +
+        '<li>到' + roomLink('/d/city/postofficer') + '找' + npcLink('/d/city/npc/post_officer') + '（驿长杜宽），<code>ask post officer about 寄信</code> 或 <code>ask post officer about 收信</code>，都会把一个' + (mb ? itemLink('/clone/misc/mailbox') : '信箱') + '放进你身上。</li>' +
+        '<li>他只在驿站（自己的 startroom）给；走开以后问会说「请您等一下到驿站来找我吧」。身上已经有一个信箱时会说「你的信箱还在吧？」。</li>' +
+        '<li>信箱写着你名字、绑定 owner id，<b>不能丢、不能塞进别的容器</b>；主人死了信箱跟着销毁，但信还留在存档里，重新要一个就能看到。</li></ul>') +
+      section('五个命令', '<div class="tw"><table class="cardtbl"><thead><tr><th>命令</th><th>做什么</th></tr></thead><tbody>' +
+        '<tr><td data-l="命令"><code>from</code></td><td data-l="做什么">列出信箱里所有信：编号、标题、寄信人。没有信会提示「目前没有任何信件」。</td></tr>' +
+        '<tr><td data-l="命令"><code>mail &lt;某人&gt;</code></td><td data-l="做什么">先输入标题（直接回车就是「无题」），再进编辑器写正文，最后问你要不要给自己留一份备份（<code>y/n</code>，默认不留），然后寄出。</td></tr>' +
+        '<tr><td data-l="命令"><code>read &lt;编号&gt;</code></td><td data-l="做什么">显示这封信的标题、寄信人和正文；编号从 <code>from</code> 列表里看。</td></tr>' +
+        '<tr><td data-l="命令"><code>forward &lt;编号&gt; &lt;某人&gt;</code></td><td data-l="做什么">把原信转寄给别人：标题、正文和时间照搬，寄信人写成「原寄信人/转寄自你的名字」。</td></tr>' +
+        '<tr><td data-l="命令"><code>discard &lt;编号&gt;</code></td><td data-l="做什么">从信箱里删掉这封信并立刻存档。</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">命令只在信箱放在你身上时注册（<code>init()</code> 判断 <code>environment()==this_player()</code>），所以别人身上的信箱、或者掉在地上的信箱不能直接用。</p>') +
+      section('信怎么送到', '<p>收信人按玩家 id 查 <code>/data/user/&lt;首字母&gt;/&lt;id&gt;.o</code>：文件不存在就直接回「没有这个人存在」，也不会扣钱（驿站牌子写着所有邮件免费）。</p>' +
+        '<ul class="plainlist"><li>人在线：信立刻进他身上的信箱，并收到一行「杜宽(Post officer)告诉你：有您的信！请到驿站来一趟...」。</li>' +
+        '<li>人不在线：新建一个信箱对象、读入他的存档、把信追加进去并保存；等他下次上线、再找驿长要信箱就能看到。</li>' +
+        '<li>信件字段只有寄信人、标题、收信人、时间、正文五项，没有附件、没有已读回执。</li></ul>') +
+      section('源码里的边角', '<ul class="plainlist">' +
+        '<li>驿站的房间描述末尾写着「向杜宽要任务为 squest」，但全库只有这一行出现 <code>squest</code>；杜宽的问话只处理「寄信」「收信」，没有任务代码，这句是旧描述残留。</li>' +
+        '<li>另有一件' + (D.items['/clone/misc/msgd'] ? itemLink('/clone/misc/msgd') : '新闻广播') + '，命令是 <code>addmsg</code>、<code>listmsg</code>、<code>delmsg</code>，那是管理员的新闻公告，不是玩家邮件。</li>' +
+        '<li>阅读命令会把 <code>new_mail</code> 设成存档文件的字节数，而不是未读封数；不要拿它当未读计数。</li></ul>' +
+        '<p class="muted">源码：<a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/clone/misc/mailbox.c">clone/misc/mailbox.c</a> · <a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/d/city/npc/post_officer.c">d/city/npc/post_officer.c</a></p>');
+  }
+
   // 154 本可读的书散在 383 门武功里；这里按武功归堆，把能读到多少级、要多少经验和每行耗神列清楚。
   function booksPage() {
     const books = Object.entries(D.items).filter(([, i]) => i.book && i.book.s).sort((a, b) => {
@@ -5676,6 +5703,7 @@ function changesPage() {
       section('当铺（坏了的）', '<p>源码里登记了 <b>' + pawn.length + '</b> 间当铺（' + pawn.map((x) => esc(x.city) + ' ' + roomLink(x.id)).join('、') + '），但每间都没有老板、典当函数也是空壳，<b>现在当不了东西</b>。别专门跑一趟；换钱走<a href="#/money">赚钱</a>页里的路子。</p>') +
       section('武庙', '<p><a href="#/room/' + encodeURIComponent((D.daily && D.daily.temple && D.daily.temple.room) || '/d/city/wumiao') + '">扬州武庙</a>：<code>day_sign</code> 签到，给 <b>5,000</b> 经验和潜能，再送一颗冲脉丹；死亡时替身傀儡也会把你送回这里。完整奖励见<a href="#/daily">每日</a>页。</p>') +
       section('镖局', '<p><a href="#/room/' + encodeURIComponent((D.escort && D.escort.room) || '/d/fuzhou/biaojuzt') + '">福州福威镖局</a>：找 ' + npcLink((D.escort && D.escort.giver) || '/d/fuzhou/hubiao/linzhennan') + ' 用 <code>' + esc((D.escort && D.escort.ask) || 'ask lin zhennan about 护镖') + '</code> 接镖。门槛、押金和奖励见<a href="#/escort">护镖</a>页。</p>') +
+      section('驿站', '<p>' + roomLink('/d/city/postofficer') + '的驿长' + npcLink('/d/city/npc/post_officer') + '负责收发信：问「寄信」或「收信」拿一个自己的信箱，再用 <code>mail</code>、<code>from</code>、<code>read</code>、<code>forward</code>、<code>discard</code> 收发。全免费，信件按玩家 id 存在存档里。命令和送达规则见<a href="#/mail">驿站与信箱</a>。</p>') +
       section('车马行', '<div class="tw"><table class="verify"><thead><tr><th>城市</th><th>马厩</th></tr></thead><tbody>' + places + '</tbody></table></div><p class="muted">车费、谁能免票和坐骑规则见<a href="#/mount">车马坐骑</a>页。</p>') +
       section('竞技场与屠人赛', '<p>门派竞技场共 <b>' + (JJ.arenas || []).length + '</b> 处，报名在各自门派的竞技场，见<a href="#/jj">门派竞技</a>；屠人赛在 <a href="#/room/' + encodeURIComponent((PK.rooms && PK.rooms.entry) || '/d/pk/entry') + '">屠人场入口</a> 找乌老大 <code>sign</code>，见<a href="#/pk">屠人赛</a>。</p>') +
       section('赌场', '<p>能玩的两处：<a href="#/room/' + encodeURIComponent((C.bigsmall && C.bigsmall.room) || '/d/city/daxiao') + '">扬州赌场</a>（押大小）、<a href="#/room/' + encodeURIComponent((C.dice && C.dice.room) || '/d/changan/duchang') + '">长安赌场</a>（摇骰子）。' + (deadCasino ? '<span class="muted">另有 ' + deadCasino + ' 源码里没有任何赌局动作，进不去。</span>' : '') + '赔率和抽水见<a href="#/casino">赌场</a>页。</p>') +
@@ -10280,6 +10308,7 @@ function changesPage() {
     ['books', '秘籍与读书', '秘籍 读书 study literate 识字 经验门槛 等级区间 耗神 悟性', '154 本书能读到几级、要什么门槛、每行耗多少精神和在哪拿'],
     ['muding', '毒虫与木鼎', '毒虫 木鼎 神木王鼎 香料 冰蚕 练毒 制毒 毒丸 liandu make du', '点香抓虫的权重、冰蚕条件、练毒与制毒的公式'],
     ['idclash', '同名 id', 'id 别名 冲突 重名 cloth sword dan book 命令 拿错', '同一个 id 被多件物品或人物共用时的对照'],
+    ['mail', '驿站与信箱', '信箱 邮件 寄信 收信 mail from read forward discard 杜宽 驿站', '怎么拿信箱、五个寄信命令和信件存在哪'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10501,7 +10530,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11309,6 +11338,7 @@ function changesPage() {
       ['books', '秘籍与读书', '书能读到几级、门槛、每行耗神和出处'],
       ['muding', '毒虫与木鼎', '抓虫权重、冰蚕条件、练毒和制毒公式'],
       ['idclash', '同名 id', '同一个 id 被多件物品或人物共用的对照'],
+      ['mail', '驿站与信箱', '拿信箱、寄信、转发和读信的五个命令'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -11602,11 +11632,11 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
-    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
+    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
@@ -11813,6 +11843,7 @@ function changesPage() {
       case 'books': html = booksPage(); break;
       case 'muding': html = mudingPage(); break;
       case 'idclash': html = idClashPage(); break;
+      case 'mail': html = mailPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
       case 'samenpcs': html = sameNpcsPage(); break;
       case 'samerooms': html = sameRoomsPage(); break;

@@ -194,6 +194,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 地点页链接同名的其他几间',
     /山路/.test(roomSameTxt) && /同名的其他地点|同名地点/.test(roomSameTxt) && /看全部同名地点/.test(roomSameTxt),
     roomSameTxt.slice(0, 180));
+  const mailTxt = await open('/mail');
+  check('zjmud: 驿站信箱页写清拿信箱、五个命令和送达规则',
+    /驿站与信箱/.test(mailTxt) && /杜宽/.test(mailTxt) && /forward/.test(mailTxt) && /没有这个人存在/.test(mailTxt) && /squest/.test(mailTxt),
+    mailTxt.slice(0, 200));
   const idTxt = await open('/idclash');
   const idRows = await pg.evaluate(() => document.querySelectorAll('#idclash-body tr').length);
   check('zjmud: 同名 id 页列出被多份文件共用的 id',
@@ -234,7 +238,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'books', 'muding', 'idclash', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
