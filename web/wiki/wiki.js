@@ -786,6 +786,7 @@
       c('#/unlock', '绝招怎么解锁', '哪些绝招要标记、每个标记是谁设置的') +
       c('#/switchforce', '内功切换与遗忘', '换内功清零、兼容判断和 abandon 代价') +
       c('#/pretend', '易容与面具', '易容条件、面具来源和巡捕识破') +
+      c('#/persuade', '渡世济人', '峨嵋劝架的判定、收益与技能来源') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -907,7 +908,7 @@
     const planKey = sameName.length ? id : s.name;
     return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
-      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : ['beiming-shengong', 'xixing-dafa', 'huagong-dafa', 'douzhuan-xingyi'].includes(id) ? '<p class="muted">挨打免伤、吸取内力的判定、吸星后患和斗转的反弹见<a href="#/absorb">吸功与斗转</a>。</p>' : (s.st && s.st.ni) ? '<p class="muted">这门内功每级给内力上限的加成和各门内功的排行见<a href="#/neili">内功与内力上限</a>；换内功的代价与兼容判断见<a href="#/switchforce">内功切换与遗忘</a>。</p>' : '') +
+      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : ['beiming-shengong', 'xixing-dafa', 'huagong-dafa', 'douzhuan-xingyi'].includes(id) ? '<p class="muted">挨打免伤、吸取内力的判定、吸星后患和斗转的反弹见<a href="#/absorb">吸功与斗转</a>。</p>' : id === 'persuading' ? '<p class="muted">这门技能没有正常学习入口，只能在成功劝架时上涨；判定与收益见<a href="#/persuade">渡世济人</a>。</p>' : (s.st && s.st.ni) ? '<p class="muted">这门内功每级给内力上限的加成和各门内功的排行见<a href="#/neili">内功与内力上限</a>；换内功的代价与兼容判断见<a href="#/switchforce">内功切换与遗忘</a>。</p>' : '') +
       section('游戏里的说法', helpSkillArts(id, s)) +
       (sameName.length ? section('同名的另一门武功', '<p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><div class="tags">' + sameName.map(([k2]) => skLink(k2).replace('<a ', '<a class="tag" ') + ' <code>' + esc(k2) + '</code>').join('') + '</div>') : '') +
       section('门派', Object.keys(fams).length ? '<div class="tags">' + Object.keys(fams).map((n) => link('fam', n, n).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
@@ -2712,6 +2713,26 @@
         '<li>它不改你的 id、武功、属性或门派，所以别人用 <code>id</code>、技能或战斗数值仍能认出你；巡捕抓人时会额外判定一次。</li></ul>') +
       section('巡捕怎么识破', '<p>巡捕的 <code>catch_killer</code> 会先看你的显示名字和真名是否不同；如果不同，再判 <code>random(易容术) &gt; 50</code>，成功就当作没看见，失败才喝破「你不就是在逃的某某吗」并动手。易容术 100 级约一半概率躲过，200 级约四分之三；这不是隐身，也不影响其他 NPC 认人。</p>') +
       section('源码', '<p class="muted"><code>kungfu/skill/pretending.c</code>、<code>clone/misc/mask.c</code>、<code>d/changan/npc/obj/book.c</code>、<code>d/changan/npc/yuanwai.c</code>、<code>d/yanziwu/npc/azhu.c</code>、<code>clone/npc/xunbu.c</code>、<code>help/system/miji</code>、<code>help/system/baowu</code>。</p>');
+  }
+
+  // 渡世济人：峨嵋专属的劝架指令，技能只能在成功劝架里涨。
+  function persuadePage() {
+    return '<h2>渡世济人</h2><div class="muted">峨嵋派的劝架指令：对正在打斗的人念经，成功就让他停手。它不看武功等级，只看 <code>persuading</code> 和福缘；这门技能也没有正常的学习入口，只能在成功劝架时自己涨。</div>' +
+      section('谁能用、对谁用', '<ul class="plainlist">' +
+        '<li>只有门派是<b>峨嵋派</b>的人能用，命令是 <code>persuade &lt;人物&gt; stop</code> 或 <code>quanjia &lt;人物&gt; stop</code>。</li>' +
+        '<li>房间不能是 <code>no_fight</code>；自己不能正在战斗；不能已经有一句劝架在等结果（临时标记 <code>dushi</code>）。</li>' +
+        '<li>目标必须同屋、活着、正在打斗，而且不能是峨嵋派；玩家不能劝巫师罢斗。</li></ul>') +
+      section('判定与结果', '<ul class="plainlist">' +
+        '<li>念完经不是立刻生效，而是 3 秒后结算；这 3 秒里目标离开房间就失败。</li>' +
+        '<li><code>sp = 渡世济人等级 + 福缘×5</code>（最少 1），<code>dp = 目标当前精神</code>。</li>' +
+        '<li>成功判定：<code>random(sp + dp) &gt; dp</code>，也就是概率约 <code>sp ÷ (sp + dp)</code>。成功后目标 <code>remove_all_enemy(1)</code>，停止当前所有战斗。</li>' +
+        '<li>成功时自己涨 <code>2 × random(先天悟性)</code> 点渡世济人熟练度，潜能没到上限时 +1 潜能、+2 实战经验；不忙的话自己忙 3 秒。</li>' +
+        '<li>失败时再判一次 <code>random(sp) &gt; dp ÷ 2</code>：中了对方会喝一句「滚！」；没中就是「理都不理」。</li></ul>') +
+      section('这门技能怎么涨', '<ul class="plainlist">' +
+        '<li><code>persuading</code> 是知识类技能，但 <code>valid_learn</code> 永远返回「渡世济人要在实践中提高」，所以师父教不了、也没有秘籍。</li>' +
+        '<li>第一次成功劝架时，<code>improve_skill</code> 会把这门技能从无到有建到 0 级，然后按上面给的熟练度往上涨；不需要先学。</li>' +
+        '<li>NPC 里峨嵋派的人有到 160 级的（灭绝师太），但那是 NPC 的数值，不是玩家教学上限。</li></ul>' +
+        '<p class="muted">源码：<code>cmds/skill/persuade.c</code>、<code>kungfu/skill/persuading.c</code>、<code>feature/skill.c</code> 的 <code>improve_skill</code>、峨嵋派 NPC 的 <code>set_skill("persuading", …)</code>。</p>');
   }
 
   // 吸功与斗转：三门吸功的被动免伤与主动吸取，加上斗转星移的化解与反弹。
@@ -10758,6 +10779,7 @@ function changesPage() {
     ['unlock', '绝招怎么解锁', '绝招 perform can_perform 解锁 标记 师父 问话 学绝招', '哪些绝招要标记、每个标记是谁设置的'],
     ['switchforce', '内功切换与遗忘', '内功 切换 enable force abandon 遗忘 散功 valid_force 兼容 改投 当前内力清零', '换内功的代价、兼容表和 abandon 规则'],
     ['pretend', '易容与面具', '易容 易容术 pretending 面具 mask pretend 驻颜 百变道人 张三 阿朱 百变神通 萧员外 湘湘', '面具来源、使用条件、伪装效果和巡捕识破'],
+    ['persuade', '渡世济人', '渡世济人 劝架 persuade quanjia persuading 峨嵋 福缘 精神 stop', '峨嵋专属劝架的判定、成功收益与技能来源'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10979,7 +11001,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11798,6 +11820,7 @@ function changesPage() {
       ['unlock', '绝招怎么解锁', '要 can_perform 标记的绝招和设置点'],
       ['switchforce', '内功切换与遗忘', '换内功清零、兼容判断和 abandon 代价'],
       ['pretend', '易容与面具', '面具来源、使用条件与巡捕识破'],
+      ['persuade', '渡世济人', '峨嵋劝架的判定、收益与技能来源'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -12101,7 +12124,7 @@ function changesPage() {
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -12315,6 +12338,7 @@ function changesPage() {
       case 'unlock': html = unlockPage(); break;
       case 'switchforce': html = switchForcePage(); break;
       case 'pretend': html = pretendPage(); break;
+      case 'persuade': html = persuadePage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
