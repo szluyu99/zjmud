@@ -282,6 +282,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /30 \+ random\(10\)/.test(inTxt) && /random\(sp\) < random\(dp\)/.test(inTxt) && /precise = 1000 ÷/.test(inTxt) &&
       /□/.test(inTxt) && /skills\|cha/.test(inTxt),
     inTxt.slice(0, 260));
+  const fcTxt = await open('/famcmd');
+  check('zjmud: 门派专属命令页列出丐帮/峨嵋/少林与失效折扣',
+    /门派专属命令/.test(fcTxt) && /beg/.test(fcTxt) && /check/.test(fcTxt) && /steal/.test(fcTxt) && /sleep/.test(fcTxt) &&
+      /persuade/.test(fcTxt) && /jingzuo/.test(fcTxt) && /jingxiu/.test(fcTxt) && /pay = 2000/.test(fcTxt) &&
+      /player_pay\(me, 10000 \+ item->value\(\)\)/.test(fcTxt) && /assist/.test(fcTxt),
+    fcTxt.slice(0, 260));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -347,7 +353,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
