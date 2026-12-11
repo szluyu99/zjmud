@@ -2724,6 +2724,31 @@ function stripC(src) {
   const deadNpc = deadNpcReview({ npcs, gap });
   // 挂机任务：adm/afk/ 下的文本任务文件，由 adm/daemons/afkd.c 读取；
   // 只有管理员能用 afk 命令开始，玩家心跳里按条件给奖励。
+  // 内部模块：守护进程与 feature（不进玩家页面，但决定行为）；说明取自文件开头的注释。
+  const internalTable = () => {
+    const out = [];
+    for (const [dir, label] of [['adm/daemons', '守护进程'], ['feature', '功能模块']]) {
+      let ents = [];
+      try { ents = fs.readdirSync(path.join(mudlibDir, dir)); } catch (e) { continue; }
+      for (const fn of ents.sort()) {
+        if (!fn.endsWith('.c')) continue;
+        let src = '';
+        try { src = fs.readFileSync(path.join(mudlibDir, dir, fn), 'utf8'); } catch (e) { continue; }
+        const head = [];
+        let inBlock = false;
+        for (const line of src.split('\n').slice(0, 30)) {
+          const t = line.trim();
+          if (inBlock) { head.push(t.replace(/\*\/.*$/, '').trim()); if (t.includes('*/')) inBlock = false; continue; }
+          if (t.startsWith('/*')) { inBlock = !t.includes('*/'); head.push(t.replace(/^\/+\*+/, '').replace(/\*\/.*$/, '').trim()); continue; }
+          if (t.startsWith('//')) { head.push(t.replace(/^\/+\s?/, '').trim()); continue; }
+          if (t) break; // 第一行代码之后就不是文件头注释了
+        }
+        const desc = head.find((x) => x && !/^[\w./-]+\.c$/.test(x) && !/^#/.test(x)) || '';
+        out.push({ g: label, f: '/' + dir + '/' + fn, desc: desc.slice(0, 180) });
+      }
+    }
+    return out;
+  };
   const afkTable = () => {
     const dir = path.join(mudlibDir, 'adm/afk');
     let names = [];
@@ -2749,7 +2774,7 @@ function stripC(src) {
     }
     return out;
   };
-  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, afk: afkTable(), dyn, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
+  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, afk: afkTable(), internal: internalTable(), dyn, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
     escort,
     reborn, tough, rules, verify };
 }

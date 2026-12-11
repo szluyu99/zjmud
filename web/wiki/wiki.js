@@ -5351,6 +5351,73 @@ function changesPage() {
       section('出处', '<p class="muted"><code>/adm/daemons/afkd.c</code>（读取、条件检查、按心跳发奖励）、<code>/cmds/adm/afk.c</code>（开始与重载）、<code>/inherit/char/char.c</code>（玩家心跳调用 <code>check_user</code>）。</p>');
   }
 
+  // ---------- 内部模块与工具 ----------
+  const INTERNAL_DESC = {
+    '/adm/daemons/combatd.c': '战斗结算：命中、伤害、招架、忙乱等',
+    '/adm/daemons/skilld.c': '技能与招式：练习、绝招、激发',
+    '/adm/daemons/npcd.c': 'NPC 生成与技能档位（levels 表）',
+    '/adm/daemons/questd.c': '任务询问：师门任务、货单、首席奖励等',
+    '/adm/daemons/familyd.c': '门派：首席弟子、五绝记录与奖励',
+    '/adm/daemons/channeld.c': '频道与全服公告',
+    '/adm/daemons/giftd.c': '节日礼包与在线奖励',
+    '/adm/daemons/eventd.c': '定时事件',
+    '/adm/daemons/natured.c': '昼夜、季节、天气',
+    '/adm/daemons/pkd.c': '屠人赛',
+    '/adm/daemons/fubend.c': '副本创建与房间管理',
+    '/adm/daemons/meridiand.c': '经脉与穴位',
+    '/adm/daemons/moneyd.c': '货币、存款与钱庄',
+    '/adm/daemons/itemd.c': '物品耐久、材质与定价',
+    '/adm/daemons/weapond.c': '兵器与武器属性',
+    '/adm/daemons/mapd.c': '地图与路线',
+    '/adm/daemons/logind.c': '登录与进游戏',
+    '/adm/daemons/securityd.c': '权限与授权（(admin) 等）',
+    '/adm/daemons/autotraind.c': '自动修炼',
+    '/adm/daemons/autoquestd.c': '自动师门',
+    '/adm/daemons/storyd.c': '剧情与奇遇',
+    '/adm/daemons/topd.c': '排行榜',
+    '/adm/daemons/vipd.c': 'VIP 与会员',
+    '/adm/daemons/afkd.c': '管理员挂机任务（见挂机任务页）',
+    '/feature/guarder.c': '守门人：按门派拦路、通行令牌、守卫攻击（见守门页）',
+    '/feature/finance.c': '钱的支付与找零',
+    '/feature/dealer.c': '商人买卖与定价',
+    '/feature/food.c': '吃喝与食物效果',
+    '/feature/liquid.c': '容器与液体（喝、倒、装）',
+    '/feature/cutable.c': '切割尸体与部位',
+    '/feature/equip.c': '穿戴、耐久与装备效果',
+    '/feature/team.c': '组队',
+    '/feature/master.c': '师徒关系',
+    '/feature/apprentice.c': '拜师判定',
+    '/feature/attack.c': '自动开打与攻击',
+    '/feature/condition.c': '状态、毒与药效',
+    '/feature/itemmake.c': '自制装备与等级',
+    '/feature/transport.c': '车马与路线',
+    '/feature/quester.c': '把问话转给 questd',
+  };
+  function internalPage() {
+    const I = D.internal || [];
+    const groups = {};
+    for (const x of I) (groups[x.g] ||= []).push(x);
+    const known = I.filter((x) => INTERNAL_DESC[x.f]).length;
+    const rowOf = (x) => '<tr><td><code>' + esc(x.f) + '</code></td><td>' + (INTERNAL_DESC[x.f] ? esc(INTERNAL_DESC[x.f]) : (x.desc ? '<span class="muted">' + esc(x.desc) + '</span>' : '<span class="muted">源码里没有写说明</span>')) + '</td></tr>';
+    let h = '<h2>内部模块与工具</h2><div class="muted">这些模块不直接出现在玩家命令里，但决定游戏怎么跑：战斗、技能、NPC 生成、任务、门派、地图、存档等。共 <b>' + I.length + '</b> 个（守护进程 + feature），其中 <b>' + known + '</b> 个有整理过的中文说明，其余显示源码开头注释或标「没有说明」。</div>';
+    for (const g of Object.keys(groups)) {
+      const list = groups[g].slice().sort((a, b) => a.f.localeCompare(b.f));
+      h += section(g + '（' + list.length + '）', '<div class="tw"><table class="cardtbl"><thead><tr><th>模块</th><th>管什么</th></tr></thead><tbody>' + list.map(rowOf).join('') + '</tbody></table></div>');
+    }
+    const W = (D.cmd || []).filter((c) => c.wiz);
+    const wg = {};
+    for (const c of W) wg[c.label] = (wg[c.label] || 0) + 1;
+    h += section('管理／巫师指令', '<p>这些指令已经收进<a href="#/cmd">指令手册</a>，按目录分组：' +
+      Object.entries(wg).map(([k, n]) => '<b>' + esc(k) + '</b> ' + n + ' 条').join('、') + '。普通玩家执行会被源码里的权限判断拒绝。</p>') +
+      section('说明口径', '<ul class="plainlist">' +
+        '<li>中文说明是按源码行为整理的；没整理的显示文件开头注释（可能是英文），再没有就写「没有说明」。</li>' +
+        '<li>内部模块不等于玩家系统：像 <code>securityd</code>、<code>dbased</code>、<code>backupd</code> 是运行支撑，玩家碰不到；<code>guarder</code>、<code>combatd</code> 这类会直接影响玩家。</li>' +
+        '<li>模块的具体规则仍然写在对应玩法页；这一页只回答「这个功能是谁在管、源码在哪」。</li>' +
+        '</ul>') +
+      section('出处', '<p class="muted">数据来自 <code>adm/daemons/*.c</code> 与 <code>feature/*.c</code> 的文件清单和开头注释；中文说明是人工整理的。管理/巫师指令来自 <code>cmds/adm|arch|imm|wiz</code>。</p>');
+    return h;
+  }
+
   // ---------- 状态与异常 ----------
   function statusPage() {
     const C = D.conditions;
@@ -9508,6 +9575,7 @@ function changesPage() {
     ['aggro', '谁会先动手', '主动开打 记仇 血债 通缉 捕快 安全区 aggressive vendetta', '哪些 NPC 会先动手、被通缉后谁来抓'],
     ['guard', '守门与通行', '守门 守卫 guarder permit_pass 通行令牌 门派 拦路 进不去', '谁把门、什么门派能过、令牌怎么用、动手会怎样'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
+    ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
     ['jiali', '加力与内力', '加力 jiali enforce 内力 伤害 消耗', '加力开多大、每击换多少伤害、什么时候该关'],
     ['systems', '源码系统对照表', '系统 源码 入口 daemon 对照 哪个文件 哪个页面', '每个玩法的源码入口和对应百科页面'],
@@ -9691,7 +9759,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -10529,6 +10597,7 @@ function changesPage() {
       ['aggro', '谁会先动手', '哪些 NPC 会先动手、被通缉后谁来抓'],
       ['guard', '守门与通行', '哪些 NPC 把门、按什么门派放行、令牌怎么用'],
       ['afk', '挂机任务', '管理员挂机任务的定义、条件和奖励'],
+      ['internal', '内部模块与工具', '守护进程、feature、管理/巫师指令一览'],
       ['status', '状态与异常', '中毒、疾病、药效与驱散'],
       ['jiali', '加力与内力', '每击烧多少内力、换多少伤害'],
       ['systems', '源码系统对照表', '每个玩法的源码入口、后台 daemon 和对应页面'],
@@ -10786,7 +10855,7 @@ function changesPage() {
     { label: '物品', items: [['items', '物品'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
   let NAV_APPLY = null;
@@ -11031,6 +11100,7 @@ function changesPage() {
       case 'aggro': html = aggroPage(); break;
       case 'guard': html = guardPage(); break;
       case 'afk': html = afkPage(); break;
+      case 'internal': html = internalPage(); break;
       case 'status': html = statusPage(); break;
       case 'jiali': html = jialiPage(); break;
       case 'systems': html = systemsPage(); break;
