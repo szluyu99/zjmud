@@ -1853,6 +1853,17 @@
         ((n.randAt || []).length ? '<h4>可能随机刷新的房间</h4><p class="muted">这些房间每次加载从一份名单里随机刷，不能当成固定位置。</p><table>' +
           n.randAt.map((r) => '<tr><td>' + roomLink(r) + '</td><td>' + goBtn(r, '去') + '</td></tr>').join('') + '</table>' : '') +
         ((n.orig || []).length ? ((n.randAt || []).length ? '<h4>源码里提到他的地方</h4>' : '') + origHtml(n.orig, '个人') : '')) +
+      (n.guard ? section('守门', (() => {
+        const g = n.guard;
+        const sp = (g.special || []).map((s) => {
+          const p = Object.keys(D.items).find((k) => (D.items[k].ids || []).includes(s.item));
+          return '往' + (DIRS[s.dir] || s.dir) + '走时递' + (p ? itemLink(p) : '<code>' + esc(s.item) + '</code>') + ' 会放行，令牌被收走';
+        }).join('；');
+        return '<p class="muted">源码里这个 NPC 带 <code>F_GUARDER</code>，会在人离开房间时按门派拦路：本门放行；当前门派和出生门派都对不上就拒绝；带着别派玩家也会拦。</p>' +
+          (g.rooms.length ? '<table class="cardtbl"><thead><tr><th>把守的房间</th><th>方向</th></tr></thead><tbody>' + g.rooms.map((r) => '<tr><td>' + roomLink(r.f) + '</td><td data-l="方向">' + ((r.d || []).map((d) => DIRS[d] || d).join('、') || '不限') + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">源码里没有房间调用他的 <code>permit_pass</code>，可能是备用守门人或由其它逻辑调用。</p>') +
+          (sp ? '<p>' + sp + '。</p>' : '') +
+          '<p class="muted"><a href="#/guard">守门与通行的完整规则 →</a></p>';
+      })()) : '') +
       section('强弱', npcPower(n)) +
       section('武功', skillTable(n.sk, n.skRange)) +
       section('出售', (n.sell.length || n.sellMissing) ? ((n.sell.length ? '<table>' + n.sell.map((i) => '<tr><td>' + itemLink(i) + '</td><td class="n">' + money(n.sellPrice && n.sellPrice[i] != null ? n.sellPrice[i] : (D.items[i] ? D.items[i].value : 0)) + '</td></tr>').join('') + '</table>' : '') + (n.sellMissing ? '<p class="muted">源码里还登记了 ' + n.sellMissing + ' 样货，但物品文件已经找不到；游戏里的伙计也会跳过这些，实际买不到。</p>' : '')) : '') +
@@ -3761,6 +3772,7 @@
         (ae.length && ao.length ? '<br>' : '') +
         ao.map((x) => '常驻对象 <code>' + esc(x.o) + '</code>：' + (x.src ? '运行时生成，资料表里没有' : '源码里也没有这个文件')).join('<br>') +
         '</div><p class="muted">这些不是百科漏收，而是数据表之间对不上；全库清单和分类见<a href="#/audit">一致性审计</a>。</p>') : '') +
+      ((r.guard || []).length ? section('谁会把守', '<table class="cardtbl"><thead><tr><th>守门人</th><th>拦住的方向</th></tr></thead><tbody>' + r.guard.map((g) => '<tr><td>' + npcLink(g.n) + '</td><td data-l="方向">' + ((g.d || []).map((d) => DIRS[d] || d).join('、') || '不限') + '</td></tr>').join('') + '</tbody></table><p class="muted">离开时会被按门派拦下：本门放行；当前门派和出生门派都对不上就拒绝。完整规则见<a href="#/guard">守门与通行</a>。</p>') : '') +
       section('人物', who.length ? '<div class="tags">' + [...new Set(who)].map((o) => npcLink(o).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
       section('可能随机刷新的人物', (r.rn || []).some((o) => D.npcs[o]) ? '<div class="tags">' + (r.rn || []).filter((o) => D.npcs[o]).map((o) => npcLink(o).replace('<a ', '<a class="tag" ')).join('') + '</div><p class="muted">这间房每次加载会从这份名单里随机刷出部分人物，不是固定常驻。</p>' : '') +
       section('物品', what.length ? '<div class="tags">' + [...new Set(what)].map((o) => itemLink(o).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
@@ -5269,6 +5281,73 @@ function changesPage() {
         '</ul>') +
       section('门派清理门户', '<p>判师之后原门派会派人追杀，这是主动开打里最重的一条。多久来、怎么躲、被抓到会掉什么，见<a href="#/school">师徒</a>页的「清理门户」。</p>') +
       section('出处', '<p class="muted">' + A.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '：<code>attack.c</code> 的 <code>init()</code> 判三种自动开打，<code>punishd.c</code> 扫描通缉与判师，<code>zhang.c</code> 负责抓捕和刑期。</p>');
+  }
+
+  // ---------- 守门人与通行 ----------
+  function guardPage() {
+    const all = Object.entries(D.npcs).filter(([, n]) => n.guard && n.guard.rooms);
+    const roomMap = {};
+    for (const [f, n] of all) for (const r of n.guard.rooms) (roomMap[r.f] ||= []).push({ f, d: r.d || [] });
+    const roomN = Object.keys(roomMap).length;
+    const itemById = (id) => { for (const [k, i] of Object.entries(D.items)) if ((i.ids || []).includes(id) || i.name === id) return k; return ''; };
+    const tokenPath = itemById('tongxing ling1');
+    const special = all.filter(([, n]) => (n.guard.special || []).length);
+    const dirTxt = (d) => (d || []).map((x) => DIRS[x] || x).join('、');
+    const rows = all.slice().sort((a, b) => ((a[1].fam && a[1].fam.n) || '').localeCompare((b[1].fam && b[1].fam.n) || '', 'zh') || a[1].name.localeCompare(b[1].name, 'zh')).map(([f, n]) => {
+      const rs = n.guard.rooms.map((r) => roomLink(r.f) + (r.d.length ? ' <span class="muted">' + dirTxt(r.d) + '</span>' : '')).join('<br>');
+      const sp = (n.guard.special || []).map((s) => { const p = itemById(s.item); return '递' + (p ? itemLink(p) : '<code>' + esc(s.item) + '</code>') + '可往' + (DIRS[s.dir] || s.dir); }).join('；');
+      return '<tr><td data-l="守门人"><b>' + npcLink(f) + '</b>' + (n.id ? ' <span class="muted">' + esc(n.id) + '</span>' : '') + '</td><td data-l="门派">' + (n.fam ? esc(n.fam.n) : '<span class="muted">没写门派</span>') + '</td><td data-l="把守的房间 / 方向">' + (rs || '<span class="muted">没有房间调用他的 permit_pass</span>') + '</td><td data-l="特例">' + (sp || '') + '</td></tr>';
+    }).join('');
+    return '<h2>守门与通行</h2><div class="muted">这不是剧情页，是源码里 ' + all.length + ' 个带 <code>F_GUARDER</code> 的 NPC 和 ' + roomN + ' 间会把守的房间。规则集中在 <code>feature/guarder.c</code>，房间在 <code>valid_leave</code> 里找到守门人后调用 <code>permit_pass</code>。</div>' +
+      section('谁能过去', '<ul class="plainlist">' +
+        '<li><b>本门弟子</b>：你的门派和守门人一致，直接放行。</li>' +
+        '<li><b>出生门派</b>：你出生在这个门派、但后来入了别的门派 → 被拒（「你既然已经入了 X，还来我们 Y 干什么」）。</li>' +
+        '<li><b>都不是</b>：当前门派不同、出生门派也不同 → 被拒（「不是我们 X 人不得入内」）。</li>' +
+        '<li><b>背着人</b>：你带着别的玩家，他的门派和你不同 → 被拒（「你背的是谁」）。</li>' +
+        '<li><b>通行令牌</b>：空见、平四两处向北走时，递上' + (tokenPath ? itemLink(tokenPath) : '通行令牌') + '就放行，令牌会被收走；这是源码写死的两个特例。</li>' +
+        '<li><b>不拦的情况</b>：房间源码里没找到这个守门人（比如他不在场），或者对方 <code>attitude</code> 是 <code>heroism</code>，直接放行。</li>' +
+        '</ul>') +
+      section('不只是拦路：守卫会动手', '<ul class="plainlist">' +
+        '<li>外人在守卫面前 <code>hit</code>／<code>kill</code>／<code>ansuan</code>／<code>touxi</code>，守卫会直接开打。</li>' +
+        '<li>外人对守卫 <code>fight</code> 会被拒（「找你的师傅比划去」）；本门弟子对守卫 <code>fight</code> 会被劝去练功。</li>' +
+        '<li>守卫被打时还会按 <code>coagents</code> 叫同门帮忙，条件是对方经验不低于守卫的一半。</li>' +
+        '</ul>') +
+      section('守门人清单（' + all.length + '）', '<div class="tw"><table class="cardtbl"><thead><tr><th>守门人</th><th>门派</th><th>把守的房间 / 方向</th><th>特例</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="muted">方向是从房间源码的 <code>dir == "…"</code>／<code>dir != "…"</code> 里读的；没写方向表示源码没限方向。' + (special.length ? '带通行令牌特例的是 ' + special.map(([f]) => npcLink(f)).join('、') + '。' : '') + '</p>') +
+      section('出处', '<p class="muted"><code>/feature/guarder.c</code>（判定顺序、令牌特例、<code>check_enemy</code>／<code>kill_enemy</code>）、各门派房间的 <code>valid_leave</code>、<code>/inherit/char/npc.c</code>（hit/kill/fight/ansuan/touxi 入口）。</p>');
+  }
+
+  // ---------- 挂机任务（管理员） ----------
+  function afkPage() {
+    const A = D.afk || [];
+    if (!A.length) return notFound();
+    const STAT = { combat_exp: '实战经验', potential: '潜能', literate: '读书写字', unarmed: '基本拳脚', str: '臂力', int: '悟性', con: '根骨', dex: '身法' };
+    const nameOf = (k) => (D.skills[k] ? skLink(k) : esc(STAT[k] || k));
+    const rows = A.map((t) => {
+      const need = (t.needs || []).map((x) => (STAT[x.k] || x.k) + ' ≥ ' + x.v)
+        .concat((t.npcs || []).map((x) => '身边有' + esc(x.name) + '（' + esc(x.id) + '）'))
+        .concat((t.rooms || []).map((x) => esc(x.k) + ' = ' + esc(x.v)));
+      const gain = (t.data || []).map((x) => (x.skill ? nameOf(x.k) + ' 熟练 +' + x.v : (STAT[x.k] || x.k) + ' +' + x.v))
+        .concat((t.objs || []).map((x) => itemLink(x.p) + ' ×' + x.n));
+      const cycle = t.type === 2
+        ? '每 ' + (t.messages.length + 1) + ' 次心跳（' + t.messages.length + ' 条消息播完再空一拍）'
+        : '每 ' + t.round + ' 次心跳（消息随机）';
+      return '<tr><td data-l="任务"><b>' + esc(t.name) + '</b><br><code>afk ' + esc(t.id) + '</code><br><span class="muted">/adm/afk/' + esc(t.id) + '</span></td>' +
+        '<td data-l="条件">' + (need.length ? need.join('<br>') : '无') + '</td>' +
+        '<td data-l="每轮奖励">' + (gain.length ? gain.join('、') : '无') + '</td>' +
+        '<td data-l="周期">' + cycle + '</td></tr>';
+    }).join('');
+    return '<h2>挂机任务（管理员）</h2><div class="muted">源码里有一套按心跳发奖励的挂机任务：<code>adm/afk/</code> 下的文本定义由 <code>adm/daemons/afkd.c</code> 读取，玩家心跳里调用 <code>check_user</code>。任务只有 ' + A.length + ' 个，而且<b>普通玩家没有入口</b>。</div>' +
+      section('怎么开始', '<ul class="plainlist">' +
+        '<li>只有管理员能用 <code>afk &lt;任务 id&gt;</code> 把自己放进挂机状态；命令在 <code>cmds/adm/afk.c</code>，先过 <code>SECURITY_D->valid_grant(me, "(admin)")</code>。</li>' +
+        '<li>开始后每次心跳检查：人必须在开始时的同一间房（走出去就自动取消），条件不满足也会立刻取消并提示原因。</li>' +
+        '<li>满足条件就按任务定义播消息并累计；满一轮发一次奖励，然后从头再来。</li>' +
+        '<li>普通玩家的挂机请用 <a href="#/auto">自动修炼／自动师门</a>；这套 <code>afk</code> 是给管理员做活动或测试用的。</li>' +
+        '</ul>') +
+      section('任务定义', '<div class="tw"><table class="cardtbl"><thead><tr><th>任务</th><th>条件</th><th>每轮奖励</th><th>周期</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="muted">消息里写着「测试中」，奖励也只有 10 点经验／潜能、10 熟练、10 文铜钱这一档，明显是模板数据；把条件、奖励改成正式数值后才能当活动用。源码里 <code>#ROUND</code> 在 <code>#TYPE 2</code> 下会被消息条数覆盖，所以周期按消息数算。</p>') +
+      section('怎么改', '<p class="muted">任务文件是纯文本：<code>#NAME</code> 名称、<code>#ROUND</code> 周期、<code>#TYPE</code> 1 随机／2 循环、<code>#NEED 属性:数值</code>、<code>#NPC 显示名:id</code>、<code>#ROOM 属性:值</code>、<code>#DATA 属性或技能:数值</code>、<code>#OBJ 物品路径:数量</code>，其余非注释行是消息。改动后管理员用 <code>afk -u</code> 让守护进程重新读取。</p>') +
+      section('出处', '<p class="muted"><code>/adm/daemons/afkd.c</code>（读取、条件检查、按心跳发奖励）、<code>/cmds/adm/afk.c</code>（开始与重载）、<code>/inherit/char/char.c</code>（玩家心跳调用 <code>check_user</code>）。</p>');
   }
 
   // ---------- 状态与异常 ----------
@@ -7774,7 +7853,7 @@ function changesPage() {
         ? '<p>源码帮助的开头是一句说明：' + esc(c.usage) + '</p>'
         : '<div class="routecmd"><code>' + esc(c.usage) + '</code><button class="mini" data-copy="' + esc(c.usage) + '">复制</button></div>') +
         (aliases.length > 1 ? '<p>固定别名：' + aliases.slice(1).map((a) => '<code>' + esc(a) + '</code>').join('、') + '</p>' : '') +
-        (c.wiz ? '<p class="muted">这条在源码主函数开头就挡掉非巫师：普通玩家执行会被直接拒绝。</p>' : '')) +
+        (c.wiz ? '<p class="muted">这条只对巫师／管理员开放：普通玩家执行会被源码里的权限判断直接拒绝。</p>' : '')) +
       section(bodyTitle, body + (HELPSET.has(c.id) ? '<p><a class="btn" href="#/help/' + enc(c.id) + '">看游戏里的 help 原文 →</a></p>' : '')) +
       (near ? section('同类的其他指令（' + same.length + '）', '<div class="tags">' + near + (same.length > 16 ? ' …' : '') + '</div>') : '') +
       section('出处', '<p class="muted"><code>' + esc(c.file || '') + '</code></p>') +
@@ -7813,9 +7892,9 @@ function changesPage() {
     const hit = (c) => !kk || synIds.indexOf(c.id) >= 0 || c.id.indexOf(kk) >= 0 || c.usage.toLowerCase().indexOf(kk) >= 0 || c.brief.indexOf(kw) >= 0 || c.brief.toLowerCase().indexOf(kk) >= 0;
     const list = C.filter(hit);
     const HELPSET = new Set((D.help || []).map((x) => x.k));
-    const LAB = ['常用', '系统', '技艺', '组队'];
+    const LAB = ['常用', '系统', '技艺', '组队', '管理', '建造', '维护', '巫师'];
     let h = '<h2>指令手册</h2><div class="muted">普通玩家能用的命令一共 <b>' + C.filter((c) => !c.wiz).length + '</b> 条' +
-      (C.some((c) => c.wiz) ? '，另有 ' + C.filter((c) => c.wiz).length + ' 条源码里直接挡掉非巫师（' + C.filter((c) => c.wiz).map((c) => '<code>' + esc(c.id) + '</code>').join('、') + '）' : '') +
+      (C.some((c) => c.wiz) ? '，另有 ' + C.filter((c) => c.wiz).length + ' 条管理/巫师命令（' + LAB.filter((l) => l !== '常用' && l !== '系统' && l !== '技艺' && l !== '组队').map((l) => l + ' ' + C.filter((c) => c.label === l).length).filter((x) => !/ 0$/.test(x)).join('、') + '），普通玩家按不出来，也收在这里备查' : '') +
       '，其中 <b>' + C.filter((c) => !c.wiz && c.hasHelp).length +
       '</b> 条在源码里自带说明。下面的「用法」和「说明」都是从 <code>cmds/</code> 下每个文件末尾的 <code>@HELP</code>／<code>@TEXT</code> 原文抄的，没改写。' +
       (kw ? '　筛选「' + esc(kw) + '」：<b>' + list.length + '</b> 条。' : '') + '</div>' +
@@ -7840,7 +7919,7 @@ function changesPage() {
         '<li><b>写对象</b>：多数命令在当前房间按名字或 id 找人、找物；需要在线玩家的命令用 id（<code>tell</code>、<code>vote</code>、<code>feed</code>）。<code>all</code>、<code>none</code>、<code>nothing</code> 这类特殊词以每条自己的用法为准。</li>' +
         '<li><b>怎么找</b>：上面的筛框可以直接输入日常说法，例如 买卖、组队、飞行、疗伤、打坐；输入英文 id 也能筛。</li>' +
         '<li><b>看单条</b>：点表里任意一个命令名进详情页，有用法、源码帮助原文、别名和同类命令；在顶栏搜索框直接输入命令全名（例如 <code>quest</code>）会直接跳到这条指令，输入片段则列在搜索结果里。</li>' +
-        '<li><b>不在表里</b>：<code>cmds/chat</code> 的桥接命令和 <code>cmds/wiz|adm|arch</code> 下的巫师、管理命令没有列；聊天频道见<a href="#/chat">聊天</a>，help 主题见<a href="#/help">帮助</a>。</li>' +
+        '<li><b>不在表里</b>：<code>cmds/chat</code> 是网页/终端聊天桥接，不是游戏里按的命令，没有列；聊天频道见<a href="#/chat">聊天</a>，help 主题见<a href="#/help">帮助</a>。管理、建造、维护、巫师命令都收在下面，标了「巫师」，普通玩家按不出来。</li>' +
         '</ol>') +
         section('别名速查（' + aliasRows.length + ' 组）', '<p class="muted">源码「用法」第一段里用 <code>|</code> 写死的固定别名，和主命令完全等价。</p>' +
           '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>也可以写成</th></tr></thead><tbody>' +
@@ -7877,8 +7956,7 @@ function changesPage() {
         '<tr><td><b>assist</b></td><td>同门、自己身上没任务才能帮；对方 <code>right &lt;你的id&gt;</code> 同意后你加入他的队伍（最多 12 人）。目标由你打死时，对方交任务奖励减半。详见<a href="#/shimen">师门任务</a>页的「同门帮忙」。</td></tr>' +
         '</tbody></table>';
     }
-    h += '<p class="muted">出处：<code>cmds/std</code>（' + C.filter((c) => c.label === '常用').length + ' 条）、<code>cmds/usr</code>（' + C.filter((c) => c.label === '系统').length +
-      ' 条）、<code>cmds/skill</code>（' + C.filter((c) => c.label === '技艺').length + ' 条）。巫师、管理、聊天频道那一层没有列，玩家按不出来。</p>';
+    h += '<p class="muted">出处：' + LAB.map((lab) => { const n = C.filter((c) => c.label === lab).length; return n ? '<code>cmds/' + ({ '常用': 'std', '系统': 'usr', '技艺': 'skill', '组队': 'std/team', '管理': 'adm', '建造': 'arch', '维护': 'imm', '巫师': 'wiz' })[lab] + '</code>（' + n + ' 条）' : ''; }).filter(Boolean).join('、') + '。带「巫师」标记的只有管理员能用，普通玩家执行会被源码里的权限判断挡掉。</p>';
     return h;
   }
 
@@ -9391,6 +9469,8 @@ function changesPage() {
     ['weight', '负重与携带上限', '负重 携带 上限 太重 走不动 背包 臂力 encumbrance', '身上能背多少、超重会怎样、怎么提高上限'],
     ['age', '年龄与岁月', '年龄 变老 容貌 岁月 mud_age 称呼 面具', '年龄怎么涨、老了会怎样、卡住哪些玩法'],
     ['aggro', '谁会先动手', '主动开打 记仇 血债 通缉 捕快 安全区 aggressive vendetta', '哪些 NPC 会先动手、被通缉后谁来抓'],
+    ['guard', '守门与通行', '守门 守卫 guarder permit_pass 通行令牌 门派 拦路 进不去', '谁把门、什么门派能过、令牌怎么用、动手会怎样'],
+    ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
     ['jiali', '加力与内力', '加力 jiali enforce 内力 伤害 消耗', '加力开多大、每击换多少伤害、什么时候该关'],
     ['systems', '源码系统对照表', '系统 源码 入口 daemon 对照 哪个文件 哪个页面', '每个玩法的源码入口和对应百科页面'],
@@ -9574,7 +9654,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -10410,6 +10490,8 @@ function changesPage() {
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
       ['age', '年龄与岁月', '年龄怎么涨、老了会怎样'],
       ['aggro', '谁会先动手', '哪些 NPC 会先动手、被通缉后谁来抓'],
+      ['guard', '守门与通行', '哪些 NPC 把门、按什么门派放行、令牌怎么用'],
+      ['afk', '挂机任务', '管理员挂机任务的定义、条件和奖励'],
       ['status', '状态与异常', '中毒、疾病、药效与驱散'],
       ['jiali', '加力与内力', '每击烧多少内力、换多少伤害'],
       ['systems', '源码系统对照表', '每个玩法的源码入口、后台 daemon 和对应页面'],
@@ -10661,13 +10743,13 @@ function changesPage() {
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
-    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
+    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['guard', '守门'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
   let NAV_APPLY = null;
@@ -10910,6 +10992,8 @@ function changesPage() {
       case 'weight': html = weightPage(); break;
       case 'age': html = agePage(); break;
       case 'aggro': html = aggroPage(); break;
+      case 'guard': html = guardPage(); break;
+      case 'afk': html = afkPage(); break;
       case 'status': html = statusPage(); break;
       case 'jiali': html = jialiPage(); break;
       case 'systems': html = systemsPage(); break;

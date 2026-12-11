@@ -1257,7 +1257,9 @@ function wizardOnlyMain(src) {
 }
 
 export function cmdTable(mudlibDir) {
-  const GROUPS = [['std', '常用'], ['usr', '系统'], ['skill', '技艺'], ['std/team', '组队']];
+  // 玩家命令在前，管理/巫师命令在后；同名时保留玩家那一条，避免被巫师版盖掉。
+  const GROUPS = [['std', '常用'], ['usr', '系统'], ['skill', '技艺'], ['std/team', '组队'], ['adm', '管理'], ['arch', '建造'], ['imm', '维护'], ['wiz', '巫师']];
+  const WIZ_GROUPS = new Set(['adm', 'arch', 'imm', 'wiz']);
   const out = [];
   const seen = new Set();
   for (const [dir, label] of GROUPS) {
@@ -1294,8 +1296,8 @@ export function cmdTable(mudlibDir) {
         // 详情页按行渲染（一条用法一行），所以保留换行而不是压成一段。
         full: briefRaw.join('\n').slice(0, 1200),
         hasHelp: !!hm,
-        // 只给巫师用的命令：main() 开头就直接用 wizardp 挡掉（put、touch 这类）。
-        wiz: wizardOnlyMain(src),
+        // 只给巫师用的命令：目录本身是 adm/arch/imm/wiz，或 main() 开头直接用 wizardp 挡掉。
+        wiz: WIZ_GROUPS.has(dir) || wizardOnlyMain(src),
         alias: fs.existsSync(path.join(d, id + '.alias')),
       });
     }

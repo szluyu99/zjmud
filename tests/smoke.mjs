@@ -760,11 +760,11 @@ async function zjmudExtras(page, ctx) {
     const cmTxt = await pcm.evaluate(() => document.querySelector('main')?.innerText || '');
     const cmRows = await pcm.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 指令手册列出所有玩家命令',
-      cmOk && cmRows >= 150 && /普通玩家能用的命令一共/.test(cmTxt) && /另有 2 条源码里直接挡掉非巫师/.test(cmTxt) && /@HELP/.test(cmTxt) && /cmds\/std/.test(cmTxt) && !cmErr.length, cmErr[0] || 'rows=' + cmRows);
+      cmOk && cmRows >= 150 && /普通玩家能用的命令一共/.test(cmTxt) && /另有 \d+ 条管理\/巫师命令/.test(cmTxt) && /@HELP/.test(cmTxt) && /cmds\/std/.test(cmTxt) && !cmErr.length, cmErr[0] || 'rows=' + cmRows);
     const wizRows = await pcm.evaluate(() => [...document.querySelectorAll('main table tbody tr')].filter((tr) => [...tr.querySelectorAll('span.muted')].some((s) => s.textContent.trim() === '巫师')).map((tr) => tr.querySelector('a')?.textContent || ''));
-    check('zjmud: wiki 指令手册只把真正巫师专用的命令标成巫师', wizRows.length === 2 && wizRows.includes('put') && wizRows.includes('touch') && !wizRows.includes('get') && !wizRows.includes('fly'), JSON.stringify(wizRows));
+    check('zjmud: wiki 指令手册把管理/巫师命令也列出并单独标记', wizRows.length > 100 && wizRows.includes('put') && wizRows.includes('touch') && wizRows.includes('goto') && wizRows.includes('afk') && !wizRows.includes('get') && !wizRows.includes('fly'), JSON.stringify(wizRows.slice(0, 8)));
     await pcm.goto(BASE + 'wiki/?g=zjmud#/cmd/put', { waitUntil: 'domcontentloaded' });
-    const pwOk = await until(pcm, () => /挡掉非巫师/.test(document.querySelector('main')?.innerText || ''), 12000);
+    const pwOk = await until(pcm, () => /只对巫师/.test(document.querySelector('main')?.innerText || ''), 12000);
     check('zjmud: wiki 巫师专用指令详情说明普通玩家会被拒', pwOk, '');
     check('zjmud: wiki 指令手册补充了冷门指令的真实门槛',
       /冷门指令：帮助里没说透的几条/.test(cmTxt) && /只有出家人/.test(cmTxt) && /10 秒没人跟票/.test(cmTxt) && /最多 15 票/.test(cmTxt) &&
@@ -1609,6 +1609,14 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 先动手页只列源码里的三条自动开打并讲通缉',
       /谁会先动手/.test(aoTxt) && /aggressive/.test(aoTxt) && /vendetta/.test(aoTxt) && /4,499/.test(aoTxt) && /火手判官/.test(aoTxt) && /清理门户/.test(aoTxt),
       aoTxt.slice(0, 100));
+    const gdTxt = await open('/guard');
+    check('zjmud: 守门页列出守卫、方向、门派规则和通行令牌',
+      /守门与通行/.test(gdTxt) && /守门人清单（37）/.test(gdTxt) && /出生门派/.test(gdTxt) && /通行令牌/.test(gdTxt) && /空见/.test(gdTxt) && /平四/.test(gdTxt) && /check_enemy/.test(gdTxt),
+      gdTxt.slice(0, 120));
+    const afkTxt = await open('/afk');
+    check('zjmud: 挂机任务页写清管理员入口、两项任务和奖励',
+      /挂机任务（管理员）/.test(afkTxt) && /抄书/.test(afkTxt) && /打铁/.test(afkTxt) && /valid_grant/.test(afkTxt) && /普通玩家没有入口/.test(afkTxt) && /测试中/.test(afkTxt),
+      afkTxt.slice(0, 120));
     const scTxt = await open('/school');
     check('zjmud: 师徒页补上清理门户的时间与废武功细节',
       /清理门户：谁会来/.test(scTxt) && /100,000/.test(scTxt) && /内功、轻功、招架、暗器整类删除/.test(scTxt) && /中央广场/.test(scTxt) && /detach\/times/.test(scTxt),

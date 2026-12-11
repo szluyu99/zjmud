@@ -1567,6 +1567,43 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     const list = randomItemPool(src, f);
     if (list.length) { npcs[f].randGives = list; for (const p of list) if (items[p]) items[p].randNpc = 1; }
   }
+  // 守门人：NPC inherit F_GUARDER，房间在 valid_leave 里 present(...)->permit_pass 拦人。
+  // 规则见 feature/guarder.c：本门/出生门派、通行令牌、背着别的玩家；外人动手还会被守卫攻击。
+  const guarders = {};
+  const id2npc = {};
+  for (const n of raw.npc) for (const idv of n.ids || []) { const nf = norm(n.f); if (!id2npc[idv]) id2npc[idv] = nf; }
+  for (const f of Object.keys(npcs)) {
+    let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+    if (!/inherit\s+F_GUARDER/.test(src)) continue;
+    const refuse = {};
+    for (const m of src.matchAll(/set\s*\(\s*"guarder\/(refuse_[a-z]+)"\s*,\s*"((?:[^"\\]|\\.)*)"/g)) refuse[m[1]] = m[2];
+    guarders[f] = { rooms: [], refuse };
+  }
+  for (const f of Object.keys(rooms)) {
+    let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+    if (src.indexOf('permit_pass') < 0) continue;
+    const ids = [...new Set([...src.matchAll(/present\s*\(\s*"([^"]+)"\s*,\s*this_object\(\)\s*\)/g)].map((m) => m[1]))];
+    const dirs = [...new Set([...src.matchAll(/\bdir\s*(?:==|!=)\s*"([a-z]+)"/g)].map((m) => m[1]))];
+    let list = ids.map((idv) => id2npc[idv]).filter((nf) => nf && guarders[nf]);
+    if (!list.length) list = (rooms[f].n || []).filter((p) => guarders[p]);
+    list = [...new Set(list)];
+    if (!list.length) continue;
+    rooms[f].guard = list.map((nf) => ({ n: nf, d: dirs }));
+    for (const nf of list) guarders[nf].rooms.push({ f, d: dirs });
+  }
+  // 通行令牌特例（源码写死在 guarder.c）：空见、平四北上时递 tongxing ling1 就放行。
+  try {
+    const gsrc = fs.readFileSync(path.join(mudlibDir, 'feature/guarder.c'), 'utf8');
+    for (const m of gsrc.matchAll(/query\("id"\)\s*==\s*"([^"]+)"[\s\S]{0,500}?present\("([^"]+)"\s*,\s*ob\)[\s\S]{0,100}?dir\s*==\s*"([a-z]+)"/g)) {
+      const nf = id2npc[m[1]];
+      if (!nf || !guarders[nf]) continue;
+      (guarders[nf].special ||= []).push({ item: m[2], dir: m[3] });
+    }
+  } catch (e) { /* 读不到就不标特例 */ }
+  for (const [nf, g] of Object.entries(guarders)) {
+    npcs[nf].guard = { rooms: g.rooms, refuse: g.refuse };
+    if (g.special) npcs[nf].guard.special = g.special;
+  }
   // 商人源码里的货名有些已经过时（多写了一层 obj/，或物品文件被挪走）。
   // 游戏自己碰到找不到的货会跳过，百科也只把能对上物品文件的算作「出售」。
   const resolveRef = (p) => {
@@ -2656,7 +2693,34 @@ function stripC(src) {
   const rquest = rquestTable(mudlibDir);
   const deadReview = deadItemReview({ items, gap });
   const deadNpc = deadNpcReview({ npcs, gap });
-  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
+  // 挂机任务：adm/afk/ 下的文本任务文件，由 adm/daemons/afkd.c 读取；
+  // 只有管理员能用 afk 命令开始，玩家心跳里按条件给奖励。
+  const afkTable = () => {
+    const dir = path.join(mudlibDir, 'adm/afk');
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { return []; }
+    const out = [];
+    for (const id of names.sort()) {
+      let src = '';
+      try { src = fs.readFileSync(path.join(dir, id), 'utf8'); } catch (e) { continue; }
+      const one = (k) => { const m = new RegExp('^#' + k + '\\s+(.+)$', 'm').exec(src); return m ? m[1].trim() : ''; };
+      const many = (k) => [...src.matchAll(new RegExp('^#' + k + '\\s+(.+)$', 'gm'))].map((m) => m[1].trim());
+      const pair = (k) => many(k).map((x) => { const i = x.indexOf(':'); return i < 0 ? { k: x, v: '' } : { k: x.slice(0, i).trim(), v: x.slice(i + 1).trim() }; });
+      const messages = src.split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('//') && !x.startsWith('#'));
+      out.push({
+        id, name: one('NAME') || id,
+        round: +one('ROUND') || 0, type: +one('TYPE') || 1,
+        needs: pair('NEED').map((x) => ({ k: x.k, v: +x.v })),
+        npcs: pair('NPC').map((x) => ({ name: x.k, id: x.v })),
+        rooms: pair('ROOM'),
+        data: pair('DATA').map((x) => ({ k: x.k, v: +x.v, skill: fs.existsSync(path.join(mudlibDir, 'kungfu/skill/' + x.k + '.c')) })),
+        objs: pair('OBJ').map((x) => ({ p: x.k, n: +x.v })),
+        messages,
+      });
+    }
+    return out;
+  };
+  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, afk: afkTable(), questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
     escort,
     reborn, tough, rules, verify };
 }
