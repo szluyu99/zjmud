@@ -2485,7 +2485,7 @@
         '<td data-l="每行">' + (bk.jing != null ? '耗神 ' + bk.jing + '、难度 ' + bk.diff : '耗神 ' + (bk.diff != null ? '—、难度 ' + bk.diff : '—')) + '</td>' +
         '<td data-l="出处">' + srcOf(f, i) + '</td></tr>';
     }).join('');
-    return '<h2>秘籍与读书</h2><div class="muted">全库 <b>' + books.length + '</b> 本书、对应 <b>' + new Set(books.map(([, i]) => i.book.s)).size + '</b> 门武功。书不是读了就涨：要先识字，实战经验够门槛，当前这门武功落在书里写的等级区间内，每一行还要扣精神。</div>' +
+    return '<h2>秘籍与读书</h2><div class="muted">全库 <b>' + books.length + '</b> 本带标准 <code>skill</code> 字段的书、对应 <b>' + new Set(books.map(([, i]) => i.book.s)).size + '</b> 门武功；另有 3 本自己写读书命令的（葵花宝典、降龙十八掌秘笈、武穆遗书），见下文。书不是读了就涨：要先识字，实战经验够门槛，当前这门武功落在书里写的等级区间内，每一行还要扣精神。</div>' +
       section('读书的硬条件', '<ul class="plainlist">' +
         '<li>先会 <code>literate</code>（识字）：<code>study</code> 会先检查，没学过直接提示「先学点文化」。</li>' +
         '<li>输入 <code>study 书 次数</code>，次数 1–9999；一次命令最多读 100 行，读完自动接着读（<code>pending/auto_study</code>）。</li>' +
@@ -2495,7 +2495,23 @@
         '<li>每行涨的熟练度 = <code>识字等级 ÷ 10 + 1</code>。识字越高，读同一本书涨得越快。</li>' +
         '<li>还要过武功自己的 <code>valid_learn</code> 和 <code>can_learn</code> 判定（门派、身份、等级上限等），不是所有书对所有人都能读。</li></ul>' +
         '<p class="muted">源码：<a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/cmds/skill/study.c">cmds/skill/study.c</a></p>') +
-      section('全部秘籍', '<form class="searchbar" id="book-form"><input id="book-q" type="search" placeholder="按书名、武功或文件筛，例如：葵花、force、/clone/book"><button type="submit">筛选</button></form>' +
+      section('自己写读书命令的三本书', '<p class="muted">这三本没有走通用的 <code>skill</code> 字段，而是自己在物品里注册 <code>study</code>／<code>du</code>，门槛、消耗和涨幅都写死在各自文件里，和上面 154 本不一样。</p>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>书</th><th>前提</th><th>每次付出</th><th>每次涨</th></tr></thead><tbody>' +
+        '<tr><td>' + (D.items['/clone/book/kuihua'] ? itemLink('/clone/book/kuihua') : '葵花宝典') + '<br><span class="muted"><code>/clone/book/kuihua.c</code></span></td>' +
+          '<td data-l="前提">性别必须是「无性」（男性读会被「欲练神功，必先自宫」挡回，女性不能读）；识字；实战经验 ≥200,000；最大内力 ≥500；辟邪剑法 &lt;180</td>' +
+          '<td data-l="每次付出">精神 −20，内力 −10／20／30／40／60／100（按辟邪剑法 0–50／51–100／101–120／121–150／151–165／166+ 分档）；读完自动再读</td>' +
+          '<td data-l="每次涨">辟邪剑法 +10+random(30)；鬼脉再加 1+random(10)</td></tr>' +
+        '<tr><td>' + (D.items['/d/tulong/obj/miji'] ? itemLink('/d/tulong/obj/miji') : '降龙十八掌秘笈') + '<br><span class="muted"><code>/d/tulong/obj/miji.c</code></span></td>' +
+          '<td data-l="前提">臂力 ≥31、根骨 ≥24；基本内功 ≥150；最大内力 ≥1500；基本掌法 ≥30 且不低于降龙十八掌；识字；潜能 ≥10；实战经验 ≥100,000；内力／精神／气血各 ≥100；降龙十八掌 ≤199</td>' +
+          '<td data-l="每次付出">气血 −100、精神 −100、潜能（learned_points）−10</td>' +
+          '<td data-l="每次涨">降龙十八掌 +(1+random(臂力))×10</td></tr>' +
+        '<tr><td>' + (D.items['/d/tulong/obj/yishu'] ? itemLink('/d/tulong/obj/yishu') : '武穆遗书') + '<br><span class="muted"><code>/d/tulong/obj/yishu.c</code></span></td>' +
+          '<td data-l="前提">识字 ≥200；潜能 ≥1；精神 ≥200；气血 ≥80；兵法（craft-cognize）≤199</td>' +
+          '<td data-l="每次付出">气血 −(50+random(30))、精神 −(100+random(100))、潜能 −1</td>' +
+          '<td data-l="每次涨">兵法 +1+random(悟性÷2)</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">葵花宝典还有走火风险：辟邪剑法 >10 时，根骨判定不过再判 1/100，最大内力会掉 10+random(10)；鬼脉有 2/3 机会避开。精神低于 60 时它会自动让你吃护心丹、等 20 秒再继续。降龙十八掌秘笈源码里有一段「降龙十八掌 &lt;80 读不懂」，但整段被注释掉了，实际不检查。</p>') +
+      section('全部秘籍', '<form class="searchbar" id="book-form"><input id="book-q" type="search" placeholder="按书名、武功或文件筛，例如：木偶、force、/clone/book"><button type="submit">筛选</button></form>' +
         '<p class="muted">当前 <b id="book-count">' + books.length + '</b> 本。</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>秘籍</th><th>武功</th><th>可读等级</th><th>门槛</th><th>每行</th><th>出处</th></tr></thead><tbody id="book-body">' + rows + '</tbody></table></div>');
   }

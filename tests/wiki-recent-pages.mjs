@@ -199,9 +199,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const bookBool = {
     h: /秘籍与读书/.test(bookTxt), wood: /十八木偶/.test(bookTxt), lvl: /60 → 99 级/.test(bookTxt),
     lit: /literate/.test(bookTxt), src: /study\.c/.test(bookTxt), rows: bookRows >= 140,
+    special: /自己写读书命令的三本书/.test(bookTxt) && /自宫/.test(bookTxt) && /武穆遗书/.test(bookTxt),
   };
   check('zjmud: 秘籍页按武功列出可读等级、门槛和每行耗神',
-    bookBool.h && bookBool.wood && bookBool.lvl && bookBool.lit && bookBool.src && bookBool.rows,
+    bookBool.h && bookBool.wood && bookBool.lvl && bookBool.lit && bookBool.src && bookBool.rows && bookBool.special,
     JSON.stringify(bookBool) + ' ' + bookTxt.slice(0, 160));
   const fishTxt = await open('/fishing');
   check('zjmud: 钓鱼页列出钓点、鱼种、拉杆时机和经验窗口',
