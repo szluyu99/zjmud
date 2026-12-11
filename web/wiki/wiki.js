@@ -839,7 +839,8 @@
   function sortLinks(base, f, opts, cur) {
     return '<div class="sorts">排序：' + opts.map(([v, t]) => '<a href="' + base + '?f=' + enc(f) + '&s=' + v + '"' + (v === cur ? ' aria-current="true"' : '') + '>' + t + '</a>').join(' · ') + '</div>';
   }
-  const SORT_NAME = { count: '按师父数从多到少', pfm: '按绝招数从多到少', exp: '按经验从高到低', qi: '按气血从高到低', neili: '按内力从高到低', value: '按价值从高到低', weight: '按重量从轻到重', damage: '按最大伤害从高到低', armor: '按防御从高到低', lv: '按起始等级从高到低' };
+  const SORT_NAME = { count: '按师父数从多到少', teach: '按最高师父等级从高到低', pfm: '按绝招数从多到少', exp: '按经验从高到低', qi: '按气血从高到低', neili: '按内力从高到低', value: '按价值从高到低', weight: '按重量从轻到重', damage: '按最大伤害从高到低', armor: '按防御从高到低', lv: '按起始等级从高到低' };
+  const maxTeach = (s) => (s.teach && s.teach.length ? Math.max(...s.teach.map((x) => x[1] || 0)) : -1);
   function skills(f, page, sort) {
     const types = [['', '全部'], ['martial', '武功'], ['knowledge', '知识'], ['basic', '基本功夫'], ['pfm', '有绝招'], ['npc', '只有 NPC 会'], ['noteach', '没人教没秘籍'], ['dead', '残留模板']];
     let es = Object.entries(D.skills);
@@ -853,6 +854,8 @@
     else if (f) es = es.filter(([, s]) => s.type === f);
     if (sort === 'count') es.sort((a, b) => b[1].teach.length - a[1].teach.length || byName(a, b));
     else if (sort === 'pfm') es.sort((a, b) => b[1].pfm.length - a[1].pfm.length || byName(a, b));
+    // 师父教的等级上限：同一门功夫可能只有低等级师父，也可能有能教到 300 级的
+    else if (sort === 'teach') es.sort((a, b) => maxTeach(b[1]) - maxTeach(a[1]) || byName(a, b));
     else es.sort(byName);
     const pfmN = es.filter(([, s]) => s.pfm.length).length, teachN = es.filter(([, s]) => s.teach.length).length;
     const learnN = es.filter(([, s]) => !s.teach.length && (s.learn || []).length).length;
@@ -865,8 +868,8 @@
       : f === 'npc' ? '<p class="muted">这些武功只在 NPC 的 <code>set_skill</code> 里出现，且持有者所属门派在本版源码里没有能真正收徒的 NPC（没有 <code>attempt_apprentice</code>，或只写拒绝），也没有秘籍、任务后教学或 <code>recognize_apprentice</code> 放行记录。玩家无法拜入这些门派，也就没有同门请教的前提。这是静态核对，动态创建和未公开入口仍需实测。</p>'
       : f === 'dead' ? '<p class="muted">除文件自身外，源码里没有创建或引用这些技能文件（注释除外），也没有师父、秘籍或 NPC 会它；多半是残留模板或旧版本文件，也不排除动态拼接路径。零引用不等于绝对学不到，但没有静态入口可核。</p>' : '';
     return '<div class="phead"><h2>武功</h2><div class="muted">武功、知识、基本功夫都在这里；能当兵器技能用的会标出来。</div></div>' +
-      chips(types, f, '#/skills', sort) + sortLinks('#/skills', f, [['count', '师父数'], ['pfm', '绝招数']], sort) + pline('筛出 <b>' + es.length + '</b> 门（有师父教 <b>' + teachN + '</b> · 不拜师可请教 <b>' + learnN + '</b> · 有绝招 <b>' + pfmN + '</b>），' + (SORT_NAME[sort] || '按名字排') + '。') + skillNote + listPage(es, listBase('#/skills', f, sort), page, ([k, s]) =>
-      row('#/skill/' + enc(k), s.name, s.dead ? '残留模板' : s.teach.length ? s.teach.length + ' 位师父' : s.questBonus ? '师门极小概率传功' : npcClosed.has(k) ? '只有 NPC 会 · 无静态玩家入口' : (s.learn || []).length ? '不拜师可请教 ' + s.learn.length + ' 位' : SPECIAL_SKILL_ROW[k] ? SPECIAL_SKILL_ROW[k] : s.orig ? (SK_WHY[s.orig.why] || [''])[0] : '', (TYPE[s.type] || s.type) + (s.enable.length ? ' · 可当 ' + s.enable.map(skName).join('、') : '') + (sort === 'pfm' ? ' · 绝招 ' + (s.pfm || []).length : '') + (nameN[s.name] > 1 ? ' · ' + k : '')));
+      chips(types, f, '#/skills', sort) + sortLinks('#/skills', f, [['count', '师父数'], ['teach', '最高等级'], ['pfm', '绝招数']], sort) + pline('筛出 <b>' + es.length + '</b> 门（有师父教 <b>' + teachN + '</b> · 不拜师可请教 <b>' + learnN + '</b> · 有绝招 <b>' + pfmN + '</b>），' + (SORT_NAME[sort] || '按名字排') + '。') + skillNote + listPage(es, listBase('#/skills', f, sort), page, ([k, s]) =>
+      row('#/skill/' + enc(k), s.name, s.dead ? '残留模板' : s.teach.length ? s.teach.length + ' 位师父' : s.questBonus ? '师门极小概率传功' : npcClosed.has(k) ? '只有 NPC 会 · 无静态玩家入口' : (s.learn || []).length ? '不拜师可请教 ' + s.learn.length + ' 位' : SPECIAL_SKILL_ROW[k] ? SPECIAL_SKILL_ROW[k] : s.orig ? (SK_WHY[s.orig.why] || [''])[0] : '', (TYPE[s.type] || s.type) + (s.enable.length ? ' · 可当 ' + s.enable.map(skName).join('、') : '') + (sort === 'pfm' ? ' · 绝招 ' + (s.pfm || []).length : '') + (sort === 'teach' && s.teach.length ? ' · 最高 ' + maxTeach(s) + ' 级' : '') + (nameN[s.name] > 1 ? ' · ' + k : '')));
   }
   function skill(id) {
     const s = D.skills[id];

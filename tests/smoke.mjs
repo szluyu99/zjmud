@@ -488,6 +488,11 @@ async function zjmudExtras(page, ctx) {
   await p2.evaluate(() => { location.hash = '#/skill/blade'; });
   const sbOk = await until(p2, () => /门槛：/.test(document.querySelector('main')?.innerText || '') && /学习顺序/.test(document.querySelector('main').innerText), 8000);
   check('zjmud: wiki 武功 shows teacher gates and reading order', sbOk);
+  await p2.evaluate(() => { location.hash = '#/skills?s=teach'; });
+  const skTeachOk = await until(p2, () => /最高 \d+ 级/.test(document.querySelector('main a.row')?.innerText || ''), 8000);
+  const skTeachTxt = await p2.evaluate(() => [...document.querySelectorAll('main a.row')].slice(0, 3).map((a) => a.innerText.replace(/\s+/g, ' ')));
+  const skTeachLv = await p2.evaluate(() => [...document.querySelectorAll('main a.row')].slice(0, 20).map((a) => (a.innerText.match(/最高 (\d+) 级/) || [])[1]).filter(Boolean).map(Number));
+  check('zjmud: wiki 武功列表可按最高师父等级排', skTeachOk && skTeachLv.length > 5 && skTeachLv.every((v, i, arr) => i === 0 || arr[i - 1] >= v), skTeachTxt.join(' | ').slice(0, 160));
   // 门派势力：正邪、战力、头号人物；武功重叠矩阵
   await p2.evaluate(() => { location.hash = '#/fams'; });
   const fpOk = await until(p2, () => {
