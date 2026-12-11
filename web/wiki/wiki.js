@@ -945,7 +945,7 @@
     const opts = [['', '全部'], ['teach', '能拜师'], ['sell', '卖东西'], ['fam', '有门派'], ['good', '正派'], ['evil', '邪派'], ['noat', '没有固定位置'], ['dead', '残留模板']];
     let es = Object.entries(D.npcs);
     if (f === 'noat') es = es.filter(([, n]) => !n.at.length);
-    if (f === 'dead') es = es.filter(([, n]) => !(n.at || []).length && !(n.orig || []).length && !(n.randAt || []).length && !n.refAny);
+    if (f === 'dead') es = es.filter(([, n]) => !(n.at || []).length && !(n.orig || []).length && !(n.randAt || []).length && !n.dyn && !n.refAny);
     if (f === 'teach') es = es.filter(([, n]) => n.teach && n.fam);
     else if (f === 'sell') es = es.filter(([, n]) => n.sell.length);
     else if (f === 'fam') es = es.filter(([, n]) => n.fam);
@@ -1826,6 +1826,7 @@
     return '<h2>' + esc(n.name) + (n.nick ? ' <span class="muted">「' + esc(n.nick) + '」</span>' : '') + '</h2>' +
       '<div class="muted">' + esc(n.title) + (n.id ? ' · ' + esc(n.id) : '') +
         (n.rand ? ' · ' + esc(nameRandText(n)) + '；当前值只是抓到的一次' : '') + '</div>' +
+      (n.dyn ? '<div class="note">动态出现：' + esc(n.dyn.how) + '（源码 <code>' + esc(n.dyn.f) + '</code>）。它不是固定放在某间房里，也不是零引用模板。</div>' : '') +
       (f === '/d/beijing/npc/liandan_yaochun' || f === '/d/beijing/npc/liandan_tongzi' ? '<p class="muted">采药、加工、炼丹、复命的整条流程和消耗见<a href="#/life">生活技能 · 炼丹线</a>。</p>' : '') +
       (() => {
         const sibs = Object.entries(D.npcs).filter(([f2, n2]) => f2 !== f && n2.name === n.name);
@@ -7555,8 +7556,22 @@ function changesPage() {
     const deadSkills = S.dead || [];
     const deadSkillRows = deadSkills.slice(0, CAP).map((x) => '<tr><td><a href="#/skill/' + enc(x.id) + '">' + esc(x.name) + '</a></td><td><code>' + esc(x.id) + '</code></td><td class="muted">全库零引用</td></tr>').join('');
 
+    // 复核状态这里要先用到数量，声明放到最前面
+    const tracedItems = Object.entries(D.items).filter(([f, it]) => !hasSource(it, f) && (it.orig || []).length);
     let h = '<h2>缺口说明：未解析到的资料与已有线索</h2>' +
       '<div class="muted">下面的数量反映当前静态提取结果，不代表游戏里一定没有。动态路径、继承、运行时生成和没有识别出的代码分支都可能留下缺口。每类附判定规则；没有依据就保持未确认，不把未知写成不存在。</div>' +
+      (() => {
+        const A = D.audit || {};
+        const dynHits = (D.dyn && D.dyn.hits || []).length;
+        return section('这一版的复核状态', '<ul class="plainlist">' +
+          '<li><b>物品：只反查到引用 ' + tracedItems.length + ' 件</b>：已逐条核对并给出结论（管理员命令、系统对象、任务货物、单机导入）。</li>' +
+          '<li><b>物品：零引用 ' + (I.dead || []).length + ' 件 / 人物：零引用 ' + (N.dead || []).length + ' 个</b>：确认没有静态创建或引用；同名替代已单独复核。动态路径复核又找回 <b>' + dynHits + '</b> 个毒虫（木鼎名单），不再算零引用。</li>' +
+          '<li><b>武功：未识别 ' + (S.list || []).length + ' 门</b>：逐门给出静态结论（有间接路径 / 仅 NPC 使用 / 无静态入口），不是只列数量。</li>' +
+          '<li><b>人物：没有固定位置 ' + (N.noAt || []).length + ' 个</b>：按随机刷新、明确创建、无入口、零引用分类；仍有少量只被提到、无法确定出现方式的，页面里明确写「未识别」。</li>' +
+          '<li><b>断引用 ' + (A.badTotal || 0) + ' 处</b>：每一条都能在<a href="#/audit">一致性审计</a>里看到所属检查项和样本。</li>' +
+          '<li><b>动态路径</b>：同文件/子类的数组和映射字面量已经解析；不能解析变量的前缀逐条核对，结论见下面的「动态路径复核」。运行时状态（称号、战况、任务进度）仍无法静态确认。</li>' +
+          '</ul>');
+      })() +
       '<table class="board"><thead><tr><th>这一类</th><th>数量</th><th>占全部</th></tr></thead><tbody>' +
       '<tr><td>物品：提到过但没生成入口</td><td>' + (I.list || []).length + ' / ' + ((I.total || 0) - (I.dead || []).length) + '</td><td>' + pc((I.list || []).length, (I.total || 0) - (I.dead || []).length) + '</td></tr>' +
       '<tr><td>物品：只反查到系统／管理员引用</td><td>' + Object.entries(D.items).filter(([f, it]) => !hasSource(it, f) && (it.orig || []).length).length + ' / ' + ((I.total || 0) - (I.dead || []).length) + '</td><td>' + pc(Object.entries(D.items).filter(([f, it]) => !hasSource(it, f) && (it.orig || []).length).length, (I.total || 0) - (I.dead || []).length) + '</td></tr>' +
@@ -7570,17 +7585,28 @@ function changesPage() {
       '<tr><td>人物：没有问话话题</td><td>' + (N.noAsk || 0) + ' / ' + (N.dlg || N.total || 0) + '</td><td>' + pc(N.noAsk || 0, N.dlg || N.total) + '</td></tr>' +
       '</tbody></table>';
 
-    const tracedItems = Object.entries(D.items).filter(([f, it]) => !hasSource(it, f) && (it.orig || []).length);
     const tracedKinds = {};
     for (const [, it] of tracedItems) { const k = traceKind(it); tracedKinds[k] = (tracedKinds[k] || 0) + 1; }
     const tracedKindTxt = ['admin', 'cmd', 'sys', 'quest', 'npc', 'other'].filter((k) => tracedKinds[k]).map((k) => TRACE_KIND_TEXT[k] + ' ' + tracedKinds[k] + ' 件').join('、');
+    // 只反查到引用的 9 件逐条结论（源码文件与行为已核对）
+    const TRACED_VERDICT = {
+      '/clone/gift/udiamond': 'cmds/arch/p2 是临时命令，只允许 id 为 doing 的开发者执行，一次性发一颗钻石；不是玩家入口。',
+      '/clone/shizhe/card_name': 'cmds/adm/sname 在整理玩家存档时发现重名才补发改名卡；不是常规获取。',
+      '/clone/user/chatter': '聊天用户对象；adm/single/master 只在错误堆栈里过滤它，不是物品，也没有获取入口。',
+      '/clone/user/comb_ob': 'cmds/adm/sp 创建的临时战斗容器，把玩家和对象搬进去对练；不是可拿的物品。',
+      '/clone/weapon/feihuangshi': 'quest/supply 跑腿任务货单生成的任务货物，按货单买/送，不是商店常备货。',
+      '/clone/weapon/tiejia': '同上，跑腿任务货单里的货物。',
+      '/d/room/obj/card': 'adm/single/importer 单机版导入 autoload 卡用的系统对象，不是玩家物品。',
+      '/d/room/obj/super': '同上，单机版导入用。',
+      '/d/room/obj/ultracard': '同上，单机版导入用。',
+    };
     h += section('物品：只反查到系统／管理员引用（' + tracedItems.length + '）',
       '<p><b>怎么判定的</b>：构建时没有识别到商店、掉落、地面、容器、配方、任务奖励等生成入口，只在源码里反查到引用；这些引用不在正常玩家可重复获取的路径上（多是管理员命令、系统对象或任务货物），正常玩家不会通过它们拿到物品。' +
       (tracedKindTxt ? '当前 ' + tracedItems.length + ' 件的引用类型：' + tracedKindTxt + '。' : '') +
-      '因此它们不计入「来源已确认」，也不当作普通玩家可获取的物品。</p>' +
-      '<table class="verify"><thead><tr><th>物品</th><th>文件</th><th>引用类型</th></tr></thead><tbody>' +
-      tracedItems.map(([f, it]) => '<tr><td>' + itemLink(f) + '</td><td><code>' + esc(f) + '</code></td><td class="muted">' + esc(TRACE_KIND_TEXT[traceKind(it)] || '其他引用') + '</td></tr>').join('') +
-      '</tbody></table><p class="muted">这 ' + tracedItems.length + ' 件是当前静态提取的全部剩余物品线索；继续追这些路径只会追到系统内部对象，不会变成玩家来源。完整视图见<a href="#/items?f=traced">物品列表的「反查到出处」</a>。</p>');
+      '因此它们不计入「来源已确认」，也不当作普通玩家可获取的物品。下表逐条给出核对结论。</p>' +
+      '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>文件</th><th>引用类型</th><th>复核结论</th></tr></thead><tbody>' +
+      tracedItems.map(([f, it]) => '<tr><td>' + itemLink(f) + '</td><td data-l="文件"><code>' + esc(f) + '</code></td><td data-l="引用类型" class="muted">' + esc(TRACE_KIND_TEXT[traceKind(it)] || '其他引用') + '</td><td data-l="复核结论">' + (TRACED_VERDICT[f] ? esc(TRACED_VERDICT[f]) : '<span class="muted">待核对</span>') + '</td></tr>').join('') +
+      '</tbody></table></div><p class="muted">这 ' + tracedItems.length + ' 件是当前静态提取的全部剩余物品线索；继续追这些路径只会追到系统内部对象，不会变成玩家来源。完整视图见<a href="#/items?f=traced">物品列表的「反查到出处」</a>。</p>');
     h += section('物品：别处提到过，但没生成入口（' + (I.list || []).length + '）',
       '<p><b>怎么判定的</b>：构建时没有识别到生成／获取线索，但其他源码文件里出现过这个路径。可能是动态拼接、继承或运行时创建，也可能只是注释／旧代码残留；动态路径、对象条件和入口仍需逐条核对。</p>' +
       (() => {
@@ -7670,6 +7696,16 @@ function changesPage() {
         '<p>当前 ' + (DN.total || 0) + ' 个零引用人物文件里，<b>' + (DN.withAlt || 0) + '</b> 个有同名且能找到位置的人物，<b>' + (DN.without || 0) + '</b> 个连同名版本也没有。下表最多列 4 个同名版本。</p>' +
         (rows ? '<div class="tw"><table class="verify"><thead><tr><th>零引用文件里的人物</th><th>这一份的文件</th><th>同名人物与位置</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">当前构建没有同名替代。</p>'));
     })();
+
+    if (D.dyn) {
+      const H = D.dyn.hits || [], C = D.dyn.checked || [];
+      h += section('动态路径复核：哪些「零引用」其实能生成（已确认 ' + H.length + ' 项）',
+        '<p><b>怎么复核的</b>：扫源码里 <code>new("前缀/" + 变量)</code> 的写法，再看变量在同一个文件或子类里有没有数组／映射字面量。能对上具体文件的，算动态来源；对不上的逐条读变量来源。</p>' +
+        (H.length ? '<div class="tw"><table class="cardtbl"><thead><tr><th>条目</th><th>怎么出现</th><th>源码</th></tr></thead><tbody>' + H.map((x) => '<tr><td>' + (x.kind === 'npc' ? npcLink(x.p) : itemLink(x.p)) + '</td><td data-l="怎么出现">' + esc(x.how) + '</td><td data-l="源码"><code>' + esc(x.from) + '</code></td></tr>').join('') + '</tbody></table></div>' +
+          '<p class="muted">这些条目已经不再计为「零引用」。毒虫的权重和冰蚕条件见<a href="#/life">生活技能</a>和木鼎物品页。</p>' : '') +
+        (C.length ? '<h4>不能解析变量的前缀：逐条核对结论</h4><div class="tw"><table class="cardtbl"><thead><tr><th>条目</th><th>结论</th><th>依据</th></tr></thead><tbody>' + C.map((x) => '<tr><td>' + (x.kind === 'npc' ? npcLink(x.p) : itemLink(x.p)) + '</td><td data-l="结论">' + esc(x.verdict) + '</td><td data-l="依据" class="muted">' + esc(x.why) + '</td></tr>').join('') + '</tbody></table></div>' : '') +
+        '<p class="muted">还有大量前缀指向房间、容器或运行时对象，不是物品／人物文件；这里只列能对上库内条目的候选。</p>');
+    }
 
     h += section('人物：没有问话话题（' + (N.noAsk || 0) + '）',
       '<p>分母只算源码里真有问话入口的 ' + (N.dlg || 0) + ' 人（<code>inquiry</code> 或 <code>accept_ask</code>）；' + ((N.dlg || 0) - (N.noAsk || 0)) + ' 人有静态话题记录。剩下的多为 <code>accept_ask</code> 动态回答，答什么取决于任务进度，列不出来。' +

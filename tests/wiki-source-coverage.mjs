@@ -405,7 +405,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     const noatRand = Object.values(npcs).filter((n) => !(n.at || []).length && (n.randAt || []).length).length;
     const noatRef = Object.values(npcs).filter((n) => !(n.at || []).length && !(n.randAt || []).length && (n.orig || []).length).length;
     const noatMk = Object.values(npcs).filter((n) => !(n.at || []).length && !(n.randAt || []).length && (n.orig || []).some((o) => o[3])).length;
-    const deadNpcIds = new Set(Object.entries(npcs).filter(([, n]) => !(n.at || []).length && !(n.orig || []).length && !(n.randAt || []).length && !n.refAny).map(([f]) => f));
+    const deadNpcIds = new Set(Object.entries(npcs).filter(([, n]) => !(n.at || []).length && !(n.orig || []).length && !(n.randAt || []).length && !n.dyn && !n.refAny).map(([f]) => f));
     const noatZero = Object.values(npcs).filter((n) => !(n.at || []).length && !(n.orig || []).length && !(n.randAt || []).length && !n.refAny).length;
     await page.goto(base + 'wiki/?g=zjmud#/npcs?f=noat');
     await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '没有固定位置', null, {timeout: 12000});

@@ -1047,6 +1047,10 @@ async function zjmudExtras(page, ctx) {
     const gpRows = await pggp.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 缺口说明页列出四类缺口与判定规则',
       gpOk && gpRows >= 100 && /怎么判定的/.test(gpTxt) && /没有识别到生成／获取线索/.test(gpTxt) && /不代表游戏里一定没有/.test(gpTxt) && /没有固定位置/.test(gpTxt) && /没有问话话题/.test(gpTxt) && !gpErr.length, gpErr[0] || 'rows=' + gpRows);
+    check('zjmud: 缺口页复核动态路径，毒虫名单里的条目不再算零引用',
+      /动态路径复核/.test(gpTxt) && /木鼎毒虫名单/.test(gpTxt) && /五彩蛛/.test(gpTxt) && /xuexie/.test(gpTxt) && /仍无入口/.test(gpTxt), gpTxt.slice(0, 120));
+    check('zjmud: 缺口页给出复核状态和只反查到引用的逐条结论',
+      /这一版的复核状态/.test(gpTxt) && /cmds\/arch\/p2/.test(gpTxt) && /单机版导入/.test(gpTxt) && /逐门给出静态结论/.test(gpTxt), gpTxt.slice(0, 120));
     await ctxGp.close();
   }
 

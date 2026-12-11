@@ -1604,6 +1604,35 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     npcs[nf].guard = { rooms: g.rooms, refuse: g.refuse };
     if (g.special) npcs[nf].guard.special = g.special;
   }
+  // 动态路径复核：new("/clone/insect/" + id) 的 id 来自木鼎/神木王鼎的毒虫名单。
+  // 名单里的毒虫不是「零引用」——抓虫时会按权重随机 new 出来。
+  const dynHits = [];
+  try {
+    for (const mf of ['clone/misc/muding.c', 'clone/misc/swmuding.c']) {
+      const src = fs.readFileSync(path.join(mudlibDir, mf), 'utf8');
+      for (const m of src.matchAll(/"([a-z]+)"\s*:\s*\d+/g)) {
+        const p = '/clone/insect/' + m[1];
+        if (!npcs[p] || npcs[p].dyn) continue;
+        npcs[p].dyn = { f: '/' + mf, how: '神木王鼎／木鼎按毒虫名单和权重随机抓出' };
+        dynHits.push({ p, kind: 'npc', name: npcs[p].name, from: '/' + mf, how: '木鼎毒虫名单' });
+      }
+    }
+  } catch (e) { /* 读不到就不标 */ }
+  // 不能解析变量的动态前缀，人工核对过的结论（源码依据写在 why 里）。
+  const dynChecked = [
+    ['/clone/money/thousand-gold', 'item', '仍无入口', 'caishen/gbeg 只会取 coin／silver／gold 三种钱，没有 thousand-gold'],
+    ['/d/fuben/obj/canglong1', 'item', '仍无入口', 'fubend 只 new /d/fuben/<副本名>/ 下的房间，不创建这件东西'],
+    ['/d/shaolin/obj/suji', 'item', '仍无入口', '问话函数只传固定实参（huwan/huyao/shoutao/weibo/zhitao/beixin 等），不取这个名字'],
+    ['/d/shaolin/obj/suya', 'item', '仍无入口', '同上，武修文／道尘的问话映射里没有它'],
+    ['/d/shaolin/obj/test', 'item', '仍无入口', '同上，测试用物品，问话映射里没有它'],
+    ['/d/shaolin/obj/toukui', 'item', '仍无入口', '同上，问话映射里没有它'],
+    ['/d/shaolin/obj/yaodai', 'item', '仍无入口', '同上，问话映射里没有它'],
+    ['/d/tulong/yitian/npc/obj/ling1', 'item', '仍无入口', 'road3 只按目录加载房间并清场，不创建令牌；全库没有引用这个文件'],
+    ['/d/tulong/yitian/npc/obj/ling2', 'item', '仍无入口', '同上'],
+    ['/d/tulong/yitian/npc/obj/ling3', 'item', '仍无入口', '同上'],
+    ['/clone/insect/xuexie', 'npc', '仍无入口', '木鼎名单里写的是 xuexi，不是 xuexie'],
+  ].map(([p, kind, verdict, why]) => ({ p, kind, name: (kind === 'item' ? items[p] : npcs[p])?.name || p, verdict, why }));
+  const dyn = { hits: dynHits, checked: dynChecked };
   // 商人源码里的货名有些已经过时（多写了一层 obj/，或物品文件被挪走）。
   // 游戏自己碰到找不到的货会跳过，百科也只把能对上物品文件的算作「出售」。
   const resolveRef = (p) => {
@@ -2675,7 +2704,7 @@ function stripC(src) {
   // 全库没有任何文件引用的无位置人物：多半是残留模板，和物品的 dead 同样单列。
   const gapNpcDead = [];
   for (const [f, n] of Object.entries(npcs)) {
-    if ((n.at && n.at.length) || (n.orig || []).length || (n.randAt || []).length) continue;
+    if ((n.at && n.at.length) || (n.orig || []).length || (n.randAt || []).length || n.dyn) continue;
     if (npcRefs && npcRefs.has(f)) continue;
     gapNpcDead.push({ f, name: n.name });
   }
@@ -2720,7 +2749,7 @@ function stripC(src) {
     }
     return out;
   };
-  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, afk: afkTable(), questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
+  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, afk: afkTable(), dyn, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
     escort,
     reborn, tough, rules, verify };
 }
