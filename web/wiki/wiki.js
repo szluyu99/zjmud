@@ -11618,10 +11618,11 @@ function changesPage() {
         '<button class="mini" id="dl-json">整份 json（' + Math.round(JSON.stringify(D).length / 1024) + ' KB）</button>' +
         '<button class="mini" id="dl-items">物品表 csv</button>' +
         '<button class="mini" id="dl-skills">武功表 csv</button>' +
-        '<button class="mini" id="dl-rooms">地点表 csv</button></div>' +
+        '<button class="mini" id="dl-rooms">地点表 csv</button>' +
+        '<button class="mini" id="dl-npcs">人物表 csv</button></div>' +
         '<p class="muted">csv 带 BOM，Excel 直接打开不乱码；随机刷出、随机产出、随机给和名字随机也分列标出。</p>') +
       section('怎么做的', '<div class="muted">构建时用 FluffOS 跑一遍游戏源码，把房间、人物、物品 dump 成 json（' +
-        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。</div>') +
+        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。源码在 <a class="srclink" href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>，页面里的「源码」链接都会指回对应文件。</div>') +
       section('每条结论的依据', '<ul class="plainlist">' +
         '<li><b>源码直读</b>：直接照抄代码里的常量、表或原文，例如物品的「谁在卖」、规则页标「源码直读」的条目。</li>' +
         '<li><b>推导</b>：从几处代码和数据拼出来，例如今天页的开赛时间、师门任务的奖励档位；规则页标「推导」。</li>' +
@@ -11638,6 +11639,9 @@ function changesPage() {
     const sk = $('#dl-skills');
     if (sk) sk.onclick = () => download('skills.csv', csvOf([['名称', '编号', '种类', '能当', '绝招数', '师父数']].concat(
       Object.entries(D.skills).map(([k, v]) => [v.name, k, v.type || '', (v.enable || []).join('/'), (v.pfm || []).length, (v.teach || []).length]))));
+    const np = $('#dl-npcs');
+    if (np) np.onclick = () => download('npcs.csv', csvOf([['名称', '文件', '门派', '位置', '经验', '气血', '内力', '收徒', '卖货数', '掉落数']].concat(
+      Object.entries(D.npcs).map(([f, n]) => [n.name, f, (n.fam && n.fam.n) || '', (n.at && n.at[0]) || '', n.exp || '', n.qi || '', n.neili || '', n.teach && n.fam ? '是' : '', (n.sell || []).length, (n.drop || []).length]))));
     const rm = $('#dl-rooms');
     if (rm) rm.onclick = () => download('rooms.csv', csvOf([['名称', '文件', '区域', '出口数', '户外', '有商店', '随机产出物品数', '随机刷新人物数', '随机刷出物品数']].concat(
       Object.entries(D.rooms).map(([f, r]) => [r.s, f, (D.regions[f.split('/')[2]] || {}).name || '', Object.keys(r.e || {}).length, r.o ? '是' : '', (r.n || []).some((o) => D.npcs[o] ? !(D.npcs[o].randAt || []).includes(f) : D.items[o] ? !(D.items[o].randFound || []).includes(f) : false) ? '有' : '', (r.rand || []).length, (r.rn || []).filter((x) => D.npcs[x]).length, (r.rn || []).filter((x) => D.items[x]).length]))));
