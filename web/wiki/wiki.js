@@ -2776,7 +2776,7 @@
       section('纸张上的 draw：风景、人物、物品', '<ul class="plainlist">' +
         '<li>纸张来源：向鲁班 <code>ask luban about 图纸</code>；已经有私人住房或已提交申请时，他只会给你一张让你「自个儿玩去」。</li>' +
         '<li>命令：<code>draw here</code> 画当前风景，<code>draw &lt;人物&gt;</code> 画人，<code>draw &lt;物品&gt;</code> 画物；同一张纸只能画一次，想重画要先 <code>clear &lt;纸张&gt;</code>。</li>' +
-        '<li>效果按绘画技巧分三档：&lt;30 画成一团乱；30–79 看得出画的是谁/哪里；≥80 画得「极为传神」。画人物时，≥80 还会把对方的衣着、手持物和 <code>look</code> 描述一起写进画里。</li>' +
+        '<li>效果按绘画技巧分三档：&lt;30 画成一团乱；30–79 看得出画的是谁/哪里；≥80 画得「极为传神」。画玩家时，≥80 还会把对方的衣着、手持物和 <code>look</code> 描述一起写进画里。</li>' +
         '<li>画完后纸张变成 <code>no_sell</code>、价值 1，并通过 <code>query_autoload</code>／<code>autoload</code> 存下「类型|描述|信息」；<code>clear</code> 会抹掉画并恢复普通纸张。</li>' +
         '<li>画画本身不涨绘画技巧；它只是把内容写进物品。纸张原本还被鲁班用来收建房图纸，但全库没有房间设 <code>price_build</code>，这条建房路没有入口，见<a href="#/dead">没接上的功能</a>。</li></ul>' +
         '<p class="muted">源码：<code>cmds/std/map.c</code>、<code>adm/daemons/mapd.c</code>、<code>d/room/obj/paper.c</code>、<code>adm/npc/luban.c</code>、<code>kungfu/skill/drawing.c</code>、<code>kungfu/skill/wujian-shu.c</code>、<code>feature/attribute.c</code>。</p>');
