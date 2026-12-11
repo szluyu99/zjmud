@@ -781,6 +781,7 @@
       c('#/muding', '毒虫与木鼎', '抓虫权重、冰蚕条件和练毒制毒') +
       c('#/archery', '弓箭与射击', '四种弓的威力、命中判定和百步穿杨') +
       c('#/oddjobs', '冷门手艺', '针灸、包扎、擦鞋、驱蜂和小道具') +
+      c('#/absorb', '吸功与斗转', '四门挨打化解、吸人内力和吸星后患') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -902,7 +903,7 @@
     const planKey = sameName.length ? id : s.name;
     return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
-      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : '') +
+      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : ['beiming-shengong', 'xixing-dafa', 'huagong-dafa', 'douzhuan-xingyi'].includes(id) ? '<p class="muted">挨打免伤、吸取内力的判定、吸星后患和斗转的反弹见<a href="#/absorb">吸功与斗转</a>。</p>' : '') +
       section('游戏里的说法', helpSkillArts(id, s)) +
       (sameName.length ? section('同名的另一门武功', '<p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><div class="tags">' + sameName.map(([k2]) => skLink(k2).replace('<a ', '<a class="tag" ') + ' <code>' + esc(k2) + '</code>').join('') + '</div>') : '') +
       section('门派', Object.keys(fams).length ? '<div class="tags">' + Object.keys(fams).map((n) => link('fam', n, n).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
@@ -2097,6 +2098,9 @@
       '/clone/misc/swmuding': '阿紫身上那只容量 700 的鼎；抓虫、练毒和制毒见<a href="#/muding">毒虫与木鼎</a>。',
       '/clone/misc/xiangliao': '点香抓虫每次消耗 1 份；去哪拿、抓什么虫见<a href="#/muding">毒虫与木鼎</a>。',
       '/clone/misc/duwan': '木鼎 <code>make du</code> 炼出的毒丸；等级和持续值算法见<a href="#/muding">毒虫与木鼎</a>，涂毒见<a href="#/poison">毒药与涂毒</a>。',
+      '/clone/book/bojuan': '只能读到北冥神功 10→19 级；源码里没有任何地方生成它。各吸功的学习门槛见<a href="#/absorb">吸功与斗转</a>。',
+      '/clone/book/xx-book': '在梅庄牢房 <code>move man</code> 抄得，可读吸星大法 0→200 级；吸星后患与散功见<a href="#/absorb">吸功与斗转</a>。',
+      '/clone/book/douzhuan-book': '慕容博给本门弟子的秘籍，可读斗转星移 100→179 级；挨打反弹与 perform yi 见<a href="#/absorb">吸功与斗转</a>。',
       '/clone/book/zhengpu': '古筝技法书，能读到 10–150 级；演奏与曲目见<a href="#/music">琴箫与曲谱</a>。',
       '/clone/book/qin': '弹琴技法书，能读到 10–150 级；演奏与曲目见<a href="#/music">琴箫与曲谱</a>。',
       '/clone/book/xiaopu': '吹箫技法书，能读到 10–150 级；演奏与曲目见<a href="#/music">琴箫与曲谱</a>。',
@@ -2580,6 +2584,72 @@
         '<li>自己驱散必须把内功激发成' + skLink('jiuyang-shengong') + '，且九阳神功等级 +30 ≥ 持续回合；每次驱散按九阳等级 ÷10 减少持续值。</li>' +
         '<li>别人帮你驱散会当场昏倒，不能代劳。</li></ul>') +
         '<p class="muted">源码：<code>kungfu/skill/qiankun-danuoyi.c</code>、<code>kungfu/skill/qiankun-danuoyi/nuoyi.c</code>、<code>kungfu/condition/qiankun-except.c</code>、<code>adm/daemons/updated.c</code>、<code>clone/book/qiankun_book.c</code>。</p>';
+  }
+
+  // 吸功与斗转：三门吸功的被动免伤与主动吸取，加上斗转星移的化解与反弹。
+  function absorbPage() {
+    const bj = D.items['/clone/book/bojuan'];
+    const xx = D.items['/clone/book/xx-book'];
+    const dz = D.items['/clone/book/douzhuan-book'];
+    return '<h2>吸功与斗转</h2><div class="muted">这四门功夫都不靠出招吃饭：' + skLink('beiming-shengong') + '、' + skLink('xixing-dafa') + '、' + skLink('huagong-dafa') +
+      ' 在<b>挨打</b>时化掉对方加在内力上的劲道，前两门还能主动吸走对方的最大内力；' + skLink('douzhuan-xingyi') + ' 则把攻击拨回去。下面所有门槛、判定和数值都照源码抄。</div>' +
+      section('先看差别：挨打时怎么免伤', '<div class="tw"><table class="cardtbl"><thead><tr><th>武功</th><th>激发</th><th>起效等级</th><th>判定</th><th>结果</th></tr></thead><tbody>' +
+        '<tr><td data-l="武功">' + skLink('beiming-shengong') + '</td><td data-l="激发"><code>force</code></td><td data-l="起效等级">≥70</td>' +
+          '<td data-l="判定">对方这次攻击加力 &gt;0；<code>ap = 对方基本内功</code>，<code>dp = 自己基本内功</code>；<code>ap÷2 + random(ap) &lt; dp</code></td>' +
+          '<td data-l="结果">这次伤害全部免掉；若自己当前内力 &lt; 最大内力×2，再把对方的加力值加到自己当前内力</td></tr>' +
+        '<tr><td data-l="武功">' + skLink('xixing-dafa') + '</td><td data-l="激发"><code>force</code></td><td data-l="起效等级">≥80</td>' +
+          '<td data-l="判定">同上</td><td data-l="结果">伤害全免；当前内力 &lt; 最大内力×1.5 时，把对方加力值补进当前内力</td></tr>' +
+        '<tr><td data-l="武功">' + skLink('huagong-dafa') + '</td><td data-l="激发"><code>force</code></td><td data-l="起效等级">≥80</td>' +
+          '<td data-l="判定">同上</td><td data-l="结果">伤害全免，但<b>不</b>增加自己的内力</td></tr>' +
+        '<tr><td data-l="武功">' + skLink('douzhuan-xingyi') + '</td><td data-l="激发"><code>parry</code></td><td data-l="起效等级">≥100</td>' +
+          '<td data-l="判定"><code>ap = 对方基本内功 + 对方阴阳八卦 + 对方不败÷3</code>，<code>dp = 自己斗转星移等级</code>；<code>ap÷2 + random(ap) &lt; dp</code></td>' +
+          '<td data-l="结果">伤害全免，并把这次伤害的一半反弹给攻击者；判定失败且对方阴阳八卦 ≥100 时，源码会给一句「已看穿」的提示</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">三门吸功的被动只认<b>基本内功</b>等级，不看吸功本身有多高（只要过线）；斗转是唯一能反弹的。对方没加力（<code>jiali 0</code>）时四门都不会触发。</p>') +
+      section('学到多少、在哪学', '<div class="tw"><table class="cardtbl"><thead><tr><th>武功</th><th>师父 / 书</th><th>学习限制</th></tr></thead><tbody>' +
+        '<tr><td data-l="武功">北冥神功</td><td data-l="师父 / 书">' + npcLink('/kungfu/class/xiaoyao/xiaoyaozi') + ' 教到 270；书是' + (bj ? itemLink('/clone/book/bojuan') : '帛卷') + '，只能读到 10→19 级，<b>源码里没有任何地方生成它</b>，正常游戏拿不到。</td>' +
+          '<td data-l="学习限制">只能学或 <code>exert</code>，不能 <code>practice</code>；先天悟性 ≥32、根骨 ≥24；无性 50 级后再学不上去；只能激发在' + skLink('xiaoyao-xinfa') + '或' + skLink('xiaowuxiang') + '上。</td></tr>' +
+        '<tr><td data-l="武功">吸星大法</td><td data-l="师父 / 书">没有师父；书是' + (xx ? itemLink('/clone/book/xx-book') : '拓本') + '，在' + roomLink('/d/meizhuang/laofang') + ' <code>move man</code> 抄得（每次房间重置一张），可读 0→200 级，要求经验 ≥100,000、每行耗神 70、难度 45。</td>' +
+          '<td data-l="学习限制">不能 <code>practice</code>；性格「光明磊落」拒绝学；根骨 ≥20；10–49 级时身上最大内力必须为 0，否则不能继续（见下面的散功）。任何内功都能激发。</td></tr>' +
+        '<tr><td data-l="武功">化功大法</td><td data-l="师父 / 书">' + npcLink('/kungfu/class/xingxiu/ding') + ' 教到 220，' + npcLink('/kungfu/class/xingxiu/zhaixing') + ' 140，' + npcLink('/kungfu/class/shenlong/yin') + ' 130，还有星宿海几位到 100–120；没有秘籍。</td>' +
+          '<td data-l="学习限制">性格「光明磊落」「狡黠多变」都不学；基本内功 ≥80、基本毒技 ≥40；无性 100 级后再学不上去；基本毒技 &lt;300 时必须不低于当前化功等级，基本内功也不能低于它。任何内功都能激发。</td></tr>' +
+        '<tr><td data-l="武功">斗转星移</td><td data-l="师父 / 书">' + npcLink('/kungfu/class/murong/murongbo') + ' 教到 270，' + npcLink('/kungfu/class/murong/longcheng') + ' 200，' + npcLink('/kungfu/class/murong/murongfu') + ' 190；书是' + (dz ? itemLink('/clone/book/douzhuan-book') : '斗转星移') + '，向慕容博 <code>ask murong bo about 斗转星移</code> 拿，要求本门、斗转 ≥100，可读 100→179 级。</td>' +
+          '<td data-l="学习限制">只能 <code>learn</code>，不能 <code>practice</code>；基本招架 ≥100，且不能低于当前斗转等级；激发为 <code>parry</code>。绝招还要' + skLink('zihui-xinfa') + ' ≥100。</td></tr>' +
+        '</tbody></table></div>') +
+      section('主动吸取：北冥 vs 吸星', '<p>两门都用 <code>exert suck</code>，都必须正在和目标战斗，目标必须是活人，最大内力 ≥100 且不低于自己最大内力的 1/5；自己「当前内力上限」还要高于现有最大内力，否则吸了也存不下。</p>' +
+        '<ul class="plainlist">' +
+        '<li><b>北冥</b>：北冥 ≥90、当前内力 ≥20，必须<b>空手</b>。成功吸取 <code>1 + (等级−90)÷10</code> 点最大内力；若自己最大内力比对方高出 100、200、400、800、1600、3200，每跨一档就把吸取量减半，减到 0 就拿不到。对方最大内力减多少，自己加多少。</li>' +
+        '<li><b>吸星</b>：吸星 ≥200、当前内力 ≥100，<b>可以拿武器</b>。成功吸取 <code>1 + (等级−120)÷10</code> 点，不因对方弱而减半；对方减多少自己加多少。</li>' +
+        '<li>判定都是双方<b>基本内功</b>：<code>自己基本内功 + random(自己基本内功) &gt; 对方基本内功 + random(对方基本内功)</code>。成功后自己忙 4–7 秒、对方忙 2 秒、扣 10 点当前内力；失败自己忙 7 秒。</li>' +
+        '<li>冷却靠临时标记 <code>sucked</code>：北冥成功 10 秒、失败 20 秒；吸星成功失败都是 20 秒。吸取会立刻和对方结仇。</li></ul>') +
+      section('吸星大法的后患：xixing-fanshi', '<p>吸星每吸一次，会把 <code>吸取量×10</code> 记到 <code>exception/xixing-count</code>；每升一级也会把 <code>等级+1</code> 记进去。只要<b>最大内力 ≥3000 且计数 &gt;1000</b>，马上中 <code>xixing-fanshi</code>，持续 <code>计数÷10</code> 回合，计数清零。</p>' +
+        '<ul class="plainlist">' +
+        '<li>每回合受 20 点气血创伤、10 点精神创伤，最大内力再 −1。</li>' +
+        '<li>自己驱散必须把内功激发成' + skLink('yijinjing') + '或' + skLink('freezing-force') + '，每次按两者等级之和 ÷4 减少持续回合；别人替你驱散会当场昏倒，驱散失败。</li>' +
+        '<li>昏迷时若气血上限 &lt;20 或精神上限 &lt;10，会直接死，死因写作「因为修习吸星大法不慎，内力反噬吐血身亡了」。</li>' +
+        '<li>要过 10–49 级「最大内力必须为 0」的学习关，可以用 <code>exert sangong</code> 散功：每次最大内力 −1、自己忙 1 秒，没有冷却。</li></ul>') +
+      section('化功大法：只化不吸', '<ul class="plainlist">' +
+        '<li><code>exert hua</code> 门槛：化功 ≥90、当前内力 ≥200、必须空手；目标当前内力和最大内力都要 ≥10，且最大内力不能高于自己最大内力的 4/3。</li>' +
+        '<li>判定：<code>sp = 自己基本内功 + 基本轻功</code>，<code>dp = 对方基本内功 + 基本轻功</code>；<code>sp÷2 + random(sp) &gt; random(dp)</code> 成功（对方这一侧只有一个 random）。</li>' +
+        '<li>成功：对方最大内力 −<code>1 + (等级−90)÷8</code>，最低减到 0，对方忙 2 秒；自己忙 4–7 秒，<b>不增加</b>自己的内力。失败只是被对方震开。无论成败都会开打。</li>' +
+        '<li>另有 <code>exert tan</code> 弹射毒药：基本毒技 ≥80、化功 ≥100、当前内力 ≥500，手里要拿着毒药；扣 300 内力、忙 2–3 秒，命中后按毒药的毒性发作，毒药本身销毁。</li></ul>') +
+      section('斗转星移的绝招：perform yi', '<ul class="plainlist">' +
+        '<li>门槛：已学会绝招、斗转 ≥100、紫徽心法 ≥100、当前内力 ≥60、目标正在战斗且手里不是针类兵器；扣 50 内力、自己忙 2 秒。</li>' +
+        '<li>判定：<code>ap = 斗转等级 + 紫徽心法÷2</code>，<code>dp = 对方基本内功</code>。</li>' +
+        '<li><code>ap &gt; dp×1.5</code>：对方一招打在自己要害上，受到 <code>自己最大气血÷2</code> 的气血伤害和同样的创伤。</li>' +
+        '<li>否则若 <code>ap÷3 + random(ap) &lt; dp</code>：对方内功深厚，没有被带动。</li>' +
+        '<li>再否则：场上没有别的敌人就只是虚惊一场；有别的敌人时，对方会转向随机一个敌人，连攻 <code>2 + random(3)</code> 次。</li></ul>' +
+        '<div class="note">源码里慕容博把 <code>inquiry</code> 的「斗转星移」写了两次：前一条 <code>ask_me</code> 是教绝招的，后一条 <code>ask_book2</code> 是给秘籍的，同键覆盖后玩家只能问到给书那一条。也就是说 <code>ask_me</code> 设置的 <code>can_perform/douzhuan-xingyi/yi</code> 在游戏里没有入口；这招目前只能靠其它方式获得。详见<a href="#/dead">没接上的功能</a>。</div>') +
+      section('同一门的其它 exert', '<div class="tw"><table class="cardtbl"><thead><tr><th>命令</th><th>门槛</th><th>消耗</th><th>效果</th></tr></thead><tbody>' +
+        '<tr><td data-l="命令">北冥 <code>exert shield</code></td><td data-l="门槛">北冥 ≥50、当前内力 ≥100</td><td data-l="消耗">100 内力</td><td data-l="效果">防御（armor）+基本内功÷2，持续基本内功秒；战斗中忙 2 秒</td></tr>' +
+        '<tr><td data-l="命令">北冥 <code>exert powerup</code></td><td data-l="门槛">当前内力 ≥500</td><td data-l="消耗">实际只扣 100</td><td data-l="效果">攻击、防御各 +基本内功÷3，持续基本内功秒；战斗中忙 3 秒</td></tr>' +
+        '<tr><td data-l="命令">吸星 <code>exert powerup</code></td><td data-l="门槛">当前内力 ≥100</td><td data-l="消耗">100 内力</td><td data-l="效果">攻击、防御各 +基本内功÷3，持续基本内功秒；战斗中忙 3 秒</td></tr>' +
+        '<tr><td data-l="命令">化功 <code>exert powerup</code></td><td data-l="门槛">当前内力 ≥100</td><td data-l="消耗">100 内力</td><td data-l="效果">攻击、防御各 +基本内功÷3，持续基本内功秒；战斗中忙 3 秒</td></tr>' +
+        '<tr><td data-l="命令">吸星 <code>exert roar</code></td><td data-l="门槛">当前内力 ≥600</td><td data-l="消耗">150 内力、10 气血、忙 5 秒</td><td data-l="效果">同屋所有活人：根骨×2 高过 <code>基本内功÷2 + random(基本内功÷2)</code> 的免疫；否则受 <code>基本内功 − 对方最大内力÷10</code> 的精神伤害（×2）和创伤，并全部开打</td></tr>' +
+        '<tr><td data-l="命令">吸星 <code>exert sangong</code></td><td data-l="门槛">最大内力 ≥1</td><td data-l="消耗">最大内力 −1、忙 1 秒</td><td data-l="效果">把内力散入奇经八脉，用来通过 10–49 级的学习关</td></tr>' +
+        '<tr><td data-l="命令">化功 <code>exert tan</code></td><td data-l="门槛">基本毒技 ≥80、化功 ≥100、当前内力 ≥500、手持毒药</td><td data-l="消耗">300 内力、忙 2–3 秒</td><td data-l="效果">先过对方当前内力×5/4 的震落判定，再过对方轻功×1.5 的闪避判定；命中则中毒，毒药销毁</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">源码：<code>kungfu/skill/beiming-shengong.c</code>、<code>xixing-dafa.c</code>、<code>huagong-dafa.c</code>、<code>douzhuan-xingyi.c</code> 及各自的 <code>suck.c</code>／<code>hua.c</code>／<code>yi.c</code>／<code>powerup.c</code>／<code>shield.c</code>／<code>roar.c</code>／<code>sangong.c</code>／<code>tan.c</code>，状态在 <code>kungfu/condition/xixing-fanshi.c</code>，秘籍与问话见 <code>clone/book/*</code>、<code>kungfu/class/murong/murongbo.c</code>。</p>');
   }
 
   // 左右互搏：特殊武学，靠低悟性堆层数，战斗中一手一招或双剑合璧。
@@ -5514,6 +5584,12 @@ function changesPage() {
       f: 'clone/game/pai.c、pai21.c、fxq.c、dhs.c、seaf.c',
       w: '牌桌（扑克）、21点、飞行棋、大话色台、海战棋都各自注册了整套命令（发牌、下注、走棋、摆船），但全库没有任何房间或 NPC clone 它们，物品本身也零引用；只有管理员手动 clone 才能玩。',
       go: null,
+    },
+    {
+      t: '斗转星移的绝招教学',
+      f: 'kungfu/class/murong/murongbo.c',
+      w: '<code>inquiry</code> 里「斗转星移」写了两遍：前一条 <code>ask_me</code> 教 <code>perform yi</code>，后一条 <code>ask_book2</code> 给秘籍；同一个键被后一条覆盖，玩家问到的始终是给书，<code>ask_me</code> 里设置的 <code>can_perform/douzhuan-xingyi/yi</code> 没有正常入口。',
+      go: ['absorb', '吸功与斗转'],
     },
   ];
   function deadPage() {
@@ -10533,6 +10609,7 @@ function changesPage() {
     ['archery', '弓箭与射击', '弓 箭 短弓 银月弓 弩 点金盘龙弓 羽箭 狼牙箭 凤尾箭 shot inarrow 百步穿杨 轩辕箭', '几把弓的威力与准确度、shot 的命中公式和百步穿杨'],
     ['zuoyou', '左右互搏', '左右互搏 分心二用 双剑合璧 周伯通 小龙女 悟性 层数 perform and twice', '层数、悟性上限、一手一招和双剑合璧'],
     ['qiankun', '乾坤大挪移', '乾坤大挪移 挪移 parry 招架 大挪移 nuoyi 羊皮 梵文 走火入魔 qiankun-except 九阳神功', '悟性上限、挨打挪伤害、大挪移绝招和走火入魔'],
+    ['absorb', '吸功与斗转', '吸功 北冥神功 吸星大法 化功大法 斗转星移 suck hua 加力 jiali 免伤 反弹 xixing-fanshi 散功', '四门挨打免伤、吸人内力、吸星后患和斗转反弹'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10754,7 +10831,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11568,6 +11645,7 @@ function changesPage() {
       ['archery', '弓箭与射击', '弓的威力、shot 判定和百步穿杨'],
       ['zuoyou', '左右互搏', '层数、悟性上限、一手一招与双剑合璧'],
       ['qiankun', '乾坤大挪移', '悟性上限、挪伤害、大挪移与走火入魔'],
+      ['absorb', '吸功与斗转', '四门免伤、吸取内力、吸星后患与斗转反弹'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -11871,7 +11949,7 @@ function changesPage() {
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -12080,6 +12158,7 @@ function changesPage() {
       case 'music': html = musicPage(); break;
       case 'zuoyou': html = zuoyouPage(); break;
       case 'qiankun': html = qiankunPage(); break;
+      case 'absorb': html = absorbPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
