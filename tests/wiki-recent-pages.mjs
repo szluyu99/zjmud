@@ -39,8 +39,8 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     const linked = rows.filter((r) => r.children[3] && r.children[3].querySelector('a')).length;
     return { rows: rows.length, described, linked };
   });
-  check('zjmud: 内部模块八成以上有中文说明且四成挂玩法页',
-    intStats.rows >= 90 && intStats.described >= 85 && intStats.linked >= 40,
+  check('zjmud: 内部模块九成五以上有中文说明且四成半挂玩法页',
+    intStats.rows >= 95 && intStats.described >= 95 && intStats.linked >= 45,
     JSON.stringify(intStats));
   const ecTxt = await open('/economy');
   check('zjmud: 经济页把买入、卖出、黑市抽成和修理费连成价格链',
