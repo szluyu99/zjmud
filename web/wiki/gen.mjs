@@ -1640,6 +1640,45 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
       }
     }
   } catch (e) { /* 读不到就不标 */ }
+  // 名单先写死、再用 random(sizeof) 选一个 new 的写法：宝箱、武馆防具、打铁僧的铁手掌等。
+  try {
+    const want = new Set([...Object.keys(items), ...Object.keys(npcs)]);
+    for (const f of [...Object.keys(rooms), ...Object.keys(npcs), ...Object.keys(items)]) {
+      let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+      if (src.indexOf('new(') < 0 || src.indexOf('sizeof') < 0) continue;
+      for (const am of src.matchAll(/string\s*\*\s*(\w+)\s*=\s*\(\{([\s\S]*?)\}\)\s*;/g)) {
+        const name = am[1], body = am[2];
+        const rnd = new RegExp('(?:' + name + '\\s*\\[\\s*random|random\\s*\\(\\s*(?:\\(int\\)\\s*)?sizeof\\s*\\(\\s*' + name + '\\s*\\))');
+        if (!rnd.test(src)) continue;
+        const vals = [...body.matchAll(/(__DIR__\s*)?"([^"]+)"/g)].map((x) => ({ v: x[2], dir: !!x[1] }));
+        if (!vals.length) continue;
+        let pre = '', found = false;
+        const pm = new RegExp('new\\s*\\(\\s*"([^"]*\\/)"\\s*\\+\\s*' + name + '\\s*\\[').exec(src);
+        if (pm) { pre = pm[1]; found = true; }
+        const dm = new RegExp('new\\s*\\(\\s*__DIR__\\s*"([^"]*)"\\s*\\+\\s*' + name + '\\s*\\[').exec(src);
+        if (!found && dm) { pre = path.posix.join(path.posix.dirname(f), dm[1]) + '/'; found = true; }
+        if (!found && new RegExp('new\\s*\\(\\s*' + name + '\\s*\\[').test(src)) { pre = ''; found = true; }
+        if (!found) continue;
+        for (const { v, dir } of vals) {
+          const p = (dir ? path.posix.join(path.posix.dirname(f), v) : path.posix.normalize(pre + v)).replace(/\.c$/, '');
+          if (!want.has(p)) continue;
+          const obj = items[p] || npcs[p];
+          if (obj.dyn) continue;
+          obj.dyn = { f: (f.startsWith('/') ? f : '/' + f) + '.c', how: '按源码名单随机生成（' + name + ' 共 ' + vals.length + ' 项）' };
+          dynHits.push({ p, kind: items[p] ? 'item' : 'npc', name: obj.name, from: (f.startsWith('/') ? f : '/' + f) + '.c', how: '源码名单随机' });
+        }
+      }
+    }
+  } catch (e) { /* 读不到就不标 */ }
+  // 宝箱打开时随机给的名单（string *box = ({...})），挂到箱子物品上。
+  for (const [f, it] of Object.entries(items)) {
+    let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+    const m = /string\s*\*\s*box\s*=\s*\(\{([\s\S]*?)\}\)\s*;/.exec(src);
+    if (!m) continue;
+    const vals = [...m[1].matchAll(/(__DIR__\s*)?"([^"]+)"/g)].map((x) => ({ v: x[2], dir: !!x[1] }));
+    const list = [...new Set(vals.map(({ v, dir }) => (dir ? path.posix.join(path.posix.dirname(f), v) : v).replace(/\.c$/, '')).filter((p) => items[p]))];
+    if (list.length) it.box = list;
+  }
   // 不能解析变量的动态前缀，人工核对过的结论（源码依据写在 why 里）。
   const dynChecked = [
     ['/clone/money/thousand-gold', 'item', '仍无入口', 'caishen/gbeg 只会取 coin／silver／gold 三种钱，没有 thousand-gold'],
@@ -1654,6 +1693,8 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     ['/d/tulong/yitian/npc/obj/ling3', 'item', '仍无入口', '同上'],
     ['/clone/insect/xuexie', 'npc', '仍无入口', '木鼎名单里写的是 xuexi，不是 xuexie'],
   ].map(([p, kind, verdict, why]) => ({ p, kind, name: (kind === 'item' ? items[p] : npcs[p])?.name || p, verdict, why }));
+  // 生成人物：kungfu/class/generate 下的模板按运行时变量拼名字、描述和门派。
+  for (const [f, n] of Object.entries(npcs)) if (/\/kungfu\/class\/generate\//.test(f)) n.tpl = 1;
   const dyn = { hits: dynHits, checked: dynChecked };
   // 商人源码里的货名有些已经过时（多写了一层 obj/，或物品文件被挪走）。
   // 游戏自己碰到找不到的货会跳过，百科也只把能对上物品文件的算作「出售」。

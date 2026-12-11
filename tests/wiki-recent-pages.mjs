@@ -94,6 +94,23 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 页面底部写明数据构建时间与口径入口',
     /资料构建于/.test(footTxt) && /版本变化/.test(footTxt) && /数据口径/.test(footTxt),
     footTxt.slice(0, 160));
+  const boxTxt = await open('/item/%2Fclone%2Fbox%2Fchuji_box');
+  check('zjmud: 宝箱页列出打开时会随机得到的名单',
+    /打开会得到什么/.test(boxTxt) && /白银/.test(boxTxt) && /新丁剑/.test(boxTxt) && /随机取一件/.test(boxTxt),
+    boxTxt.slice(0, 160));
+  const onTxt = await open('/oldnew');
+  const onRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+  check('zjmud: 旧版对照页并列零引用文件与现役同名版本',
+    /旧版与现役对照/.test(onTxt) && /有同名替代/.test(onTxt) && onRows >= 100,
+    'rows=' + onRows + ' ' + onTxt.slice(0, 120));
+  const tpTxt = await open('/topics');
+  check('zjmud: 问话总表补上会给物品、教武功和打记号的汇总',
+    /问话和交付会改变什么/.test(tpTxt) && /给物品/.test(tpTxt) && /教武功/.test(tpTxt) && /打记号/.test(tpTxt),
+    tpTxt.slice(0, 160));
+  const tplTxt = await open('/npc/%2Fkungfu%2Fclass%2Fgenerate%2Fquestnpc');
+  check('zjmud: 生成人物模板页标明名字和描述是运行时拼的',
+    /生成人物/.test(tplTxt) && /模板/.test(tplTxt),
+    tplTxt.slice(0, 160));
   check('zjmud: 近期页面没有脚本错误', errs.length === 0, errs.slice(0, 2));
   await ctx.close();
 
@@ -102,7 +119,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks']) {
+  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
