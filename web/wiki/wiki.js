@@ -8229,6 +8229,23 @@ function changesPage() {
         '<tr><td class="n">在哪</td><td><code>' + esc(L.dir) + '</code></td></tr></tbody></table>' +
         '<p class="muted">' + (J.day === L.day ? '门派竞技和论剑都在' + WD[J.day] + '，同一晚连着打。' : '门派竞技在' + WD[J.day] + '，论剑在' + WD[L.day] + '，两晚错开。') + '两个限制：同 IP 只能一个人参赛；论剑不分门派，谁都能报。</p>');
     }
+    // 报名之后怎么打、怎么算赢、称号和奖励：都写在 jjenter.h / lunjian/enter.c / familyd.c 里
+    h += section('门派竞技的赛制（源码）', '<ul class="plainlist">' +
+      '<li><b>报名</b>：' + WD[J.day] + ' ' + mm(J.hour) + ':00–' + mm(J.hour) + ':' + mm(J.pre) + ' 在本门竞技场入口敲 <code>jjsign</code>；要本门弟子、满 18 岁、20 万经验。报名后走出竞技场入口，这一场报名自动作废。</li>' +
+      '<li><b>开打</b>：' + mm(J.hour) + ':' + mm(J.pre + 1) + ' 自动把报名的人随机分进 5 间比武房（中心、东、西、南、北）之一；每间房另生成一个本门 NPC 当对手，经验随机 80 万或 120 万，功夫对应 150 或 175 级。</li>' +
+      '<li><b>出局</b>：气血或精神掉到 1 以下（昏倒、被打死、主动退出、走出比武房）都算出局。进场时身上的伤、毒和通缉标记会先存一份，出局时原样退回，所以不会真死，也不掉东西。</li>' +
+      '<li><b>首席弟子</b>：打到只剩你一个玩家、场上 NPC 也清干净，你就成为本门「首席弟子」。之后每天可在师门领一次：30 金币存款、2000 潜能、一枚' + itemLink('/clone/shizhe/dan_chongmai4') + '。首席记录每周六 0 点清空。</li>' +
+      '</ul><p class="muted">源码：<code>include/jjenter.h</code>、<code>adm/daemons/familyd.c</code>。心跳里还写了一条 ' + mm(J.hour) + ':' + mm(J.pre + J.span) + ' 后判「势均力敌、未选出首席」的分支，但它排在自动结算之后，按代码路径执行不到；实际结局只有「只剩一人」和「全部出局」。</p>');
+    if (J.lunjian) {
+      const L = J.lunjian;
+      h += section('华山论剑的赛制（源码）', '<ul class="plainlist">' +
+        '<li><b>报名</b>：' + WD[L.day] + ' ' + mm(L.hour) + ':00–' + mm(L.hour) + ':' + mm(L.pre) + ' 在华山之巅敲 <code>jjsign</code>；同一个 IP 只能一个人参赛，经验和内功门槛在源码里被注释掉了，目前没有硬门槛。</li>' +
+        '<li><b>对局</b>：' + mm(L.hour) + ':' + mm(L.pre + 1) + ' 开赛，按当前胜场两两配对，最多打 7 轮。赢一场积 1 分、得 3 点论剑积分；轮空也积 1 分、得 2 点。一局拖过 5 分钟，按剩余气血／精神的百分比较低的那项判胜负。</li>' +
+        '<li><b>称号</b>：最后按胜场排出前五名，依次是「无双」「东邪」「西毒」「南帝」「北丐」。冠军胜场不到 2 时，源码直接判「未能决出【无双至尊】」，不发称号。称号每周日 0 点清空。</li>' +
+        '<li><b>领奖</b>：称号有效期内，在华山之巅用 <code>lunjiangift</code> 领一次' + itemLink('/clone/shizhe/dan_jiuzhuan') + '；「无双」领两枚。</li>' +
+        '<li><b>积分兑换</b>：在华山之巅用 <code>ljshop</code> 花论剑积分换' + itemLink('/clone/gift/putao1') + '（10 分）、' + itemLink('/clone/gift/dan_exp') + '（10 分）、' + itemLink('/clone/shizhe/dan_chongmai1') + '（1 分）、' + itemLink('/clone/shizhe/dan_chongmai2') + '（2 分）；这四件源码里没有限购，只扣积分。</li>' +
+        '</ul><p class="muted">源码：<code>d/lunjian/enter.c</code>、<code>adm/daemons/familyd.c</code>。<code>ljshop</code> 的次数表里还留着一个五岳令的限购，但五岳令不在兑换清单里，正常换不到。</p>');
+    }
     h += '<p class="muted">这个表是照着源码推的，不是游戏里的官方时刻表；有疑问以游戏内为准。</p>';
     return h;
   }
