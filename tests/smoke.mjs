@@ -474,6 +474,13 @@ async function zjmudExtras(page, ctx) {
   const cndOk = await until(p2, () => /人物/.test(document.querySelector('main')?.innerText || '') && document.querySelectorAll('main a.row').length > 2, 8000);
   const cndFirst = await p2.evaluate(() => (document.querySelector('main a.row') || {}).innerText || '');
   check('zjmud: wiki search understands 门派+教 conditions', cndOk && /少林/.test(cndFirst + await p2.evaluate(() => document.querySelector('main').innerText)), cndFirst.slice(0, 40));
+  await p2.evaluate(() => { location.hash = '#/search/' + encodeURIComponent('剑'); });
+  const scChipOk = await until(p2, () => /全部 \d+/.test(document.querySelector('.chips')?.textContent || ''), 8000);
+  const scChipTxt = await p2.evaluate(() => [...document.querySelectorAll('.chips a')].map((a) => a.textContent));
+  await p2.evaluate(() => { location.hash = '#/search/' + encodeURIComponent('剑') + '?k=skill'; });
+  const scSkOk = await until(p2, () => /^武功 \d+/.test(document.querySelector('.chips a.on')?.textContent || ''), 8000);
+  const scSkBad = await p2.evaluate(() => [...document.querySelectorAll('main a.row')].filter((a) => !/^武功/.test(a.innerText.trim())).length);
+  check('zjmud: 搜索结果可按类型筛，并给出各类条数', scChipOk && scChipTxt.some((t) => /^人物 \d+/.test(t)) && scSkOk && scSkBad === 0, JSON.stringify(scChipTxt));
   // 武功页：师父带门槛、秘籍有顺序
   await p2.evaluate(() => { location.hash = '#/skill/blade'; });
   const sbOk = await until(p2, () => /门槛：/.test(document.querySelector('main')?.innerText || '') && /学习顺序/.test(document.querySelector('main').innerText), 8000);

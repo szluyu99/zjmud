@@ -9443,7 +9443,7 @@ function changesPage() {
     return pageIndex().filter((r) => (r[1] + ' ' + r[2]).toLowerCase().includes(k)).slice(0, 8);
   }
 
-  function searchPage(q, page) {
+  function searchPage(q, page, prm) {
     // 标题仍显示用户原样输入；匹配用去掉句末标点/help 前缀后的词
     const cq = cleanQuery(q);
     const cond = condSearch(cq);
@@ -9470,6 +9470,15 @@ function changesPage() {
     const ph = pageHits(cq);
     const pageBox = ph.length ? section('讲这个的页面', '<div class="cards2">' + ph.map((r) => '<a class="c2" href="#/' + r[0] + '"><b>' + esc(r[1]) + '</b><span>' + esc(r[3] || '') + '</span></a>').join('') + '</div>') : '';
     const comp = '<div class="combo"><b>组合筛</b>：<a class="tag" href="#/combo">用下面的下拉框拼条件</a> <span class="muted">（也可以直接在搜索框里写，例如「门派 少林 伤害>=100 剑」）</span></div>';
+    const kf = (prm && prm.get('k')) || '';
+    const counts = {};
+    for (const e of res) counts[e[0]] = (counts[e[0]] || 0) + 1;
+    const kindKeys = Object.keys(counts).filter((k) => KIND[k]);
+    if (kf) res = res.filter((e) => e[0] === kf);
+    const kindChips = res.length > 10 && kindKeys.length > 1
+      ? '<div class="chips"><a class="' + (!kf ? 'on' : '') + '" href="#/search/' + enc(q) + '">全部 ' + Object.values(counts).reduce((a, b) => a + b, 0) + '</a>' +
+        kindKeys.map((k) => '<a class="' + (kf === k ? 'on' : '') + '" href="#/search/' + enc(q) + '?k=' + enc(k) + '">' + KIND[k] + ' ' + counts[k] + '</a>').join('') + '</div>'
+      : '';
     const nearHits = res.length || hits.length || helpHits.length || ph.length ? [] : nearNames(cq);
     const nearBox = nearHits.length ? section('你是不是想找',
       '<div class="cards2">' + nearHits.map((e) => '<a class="c2" href="#/' + e[0] + '/' + enc(e[1]) + '"><b>' + esc(e[2]) + '</b><span>' + esc(KIND[e[0]] || '') + ' · ' + esc(e[3] || '') + '</span></a>').join('') + '</div>' +
@@ -9478,7 +9487,7 @@ function changesPage() {
       const none = (hits.length || helpHits.length || ph.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 help 里的原文，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
       return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + nearBox + none + comp + eg;
     }
-    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + listPage(res, '#/search/' + enc(q), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + comp + eg;
+    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + comp + eg;
   }
 
 
@@ -10912,7 +10921,7 @@ function changesPage() {
         const exact = search(key).filter((e) => e[2] === key.trim());
         if (exact.length === 1 && !page && !(exact[0][0] === 'cmd' && exact[0][1] === 'help')) { location.replace('#/' + exact[0][0] + '/' + enc(exact[0][1])); return; }
       }
-        html = searchPage(key, page); if ($('#q').value !== key) $('#q').value = key; break;
+        html = searchPage(key, page, prm); if ($('#q').value !== key) $('#q').value = key; break;
       default: html = kind ? notFoundPage(kind, key) : home();
     }
     const tab = TABS[kind] !== undefined ? kind : TAB_OF[kind] || (kind === 'search' ? 'x' : '');
