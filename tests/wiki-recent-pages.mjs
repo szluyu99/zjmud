@@ -292,7 +292,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 睡觉与客栈页写清房间、租金和恢复',
     /睡觉与客栈/.test(slTxt) && /sleep_room/.test(slTxt) && /no_sleep_room/.test(slTxt) && /rent_paid/.test(slTxt) &&
       /12 \+ random\(10\)/.test(slTxt) && /eff_qi/.test(slTxt) && /eff_jing/.test(slTxt) && /last_sleep/.test(slTxt) &&
-      /120 秒/.test(slTxt) && /丐帮/.test(slTxt),
+      /120 秒/.test(slTxt) && /丐帮/.test(slTxt) && /10 两白银/.test(slTxt) && /悦宾客栈/.test(slTxt) && /50 两白银/.test(slTxt),
     slTxt.slice(0, 260));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',

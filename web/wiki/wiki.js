@@ -2835,6 +2835,12 @@
         '<li>客栈房间（<code>hotel</code>）还要有 <code>rent_paid</code>；没付钱时店小二会喊「把这里当避难所啊！先到一楼付钱」。</li>' +
         '<li>不能忙、不能战斗；当前气血或精神为负（接近昏迷）时睡不着。</li>' +
         '<li>身上每个状态的 <code>min_qi_needed</code>／<code>min_jing_needed</code> 都必须不超过你当前的气血／精神；否则会被那个状态折磨得「辗转难眠」。</li></ul>') +
+      section('客栈价目：给店小二银子', '<p>走到客栈一层，把至少这个数的银子 <code>give</code> 给店小二，他就会给你 <code>rent_paid</code>；多给也收。付钱后上楼/进睡房才不会被他拦住。睡下或离开客房时 <code>rent_paid</code> 会被清掉，下次要重付。</p>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>客栈</th><th>店小二收</th></tr></thead><tbody>' +
+        [['/d/changan/kezhan', 300], ['/d/city/kedian', 1000], ['/d/city3/kedian', 5000], ['/d/dali/kedian', 500], ['/d/fuzhou/rongcheng', 5000], ['/d/guanwai/kedian', 500], ['/d/hangzhou/kedian', 500], ['/d/lingzhou/chema', 1000], ['/d/quanzhen/kedian1', 1000], ['/d/shaolin/kedian1', 500], ['/d/suzhou/kedian', 2000], ['/d/taishan/kedian', 500]]
+          .map(([f, v]) => '<tr><td data-l="客栈">' + roomLink(f) + '</td><td data-l="店小二收">≥ ' + (v / 100) + ' 两白银（' + v.toLocaleString() + ' 文）</td></tr>').join('') +
+        '</tbody></table></div>' +
+        '<p class="muted">宝昌客栈的牌子写「每夜十两白银」；付钱后往西门会被小二拦「客官已经付了银子，怎么不住店就走了」，得先上楼。</p>') +
       section('睡下之后', '<ul class="plainlist">' +
         '<li>有床的房间提示「往床上一躺」，没有床的（丐帮在野外）提示「往地下角落一躺」，效果相同。</li>' +
         '<li>睡下后设置 <code>block_msg/all</code>、<code>no_get</code>、<code>no_get_from</code>，人被标成「睡梦中」；别人不能把你搬走或拿东西。</li>' +
