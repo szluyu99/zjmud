@@ -4627,7 +4627,7 @@ function changesPage() {
     }
     if (JJ.lunjian && JJ.lunjian.day !== undefined) {
       const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-      pull('每周' + WD[JJ.lunjian.day].slice(1) + ' ' + JJ.lunjian.hour + ':00', '华山论剑报名', '<a href="#/room/' + enc((JJ.lunjian.rooms || [])[0] || '/d/lunjian/enter') + '">论剑场</a>', '同一个 IP 只能一个人参赛；名次给论剑积分，积分能换道具', 'jj', '门派竞技');
+      pull('每周' + WD[JJ.lunjian.day].slice(1) + ' ' + JJ.lunjian.hour + ':00', '华山论剑报名', '<a href="#/room/' + enc((JJ.lunjian.rooms || [])[0] || '/d/lunjian/enter') + '">论剑场</a>', p2(JJ.lunjian.hour, JJ.lunjian.pre || 9) + ' 前报名；同一个 IP 只能一个人参赛；名次给论剑积分，积分能换道具', 'jj', '门派竞技');
       pull('每周' + WD[JJ.lunjian.day].slice(1) + ' 赛后到周六', '领五绝称号奖励 <code>lunjiangift</code>', '<a href="#/room/' + enc((JJ.lunjian.rooms || [])[0] || '/d/lunjian/enter') + '">华山之巅</a>', '只有本周前五能领，一周一次；九转金丹，「无双」两枚', 'jj', '门派竞技');
     }
     if (D.mall && D.mall.discount) pull('每月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 号', '元宝商城全场 ' + D.mall.discount.fix + '% 价', '<code>myshop</code> 随时能开', '限时特价那几件本来就绑定买家', 'mall', '元宝商城');
