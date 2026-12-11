@@ -782,7 +782,7 @@
       c('#/archery', '弓箭与射击', '四种弓的威力、命中判定和百步穿杨') +
       c('#/oddjobs', '冷门手艺', '针灸、包扎、擦鞋、驱蜂和小道具') +
       c('#/absorb', '吸功与斗转', '四门挨打化解、吸人内力和吸星后患') +
-      c('#/neili', '内功与内力上限', '40 门内功的上限系数与突破方式') +
+      c('#/neili', '内功与内力上限', '38 门内功的上限系数与突破方式') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -904,7 +904,7 @@
     const planKey = sameName.length ? id : s.name;
     return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
-      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : ['beiming-shengong', 'xixing-dafa', 'huagong-dafa', 'douzhuan-xingyi'].includes(id) ? '<p class="muted">挨打免伤、吸取内力的判定、吸星后患和斗转的反弹见<a href="#/absorb">吸功与斗转</a>。</p>' : (s.st && s.st.ni) ? '<p class="muted">这门内功每级给内力上限的加成和 40 门内功的排行见<a href="#/neili">内功与内力上限</a>。</p>' : '') +
+      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : ['beiming-shengong', 'xixing-dafa', 'huagong-dafa', 'douzhuan-xingyi'].includes(id) ? '<p class="muted">挨打免伤、吸取内力的判定、吸星后患和斗转的反弹见<a href="#/absorb">吸功与斗转</a>。</p>' : (s.st && s.st.ni) ? '<p class="muted">这门内功每级给内力上限的加成和各门内功的排行见<a href="#/neili">内功与内力上限</a>。</p>' : '') +
       section('游戏里的说法', helpSkillArts(id, s)) +
       (sameName.length ? section('同名的另一门武功', '<p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><div class="tags">' + sameName.map(([k2]) => skLink(k2).replace('<a ', '<a class="tag" ') + ' <code>' + esc(k2) + '</code>').join('') + '</div>') : '') +
       section('门派', Object.keys(fams).length ? '<div class="tags">' + Object.keys(fams).map((n) => link('fam', n, n).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
@@ -2600,14 +2600,14 @@
       .map(([id, s]) => ({ id, name: s.name, c: coef(s.st.ni) }))
       .sort((a, b) => b.c - a.c || a.name.localeCompare(b.name, 'zh'));
     const add = (lv, c) => Math.floor(lv * lv * c / 20000).toLocaleString();
-    return '<h2>内功与内力上限</h2><div class="muted">内力上限不是单看「内功等级」：每门可作内功的武功本身还有一个加成系数，等级越高、系数越大，能练到的上限越高。这里把源码里的公式、40 门内功的系数和几种突破方式排在一起。</div>' +
+    return '<h2>内功与内力上限</h2><div class="muted">内力上限不是单看「内功等级」：每门可作内功的武功本身还有一个加成系数，等级越高、系数越大，能练到的上限越高。这里把源码里的公式、' + forces.length + ' 门有非零加成的内功和几种突破方式排在一起。</div>' +
       section('上限怎么算', '<p><code>query_neili_limit()</code> 先遍历你会过的每一门可激发为内功的武功，取其中最高的一份：</p>' +
         '<ul class="plainlist">' +
         '<li><code>(基本内功 ÷ 2 + 这门内功等级) × 10</code>，再加上这门内功的 <code>query_neili_improve()</code>。不要求当前激发的是它——只要学过、文件存在、<code>valid_enable("force")</code> 通过，就参与取最大值。</li>' +
         '<li>取完最大值后再依次加：<code>improve/neili</code> 的百分比（闭关每领悟一次 +1%，上限是根骨）、任督二脉 +30%、特技「玄黄聚纳」+根骨×15、少林／雪山寺／峨嵋／血刀门的和尚 +500。</li>' +
         '<li>内功的加成项写成 <code>等级² × 系数 ÷ 20000</code>；下面表里的「系数」就是源码里 <code>15 × 18</code>、<code>20 × 15</code> 这样的乘积。</li>' +
         '<li>另有一个 <code>query_current_neili_limit()</code>：只按<b>当前激发</b>的那一门算，不带「遍历所有内功取最大」。北冥／吸星的 <code>exert suck</code> 查的是这个当前上限，所以「显示上限很高」不等于「现在能吸」。</li></ul>') +
-      section('40 门内功的系数排行', '<p class="muted">只统计源码里写了非零 <code>query_neili_improve</code>、且不是残留模板的武功；系数相同的按名字排。100／200／300 级三列是该项单独给的上限，不含「(基本内功÷2 + 等级)×10」那一份。</p>' +
+      section(forces.length + ' 门内功的系数排行', '<p class="muted">只统计源码里写了非零 <code>query_neili_improve</code>、且不是残留模板的武功；系数相同的按名字排。100／200／300 级三列是该项单独给的上限，不含「(基本内功÷2 + 等级)×10」那一份。</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>内功</th><th>系数</th><th>100 级</th><th>200 级</th><th>300 级</th></tr></thead><tbody>' +
         forces.map((x) => '<tr><td data-l="内功">' + skLink(x.id) + '</td><td data-l="系数">' + x.c + '</td><td data-l="100 级">+' + add(100, x.c) + '</td><td data-l="200 级">+' + add(200, x.c) + '</td><td data-l="300 级">+' + add(300, x.c) + '</td></tr>').join('') +
         '</tbody></table></div>' +
@@ -10649,7 +10649,7 @@ function changesPage() {
     ['zuoyou', '左右互搏', '左右互搏 分心二用 双剑合璧 周伯通 小龙女 悟性 层数 perform and twice', '层数、悟性上限、一手一招和双剑合璧'],
     ['qiankun', '乾坤大挪移', '乾坤大挪移 挪移 parry 招架 大挪移 nuoyi 羊皮 梵文 走火入魔 qiankun-except 九阳神功', '悟性上限、挨打挪伤害、大挪移绝招和走火入魔'],
     ['absorb', '吸功与斗转', '吸功 北冥神功 吸星大法 化功大法 斗转星移 suck hua 加力 jiali 免伤 反弹 xixing-fanshi 散功', '四门挨打免伤、吸人内力、吸星后患和斗转反弹'],
-    ['neili', '内功与内力上限', '内力上限 max_neili neili_limit 内功 系数 dazuo 打坐 闭关 任督二脉 小还丹 玄黄紫清丹 临济十二庄', '40 门内功的上限系数、打坐到顶和突破方式'],
+    ['neili', '内功与内力上限', '内力上限 max_neili neili_limit 内功 系数 dazuo 打坐 闭关 任督二脉 小还丹 玄黄紫清丹 临济十二庄', '38 门内功的上限系数、打坐到顶和突破方式'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -11686,7 +11686,7 @@ function changesPage() {
       ['zuoyou', '左右互搏', '层数、悟性上限、一手一招与双剑合璧'],
       ['qiankun', '乾坤大挪移', '悟性上限、挪伤害、大挪移与走火入魔'],
       ['absorb', '吸功与斗转', '四门免伤、吸取内力、吸星后患与斗转反弹'],
-      ['neili', '内功与内力上限', '上限公式、40 门内功系数和突破方式'],
+      ['neili', '内功与内力上限', '上限公式、38 门内功系数和突破方式'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],

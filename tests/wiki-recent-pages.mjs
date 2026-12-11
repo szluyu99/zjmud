@@ -233,9 +233,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const absBookTxt = await open('/item/%2Fclone%2Fbook%2Fbojuan');
   check('zjmud: 北冥帛卷物品页链到吸功专题', /帛卷/.test(absBookTxt) && /#\/absorb/.test(await pg.content()), absBookTxt.slice(0, 140));
   const nlTxt = await open('/neili');
-  check('zjmud: 内力上限页列出公式、40 门内功与突破方式',
+  check('zjmud: 内力上限页列出公式、38 门内功与突破方式',
     /内功与内力上限/.test(nlTxt) && /等级² × 系数 ÷ 20000/.test(nlTxt) && /query_current_neili_limit/.test(nlTxt) &&
-      /临济十二庄/.test(nlTxt) && /小还丹/.test(nlTxt) && /玄黄紫清丹/.test(nlTxt) && /330/.test(nlTxt) && /40 门/.test(nlTxt),
+      /临济十二庄/.test(nlTxt) && /小还丹/.test(nlTxt) && /玄黄紫清丹/.test(nlTxt) && /330/.test(nlTxt) && /38 门/.test(nlTxt),
     nlTxt.slice(0, 240));
   const nlSkillTxt = await open('/skill/jiuyang-shengong');
   check('zjmud: 内功武功页链到内力上限专题', /九阳神功/.test(nlSkillTxt) && /#\/neili/.test(await pg.content()), nlSkillTxt.slice(0, 120));
