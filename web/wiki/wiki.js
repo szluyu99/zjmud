@@ -188,6 +188,8 @@
   const statText = (v, r) => (r ? rangeText(r) : (v == null ? '' : Number(v).toLocaleString()));
   const statNote = (v, r) => r ? rangeText(r) + ' <span class="muted">（每次生成随机）</span>' : statText(v, r);
   const TYPE = { martial: '武功', knowledge: '知识', art: '技艺' };
+  // 琴箫系统：技法与曲目页统一挂到「琴箫与曲谱」，免得从搜索进来只看到师承表。
+  const MUSIC_IDS = new Set(['guzheng-jifa', 'tanqin-jifa', 'chuixiao-jifa', 'xiaoao-jianghu', 'qingxin-pushan', 'bihai-chaosheng', 'wushe-qu', 'chinese-anthem', 'xiyu-tiezheng', 'taohua-yuan']);
   // 「出处」：源码里谁提到了这个文件（extra.mjs 的反查表）。[类别, 引用者, 标题?]
   const ORIG_KIND = { quest: '任务相关', story: '奇遇', event: '活动/系统发放', box: '宝箱礼包', fuben: '副本', npc: 'NPC 给/身上', sysnpc: '系统 NPC',
     room: '房间里刷', item: '别的物品里出', spawn: '系统脚本', cmd: '指令里给', sys: '系统', base: '底层创建调用', other: '其它',
@@ -900,6 +902,7 @@
     const planKey = sameName.length ? id : s.name;
     return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
+      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : '') +
       section('游戏里的说法', helpSkillArts(id, s)) +
       (sameName.length ? section('同名的另一门武功', '<p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><div class="tags">' + sameName.map(([k2]) => skLink(k2).replace('<a ', '<a class="tag" ') + ' <code>' + esc(k2) + '</code>').join('') + '</div>') : '') +
       section('门派', Object.keys(fams).length ? '<div class="tags">' + Object.keys(fams).map((n) => link('fam', n, n).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +

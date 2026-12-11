@@ -204,6 +204,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     arcTxt.slice(0, 200));
   const bowTxt = await open('/item/%2Fclone%2Fweapon%2Fbow');
   check('zjmud: 弓的物品页链到弓箭页', /短弓/.test(bowTxt) && /#\/archery/.test(await pg.content()), bowTxt.slice(0, 140));
+  const gzTxt = await open('/skill/guzheng-jifa');
+  check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
+    /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
+  const xuTxt = await open('/skill/xuanyuan-arrow');
+  check('zjmud: 轩辕箭武功页链到弓箭页', /轩辕箭/.test(xuTxt) && /#\/archery/.test(await pg.content()), xuTxt.slice(0, 120));
   const oddTxt = await open('/oddjobs');
   check('zjmud: 冷门手艺页写清针灸、包扎、擦鞋和驱蜂的判定',
     /冷门手艺与小道具/.test(oddTxt) && /针灸/.test(oddTxt) && /tear/.test(oddTxt) && /擦鞋/.test(oddTxt) && /驱蜂/.test(oddTxt) && /姚春/.test(oddTxt) && /blood_soaked/.test(oddTxt) && /化尸粉/.test(oddTxt) && /布阵箱/.test(oddTxt) && /九阳真经/.test(oddTxt),
