@@ -1685,6 +1685,16 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: NPC 收益能筛出可刷人物并标出每轮数量',
       nvPlain.n === 60 && nvPlain.on.includes('能刷的') && !nvPlain.bad && nvPlain.spawn >= 50 && /房间每 30 分钟重置/.test(nvPlainTxt),
       JSON.stringify(nvPlain));
+    const nvReg = await pg.evaluate(() => {
+      const t = document.querySelector('table.farm-reg');
+      return t ? { rows: t.querySelectorAll('tbody tr').length, first: t.querySelector('tbody tr')?.innerText.replace(/\s+/g, ' ').trim(), href: t.querySelector('tbody a')?.getAttribute('href') } : null;
+    });
+    check('zjmud: NPC 收益按区域汇总能刷人数', nvReg && nvReg.rows === 12 && /^\d/.test((nvReg.first || '').split(' ')[1] || '') && /^#\/region\//.test(nvReg.href || ''), JSON.stringify(nvReg));
+    const nvRegM = await pg.evaluate(() => {
+      const t = document.querySelector('table.farm-reg'), tw = t && t.closest('.tw'), tr = t && t.querySelector('tbody tr');
+      return { row: tr ? getComputedStyle(tr).display : '', scroll: tw ? tw.scrollWidth - tw.clientWidth : -1, labels: t ? t.querySelectorAll('td[data-l]').length : 0 };
+    });
+    check('zjmud: 区域汇总在手机上按条堆成卡片', nvRegM.row === 'block' && nvRegM.scroll === 0 && nvRegM.labels >= 30, JSON.stringify(nvRegM));
     const rmTxt = await open('/room/%2Fd%2Fcity%2Fdamo');
     check('zjmud: 房间页把断头出口标在出口旁',
       /目标源码不存在/.test(rmTxt) && /资料里对不上的地方/.test(rmTxt) && /road1/.test(rmTxt) && /一致性审计/.test(rmTxt),
@@ -1815,6 +1825,8 @@ async function zjmudExtras(page, ctx) {
       /绝招性价比/.test(ef2Txt) && /每点内力伤害/.test(ef2Txt) && /气血与内力上限 10,000/.test(ef2Txt) && /是打某个人的实际伤害/.test(ef2Txt),
       ef2Txt.slice(0, 160));
     const ps2Txt = await open('/poison');
+    const cureLinks = await pg.evaluate(() => [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href')).filter((h) => h && /jiuyang-shengong|sun-finger/.test(h)));
+    check('zjmud: 状态页的解药写成可点的武功', cureLinks.length >= 2, JSON.stringify(cureLinks));
     check('zjmud: 毒药页给出毒病药效的来源与解法闭环',
       /毒、病、药效的来源与解法/.test(ps2Txt) && /祛疮粉/.test(ps2Txt) && /只有定义/.test(ps2Txt) && /谁让你中/.test(ps2Txt),
       ps2Txt.slice(0, 160));

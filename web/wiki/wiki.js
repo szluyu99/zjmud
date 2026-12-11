@@ -5258,6 +5258,8 @@ function changesPage() {
     if (!C) return notFound();
     const n = (x) => Number(x || 0).toLocaleString('en-US');
     const sk = (id, name) => (D.skills[id] ? skLink(id) : esc(name || id));
+    const CURE = [['九阳神功', 'jiuyang-shengong'], ['一阳指', 'sun-finger'], ['妙手驱毒', 'dispel-poison']];
+    const cureText = (s) => { let out = esc(s); for (const [name, id] of CURE) out = out.replace(name, skLink(id)); return out; };
     const rows = [
       ['huagu', '化骨掌伤', sk('huagu-mianzhang'), '每回合按毒等级扣气血／精神，死亡描述「筋断骨碎」', '普通运功驱散'],
       ['ningxue_shenzhao', '凝血之扰', sk('ningxue-shenzhao'), '毒发时喷血、血液渐凝', '普通运功驱散'],
@@ -5275,7 +5277,7 @@ function changesPage() {
       ['zhua_poison', '凝血之毒', '只有定义文件，全库没有施加调用', '按毒等级持续扣气血／精神', '源码里没有驱散函数；正常游戏里遇不到'],
       ['poison_sandu', '三毒', '只有定义文件，全库没有施加调用', '每回合精神、气血各伤 10，而且毒不会自己减弱', '源码里没有驱散函数；正常游戏里遇不到'],
       ['scorpion_poison', '蝎毒', '只有定义文件，全库没有施加调用', '每回合精神、气血各伤 10', '源码里没有驱散函数；正常游戏里遇不到'],
-    ].map((r) => '<tr><td><b>' + esc(r[1]) + '</b></td><td data-l="谁让你中">' + r[2] + '</td><td class="muted" data-l="发作">' + r[3] + '</td><td data-l="怎么解">' + r[4] + '</td></tr>').join('');
+    ].map((r) => '<tr><td><b>' + esc(r[1]) + '</b></td><td data-l="谁让你中">' + r[2] + '</td><td class="muted" data-l="发作">' + r[3] + '</td><td data-l="怎么解">' + cureText(r[4]) + '</td></tr>').join('');
     return '<h2>状态与异常</h2>' +
       '<p class="muted">源码里一共 <b>' + C.total + '</b> 个状态（<code>condition</code>），包括中毒、疾病、药效、通缉和剧情标记。这一页讲通用的结算方式、常见的毒怎么解，以及哪些状态会一直跟着你。</p>' +
       section('状态是怎么结算的', '<ul class="plainlist">' +
@@ -5559,17 +5561,19 @@ function changesPage() {
       }
       return null;
     };
-    let list = Object.entries(D.npcs || {}).map(([f, n]) => {
+    const all = Object.entries(D.npcs || {}).map(([f, n]) => {
       const exp = exNum(n), qi = qiNum(n);
       const drops = n.drop || [];
       const value = drops.reduce((a, d) => a + ((D.items[d] && D.items[d].value) || 0), 0);
       return { f, n, exp, qi, drops, ratio: qi > 0 ? exp / qi : 0, value, spawn: spawnOf(f, n), fuben: (n.at || []).some((r) => /^\/d\/fuben\//.test(r)) };
     });
+    const isPlain = (x) => (x.n.at || []).length && x.exp > 0 && !x.fuben && !(x.n.sell || []).length && !x.n.teach && !(x.n.ask || []).length && !(x.n.learnSk || []).length && !x.n.appNo && !x.n.rand;
+    let list = all;
     if (filt === 'drop') list = list.filter((x) => x.drops.length);
     else if (filt === 'teach') list = list.filter((x) => x.n.teach);
     else if (filt === 'rand') list = list.filter((x) => x.n.rand);
     else if (filt === 'at') list = list.filter((x) => (x.n.at || []).length);
-    else if (filt === 'plain') list = list.filter((x) => (x.n.at || []).length && x.exp > 0 && !x.fuben && !(x.n.sell || []).length && !x.n.teach && !(x.n.ask || []).length && !(x.n.learnSk || []).length && !x.n.appNo && !x.n.rand);
+    else if (filt === 'plain') list = list.filter(isPlain);
     if (sort === 'ratio') list = list.filter((x) => x.qi > 0 && x.exp > 0);
     if (sort === 'value') list = list.filter((x) => x.value > 0);
     const cmp = {
@@ -5604,9 +5608,27 @@ function changesPage() {
         (tags.length ? ' · ' + tags.join('/') : '') + (n.rand ? ' · 名字随机' : '') + '</span></a>';
     };
     const totalN = Object.keys(D.npcs || {}).length;
+    const byReg = new Map();
+    for (const x of all) {
+      if (!isPlain(x)) continue;
+      const rf = (x.n.at || []).find((r) => D.rooms[r] && !/^\/d\/fuben\//.test(r));
+      if (!rf) continue;
+      const rg = regionOf(rf);
+      const e = byReg.get(rg) || { n: 0, rooms: new Set(), exp: 0 };
+      e.n++; e.rooms.add(rf); e.exp += x.exp * (x.spawn ? x.spawn.n : 1);
+      byReg.set(rg, e);
+    }
+    const named = [...byReg].filter(([rg]) => regionName(rg) !== rg);
+    const unnamed = byReg.size - named.length;
+    const regRows = named.sort((a, b) => b[1].n - a[1].n).slice(0, 12);
+    const regSection = regRows.length ? section('哪片能刷的人多（前 12）', '<p class="muted">只统计「能刷的」人物；同一人只算一次，经验合计按房间每轮刷新数量乘过。都是模板值，用来比较区域，不代表实际每小时。' + (unnamed ? '另有 ' + unnamed + ' 片源码没给中文名的区域未列入。' : '') + '</p>' +
+      '<div class="tw"><table class="farm-reg cardtbl"><thead><tr><th>区域</th><th class="n">能刷人物</th><th class="n">固定房间</th><th class="n">每轮经验合计</th></tr></thead><tbody>' +
+      regRows.map(([rg, v]) => '<tr><td>' + link('region', rg, regionName(rg)) + '</td><td class="n" data-l="能刷人物">' + v.n + '</td><td class="n" data-l="固定房间">' + v.rooms.size + '</td><td class="n" data-l="每轮经验合计">' + Math.round(v.exp).toLocaleString('en-US') + '</td></tr>').join('') +
+      '</tbody></table></div>') : '';
     return '<h2>NPC 经验与掉落</h2>' +
       '<div class="muted">按源码里的实战经验、气血和掉落表横向排 NPC：去哪练、打谁能掉什么。经验是模板值或随机区间，不是击杀后实际到手（还要看死亡结算）；共 <b>' + totalN + '</b> 人。</div>' +
       section('筛选与排序', '<p class="muted">房间每 ' + Math.round((D.resetSec || 1800) / 60) + ' 分钟重置一次，「每轮 N 个」来自房间的常驻对象表；「能刷的」= 野外有固定位置、有经验、不是商人／师父／问话人物，也排除副本里的怪，尽量避开任务 NPC。' + '「经验/气血」只拿模板经验除以模板气血，用来比较<b>同样打掉一条命</b>谁给的经验多，不代表实际每秒收益（还看命中、伤害和刷新）。「掉落值」是把掉落表里物品的标价加起来，源码没写概率，也不代表每只都掉。两个指标都受随机区间影响，先看<a href="#/npcvalue?f=at&s=ratio">有固定位置、按经验/气血排</a>，再点人物看细节。</p>' + filtLinks + sortLinks) +
+      regSection +
       section('名单', listPage(list, '#/npcvalue' + (filt || sort ? '?' + [q('f', filt), q('s', sort)].filter(Boolean).join('&') : ''), page, mk) +
         '<p class="muted">点人物看气血、武功、位置和完整掉落；随机刷新人物的经验／气血是区间。掉落只列源码 <code>drop</code> 表，任务、对话、箱子里给的东西不算。</p>');
   }
