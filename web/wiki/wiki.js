@@ -2604,7 +2604,8 @@
         rows.map((x) => '<tr><td data-l="绝招"><b>' + esc(x.p.name || x.p.id) + '</b> <code>perform ' + esc(x.p.id) + '</code>' +
           (x.p.marker ? '<div class="muted"><code>can_perform/' + esc(x.p.marker) + '</code></div>' : '') + '</td>' +
           '<td data-l="武功">' + skLink(x.id) + '</td>' +
-          '<td data-l="设置点">' + ((x.p.unlock || []).length ? x.p.unlock.map(src).join('、') : '<span class="warn">源码里没找到设置点</span>') + '</td>' +
+          '<td data-l="设置点">' + ((x.p.unlock || []).length ? x.p.unlock.map(src).join('、') : '<span class="warn">源码里没找到设置点</span>') +
+            (x.id === 'douzhuan-xingyi' ? '<div class="muted">问话键被同名的「给书」覆盖，实际问不到；见<a href="#/dead">没接上的功能</a>。</div>' : '') + '</td>' +
           '<td data-l="施放门槛">' + ((x.p.req || []).length ? (x.p.req || []).map(esc).join('；') : '<span class="muted">没有额外条件</span>') + '</td></tr>').join('') +
         '</tbody></table></div>') +
       section('三种写法', '<ul class="plainlist">' +
