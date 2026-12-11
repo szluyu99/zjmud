@@ -5395,15 +5395,17 @@ function changesPage() {
   };
   function internalPage() {
     const I = D.internal || [];
-    const groups = {};
-    for (const x of I) (groups[x.g] ||= []).push(x);
     const known = I.filter((x) => INTERNAL_DESC[x.f]).length;
-    const rowOf = (x) => '<tr><td><code>' + esc(x.f) + '</code></td><td>' + (INTERNAL_DESC[x.f] ? esc(INTERNAL_DESC[x.f]) : (x.desc ? '<span class="muted">' + esc(x.desc) + '</span>' : '<span class="muted">源码里没有写说明</span>')) + '</td></tr>';
-    let h = '<h2>内部模块与工具</h2><div class="muted">这些模块不直接出现在玩家命令里，但决定游戏怎么跑：战斗、技能、NPC 生成、任务、门派、地图、存档等。共 <b>' + I.length + '</b> 个（守护进程 + feature），其中 <b>' + known + '</b> 个有整理过的中文说明，其余显示源码开头注释或标「没有说明」。</div>';
-    for (const g of Object.keys(groups)) {
-      const list = groups[g].slice().sort((a, b) => a.f.localeCompare(b.f));
-      h += section(g + '（' + list.length + '）', '<div class="tw"><table class="cardtbl"><thead><tr><th>模块</th><th>管什么</th></tr></thead><tbody>' + list.map(rowOf).join('') + '</tbody></table></div>');
-    }
+    const descOf = (x) => (INTERNAL_DESC[x.f] ? esc(INTERNAL_DESC[x.f]) : (x.desc ? '<span class="muted">' + esc(x.desc) + '</span>' : '<span class="muted">源码里没有写说明</span>'));
+    const sorted = I.slice().sort((a, b) => a.g.localeCompare(b.g, 'zh') || a.f.localeCompare(b.f));
+    const rows = sorted.map((x) => {
+      const d = descOf(x);
+      return '<tr data-s="' + esc((x.g + ' ' + x.f + ' ' + (INTERNAL_DESC[x.f] || x.desc || '')).toLowerCase()) + '"><td data-l="类型">' + esc(x.g) + '</td><td data-l="模块"><code>' + esc(x.f) + '</code></td><td data-l="管什么">' + d + '</td></tr>';
+    }).join('');
+    let h = '<h2>内部模块与工具</h2><div class="muted">这些模块不直接出现在玩家命令里，但决定游戏怎么跑：战斗、技能、NPC 生成、任务、门派、地图、存档等。共 <b>' + I.length + '</b> 个（守护进程 + feature），其中 <b>' + known + '</b> 个有整理过的中文说明，其余显示源码开头注释或标「没有说明」。</div>' +
+      section('全部模块', '<form class="searchbar" id="internal-form"><input id="internal-q" type="search" placeholder="按模块名或说明筛，例如：combat、门派、地图、耐久"><button type="submit">筛选</button></form>' +
+        '<p class="muted">当前 <b id="internal-count">' + I.length + '</b> 个。</p>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>类型</th><th>模块</th><th>管什么</th></tr></thead><tbody id="internal-body">' + rows + '</tbody></table></div>');
     const W = (D.cmd || []).filter((c) => c.wiz);
     const wg = {};
     for (const c of W) wg[c.label] = (wg[c.label] || 0) + 1;
@@ -11177,6 +11179,7 @@ function changesPage() {
     if (kind === 'calc') bindCalc();
     if (kind === 'topics') bindTopics();
     if (kind === 'moves') bindFilter('moves-q', 'moves-body', 'moves-count');
+    if (kind === 'internal') bindFilter('internal-q', 'internal-body', 'internal-count');
     if (kind === 'effects') bindFilter('pfx-q', 'pfx-body', 'pfx-count');
     if (!page && !keep) window.scrollTo(0, 0);
     document.title = (D.title || '') + ' 百科';
