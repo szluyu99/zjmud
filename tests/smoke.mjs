@@ -1441,8 +1441,8 @@ async function zjmudExtras(page, ctx) {
     const dOk = await until(pgd, () => /写了但没接上的功能/.test(document.querySelector('main')?.innerText || ''), 12000);
     const dTxt = await pgd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dRows = await pgd.evaluate(() => document.querySelectorAll('main table tbody tr').length);
-    check('zjmud: wiki 没接上的功能页列出八处并给出判定方法',
-      dOk && dRows >= 7 && /张天师/.test(dTxt) && /canpaimai/.test(dTxt) && /price_build/.test(dTxt) && /add_action/.test(dTxt) && !dErr.length, dErr[0] || 'rows=' + dRows);
+    check('zjmud: wiki 没接上的功能页列出各处并给出判定方法',
+      dOk && dRows >= 9 && /张天师/.test(dTxt) && /canpaimai/.test(dTxt) && /price_build/.test(dTxt) && /add_action/.test(dTxt) && /小游戏/.test(dTxt) && !dErr.length, dErr[0] || 'rows=' + dRows);
     await ctxD.close();
   }
 
@@ -2262,10 +2262,10 @@ async function zjmudExtras(page, ctx) {
       /luoyun/.test(fTxt) && /friends -sms/.test(fTxt) && !fErr.length, 'rows=' + fRows);
     const ctxDd = await phone(), pgdd = await ctxDd.newPage();
     await pgdd.goto(BASE + 'wiki/?g=zjmud#/dead', { waitUntil: 'domcontentloaded' });
-    await until(pgdd, () => document.querySelectorAll('main table.verify tbody tr').length >= 8, 12000);
+    await until(pgdd, () => document.querySelectorAll('main table.verify tbody tr').length >= 9, 12000);
     const dTxt2 = await pgdd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dRows2 = await pgdd.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
-    check('zjmud: 没接上的功能页补上好友系统一条', dRows2 >= 8 && /好友系统/.test(dTxt2) && /8 处/.test(dTxt2), 'rows=' + dRows2);
+    check('zjmud: 没接上的功能页补上好友系统与小游戏', dRows2 >= 9 && /好友系统/.test(dTxt2) && /9 处/.test(dTxt2) && /小游戏/.test(dTxt2), 'rows=' + dRows2);
     await ctxDd.close();
     await ctxF.close();
   }

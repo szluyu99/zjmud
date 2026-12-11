@@ -5436,6 +5436,12 @@ function changesPage() {
       w: '套装效果能写 <code>strength</code>、<code>courage</code>、<code>intelligence</code>、<code>spirituality</code>、<code>composure</code>、<code>personality</code>、<code>constitution</code>、<code>karma</code>、<code>dex</code>、<code>con</code>、<code>str</code> 等一串键，但只有 <code>strength / intelligence / constitution / spirituality</code> 四个会被加成读，其余写了也不生效。',
       go: ['suit', '套装页'],
     },
+    {
+      t: '五套没人发的小游戏',
+      f: 'clone/game/pai.c、pai21.c、fxq.c、dhs.c、seaf.c',
+      w: '牌桌（扑克）、21点、飞行棋、大话色台、海战棋都各自注册了整套命令（发牌、下注、走棋、摆船），但全库没有任何房间或 NPC clone 它们，物品本身也零引用；只有管理员手动 clone 才能玩。',
+      go: null,
+    },
   ];
   function deadPage() {
     const rows = DEAD.map((d) => '<tr><td><b>' + esc(d.t) + '</b></td><td><code>' + esc(d.f) + '</code></td><td>' + d.w + '</td><td>' + (d.go ? '<a href="#/' + d.go[0] + '">' + esc(d.go[1]) + '</a>' : '<span class="muted">没有对应页</span>') + '</td></tr>').join('');
