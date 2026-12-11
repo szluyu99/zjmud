@@ -374,6 +374,20 @@ export function skillStats(mudlibDir, skillIds, skName) {
     if (acts.length) e.act = acts.slice(0, 40).map((x) => { if (x.a) x.a = sayable(x.a); return x; });
     const vl = fnBody(src, 'valid_learn');
     if (vl) { const g = gates(vl, skName); if (g.length) e.learn = g; }
+    // 内功每级给内力上限的加成公式；同一门内功可能只允许挂到特定内功上。
+    const ni = fnBody(src, 'query_neili_improve');
+    if (ni) {
+      const r = /return\s+([^;]+);/.exec(ni);
+      if (r) e.ni = r[1].replace(/\s+/g, ' ').trim();
+    }
+    const vf = fnBody(src, 'valid_force');
+    if (vf) {
+      if (/return\s+1\s*;/.test(vf) && !/==/.test(vf)) e.vf = 'any';
+      else {
+        const ids = [...new Set([...vf.matchAll(/force\s*==\s*"([\w-]+)"/g)].map((x) => x[1]))];
+        if (ids.length) e.vf = ids;
+      }
+    }
     const ps = fnBody(src, 'practice_skill');
     if (ps) {
       const g = gates(ps, skName);
