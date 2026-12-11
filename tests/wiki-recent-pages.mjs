@@ -150,6 +150,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 任务链页串起师门、跑腿和随机任务',
     /任务链/.test(qmTxt) && /师门任务链/.test(qmTxt) && /跑腿任务链/.test(qmTxt) && /随机任务链/.test(qmTxt) && qmRows >= 50,
     'rows=' + qmRows + ' ' + qmTxt.slice(0, 140));
+  check('zjmud: 跑腿任务收货人链到人物页', /唐槐/.test(qmTxt), qmTxt.slice(qmTxt.indexOf('收货人 id'), qmTxt.indexOf('收货人 id') + 120));
+  const foodItem = await open('/item/%2Fclone%2Ffood%2Fjitui');
+  check('zjmud: 食物页给出通用的 eat 命令',
+    /烤鸡腿/.test(foodItem) && /能打什么命令/.test(foodItem) && /eat ji tui/.test(foodItem),
+    foodItem.slice(0, 180));
   const duanTxt = await open('/learn/' + encodeURIComponent('段氏皇族'));
   check('zjmud: 段正淳的收徒门槛写明 permit_recruit 只挡叛徒',
     /段正淳/.test(duanTxt) && /permit_recruit/.test(duanTxt) && /叛出/.test(duanTxt),

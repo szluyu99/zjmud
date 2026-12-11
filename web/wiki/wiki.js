@@ -2073,6 +2073,13 @@
     const mallItem = D.mall && (D.mall.items || []).find((x) => x.id === f + '.c');
     const inner = i.inner || [];
     const sameItems = Object.keys(D.items).filter((k) => k !== f && D.items[k].name === i.name);
+    const cmdId = (i.ids || [])[0] || i.name;
+    const baseCmds = [];
+    if (i.food) baseCmds.push('eat ' + cmdId);
+    if (i.water) baseCmds.push('drink ' + cmdId);
+    if (itemKind(i) === '防具') baseCmds.push('wear ' + cmdId);
+    if (itemKind(i) === '武器') baseCmds.push('wield ' + cmdId, 'hand ' + cmdId);
+    const itemCmds = [...new Set([...(i.acts || []), ...baseCmds])];
     const fromBrief = WHERE_OF(i, f) || sourceWord(i) || '资料里没写';
     return '<h2>' + esc(i.name) + '</h2><div class="muted">' + esc(itemKindText(i)) + (i.skt ? ' · ' + esc(skName(i.skt)) : '') + (i.at ? ' · ' + esc(i.at) : '') +
       (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
@@ -2084,8 +2091,8 @@
       ((i.box || []).length ? section('打开会得到什么', '<p class="muted">箱子的打开函数里写死了一份名单，每次从里面随机取一件；能堆叠的物品还会随机数量。下面是源码名单，不是概率统计。</p><div class="tags">' +
         i.box.map((x) => itemLink(x).replace('<a ', '<a class="tag" ')).join('') + '</div>') : '') +
       (i.med ? section('药效（源码）', '<ul class="plainlist">' + medBits(i.med).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><p class="muted">按 <code>do_effect()</code> 里的字面值整理；完整丹药表见<a href="#/medicine">丹药与药效</a>。</p>') : '') +
-      ((i.acts || []).length ? section('能打什么命令', '<p class="muted">这件东西自己注册了这些动作；具体条件、消耗和结果写在源码里，点上面的「源码」核对。</p><div class="tags">' +
-        i.acts.map((a) => '<code>' + esc(a) + '</code>').join('') + '</div>') : '') +
+      (itemCmds.length ? section('能打什么命令', '<p class="muted">这些是物品自己注册的动作和通用的使用命令；具体条件、消耗和结果看源码或对应指令页。</p><div class="tags">' +
+        itemCmds.map((a) => '<code>' + esc(a) + '</code>').join('') + '</div>') : '') +
       ((i.flags || []).length ? section('不能做的事', '<div class="tw"><table class="cardtbl"><thead><tr><th>限制</th><th>源码说明</th></tr></thead><tbody>' + i.flags.map((x) => '<tr><td data-l="限制"><b>' + esc(FLAG_K[x.k] || x.k) + '</b></td><td data-l="源码说明" class="muted">' + (x.why ? esc(x.why) : '源码只标了 <code>' + esc(x.k) + '</code>，没有写原因') + '</td></tr>').join('') + '</tbody></table></div>') : '') +
       (i.wRange ? '<p class="muted">重量每次生成在 ' + i.wRange[0] + '–' + i.wRange[1] + ' 之间随机，价值按重量 ÷ ' + i.valueDiv + ' 取整；页面其他地方显示的数值是本次抓到的这一次。</p>' : '') +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(i.name) + '">按步骤看怎么拿 →</a></p>' +
@@ -3689,7 +3696,9 @@
       return '<tr><td><b>' + esc(fam) + '</b></td><td>' + (n ? npcLink(f) : '<code>' + esc(file) + '</code>') + '</td><td>' + (room ? roomLink(room) : '<span class="muted">没有固定位置</span>') + '</td></tr>';
     }).join('');
     const goods = (Q.supplies.objs || []).filter((f) => D.items[f]);
-    const rcvRows = (Q.supplies.rcv || []).map((r) => '<tr><td><code>' + esc(r.id) + '</code></td><td>' + (D.rooms[r.room] ? roomLink(r.room) : '<code>' + esc(r.room) + '</code>') + '</td></tr>').join('');
+    const npcById = {};
+    for (const [f, n] of Object.entries(D.npcs)) if (n.id) npcById[n.id] = f;
+    const rcvRows = (Q.supplies.rcv || []).map((r) => '<tr><td>' + (npcById[r.id] ? npcLink(npcById[r.id]) : '<code>' + esc(r.id) + '</code>') + '</td><td>' + (D.rooms[r.room] ? roomLink(r.room) : '<code>' + esc(r.room) + '</code>') + '</td></tr>').join('');
     const rqRows = (RQ.types || []).map((t) => '<tr><td><b>' + esc(t.name) + '</b><br><span class="muted"><code>' + esc(t.file) + '</code></span></td>' +
       '<td>' + esc(t.where) + '<br><span class="muted">时限 ' + Math.round(t.live / 60) + ' 分钟' + (t.cap ? '，同时最多 ' + t.cap + ' 个' : '') + '</span></td>' +
       '<td>' + esc(t.how) + (t.gate ? '<br><span class="muted">门槛：' + esc(t.gate) + '</span>' : '') + '</td><td>' + esc(t.reward) + '</td></tr>').join('');
