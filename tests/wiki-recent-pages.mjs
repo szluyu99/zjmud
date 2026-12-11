@@ -246,6 +246,13 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     ulTxt.slice(0, 260));
   const ulPfmTxt = await open('/pfm');
   check('zjmud: 绝招索引链到解锁页', /绝招/.test(ulPfmTxt) && /#\/unlock/.test(await pg.content()), ulPfmTxt.slice(0, 120));
+  const sfTxt = await open('/switchforce');
+  check('zjmud: 内功切换页写清清零、兼容与 abandon',
+    /内功切换与遗忘/.test(sfTxt) && /当前内力/.test(sfTxt) && /valid_force/.test(sfTxt) && /不拦/.test(sfTxt) &&
+      /未写 valid_force/.test(sfTxt) && /abandon beiming-shengong 50 1/.test(sfTxt) && /199,999/.test(sfTxt) && /北冥神功/.test(sfTxt),
+    sfTxt.slice(0, 260));
+  const sfSkillTxt = await open('/skill/jiuyang-shengong');
+  check('zjmud: 内功武功页链到切换页', /九阳神功/.test(sfSkillTxt) && /#\/switchforce/.test(await pg.content()), sfSkillTxt.slice(0, 120));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -311,7 +318,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
