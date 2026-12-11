@@ -215,6 +215,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     oddTxt.slice(0, 220));
   const healTxt2 = await open('/heal');
   check('zjmud: 恢复页链到冷门手艺', /#\/oddjobs/.test(await pg.content()), healTxt2.slice(0, 100));
+  check('zjmud: 恢复页写清帐篷睡觉的限制与回满效果',
+    /帐篷：野外睡一觉/.test(healTxt2) && /sleep_room/.test(healTxt2) && /丐帮弟子不能睡帐篷/.test(healTxt2) && /eff_jing/.test(healTxt2), healTxt2.slice(-220));
+  const tentTxt = await open('/item/%2Fclone%2Fmisc%2Fsleepbag');
+  check('zjmud: 帐篷物品页链到恢复页', /帐篷/.test(tentTxt) && /#\/heal/.test(await pg.content()), tentTxt.slice(0, 140));
   const musTxt = await open('/music');
   check('zjmud: 琴箫页列出乐器、技法与七首曲目的效果',
     /琴箫与曲谱/.test(musTxt) && /古筝技法/.test(musTxt) && /笑傲江湖曲/.test(musTxt) && /碧海潮生曲/.test(musTxt) && /舞蛇曲/.test(musTxt) && /play xiaoao-jianghu/.test(musTxt) && /欧阳锋/.test(musTxt),

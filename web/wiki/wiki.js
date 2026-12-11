@@ -2115,6 +2115,7 @@
       '/clone/weapon/wolfarrow': '箭：伤害 300；射击判定见<a href="#/archery">弓箭与射击</a>。',
       '/clone/gift/arrow': '礼包版狼牙箭：伤害 300；射击判定见<a href="#/archery">弓箭与射击</a>。',
       '/d/mingjiao/yuan/obj/arrow': '凤尾箭：伤害 200，明教五行旗教众随身带着；射击判定见<a href="#/archery">弓箭与射击</a>。',
+      '/clone/misc/sleepbag': '帐篷：带在身上输入 <code>sleep</code> 在野外睡一觉，回满气血和精神；睡觉时间、限制和吃喝要求见<a href="#/heal">恢复与吃喝</a>。',
     }[f];
     return '<h2>' + esc(i.name) + '</h2><div class="muted">' + esc(itemKindText(i)) + (i.skt ? ' · ' + esc(skName(i.skt)) : '') + (i.at ? ' · ' + esc(i.at) : '') +
       (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
@@ -8180,6 +8181,13 @@ function changesPage() {
         '<li>出门打大架之前在背包里放几份干粮，饥饿状态是真实的掉血 debuff。</li>' +
         '<li>想回血快，堆根骨比堆内力上限更划算（内力上限只按 ÷' + H.qiNeili + ' 折算）。</li>' +
         '</ol>') +
+      section('帐篷：野外睡一觉', '<p>' + (D.items['/clone/misc/sleepbag'] ? itemLink('/clone/misc/sleepbag') : '帐篷') + '在' + roomLink('/d/city/zahuopu') + '找' + npcLink('/d/city/npc/yang') + '买，1,000 文。把帐篷带在身上输入 <code>sleep</code>：</p>' +
+        '<ul class="plainlist">' +
+        '<li>只能在既不是 <code>sleep_room</code>、也没写 <code>no_sleep_room</code> 或 <code>freeze</code> 的房间用；客栈里能直接睡的房间会优先走房间自己的睡觉动作。丐帮弟子不能睡帐篷。</li>' +
+        '<li>不能忙、不能战斗，也不能连睡——刚醒的 10–15 秒内会提示「多睡对身体有害无益」。</li>' +
+        '<li>睡觉时间 <code>random(100 ÷ 根骨) + 10</code> 秒，期间人物显示「&lt;休息中&gt;」，不能行动。</li>' +
+        '<li>醒来时如果食物和水都不是 0，气血、精神直接补到当前上限（<code>eff_qi</code>、<code>eff_jing</code>）；食物或水有一项为 0，只会觉得懒洋洋的，什么也不回。</li></ul>' +
+        '<p class="muted">源码里同一房间可以同时有多人睡（<code>sleeping_person</code> 计数）；帐篷本身是容器，容量 8,000。</p>') +
       section('出处', '<p class="muted"><code>' + esc(H.files.damage) + '</code>（每轮恢复与食物/水消耗、上限 <code>max_food_capacity</code>）、<code>' + esc(H.files.hunger) + '</code>（饥饿状态、天降烤鸭、扣血）、<code>' + esc(H.files.char) + '</code>（食物或水归零时上饥饿状态；<code>next_beat</code> 安排下一轮恢复）、<code>' + esc(H.files.eat) + '</code> 与 <code>' + esc(H.files.drink) + '</code>（吃喝命令）、<code>' + esc(H.files.heal) + '</code>、<code>' + esc(H.files.recover) + '</code>、<code>' + esc(H.files.regenerate) + '</code>（运功疗伤、回气、回精）。</p>') +
       section('打通任督二脉以后', '<p>如果你已经打通了任督二脉（见 <a href="#/breakup">任督二脉</a>），这一页的几个动作都会变便宜：<code>exert heal</code> 每次回的气 <b>×3</b>，<code>exert recover</code> 和 <code>exert regenerate</code> 所需内力分别只要 <b>80%</b> 和 <b>70%</b>；<code>exert inspire</code>（疗神）更是只有打通之后才能用。</p>');
   }
