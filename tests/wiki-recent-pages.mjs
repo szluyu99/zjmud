@@ -7,7 +7,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   pg.on('pageerror', (e) => errs.push(e.message));
   const open = async (route) => {
     await pg.goto(BASE + 'wiki/?g=zjmud#' + route, { waitUntil: 'domcontentloaded' });
-    await pg.waitForFunction((h) => location.hash === h, '#' + route, { timeout: 10000 }).catch(() => {});
+    await pg.waitForFunction((h) => decodeURIComponent(location.hash) === decodeURIComponent(h), '#' + route, { timeout: 10000 }).catch(() => {});
     await pg.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
       return t.length > 20 && !/载入中|载入失败/.test(t);
@@ -71,6 +71,29 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 物品页能筛出副本掉落并给出概率说明',
     /副本掉落/.test(fbItems) && /葡萄/.test(fbItems) && /金砂/.test(fbItems) && /switch 分支折算/.test(fbItems),
     fbItems.slice(0, 160));
+  await open('/item/%2Fclone%2Fmedicine%2Fdieda');
+  const itemSrc = await pg.evaluate(() => [...document.querySelectorAll('a.srclink')].map((a) => a.href).find((h) => /clone\/medicine\/dieda\.c$/.test(h)) || '');
+  check('zjmud: 详情页出处链回仓库里的源码文件',
+    /^https:\/\/github\.com\/szluyu99\/zjmud\/blob\/main\/games\/zjmud\/mudlib\/clone\/medicine\/dieda\.c$/.test(itemSrc),
+    itemSrc);
+  const gsTxt = await open('/gossip');
+  const gsRows = await pg.evaluate(() => document.querySelectorAll('#gossip-body tr').length);
+  check('zjmud: 江湖闲话按地方汇总 NPC 台词',
+    /江湖闲话/.test(gsTxt) && /台词/.test(gsTxt) && gsRows >= 150,
+    'rows=' + gsRows + ' ' + gsTxt.slice(0, 120));
+  const lkTxt = await open('/looks');
+  const lkRows = await pg.evaluate(() => document.querySelectorAll('#looks-body tr').length);
+  check('zjmud: 房间细节汇总额外 look、动作和钓鱼点',
+    /房间细节/.test(lkTxt) && lkRows >= 300 && /能钓鱼/.test(lkTxt),
+    'rows=' + lkRows + ' ' + lkTxt.slice(0, 120));
+  const ckTxt = await open('/check');
+  check('zjmud: 没出口房间按入口和场景给出判断',
+    /只进不出|运行时场景|孤岛/.test(ckTxt) && /按静态出口和入口计数分类/.test(ckTxt),
+    ckTxt.slice(ckTxt.indexOf('没出口'), ckTxt.indexOf('没出口') + 160));
+  const footTxt = await pg.evaluate(() => (document.getElementById('wikifoot')?.innerText || '').replace(/\s+/g, ' '));
+  check('zjmud: 页面底部写明数据构建时间与口径入口',
+    /资料构建于/.test(footTxt) && /版本变化/.test(footTxt) && /数据口径/.test(footTxt),
+    footTxt.slice(0, 160));
   check('zjmud: 近期页面没有脚本错误', errs.length === 0, errs.slice(0, 2));
   await ctx.close();
 
@@ -79,7 +102,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today']) {
+  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

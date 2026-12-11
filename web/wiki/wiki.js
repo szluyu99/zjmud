@@ -19,6 +19,15 @@
     .replace(/\\n/g, ' ').replace(/[ \t]{2,}/g, ' ').trim();
   const enc = encodeURIComponent;
   const link = (kind, key, text) => '<a href="#/' + kind + '/' + enc(key) + '">' + esc(text) + '</a>';
+  // 详情页的出处直接链回仓库里的 mudlib，读者能自己核对，不用照着路径去翻。
+  const SRC_ROOT = 'https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib';
+  const srcHref = (f) => {
+    let p = String(f || '').trim().replace(/^\/+/, '');
+    if (!p) return '';
+    if (!/\.(c|h)$/.test(p)) p += '.c';
+    return SRC_ROOT + '/' + p.split('/').map(enc).join('/');
+  };
+  const srcLink = (f, label) => { const u = srcHref(f); return u ? '<a class="srclink" href="' + u + '" target="_blank" rel="noopener">' + esc(label || '源码') + '</a>' : ''; };
 
   // ---------- names ----------
   const skName = (id) => (D.skills[id] ? D.skills[id].name : id);
@@ -881,7 +890,7 @@
     const sameName = Object.entries(D.skills).filter(([k2, s2]) => k2 !== id && s2.name === s.name);
     // 同名武功按名字进规划会落到另一门；带 id 进去，规划页合并两门，完整页链接也回得来。
     const planKey = sameName.length ? id : s.name;
-    return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + '</div>' +
+    return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
       section('游戏里的说法', helpSkillArts(id, s)) +
       (sameName.length ? section('同名的另一门武功', '<p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><div class="tags">' + sameName.map(([k2]) => skLink(k2).replace('<a ', '<a class="tag" ') + ' <code>' + esc(k2) + '</code>').join('') + '</div>') : '') +
@@ -1826,7 +1835,7 @@
         : !knownFam && D.fams[n.fam.n] === undefined ? ' <span class="muted">（不在门派名单里）</span>' : '') : '';
     return '<h2>' + esc(n.name) + (n.nick ? ' <span class="muted">「' + esc(n.nick) + '」</span>' : '') + '</h2>' +
       '<div class="muted">' + esc(n.title) + (n.id ? ' · ' + esc(n.id) : '') +
-        (n.rand ? ' · ' + esc(nameRandText(n)) + '；当前值只是抓到的一次' : '') + '</div>' +
+        (n.rand ? ' · ' + esc(nameRandText(n)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
       (n.dyn ? '<div class="note">动态出现：' + esc(n.dyn.how) + '（源码 <code>' + esc(n.dyn.f) + '</code>）。它不是固定放在某间房里，也不是零引用模板。</div>' : '') +
       (f === '/d/beijing/npc/liandan_yaochun' || f === '/d/beijing/npc/liandan_tongzi' ? '<p class="muted">采药、加工、炼丹、复命的整条流程和消耗见<a href="#/life">生活技能 · 炼丹线</a>。</p>' : '') +
       (() => {
@@ -2026,7 +2035,7 @@
     const inner = i.inner || [];
     const fromBrief = WHERE_OF(i, f) || sourceWord(i) || '资料里没写';
     return '<h2>' + esc(i.name) + '</h2><div class="muted">' + esc(itemKindText(i)) + (i.skt ? ' · ' + esc(skName(i.skt)) : '') + (i.at ? ' · ' + esc(i.at) : '') +
-      (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + '</div>' +
+      (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
       (i.dyn ? '<div class="note">动态产出：' + esc(i.dyn.how) + '（源码 <code>' + esc(i.dyn.f) + '</code>）。它不是固定货架，也不是零引用模板。</div>' : '') +
       kv([['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '')],
         ['元宝商城', mallItem ? '<a href="#/mall">' + mallItem.yuanbao + ' 元宝</a>' + (mallItem.noShop ? '<span class="muted">（不摆出来）</span>' : '') : ''],
@@ -3377,6 +3386,25 @@
     }
     const uniq = (a) => [...new Set(a)];
     const ow = uniq(oneway), dp = uniq(dead), dk = uniq(dark), nd = uniq(norm);
+    // 没出口的房间按「有没有人进来」再分：纯孤岛、只进不出、还是副本/阴间这类运行时场景。
+    const incoming = {};
+    for (const [f, r] of Object.entries(R)) {
+      for (const t of Object.values(r.e || {})) if (t) incoming[t] = (incoming[t] || 0) + 1;
+      for (const x of r.x || []) if (x.t) incoming[x.t] = (incoming[x.t] || 0) + 1;
+    }
+    const deadRow = (f) => {
+      const inc = incoming[f] || 0;
+      const special = /^\/(d\/(fuben|death|pk|register|room)|adm\/)/.test(f);
+      const objs = (R[f].n || []).length;
+      const verdict = inc ? '只进不出：资料里有 ' + inc + ' 条入口，离开可能靠暗门或任务'
+        : special ? '运行时场景：副本、阴间、擂台或私宅，不靠普通出口'
+        : objs ? '孤岛：房间里有 ' + objs + ' 个对象，资料里没有入口'
+        : '孤岛：空房间，资料里也没有入口';
+      return '<tr><td>' + roomLink(f) + '</td><td class="n">' + esc(roomLabel(f)) + '</td><td>' + esc(verdict) + '</td><td>' + (R[f].go ? goBtn(f, '去') : '') + '</td></tr>';
+    };
+    const deadSection = '<p class="muted">按静态出口和入口计数分类：有入口但没出口的，多半是单向门、暗门或任务送进去；没有入口也没出口的，看是不是副本、阴间、擂台这类运行时场景。判断不代表游戏里一定进不去。</p>' +
+      (dp.length ? '<table><thead><tr><th>房间</th><th>地方</th><th>判断</th><th></th></tr></thead><tbody>' + dp.slice(0, 80).map(deadRow).join('') + '</tbody></table>' : '<p class="muted">没有。</p>') +
+      (dp.length > 80 ? '<p class="muted">另有 ' + (dp.length - 80) + ' 间</p>' : '');
     // 按区域归类：一整片区域都走不到，往往说明这地方要从 NPC/任务入口进（副本、海岛、擂台）
     const darkSet = new Set(dk);
     const byReg = new Map();
@@ -3408,7 +3436,7 @@
       '<a href="#chk-dark"><b>' + dk.length + '</b><span>走不到</span><i>有出口，但从城里任何一处都走不过去；分布在 ' + regRows.length + ' 片区域，其中 ' + singles.length + ' 间是孤岛</i></a>' +
       '<a href="#chk-norm"><b>' + nd.length + '</b><span>重复出口</span><i>好几个方向通到同一间房，地图上会叠在一起</i></a>' +
       '</div>' +
-      section('单行道', tbl(ow, ''), 'chk-oneway') + section('没出口', tbl(dp, ''), 'chk-dead') +
+      section('单行道', tbl(ow, ''), 'chk-oneway') + section('没出口', deadSection, 'chk-dead') +
       section('走不到：成片的地方', '<p class="muted">这些区域里的房间在资料里一条从飞行点走通的路都没有，多半是副本、海岛、擂台、地宫这类要从 NPC、任务或活动入口进的场景。最后一列是源码里能找到的入口线索，点区域名看全景图。</p>' +
         (regRows.length ? '<table class="tdark"><tr><th>区域</th><th>走不到</th><th>该区域房间</th><th>里头几间</th><th>资料里的入口</th></tr>' + regRows.slice(0, 40).map((g) => '<tr><td><a href="#/atlas/' + enc(g.k) + '">' + esc(regionName(g.k)) + '</a></td><td class="r">' + g.l.length + '</td><td class="r">' + g.all +
           '</td><td class="muted">' + esc(g.l.slice(0, 3).map((x) => roomName(x)).join('、')) + '</td><td class="muted">' + (g.hints.length ? g.hints.join('<br>') : (g.k === 'fuben' ? '副本：由副本入口或任务生成，资料里没有固定入口' : '资料里找不到入口（可能是早年的旧场景，或只在活动里临时开）')) + '</td></tr>').join('') + '</table>' : '<p class="muted">没有。</p>') +
@@ -3822,7 +3850,7 @@
     const right = (gobx ? section('怎么去', gobx) : '') + section('出口', exitHtml);
     return '<div class="phead"><h2>' + esc(r.s) + '</h2><div class="muted">' + link('region', rg, regionName(rg)) + (r.nf ? ' · 禁止战斗' : '') +
       (near(f) ? '' : ' · <span title="资料里没有一条能走过来的路">走不到</span>') +
-      (inAtlas ? ' · <a href="#/atlas/' + enc(rg) + '?r=' + enc(f) + '">在全景图上看看</a>' : '') + '</div>' + safeRow(f) + '</div>' +
+      (inAtlas ? ' · <a href="#/atlas/' + enc(rg) + '?r=' + enc(f) + '">在全景图上看看</a>' : '') + ' · ' + srcLink(f, '源码') + '</div>' + safeRow(f) + '</div>' +
       '<div class="roomtop"><div class="rtext">' + left + '</div><div class="rright">' + right + '</div></div>' +
       section('怎么进来的', (inX.length || rest.length) ? '<div class="exits">' +
         inX.map((x) => '从 ' + roomLink(x.from) + ' 用 <code>' + esc(x.cmd) + '</code>').join('<br>') +
@@ -6509,6 +6537,39 @@ function changesPage() {
       esc(C.files.reply) + '</code>、<code>' + esc(C.files.whisper) + '</code>、<code>' + esc(C.files.say) + '</code>、<code>' + esc(C.files.emote) + '</code>、<code>' +
       esc(C.files.help) + '</code>。</p>');
     return h;
+  }
+
+  function gossipPage() {
+    const list = Object.entries(D.npcs).filter(([, n]) => (n.chat || []).length)
+      .map(([f, n]) => ({ f, n, at: n.at[0] || '', reg: n.at[0] ? regionOf(n.at[0]) : '', e: n.at[0] ? near(n.at[0]) : null }))
+      .sort((a, b) => (a.reg || '~').localeCompare(b.reg || '~', 'zh') || (a.e ? a.e.n : 9999) - (b.e ? b.e.n : 9999) || a.n.name.localeCompare(b.n.name, 'zh'));
+    if (!list.length) return '<h2>江湖闲话</h2><p class="muted">这版数据里没有解析到 NPC 台词。</p>';
+    const rows = list.map(({ f, n, reg, e }) => '<tr data-s="' + esc((n.name + ' ' + (reg ? regionName(reg) : '') + ' ' + (n.chat || []).join(' ')).toLowerCase()) + '">' +
+      '<td data-l="人物">' + npcLink(f) + '</td><td data-l="地方">' + (reg ? link('region', reg, regionName(reg)) : (e ? esc(nearText(e)) : '<span class="muted">没有固定位置</span>')) + '</td>' +
+      '<td data-l="台词">' + (n.chat || []).map((c) => '「' + esc(c) + '」').join('<br>') + '</td></tr>').join('');
+    return '<h2>江湖闲话</h2><div class="muted">源码里会自己念叨台词的 NPC，共 <b>' + list.length + '</b> 位。台词是文件里写死的原文，按地方排；点人物进详情页还能看到问话和剧情线。</div>' +
+      '<form class="searchbar" id="gossip-form"><input id="gossip-q" type="search" placeholder="按人物、地方或台词筛，例如：小二、扬州、久仰"><button type="submit">筛选</button></form>' +
+      '<p class="muted">当前 <b id="gossip-count">' + list.length + '</b> 位。</p>' +
+      '<div class="tw"><table class="cardtbl"><thead><tr><th>人物</th><th>地方</th><th>台词</th></tr></thead><tbody id="gossip-body">' + rows + '</tbody></table></div>';
+  }
+
+  function looksPage() {
+    const list = Object.entries(D.rooms).filter(([, r]) => (r.d || []).length || (r.al || []).length || (r.fish || []).length)
+      .map(([f, r]) => ({ f, r, reg: regionOf(f), e: near(f) }))
+      .sort((a, b) => (a.reg || '~').localeCompare(b.reg || '~', 'zh') || (a.e ? a.e.n : 9999) - (b.e ? b.e.n : 9999) || roomName(a.f).localeCompare(roomName(b.f), 'zh'));
+    if (!list.length) return '<h2>房间细节</h2><p class="muted">这版数据里没有额外可看、可做的房间。</p>';
+    const looks = list.filter((x) => (x.r.d || []).length).length, acts = list.filter((x) => (x.r.al || []).length).length, fish = list.filter((x) => (x.r.fish || []).length).length;
+    const rows = list.map(({ f, r, reg, e }) => '<tr data-s="' + esc((roomName(f) + ' ' + (reg ? regionName(reg) : '') + ' ' + (r.d || []).map((x) => x[0]).join(' ') + ' ' + (r.al || []).join(' ') + ' ' + (r.fish || []).map(itemName).join(' ')).toLowerCase()) + '">' +
+      '<td data-l="房间">' + roomLink(f) + (e ? ' <span class="muted">' + esc(nearText(e)) + '</span>' : '') + '</td>' +
+      '<td data-l="地方">' + (reg ? link('region', reg, regionName(reg)) : '<span class="muted">—</span>') + '</td>' +
+      '<td data-l="还能看">' + ((r.d || []).length ? (r.d || []).map((x) => '<b>' + esc(x[0]) + '</b>').join('、') : '<span class="muted">—</span>') + '</td>' +
+      '<td data-l="能做的">' + ((r.al || []).length ? (r.al || []).map((a) => '<code>' + esc(a) + '</code>').join('、') : '<span class="muted">—</span>') + '</td>' +
+      '<td data-l="能钓到">' + ((r.fish || []).length ? (r.fish || []).map((o) => itemLink(o)).join('、') : '<span class="muted">—</span>') + '</td></tr>').join('');
+    return '<h2>房间细节</h2><div class="muted">房间除了描述和出口，还有三种源码里写死的内容：额外的 look 条目 <b>' + looks + '</b> 间、可做的动作 <b>' + acts + '</b> 间、能钓鱼 <b>' + fish + '</b> 间。这里汇总成一张表，按地方排。</div>' +
+      '<form class="searchbar" id="looks-form"><input id="looks-q" type="search" placeholder="按房间、地方、可看内容或动作筛，例如：碑、扬州、knock"><button type="submit">筛选</button></form>' +
+      '<p class="muted">当前 <b id="looks-count">' + list.length + '</b> 间。</p>' +
+      '<div class="tw"><table class="cardtbl"><thead><tr><th>房间</th><th>地方</th><th>还能看</th><th>能做的</th><th>能钓到</th></tr></thead><tbody id="looks-body">' + rows + '</tbody></table></div>' +
+      '<p class="muted">动作可能需要条件、道具或身份；这里只列源码登记的入口，不代表随时都能做。</p>';
   }
 
   function giftPage() {
@@ -9742,6 +9803,8 @@ function changesPage() {
     ['myth', '奇遇与传说', '奇遇 传说 世界事件 天池 无量 黄果树 钱塘 挑战者 飞贼', '定时奇遇、神话传说、挑战者和飞贼'],
     ['news', '新闻', '新闻 公告 未读', '登录时念的未读新闻与公告'],
     ['chat', '聊天', '聊天 频道 私聊 tell 表情', '频道、私聊、表情与刷屏限制'],
+    ['gossip', '江湖闲话', '闲话 台词 NPC 念叨 闲聊', '源码里会自己念叨台词的 NPC，按地方汇总'],
+    ['looks', '房间细节', '房间细节 look 额外描述 动作 knock 钓鱼', '哪些房间还能看什么、做什么、钓什么'],
     ['settings', '设置', '设置 set alias nick 开关', 'set 开关、alias、nick 和哪些设置没人读'],
     ['vocation', '身份与职业', '身份 职业 class 和尚 道士 乞丐 舞者 太监 拜师 剃度', '身份是谁给的、哪些门派收徒要它、会影响什么'],
     ['death', '死亡与鬼魂', '死亡 真死 鬼魂 鬼门关 尸体 替身傀儡 死亡保护 新手保护 掉经验', '真死掉什么、鬼门关在哪、傀儡怎么免单'],
@@ -9938,7 +10001,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -10764,6 +10827,8 @@ function changesPage() {
       ['gift', '节日礼包', '什么时候发、里面有什么'],
       ['news', '新闻', '登录时念的未读新闻与公告'],
       ['chat', '聊天', '频道、私聊、表情与刷屏限制'],
+      ['gossip', '江湖闲话', '源码里会自己念叨台词的 NPC，按地方汇总'],
+      ['looks', '房间细节', '额外的 look 条目、可做动作和钓鱼点'],
       ['settings', '设置', 'set 开关、alias、nick 和哪些设置没人读'],
       ['vocation', '身份与职业', '身份是谁给的、哪些门派收徒要它'],
       ['death', '死亡与鬼魂', '真死掉什么、鬼门关、替身傀儡与死亡保护'],
@@ -11023,8 +11088,8 @@ function changesPage() {
 
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
-    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1 };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', items: '物品', shops: '补给', rooms: '地点', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', quest: '任务', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -11034,7 +11099,7 @@ function changesPage() {
     { label: '物品', items: [['items', '物品'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
   let NAV_APPLY = null;
@@ -11267,6 +11332,8 @@ function changesPage() {
       case 'nature': html = naturePage(); break;
       case 'gift': html = giftPage(); break;
       case 'chat': html = chatPage(); break;
+      case 'gossip': html = gossipPage(); break;
+      case 'looks': html = looksPage(); break;
       case 'settings': html = settingsPage(); break;
       case 'vocation': html = vocationPage(); break;
       case 'death': html = deathPage(); break;
@@ -11355,6 +11422,8 @@ function changesPage() {
     if (kind === 'slot') bindEquipmentSort();
     if (kind === 'calc') bindCalc();
     if (kind === 'topics') bindTopics();
+    if (kind === 'gossip') bindFilter('gossip-q', 'gossip-body', 'gossip-count');
+    if (kind === 'looks') bindFilter('looks-q', 'looks-body', 'looks-count');
     if (kind === 'moves') bindFilter('moves-q', 'moves-body', 'moves-count');
     if (kind === 'internal') bindFilter('internal-q', 'internal-body', 'internal-count');
     if (kind === 'effects') bindFilter('pfx-q', 'pfx-body', 'pfx-count');
@@ -11642,9 +11711,20 @@ function changesPage() {
       const m = document.querySelector(sel); if (m) m.setAttribute('content', text);
     }
   };
+  const renderFoot = () => {
+    const f = document.getElementById('wikifoot');
+    if (!f) return;
+    const c = (D && D.counts) || {};
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    f.innerHTML = '<p>资料构建于 <time datetime="' + esc((D && D.made) || '') + '">' + esc((D && D.made) || '未知') + '</time>' +
+      (c.rooms ? ' · ' + n(c.rooms) + ' 间房' : '') + (c.npcs ? ' · ' + n(c.npcs) + ' 个 NPC' : '') +
+      (c.items ? ' · ' + n(c.items) + ' 件物品' : '') + (c.skills ? ' · ' + n(c.skills) + ' 门武功' : '') +
+      ' · 只写源码能核的事实 · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a></p>';
+  };
   fetch(enc(game) + '.index.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((idx) => {
     D = { title: idx.title, made: idx.made, counts: idx.counts, rooms: {} };
     syncMetaDescription();
+    renderFoot();
     return Promise.all([fetch(enc(game) + '.catalog.json').then((r) => r.json()), fetch(enc(game) + '.meta.json').then((r) => r.json())]).then(([catalog, meta]) => { Object.assign(D, catalog, meta); buildIndex(); return route(); });
   }).catch((e) => { console.error('WIKI_LOAD', e.stack || e.message); main.innerHTML = '<p class="muted">载入失败（' + esc(e.message) + '）。离线时需要先在联网状态下打开过一次百科。</p>'; });
 })();
