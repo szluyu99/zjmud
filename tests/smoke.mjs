@@ -245,8 +245,11 @@ async function zjmudExtras(page, ctx) {
   // stand-alone wiki tab hands the route to the open game over BroadcastChannel
   const p2 = await ctx.newPage(), e2 = [];
   watch(p2, e2, 'wiki tab');
+  const idxHtml = await (await fetch(BASE + 'wiki/')).text();
+  check('zjmud: wiki 首屏先给载入提示', /class="loadnote"/.test(idxHtml) && /正在载入/.test(idxHtml), '');
   await p2.goto(BASE + 'wiki/?g=zjmud#/room/' + encodeURIComponent('/d/city/guangchang'));
   await until(p2, () => !!document.querySelector('button[data-go]'), 10000);
+  check('zjmud: wiki 载入后去掉占位提示', !(await p2.evaluate(() => !!document.querySelector('.loadnote'))), '');
   await p2.evaluate(() => document.querySelector('button[data-go]').click()); await p2.waitForTimeout(1000);
   check('zjmud: wiki tab gets the game\'s ack', /已交给游戏/.test(await p2.evaluate(() => document.querySelector('button[data-go]').textContent)));
   check('zjmud: game walks to 中央广场 from wiki tab', await waitRoom(page, '中央广场', 12000), await room(page));
