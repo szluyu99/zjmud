@@ -2198,8 +2198,53 @@ export function fubenTable(mudlibDir) {
     while ((m = re.exec(fd))) list.push({ key: m[1], name: m[2], time: Number(m[3]), team: Number(m[4]) });
   }
   const regions = [...((/room_place\s*=\s*\(\[([\s\S]*?)\]\)/.exec(roombao) || ['', ''])[1]).matchAll(/"([^"]+)"\s*:\s*"\/d\//g)].map((m) => m[1]);
+  // 副本里谁掉什么：d/fuben 下的 NPC 和宝箱用 random_ob/random_item 名单，
+  // 掉落概率写在 switch random(N) 的 case 数里（如 3/10 = 30%）。
+  const loot = [];
+  const fubenFiles = [];
+  (function walkFuben(d) {
+    let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of ents) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walkFuben(p);
+      else if (e.name.endsWith('.c')) fubenFiles.push(p);
+    }
+  })(path.join(mudlibDir, 'd/fuben'));
+  for (const p of fubenFiles) {
+    const src = rd(p);
+    if (!/string\s*\*\s*random_ob/.test(src)) continue;
+    const rel = '/' + path.relative(mudlibDir, p).split(path.sep).join('/');
+    const arr = (nm2) => {
+      const m = new RegExp('string\\s*\\*\\s*' + nm2 + '\\s*=\\s*\\(\\{([\\s\\S]*?)\\}\\)\\s*;').exec(src);
+      return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]).filter((x) => x.startsWith('/')) : [];
+    };
+    const always = arr('random_ob');
+    const random = arr('random_item');
+    const swAt = src.search(/switch\s*\(\s*random\(/);
+    const sw = swAt >= 0 ? src.slice(swAt) : '';
+    const denom = Number((/switch\s*\(\s*random\((\d+)\)/.exec(sw) || [])[1] || 0);
+    const cases = new Set([...sw.matchAll(/case\s+(\d+)\s*:/g)].map((x) => x[1]));
+    let gold = null;
+    const gm = /add_money\(\s*"gold"\s*,\s*([^;]+)\)\s*;/.exec(src);
+    if (gm) {
+      const r = /(\d+)\s*\+\s*random\((\d+)\)/.exec(gm[1]);
+      const f = /(\d+)/.exec(gm[1]);
+      if (r) gold = [Number(r[1]), Number(r[1]) + Number(r[2]) - 1];
+      else if (f) gold = [Number(f[1]), Number(f[1])];
+    }
+    if (!gold) {
+      const cm = /num\s*=\s*(\d+)\s*\+\s*random\((\d+)\)/.exec(src);
+      if (cm) gold = [Number(cm[1]), Number(cm[1]) + Number(cm[2]) - 1];
+    }
+    loot.push({
+      f: rel, name: nm(src), kind: /inherit\s+ITEM/.test(src) ? 'chest' : 'npc',
+      group: (rel.split('/')[3] || ''), chance: denom ? Math.round(cases.size / denom * 100) : 0,
+      always, random, gold,
+    });
+  }
   return {
     list,
+    loot,
     regions,
     weekly: /localtime\(nowfix\)\[7\]==localtime\(lastfix\)\[7\]/.test(shizhe),
     week: {

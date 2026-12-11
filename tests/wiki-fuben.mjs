@@ -135,7 +135,7 @@ export async function wikiFubenChecks(browser, base, check) {
         /头目/.test(tableText) && /只列抓取时经验最高的一个/.test(text) && /谁最高每回可能不同/.test(text));
       check('wiki: the fuben table says the senior map cannot open its old instance at ' + width,
         /高级藏宝图：开不了/.test(tableText) && /无此副本/.test(tableText) && !/高级藏宝图：看图上的地点/.test(tableText), tableText);
-      const canglongRow = await page.locator('main table tbody tr', {hasText: 'canglong'}).innerText();
+      const canglongRow = await page.locator('main table').first().locator('tbody tr', {hasText: 'canglong'}).innerText();
       check('wiki: the single old fuben is marked as an old copy that cannot be entered at ' + width,
         /旧副本/.test(canglongRow) && /开不了/.test(canglongRow), canglongRow);
       check('wiki: fuben page no longer claims every entrance is upstairs at ' + width,
@@ -226,7 +226,7 @@ export async function wikiFubenChecks(browser, base, check) {
       const learnOverview = await page.locator('main').innerText();
       const noCond = Object.values(ALL_NPC).filter((n) => n.teach && n.fam && !(n.rc && (n.rc.req || []).length)).length;
       check('wiki: the 收徒 overview includes families whose conditions were not parsed at ' + width,
-        learnOverview.includes('162 位师父愿意收徒（其中 ' + noCond + ' 位源码里没解析到明确门槛）') && /关外胡家/.test(learnOverview), learnOverview.slice(0, 200));
+        new RegExp('162 位师父愿意收徒（其中 ' + noCond + ' 位源码里没解析到明确门槛[^）]*）').test(learnOverview) && /关外胡家/.test(learnOverview), learnOverview.slice(0, 200));
       await page.goto(base + 'wiki/?g=zjmud#/npc//d/heimuya/npc/xiang');
       await page.waitForSelector('main h2');
       const xiangText = await page.locator('main').innerText();

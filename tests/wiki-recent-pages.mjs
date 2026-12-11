@@ -7,6 +7,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   pg.on('pageerror', (e) => errs.push(e.message));
   const open = async (route) => {
     await pg.goto(BASE + 'wiki/?g=zjmud#' + route, { waitUntil: 'domcontentloaded' });
+    await pg.waitForFunction((h) => location.hash === h, '#' + route, { timeout: 10000 }).catch(() => {});
     await pg.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
       return t.length > 20 && !/载入中|载入失败/.test(t);
@@ -50,6 +51,26 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 动态生成的药品页标出产出路径而不是当作零引用',
     /跌打伤愈膏/.test(dyTxt) && /动态产出/.test(dyTxt) && /按源码名单随机生成/.test(dyTxt) && /liwu\.c/.test(dyTxt),
     dyTxt.slice(0, 140));
+  const fbTxt = await open('/fuben');
+  check('zjmud: 副本页列出源码掉落名单、概率和宝箱',
+    /副本里能拿到什么/.test(fbTxt) && /30% 出一件/.test(fbTxt) && /大宝箱/.test(fbTxt) && /金砂/.test(fbTxt) && /canglong/.test(fbTxt),
+    fbTxt.slice(fbTxt.indexOf('副本里能拿到什么'), fbTxt.indexOf('副本里能拿到什么') + 160));
+  const jsTxt = await open('/item/%2Fclone%2Fshizhe%2Fjinsha');
+  check('zjmud: 副本掉落的物品页回链到副本名单',
+    /金砂/.test(jsTxt) && /副本掉落/.test(jsTxt) && /大宝箱/.test(jsTxt) && /75%/.test(jsTxt),
+    jsTxt.slice(0, 160));
+  const hfTxt = await open('/npc/%2Fd%2Ffuben%2Fnpc%2Fhanfei');
+  check('zjmud: 副本 NPC 页也列出随机掉落名单',
+    /悍匪/.test(hfTxt) && /倒下会掉/.test(hfTxt) && /葡萄/.test(hfTxt) && /30%/.test(hfTxt) && /random_ob/.test(hfTxt),
+    hfTxt.slice(hfTxt.indexOf('倒下会掉'), hfTxt.indexOf('倒下会掉') + 120));
+  const lfTxt = await open('/learn/' + encodeURIComponent('关外胡家'));
+  check('zjmud: 没有数值门槛的师父会照原文列出拒绝文案',
+    /胡斐/.test(lfTxt) && /只有拒绝文案/.test(lfTxt) && /你不是我们胡家的人/.test(lfTxt),
+    lfTxt.slice(0, 160));
+  const fbItems = await open('/items?f=fuben');
+  check('zjmud: 物品页能筛出副本掉落并给出概率说明',
+    /副本掉落/.test(fbItems) && /葡萄/.test(fbItems) && /金砂/.test(fbItems) && /switch 分支折算/.test(fbItems),
+    fbItems.slice(0, 160));
   check('zjmud: 近期页面没有脚本错误', errs.length === 0, errs.slice(0, 2));
   await ctx.close();
 

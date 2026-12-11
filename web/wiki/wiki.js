@@ -136,6 +136,7 @@
     if (i.planBuy) w.push('计划购买');
     if (i.marryGift) w.push('婚礼赠送');
     if (i.killGive) w.push('打倒交出');
+    if ((i.fuben || []).length) w.push('副本掉');
     if (i.recipe) w.push('按药方配');
     if (i.quest) w.push(i.questRare ? '师门稀有奖励' : '师门奖励');
     if (i.made) w.push('源码生成');
@@ -1869,7 +1870,13 @@
       section('武功', skillTable(n.sk, n.skRange)) +
       section('出售', (n.sell.length || n.sellMissing) ? ((n.sell.length ? '<table>' + n.sell.map((i) => '<tr><td>' + itemLink(i) + '</td><td class="n">' + money(n.sellPrice && n.sellPrice[i] != null ? n.sellPrice[i] : (D.items[i] ? D.items[i].value : 0)) + '</td></tr>').join('') + '</table>' : '') + (n.sellMissing ? '<p class="muted">源码里还登记了 ' + n.sellMissing + ' 样货，但物品文件已经找不到；游戏里的伙计也会跳过这些，实际买不到。</p>' : '')) : '') +
       section('身上带着', (n.inv.length || n.invMissing || (n.invNpc || []).length) ? ((n.inv.length ? '<div class="tags">' + [...new Set(n.inv)].map((i) => itemLink(i).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') + ((n.invNpc || []).length ? '<div class="tags"><span class="muted">随身还带着：</span>' + n.invNpc.map((i) => npcLink(i).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') + (n.invMissing ? '<p class="muted">另有 ' + n.invMissing + ' 件随身物品对不上资料。</p>' : '')) : '') +
-      section('倒下会掉', n.drop.length ? '<table>' + n.drop.map((i) => '<tr><td>' + itemLink(i) + '</td><td class="muted">' + esc((n.dropCond || {})[i] || '打倒后必掉') + '</td></tr>').join('') + '</table>' : '') +
+      section('倒下会掉', (n.drop.length || Object.values(D.items).some((it) => (it.fuben || []).some((x) => x.f.replace(/\.c$/, '') === f))) ? ((n.drop.length ? '<table>' + n.drop.map((i) => '<tr><td>' + itemLink(i) + '</td><td class="muted">' + esc((n.dropCond || {})[i] || '打倒后必掉') + '</td></tr>').join('') + '</table>' : '') +
+        (() => {
+          const fb = Object.entries(D.items).filter(([, it]) => (it.fuben || []).some((x) => x.f.replace(/\.c$/, '') === f));
+          if (!fb.length) return '';
+          return '<p class="muted">副本 <code>random_ob</code> 名单里的随机掉落，概率按源码 <code>switch(random(N))</code> 的分支折算：</p><table>' +
+            fb.map(([k, it]) => '<tr><td>' + itemLink(k) + '</td><td class="n">' + ((it.fuben.find((x) => x.f.replace(/\.c$/, '') === f) || {}).chance || '') + '%</td></tr>').join('') + '</table>';
+        })()) : '') +
       section('他会随机给的东西', (n.randGives || []).length ? '<div class="tags">' + n.randGives.map((o) => itemLink(o).replace('<a ', '<a class="tag" ')).join('') + '</div><p class="muted">源码里这个人会从这批物品中随机取一件；触发条件、次数和概率看问话／剧情或对应文件。</p>' : '') +
       ((n.story || []).length ? section('他的剧情线', '<p><a class="btn" href="#/line/' + enc(f) + '">把问话、交物、给的东西串成一条线 →</a></p>') : '') +
       (mentionsOf(f).length ? section('谁的话里提到他（' + mentionsOf(f).length + '）', '<div class="tags">' + mentionsOf(f).slice(0, 20).map((x) =>
@@ -1892,7 +1899,7 @@
   const mallOf = (f) => ((D.mall && (D.mall.items || []).find((x) => x.id === f + '.c')) || null);
   const mallBuyable = (f) => { const m = mallOf(f); return !!(m && !m.noShop); };
   const hasSource = (i, f) => !!(mallBuyable(f) || (i.sold || []).length || (i.carried || []).length || (i.found || []).length || (i.randFound || []).length ||
-    (i.drop || []).length || (i.inner || []).length || i.recipe || i.quest || i.askGive || i.storyGive || i.randRoom || i.randNpc || i.roomAct || i.eventGift || i.made || i.boxGive || i.gemMake || i.gemFrom || (i.fishAt || []).length || i.partOf || i.pointsShop || i.questSpawn || i.dailyGift || i.planBuy || i.marryGift || i.killGive);
+    (i.drop || []).length || (i.inner || []).length || i.recipe || i.quest || i.askGive || i.storyGive || i.randRoom || i.randNpc || i.roomAct || i.eventGift || i.made || i.boxGive || i.gemMake || i.gemFrom || (i.fishAt || []).length || i.partOf || i.pointsShop || i.questSpawn || i.dailyGift || i.planBuy || i.marryGift || i.killGive || (i.fuben || []).length);
   // 只剩代码引用的物品，按引用者类型分组：让「为什么还没算来源」一眼能看懂。
   const TRACE_KIND_TEXT = { admin: '管理员命令', cmd: '玩家命令', sys: '系统文件', quest: '任务货物', npc: 'NPC 条件给', other: '其他引用' };
   // 逐件核对过的「只有系统引用、玩家拿不到」的物品：写清引用它的命令／对象到底是什么。
@@ -1915,7 +1922,7 @@
       : /\/npc\//.test(r) ? 'npc' : 'other';
   };
   function items(f, page, sort) {
-    const opts = [['', '全部'], ['秘籍', '秘籍'], ['武器', '武器'], ['防具', '防具'], ['食物', '食物'], ['材料', '药材'], ['quest', '师门奖励'], ['questspawn', '任务生成'], ['planbuy', '计划购买'], ['marry', '婚礼赠送'], ['killgive', '打倒交出'], ['recipe', '按药方配'], ['sold', '有卖'], ['nosrc', '无直接来源'], ['traced', '反查到出处'], ['orphan', '未反查到出处'], ['dead', '残留模板']];
+    const opts = [['', '全部'], ['秘籍', '秘籍'], ['武器', '武器'], ['防具', '防具'], ['食物', '食物'], ['材料', '药材'], ['quest', '师门奖励'], ['questspawn', '任务生成'], ['planbuy', '计划购买'], ['marry', '婚礼赠送'], ['killgive', '打倒交出'], ['recipe', '按药方配'], ['fuben', '副本掉落'], ['sold', '有卖'], ['nosrc', '无直接来源'], ['traced', '反查到出处'], ['orphan', '未反查到出处'], ['dead', '残留模板']];
     const sel = (ff) => {
       let r = Object.entries(D.items);
       if (ff === 'questspawn') r = r.filter(([, i]) => i.questSpawn);
@@ -1923,6 +1930,7 @@
       else if (ff === 'marry') r = r.filter(([, i]) => !!i.marryGift);
       else if (ff === 'killgive') r = r.filter(([, i]) => !!i.killGive);
       else if (ff === 'recipe') r = r.filter(([, i]) => !!i.recipe);
+      else if (ff === 'fuben') r = r.filter(([, i]) => (i.fuben || []).length);
       else if (ff === 'sold') r = r.filter(([, i]) => (i.sold || []).length);
       else if (ff === '材料') r = r.filter(([, i]) => i.use && i.use.length);
       else if (ff === 'quest') r = r.filter(([, i]) => !!i.quest);
@@ -1952,6 +1960,7 @@
       marry: '这些是婚礼上证婚人按模板写给两位新人的戒指，上面有双方名字。',
       killgive: '这些是满足条件打倒对应 NPC 后，他会交出来的东西；前提条件见物品页。',
       recipe: '这些是可以按药方配制的丹药；药材、技能门槛和耗内看物品页。',
+      fuben: '这些是副本 NPC 或宝箱源码名单里的掉落；概率按 switch 分支折算，完整名单和黄金数量见副本页。',
     };
     const note = SRC_NOTE[f] ? '<p class="muted">' + SRC_NOTE[f] + '</p>'
       : f === 'nosrc'
@@ -2031,6 +2040,8 @@
       (i.killGive ? section('打倒他会交出来', '<p class="muted">源码的 <code>accept_kill</code> 里写着：' +
         ((i.killGive.cond || []).length ? '满足' + (i.killGive.cond || []).map((x) => condHtml(x)).join('、') + '时，' : '') +
         '打倒 ' + npcLink(i.killGive.npc) + '，他会把东西交给你。</p>') : '') +
+      ((i.fuben || []).length ? section('副本掉落', '<p class="muted">副本 NPC 或宝箱的 <code>random_ob</code>／<code>random_item</code> 名单里有这件东西；概率按源码 <code>switch(random(N))</code> 的分支数折算，不等于实际掉率统计。完整名单和黄金数量见<a href="#/fuben">副本页</a>。</p>' +
+        '<table><tbody>' + i.fuben.map((x) => '<tr><td>' + esc(x.n) + '<br><span class="muted"><code>' + esc(x.f) + '</code> · ' + (x.kind === 'chest' ? '宝箱' : 'NPC') + '</span></td><td class="n">' + (x.chance ? x.chance + '%' : '') + '</td></tr>').join('') + '</tbody></table>') : '') +
       (i.questSpawn ? section('任务生成', '<p>' + esc(questSpawnText(i.questSpawn)) + '的守护进程会创建这件任务物品：' +
         (i.questSpawn === 'explore' ? '生成后放进随机房间的搜索对象里，到任务指定区域搜索。' : '生成后放在任务 NPC 身上，按任务提示去取。') +
         '它是任务物品，不是固定商店货；任务类型和流程见<a href="#/quest">任务页</a>。</p><p class="muted">源码：<code>adm/daemons/quest/' + esc(i.questSpawn) + '.c</code></p>') : '') +
@@ -3089,6 +3100,14 @@
   }
 
   // ---------- 收徒（反查：想学什么，谁收） ----------
+  // 收徒条件为空时，源码里可能仍有一句拒绝文案；照原文列出来，比写「没解析到」有用。
+  const noReqCell = (n) => {
+    const said = ((n && n.rc && n.rc.said) || []).filter(Boolean)
+      .map((s) => String(s).replace(/^你(?:对你道|大怒)：/, '').trim()).filter(Boolean);
+    if (!said.length) return '<span class="muted">资料里没解析到条件</span>';
+    return '<span class="muted">没有数值门槛；拒绝时源码只说「' + said.map((s) => esc(s)).join('」「') + '」</span>';
+  };
+
   function learnPage(sk, page) {
     const teachNpcs = Object.entries(D.npcs).filter(([, n]) => n.teach && n.fam);
     if (sk) {
@@ -3114,7 +3133,7 @@
             const req = ((n && n.rc && n.rc.req) || []).map((r) => r.t).filter(Boolean);
             return '<tr><td>' + npcLink(f) + '</td><td>' + (n && n.fam ? esc(n.fam.n) : '') + '</td><td class="n">' + lv + ' 级</td>' +
               '<td>' + (at ? roomLink(at) : npcPlace(n)) + (e ? ' <span class="muted">' + esc(nearText(e)) + '</span>' : '') + '</td>' +
-              '<td>' + (req.length ? esc(req.join('；')) : n && n.appNo ? '<span class="muted">' + (n.learnSk && n.learnSk.includes(sk) ? '不收徒，这门能请教' : '不收徒') + '</span>' : '<span class="muted">资料里没解析到条件</span>') + '</td>' +
+              '<td>' + (req.length ? esc(req.join('；')) : n && n.appNo ? '<span class="muted">' + (n.learnSk && n.learnSk.includes(sk) ? '不收徒，这门能请教' : '不收徒') + '</span>' : noReqCell(n)) + '</td>' +
               '<td>' + (at ? goBtn(at, '去') : '') + '</td></tr>';
           }).join('') + '</tbody></table>'
           : '<p class="muted">' + (learnList.length ? '没有愿意收徒的师父；下面这几位不收徒，但源码里对这门放行，可以请教。' : '资料里没有收这门功夫的师父。') + '</p>') + learnBox;
@@ -3123,7 +3142,8 @@
     for (const [k, n] of teachNpcs) { const f = n.fam ? n.fam.n : '无门派'; (fams[f] = fams[f] || []).push([k, n]); }
     const keys = Object.keys(fams).sort((a, b) => fams[b].length - fams[a].length);
     const noReq = teachNpcs.filter(([, n]) => !(n.rc && (n.rc.req || []).length)).length;
-    return '<h2>收徒的人</h2><div class="muted">' + teachNpcs.length + ' 位师父愿意收徒（其中 ' + noReq + ' 位源码里没解析到明确门槛）。点门派看这一门谁收、差什么。</div>' +
+    const saidNoReq = teachNpcs.filter(([, n]) => !(n.rc && (n.rc.req || []).length) && (n.rc && (n.rc.said || []).length)).length;
+    return '<h2>收徒的人</h2><div class="muted">' + teachNpcs.length + ' 位师父愿意收徒（其中 ' + noReq + ' 位源码里没解析到明确门槛' + (saidNoReq ? '，' + saidNoReq + ' 位只有拒绝文案、没有数值条件，表里照原文列出' : '') + '）。点门派看这一门谁收、差什么。</div>' +
       '<div class="cards2">' + keys.map((f) => {
         const list = fams[f];
         const low = list.map(([, n]) => n).sort((a, b) => a.exp - b.exp)[0];
@@ -3135,13 +3155,14 @@
     const list = Object.entries(D.npcs).filter(([, n]) => n.teach && n.fam && n.fam.n === famName)
       .map(([k, n]) => ({ k, n, e: n.at[0] ? near(n.at[0]) : null })).sort((a, b) => (a.n.exp || 0) - (b.n.exp || 0));
     const anyExpRange = list.some(({ n }) => varyR(n.expRange));
-    return '<h2>' + esc(famName) + '：谁收徒</h2><div class="muted">' + list.length + ' 位，按入门门槛（经验）从低到高排' + (anyExpRange ? '；随机生成的按本次抓取经验排，表里列区间' : '') + '。</div>' +
+    const saidN = list.filter(({ n }) => !((n.rc && n.rc.req) || []).length && (n.rc && (n.rc.said || []).length)).length;
+    return '<h2>' + esc(famName) + '：谁收徒</h2><div class="muted">' + list.length + ' 位，按入门门槛（经验）从低到高排' + (anyExpRange ? '；随机生成的按本次抓取经验排，表里列区间' : '') + (saidN ? '；其中 ' + saidN + ' 位只有拒绝文案、没有数值门槛' : '') + '。</div>' +
       '<table><thead><tr><th>师父</th><th>身份</th><th class="n">经验</th><th>在哪</th><th>收徒条件</th><th></th></tr></thead><tbody>' +
       list.map(({ k, n, e }) => {
         const req = ((n.rc && n.rc.req) || []).map((r) => r.t).filter(Boolean);
         return '<tr><td>' + npcLink(k) + '</td><td>' + esc(n.fam.t || '') + '（' + genLabel(n) + '）</td><td class="n">' + expText(n) + '</td>' +
           '<td>' + (n.at[0] ? roomLink(n.at[0]) : npcPlace(n)) + (e ? ' <span class="muted">' + esc(nearText(e)) + '</span>' : '') + '</td>' +
-          '<td>' + (req.length ? esc(req.join('；')) : '<span class="muted">资料里没解析到条件</span>') + '</td>' +
+          '<td>' + (req.length ? esc(req.join('；')) : noReqCell(n)) + '</td>' +
           '<td>' + (n.at[0] ? goBtn(n.at[0], '去') : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -3284,6 +3305,41 @@
       '<p>组队限制（' + esc(hf ? hf.name : '黑风寨') + '最多 ' + (hf ? hf.team : 5) + ' 人，' + esc(wl ? wl.name : '卧龙堡') + '最多 ' + (wl ? wl.team : 1) + ' 人）：队友都得在洞口同一间房、身上没有杀人标记；同一 IP 的不能一起进；队伍最多 ' + F.teams.max + ' 人，只有队长能操作；经验差距太大也不行——最低经验不能低于最高的一半，两人的经验差不能超过 ' + Number(F.teams.maxGap || 0).toLocaleString('en-US') + '。</p>' +
       (F.files ? '<p class="muted">出处：<code>' + esc(F.files.fubend) + '</code>（副本表、定时关闭）、<code>' + esc(F.files.cmd) + '</code>（<code>fuben</code> 命令与组队限制）、<code>' + esc(F.files.shizhe) + '</code>、<code>' + esc(F.files.feizei) + '</code>（藏宝图来源）、<code>' + esc(F.files.heifeng) + '</code> / <code>' + esc(F.files.wolong) + '</code>（入口道具）、<code>' + esc(F.files.roombao) + '</code>（随机地点）。</p>' : '')) : '';
     const anyRandomBoss = rows0.some((r) => r.boss && r.boss[1].expRange);
+    const loot = (F && F.loot) || [];
+    const lootTitle = (k) => {
+      const f = fb(k);
+      if (f) return f.name;
+      const rooms = (rows0.find((r) => r.k === k) || {}).rooms || [];
+      const s = rooms.map((x) => D.rooms[x] && D.rooms[x].s).filter(Boolean)[0];
+      return s ? s + '（' + k + '）' : k;
+    };
+    const lootSection = loot.length ? section('副本里能拿到什么', '<p>副本 NPC 的 <code>die()</code> 和宝箱的打开函数里写死了随机名单。下面是源码名单，不是掉落统计；概率按 <code>switch(random(N))</code> 里命中的 case 数折算。宝箱打开时如果旁边还有土匪，会立刻开打。</p>' +
+      '<div class="tw"><table class="cardtbl"><thead><tr><th>来源</th><th>副本</th><th>掉落</th><th>黄金</th></tr></thead><tbody>' +
+      loot.map((x) => {
+        const bits = [];
+        const items = (arr) => {
+          const c = {};
+          for (const i of arr) c[i] = (c[i] || 0) + 1;
+          return Object.entries(c).map(([i, n]) => itemLink(i) + (n > 1 ? ' ×' + n : '')).join('、');
+        };
+        if (x.kind === 'chest') {
+          if (x.always.length) bits.push('必出：' + items(x.always));
+          if (x.random.length && x.chance) bits.push(x.chance + '% 额外出一件：' + items(x.random));
+          else if (x.random.length) bits.push('额外：' + items(x.random));
+        } else {
+          if (x.always.length) bits.push((x.chance ? x.chance + '% 出一件：' : '可能出：') + items(x.always));
+          if (x.random.length) bits.push('额外：' + items(x.random));
+        }
+        const key = x.f.replace(/\.c$/, '');
+        const groups = new Set();
+        for (const [rf, r] of Object.entries(D.rooms)) {
+          if (rf.startsWith('/d/fuben/') && (r.n || []).includes(key)) groups.add(rf.split('/')[3]);
+        }
+        return '<tr><td><b>' + esc(x.name) + '</b><br><span class="muted">' + (x.kind === 'chest' ? '宝箱' : 'NPC') + ' · <code>' + esc(x.f) + '</code></span></td>' +
+          '<td>' + ([...groups].map(lootTitle).join('、') || '<span class="muted">—</span>') + '</td><td>' + (bits.join('<br>') || '<span class="muted">源码名单为空</span>') + '</td>' +
+          '<td class="n">' + (x.gold ? x.gold[0] === x.gold[1] ? x.gold[0] + '' : x.gold[0] + '–' + x.gold[1] : '<span class="muted">—</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="muted">黄金数量和概率都按源码字面值；「身上黄金」是 NPC 创建或宝箱打开时直接放进身上的，不是尸体里再翻出来的那一份。黑风寨有两张藏宝图入口，旧版图开不了副本。</p>') : '';
     return '<h2>副本</h2><div class="muted">' + rows0.length + ' 个副本，' + rows0.reduce((n, r) => n + r.rooms.length, 0) + ' 间房。副本房间是运行时生成的，画不到全景图上；入口要么是上层地图里的固定门，要么靠藏宝图/令牌开。</div>' +
       guide +
       '<table><thead><tr><th>副本</th><th class="n">间数</th><th>头目</th><th>怎么进</th></tr></thead><tbody>' +
@@ -3297,7 +3353,7 @@
           '<td>' + (boss ? npcLink(boss[0]) + '<br><span class="muted">' + expText(boss[1]) + ' 经验' + (boss[1].expRange ? '（每次生成随机）' : '') + '</span>' : '<span class="muted">没有固定 boss' + (trial ? '<br>试炼／挑战场' : '') + '</span>') + '</td>' +
           '<td>' + (entry(k) || '<span class="muted">没查到入口，可能是旧副本</span>') + '</td></tr>';
       }).join('') + '</tbody></table>' +
-      (anyRandomBoss ? '<p class="muted">「头目」只列抓取时经验最高的一个；有的副本里几个头目的经验都是每次生成时随机，谁最高每回可能不同。</p>' : '');
+      (anyRandomBoss ? '<p class="muted">「头目」只列抓取时经验最高的一个；有的副本里几个头目的经验都是每次生成时随机，谁最高每回可能不同。</p>' : '') + lootSection;
   }
 
   function checkPage() {

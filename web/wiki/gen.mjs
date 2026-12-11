@@ -2608,6 +2608,14 @@ function stripC(src) {
   const attr = attrTable(mudlibDir);
   const mall = mallTable(mudlibDir);
   const fuben = fubenTable(mudlibDir);
+  // 副本 NPC / 宝箱的 random_ob、random_item 名单也是物品来源；挂到物品上，避免被当成零引用。
+  for (const x of fuben.loot || []) {
+    for (const f of [...x.always, ...x.random]) {
+      const it = items[f];
+      if (!it) continue;
+      (it.fuben = it.fuben || []).push({ f: x.f, n: x.name, kind: x.kind, chance: x.chance });
+    }
+  }
   const pk = pkTable(mudlibDir);
   const shimen = shimenTable(mudlibDir);
   const casino = casinoTable(mudlibDir);
@@ -2701,7 +2709,7 @@ function stripC(src) {
   }
 
   // ---- 数据缺口：只写「静态反查能看到的事实」，不猜价值 ----
-  const gapPlain = (it) => !!((it.sold || []).length || (it.carried || []).length || (it.found || []).length || (it.randFound || []).length || (it.drop || []).length || (it.inner || []).length || it.recipe || it.quest || it.askGive || it.storyGive || it.randRoom || it.randNpc || it.roomAct || it.eventGift || it.made || it.boxGive || it.gemMake || it.gemFrom || (it.fishAt || []).length || it.partOf || it.pointsShop || it.questSpawn || it.dailyGift || it.planBuy || it.marryGift || it.killGive || it.dyn);
+  const gapPlain = (it) => !!((it.sold || []).length || (it.carried || []).length || (it.found || []).length || (it.randFound || []).length || (it.drop || []).length || (it.inner || []).length || it.recipe || it.quest || it.askGive || it.storyGive || it.randRoom || it.randNpc || it.roomAct || it.eventGift || it.made || it.boxGive || it.gemMake || it.gemFrom || (it.fishAt || []).length || it.partOf || it.pointsShop || it.questSpawn || it.dailyGift || it.planBuy || it.marryGift || it.killGive || it.dyn || (it.fuben || []).length);
   // 元宝商城摆出来卖的也算来源；标了 no_shop（不摆出来）的不算
   const mallBuyable = new Set((mall.items || []).filter((x) => !x.noShop).map((x) => x.id.replace(/\.c$/, '')));
   const gapItems = [];
