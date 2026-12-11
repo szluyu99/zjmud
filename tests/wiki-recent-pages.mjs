@@ -111,6 +111,28 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 生成人物模板页标明名字和描述是运行时拼的',
     /生成人物/.test(tplTxt) && /模板/.test(tplTxt),
     tplTxt.slice(0, 160));
+  const medTxt = await open('/medicine');
+  const medRows = await pg.evaluate(() => document.querySelectorAll('#med-body tr').length);
+  check('zjmud: 丹药页列出源码里的回复量、上限和冷却',
+    /丹药与药效/.test(medTxt) && medRows >= 80 && /白虎夺命丹/.test(medTxt) && /冷却/.test(medTxt),
+    'rows=' + medRows + ' ' + medTxt.slice(0, 140));
+  const spTxt = await open('/special');
+  check('zjmud: 天赋特技页写清出生随机、主动与被动效果',
+    /天赋特技/.test(spTxt) && /1\/30/.test(spTxt) && /杀气/.test(spTxt) && /驻颜/.test(spTxt) && /special hatred/.test(spTxt),
+    spTxt.slice(0, 160));
+  const foodTxt = await open('/food');
+  const foodRows = await pg.evaluate(() => document.querySelectorAll('#food-body tr').length);
+  check('zjmud: 食物饮水页列出每口回复量和口数',
+    /食物与饮水/.test(foodTxt) && foodRows >= 150 && /烤鸡腿/.test(foodTxt) && /口/.test(foodTxt),
+    'rows=' + foodRows + ' ' + foodTxt.slice(0, 140));
+  const medItem = await open('/item/%2Fclone%2Fmedicine%2Fbaihu');
+  check('zjmud: 丹药物品页把药效写出来',
+    /白虎夺命丹/.test(medItem) && /药效（源码）/.test(medItem) && /气血回满/.test(medItem) && /冷却 120 秒/.test(medItem),
+    medItem.slice(0, 180));
+  const oddItem = await open('/item/%2Fclone%2Fbaoshi%2Fagate');
+  check('zjmud: 单位乱码按源码原样说明，不冒充正常单位',
+    /玛瑙/.test(oddItem) && /乱码字符/.test(oddItem) && /Щ/.test(oddItem),
+    oddItem.slice(0, 160));
   check('zjmud: 近期页面没有脚本错误', errs.length === 0, errs.slice(0, 2));
   await ctx.close();
 
@@ -119,7 +141,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics']) {
+  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

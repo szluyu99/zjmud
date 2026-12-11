@@ -1679,6 +1679,54 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     const list = [...new Set(vals.map(({ v, dir }) => (dir ? path.posix.join(path.posix.dirname(f), v) : v).replace(/\.c$/, '')).filter((p) => items[p]))];
     if (list.length) it.box = list;
   }
+  // 丹药效果：do_effect() 里写死的回复量、上限、属性、解状态、冷却和限制。
+  {
+    const bodyOf = (src, name) => {
+      const m = new RegExp('\\b' + name + '\\s*\\([^)]*\\)\\s*\\{').exec(src);
+      if (!m) return '';
+      const j = src.indexOf('{', m.index);
+      for (let k = j, d = 0; k < src.length; k++) {
+        if (src[k] === '{') d++;
+        else if (src[k] === '}' && !--d) return src.slice(j, k + 1);
+      }
+      return '';
+    };
+    for (const [f, it] of Object.entries(items)) {
+      let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+      const body = bodyOf(src, 'do_effect');
+      if (!body) continue;
+      const med = {};
+      const st = /set\(\s*"spectxt"\s*,\s*"((?:[^"\\]|\\.)*)"/.exec(src);
+      if (st) med.text = st[1].replace(/\\n/g, ' ').trim();
+      const heal = [];
+      for (const m of body.matchAll(/receive_(?:heal|curing)\(\s*"(qi|jing|neili)"\s*,\s*(\d+)\s*\)/g)) heal.push([m[1], +m[2]]);
+      if (heal.length) med.heal = [...new Map(heal.map(([k, v]) => [k, v])).entries()];
+      const add = [];
+      for (const m of body.matchAll(/(?:me|ob)->add\(\s*"(max_qi|max_jing|max_neili|combat_exp|potential|int|str|con|dex|per)"\s*,\s*(\d+)\s*\)/g)) add.push([m[1], +m[2]]);
+      if (add.length) med.add = add;
+      const full = [];
+      for (const k of ['qi', 'jing']) if (new RegExp('my\\["(?:eff_)?' + k + '"\\]\\s*=\\s*my\\["max_' + k + '"\\]').test(body)) full.push(k);
+      if (full.length) med.full = [...new Set(full)];
+      const cure = [];
+      for (const m of body.matchAll(/(?:clear|delete)_condition\(\s*"([^"]+)"/g)) cure.push(m[1]);
+      if (cure.length) med.cure = [...new Set(cure)];
+      const cd = /query_temp\(\s*"last_eat\/[^"]+"\s*\)\s*<\s*(\d+)/.exec(body);
+      if (cd) med.cooldown = +cd[1];
+      if (/is_fighting\(\)/.test(body)) med.noFight = 1;
+      if (/is_busy\(\)/.test(body)) med.noBusy = 1;
+      // 只有「战斗中不能用」这类通用水印不算药效，避免把宝箱和礼包也算成丹药。
+      if (med.text || med.heal || med.add || med.full || med.cure || med.cooldown) it.med = med;
+    }
+  }
+  // 食物和饮水：food_supply 是每口回复量，food_remaining 是还能吃几口。
+  for (const [f, it] of Object.entries(items)) {
+    if (!it.food && !it.water) continue;
+    let src; try { src = fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'); } catch (e) { continue; }
+    const m = /set\(\s*"food_remaining"\s*,\s*(\d+)/.exec(src);
+    if (m) it.bites = +m[1];
+    const l = /set\(\s*"liquid"\s*,\s*"([^"]+)"/.exec(src);
+    if (l) it.liquid = l[1];
+  }
   // 不能解析变量的动态前缀，人工核对过的结论（源码依据写在 why 里）。
   const dynChecked = [
     ['/clone/money/thousand-gold', 'item', '仍无入口', 'caishen/gbeg 只会取 coin／silver／gold 三种钱，没有 thousand-gold'],
