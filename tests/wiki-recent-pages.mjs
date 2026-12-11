@@ -6,8 +6,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
   const open = async (route) => {
+    const prevTxt = await pg.evaluate(() => (document.querySelector('main')?.innerText || '').slice(0, 80)).catch(() => '');
     await pg.goto(BASE + 'wiki/?g=zjmud#' + route, { waitUntil: 'domcontentloaded' });
     await pg.waitForFunction((h) => decodeURIComponent(location.hash) === decodeURIComponent(h), '#' + route, { timeout: 10000 }).catch(() => {});
+    // 路由切换后正文可能还是上一页；等它换成新内容，避免读到上一页。
+    await pg.waitForFunction(([h, prev]) => decodeURIComponent(location.hash) === decodeURIComponent(h) &&
+      ((document.querySelector('main')?.innerText || '').slice(0, 80) !== prev), ['#' + route, prevTxt], { timeout: 6000 }).catch(() => {});
     await pg.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
       return t.length > 20 && !/载入中|载入失败/.test(t);
@@ -207,6 +211,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     arcTxt.slice(0, 200));
   const bowTxt = await open('/item/%2Fclone%2Fweapon%2Fbow');
   check('zjmud: 弓的物品页链到弓箭页', /短弓/.test(bowTxt) && /#\/archery/.test(await pg.content()), bowTxt.slice(0, 140));
+  const zyTxt = await open('/zuoyou');
+  check('zjmud: 左右互搏页写清层数、悟性上限和双剑合璧',
+    /左右互搏/.test(zyTxt) && /360/.test(zyTxt) && /双剑合璧/.test(zyTxt) && /random\(等级\) < 100/.test(zyTxt) && /35 − 悟性/.test(zyTxt) && /周伯通/.test(zyTxt),
+    zyTxt.slice(0, 200));
+  const zySkillTxt = await open('/skill/zuoyou-hubo');
+  check('zjmud: 左右互搏武功页链到专题', /左右互搏/.test(zySkillTxt) && /#\/zuoyou/.test(await pg.content()), zySkillTxt.slice(0, 120));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -272,7 +282,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
