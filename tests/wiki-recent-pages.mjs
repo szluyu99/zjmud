@@ -194,6 +194,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 地点页链接同名的其他几间',
     /山路/.test(roomSameTxt) && /同名的其他地点|同名地点/.test(roomSameTxt) && /看全部同名地点/.test(roomSameTxt),
     roomSameTxt.slice(0, 180));
+  const arcTxt = await open('/archery');
+  check('zjmud: 弓箭页列出弓的威力、shot 判定和百步穿杨',
+    /弓箭与射击/.test(arcTxt) && /短弓/.test(arcTxt) && /百步穿杨/.test(arcTxt) && /inarrow/.test(arcTxt) && /凤尾箭/.test(arcTxt) && /250,000/.test(arcTxt) && /accuracy|准确度/.test(arcTxt),
+    arcTxt.slice(0, 200));
+  const bowTxt = await open('/item/%2Fclone%2Fweapon%2Fbow');
+  check('zjmud: 弓的物品页链到弓箭页', /短弓/.test(bowTxt) && /#\/archery/.test(await pg.content()), bowTxt.slice(0, 140));
   const oddTxt = await open('/oddjobs');
   check('zjmud: 冷门手艺页写清针灸、包扎、擦鞋和驱蜂的判定',
     /冷门手艺与小道具/.test(oddTxt) && /针灸/.test(oddTxt) && /tear/.test(oddTxt) && /擦鞋/.test(oddTxt) && /驱蜂/.test(oddTxt) && /姚春/.test(oddTxt) && /blood_soaked/.test(oddTxt),
@@ -250,7 +256,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
