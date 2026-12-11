@@ -785,6 +785,7 @@
       c('#/neili', '内功与内力上限', '38 门内功的上限系数与突破方式') +
       c('#/unlock', '绝招怎么解锁', '哪些绝招要标记、每个标记是谁设置的') +
       c('#/switchforce', '内功切换与遗忘', '换内功清零、兼容判断和 abandon 代价') +
+      c('#/pretend', '易容与面具', '易容条件、面具来源和巡捕识破') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2686,6 +2687,31 @@
         '<li><code>abandon exp &lt;数量&gt;</code> 遗忘实战经验：一次最多 199,999；经验超过 1,000,000 且没有 VIP 次数时不能忘。</li>' +
         '<li>散掉一门内功后，<code>query_neili_limit()</code> 会按剩下的内功重算；已经练出的最大内力不会自动扣，但可能高于新上限，打坐会提示到顶。</li></ul>' +
         '<p class="muted">源码：<code>cmds/skill/enable.c</code>、<code>cmds/skill/learn.c</code>、<code>cmds/skill/abandon.c</code>、各内功的 <code>valid_force</code>。</p>');
+  }
+
+  // 易容与面具：pretending 到 100 才能用面具，面具改的是显示名字和描述。
+  function pretendPage() {
+    const mask = D.items['/clone/misc/mask'];
+    const book = D.items['/d/changan/npc/obj/book'];
+    const azhu = D.npcs['/d/yanziwu/npc/azhu'];
+    return '<h2>易容与面具</h2><div class="muted">易容术（<code>pretending</code>）本身不是战斗技能：要到 100 级，再拿一个' + (mask ? itemLink('/clone/misc/mask') : '面具') +
+      '，才能用 <code>pretend &lt;目标&gt;</code> 把显示的名字、短描述和长描述换成别人的。它不改 id、技能和属性，所以只是「看起来像」。</div>' +
+      section('先学易容术', '<div class="tw"><table class="cardtbl"><thead><tr><th>途径</th><th>条件</th><th>能到几级</th></tr></thead><tbody>' +
+        '<tr><td data-l="途径">向' + npcLink('/d/yanziwu/npc/azhu') + '学</td><td data-l="条件">女性、年龄 ≥18；先 <code>ask azhu about 易容</code> 或「易容术」，再 <code>learn pretending from azhu</code>。</td><td data-l="能到几级">200 级（她自己的易容术是 200）</td></tr>' +
+        '<tr><td data-l="途径">读' + (book ? itemLink('/d/changan/npc/obj/book') : '〖百变神通〗') + '</td><td data-l="条件">经验 ≥1,000；每行耗神 20、难度 30。书在' + npcLink('/d/changan/npc/yuanwai') + '身上，要先把湘湘救回萧家大厅并交回玉佩。</td><td data-l="能到几级">0→200 级</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">易容术只能 <code>learn</code>，不能 <code>practice</code>；属于知识类技能，不能用 <code>research</code> 自己往上顶。</p>') +
+      section('面具从哪来', '<ul class="plainlist">' +
+        '<li>' + (mask ? itemLink('/clone/misc/mask') : '面具') + '：人皮面具，重 3,000、价值 10,000；' + npcLink('/d/city/npc/baibian') + '和' + npcLink('/d/wudang/npc/baibian') + '身上各带一个，' + (azhu ? npcLink('/d/yanziwu/npc/azhu') + '也带一个' : '阿朱也带一个') + '。按 <code>help system/baowu</code> 的说法，打倒百变道人张三后从尸体上拿；源码只写了随身携带，没有单独写必掉。</li>' +
+        '<li>面具自己注册了 <code>pretend</code> 命令，带在身上就能用，不必先 <code>hand</code>。</li></ul>') +
+      section('怎么用、什么时候失效', '<ul class="plainlist">' +
+        '<li>易容术 <100：拿着面具也只会「摸来摸去，就是不会使用」。</li>' +
+        '<li>年龄 ≥60 且没有特技「驻颜」（<code>special_skill/youth</code>）：提示「你太老了，难以扮得像」。见<a href="#/special">天赋特技</a>。</li>' +
+        '<li>目标必须同屋、活着、会说话，而且不能是巫师；成功后复制对方的 <code>name</code>、<code>short</code>、<code>long</code>（对方自己也在易容时，复制最外层那层）。</li>' +
+        '<li><code>pretend none</code> 或 <code>pretend cancel</code> 取下面具；面具被移动（被拿走、放下、交给别人）时也会自动解除。</li>' +
+        '<li>它不改你的 id、武功、属性或门派，所以别人用 <code>id</code>、技能或战斗数值仍能认出你；巡捕抓人时会额外判定一次。</li></ul>') +
+      section('巡捕怎么识破', '<p>巡捕的 <code>catch_killer</code> 会先看你的显示名字和真名是否不同；如果不同，再判 <code>random(易容术) &gt; 50</code>，成功就当作没看见，失败才喝破「你不就是在逃的某某吗」并动手。易容术 100 级约一半概率躲过，200 级约四分之三；这不是隐身，也不影响其他 NPC 认人。</p>') +
+      section('源码', '<p class="muted"><code>kungfu/skill/pretending.c</code>、<code>clone/misc/mask.c</code>、<code>d/changan/npc/obj/book.c</code>、<code>d/changan/npc/yuanwai.c</code>、<code>d/yanziwu/npc/azhu.c</code>、<code>clone/npc/xunbu.c</code>、<code>help/system/miji</code>、<code>help/system/baowu</code>。</p>');
   }
 
   // 吸功与斗转：三门吸功的被动免伤与主动吸取，加上斗转星移的化解与反弹。
@@ -10731,6 +10757,7 @@ function changesPage() {
     ['neili', '内功与内力上限', '内力上限 max_neili neili_limit 内功 系数 dazuo 打坐 闭关 任督二脉 小还丹 玄黄紫清丹 临济十二庄', '38 门内功的上限系数、打坐到顶和突破方式'],
     ['unlock', '绝招怎么解锁', '绝招 perform can_perform 解锁 标记 师父 问话 学绝招', '哪些绝招要标记、每个标记是谁设置的'],
     ['switchforce', '内功切换与遗忘', '内功 切换 enable force abandon 遗忘 散功 valid_force 兼容 改投 当前内力清零', '换内功的代价、兼容表和 abandon 规则'],
+    ['pretend', '易容与面具', '易容 易容术 pretending 面具 mask pretend 驻颜 百变道人 张三 阿朱 百变神通 萧员外 湘湘', '面具来源、使用条件、伪装效果和巡捕识破'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10952,7 +10979,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11770,6 +11797,7 @@ function changesPage() {
       ['neili', '内功与内力上限', '上限公式、38 门内功系数和突破方式'],
       ['unlock', '绝招怎么解锁', '要 can_perform 标记的绝招和设置点'],
       ['switchforce', '内功切换与遗忘', '换内功清零、兼容判断和 abandon 代价'],
+      ['pretend', '易容与面具', '面具来源、使用条件与巡捕识破'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -12073,7 +12101,7 @@ function changesPage() {
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -12286,6 +12314,7 @@ function changesPage() {
       case 'neili': html = neiliPage(); break;
       case 'unlock': html = unlockPage(); break;
       case 'switchforce': html = switchForcePage(); break;
+      case 'pretend': html = pretendPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;

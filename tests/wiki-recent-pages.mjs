@@ -253,6 +253,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     sfTxt.slice(0, 260));
   const sfSkillTxt = await open('/skill/jiuyang-shengong');
   check('zjmud: 内功武功页链到切换页', /九阳神功/.test(sfSkillTxt) && /#\/switchforce/.test(await pg.content()), sfSkillTxt.slice(0, 120));
+  const prTxt = await open('/pretend');
+  check('zjmud: 易容页写清门槛、面具和巡捕识破',
+    /易容与面具/.test(prTxt) && /pretending/.test(prTxt) && /100 级/.test(prTxt) && /年龄 ≥60/.test(prTxt) &&
+      /pretend none/.test(prTxt) && /random\(易容术\) > 50/.test(prTxt) && /百变神通/.test(prTxt) && /阿朱/.test(prTxt),
+    prTxt.slice(0, 260));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -318,7 +323,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
