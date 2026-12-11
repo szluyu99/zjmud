@@ -792,6 +792,7 @@
       c('#/inspect', '打探与道听途说', '丐帮打探技能的耗神、判定与精度') +
       c('#/famcmd', '门派专属命令', '哪些命令只有特定门派能用、哪些折扣没生效') +
       c('#/sleep', '睡觉与客栈', 'sleep 的房间与租金限制、睡眠时间和冷却') +
+      c('#/scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2847,6 +2848,29 @@
         '<li>客栈会在这时消耗掉 <code>rent_paid</code>；<code>12 + random(10)</code> 秒后自动醒来。</li>' +
         '<li>醒来时如果距上次睡觉 <code>last_sleep</code> 已经 ≥120 秒：气血设为 <code>eff_qi</code>、精神设为 <code>eff_jing</code>，内力不足最大内力时补满；否则只会「迷迷糊糊爬起来」，不回状态。</li></ul>' +
         '<p class="muted">它和<a href="#/heal">帐篷</a>不是同一条路：帐篷是物品注册的野外睡觉，这里是 <code>sleep</code> 命令自己的房间/租金判定。源码：<code>cmds/std/sleep.c</code>。</p>');
+  }
+
+  // 识字、算术与梵文：三门知识技能卡住的书和武功。
+  function scholarPage() {
+    return '<h2>识字、算术与梵文</h2><div class="muted">这三门知识技能不直接打架，但卡着读书和几门高级武功：不会 <code>literate</code> 读不了任何书；<code>mathematics</code> 不到 50 学不了阴阳八卦；<code>sanscrit</code> 不到 150／200 读不了圣火令、易筋经和乾坤大挪移。</div>' +
+      section('读书写字（literate）', '<ul class="plainlist">' +
+        '<li>全库有 149 位师父能教，数据里最高是' + npcLink('/kungfu/class/shaolin/da-mo') + '的 350 级；另有 10 本书能读。</li>' +
+        '<li>任何书都先要会 <code>literate</code>；每读一行得到的熟练度是 <code>literate÷10 + 1</code>，所以识字越高，读书越快。完整规则见<a href="#/books">秘籍与读书</a>。</li>' +
+        '<li>梵文也要求读书写字：学梵文前 <code>literate ≥100</code>，而且 <code>literate</code> 不能低于当前梵文等级。</li></ul>') +
+      section('算术（mathematics）', '<ul class="plainlist">' +
+        '<li>数据里只有' + npcLink('/kungfu/class/taohua/huang') + '能教到 300 级；没有其他师父。</li>' +
+        '<li>书有两本：' + itemLink('/clone/book/jiuzhang') + '（80→149 级，经验 0、每行耗神 100、难度 30）和' + itemLink('/clone/book/guigu') + '（150→300 级，经验 0、每行耗神 180、难度 38）。</li>' +
+        '<li>它是' + skLink('count') + '（阴阳八卦）的前置：数学 ≥50，且数学不能低于当前阴阳八卦等级，否则学不上去。</li></ul>') +
+      section('梵文（sanscrit）', '<ul class="plainlist">' +
+        '<li>师父：' + npcLink('/kungfu/class/shaolin/da-mo') + ' 300、' + npcLink('/kungfu/class/xueshan/jiumozhi') + ' 280、' + npcLink('/kungfu/class/xueshan/guoshi') + ' 200；另有一灯等 5 位可以请教。</li>' +
+        '<li>学习条件：<code>literate ≥100</code>，且 <code>literate</code> 不低于当前梵文等级（和阴阳八卦的写法一样，母技能必须压着子技能）。</li></ul>' +
+        '<p>梵文卡住的书：</p><div class="tw"><table class="cardtbl"><thead><tr><th>书</th><th>要梵文</th><th>能读什么</th></tr></thead><tbody>' +
+        '<tr><td data-l="书">' + itemLink('/clone/book/ling1') + '／' + itemLink('/clone/book/ling2') + '／' + itemLink('/clone/book/ling3') + '</td><td data-l="要梵文">≥150</td><td data-l="能读什么">圣火令法 0→49 级；经验 ≥1,000,000、每行耗神 80、难度 46。</td></tr>' +
+        '<tr><td data-l="书">' + itemLink('/clone/book/yijinjing') + '</td><td data-l="要梵文">≥200</td><td data-l="能读什么">易筋经神功／冰蚕寒功 0→180 级；经验 ≥1,000,000、每行耗神 100、难度 50。</td></tr>' +
+        '<tr><td data-l="书">' + itemLink('/clone/book/qiankun_book') + '</td><td data-l="要梵文">≥200</td><td data-l="能读什么">乾坤大挪移 0→310 级；经验 ≥1,000,000、每行耗神 200、难度 45。</td></tr>' +
+        '<tr><td data-l="书"><code>/d/tulong/obj/zhenjing</code></td><td data-l="要梵文">≥199</td><td data-l="能读什么">侠客岛真经；梵文不到 199 时，太玄功到 199 也能读。</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">源码：<code>cmds/skill/study.c</code>、<code>kungfu/skill/sanscrit.c</code>、<code>kungfu/skill/count.c</code>、各书物品文件的 <code>need</code> 字段、<code>clone/book/*.c</code>。</p>');
   }
 
   // 吸功与斗转：三门吸功的被动免伤与主动吸取，加上斗转星移的化解与反弹。
@@ -10905,6 +10929,7 @@ function changesPage() {
     ['inspect', '打探与道听途说', '打探 check dating checking 道听途说 丐帮 技能 精神 精度', '丐帮打探别人技能的耗神、判定与精度'],
     ['famcmd', '门派专属命令', '门派专属 命令 丐帮 峨嵋 少林 段氏 特权 beg check steal sleep persuade jingzuo jingxiu purchase assist engage', '哪些命令只有特定门派能用、哪些折扣其实没生效'],
     ['sleep', '睡觉与客栈', '睡觉 sleep 客栈 hotel sleep_room no_sleep_room rent_paid 租金 丐帮 恢复 气血 精神 内力', 'sleep 的房间与租金限制、睡眠时间和冷却'],
+    ['scholar', '识字、算术与梵文', '识字 读书写字 literate 算术 mathematics 梵文 sanscrit 阴阳八卦 九章算术 鬼谷神算 易筋经 乾坤大挪移 圣火令', '三门知识技能卡住的书、武功和学习门槛'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -11126,7 +11151,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11951,6 +11976,7 @@ function changesPage() {
       ['inspect', '打探与道听途说', '丐帮打探技能的耗神、判定与精度'],
       ['famcmd', '门派专属命令', '哪些命令只有特定门派能用、哪些折扣没生效'],
       ['sleep', '睡觉与客栈', 'sleep 的房间与租金限制、睡眠时间和冷却'],
+      ['scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -12254,7 +12280,7 @@ function changesPage() {
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -12474,6 +12500,7 @@ function changesPage() {
       case 'inspect': html = inspectPage(); break;
       case 'famcmd': html = famCmdPage(); break;
       case 'sleep': html = sleepPage(); break;
+      case 'scholar': html = scholarPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;

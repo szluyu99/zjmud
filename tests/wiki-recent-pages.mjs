@@ -294,6 +294,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /12 \+ random\(10\)/.test(slTxt) && /eff_qi/.test(slTxt) && /eff_jing/.test(slTxt) && /last_sleep/.test(slTxt) &&
       /120 秒/.test(slTxt) && /丐帮/.test(slTxt) && /10 两白银/.test(slTxt) && /悦宾客栈/.test(slTxt) && /50 两白银/.test(slTxt),
     slTxt.slice(0, 260));
+  const scTxt = await open('/scholar');
+  check('zjmud: 识字算术梵文页列出门槛与被卡的书',
+    /识字、算术与梵文/.test(scTxt) && /literate/.test(scTxt) && /mathematics/.test(scTxt) && /sanscrit/.test(scTxt) &&
+      /350/.test(scTxt) && /300/.test(scTxt) && /≥150/.test(scTxt) && /≥200/.test(scTxt) &&
+      /九章算术/.test(scTxt) && /鬼谷神算/.test(scTxt) && /阴阳八卦/.test(scTxt) && /圣火令/.test(scTxt) && /乾坤大挪移/.test(scTxt),
+    scTxt.slice(0, 260));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -359,7 +365,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
