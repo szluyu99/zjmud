@@ -154,6 +154,23 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 段正淳的收徒门槛写明 permit_recruit 只挡叛徒',
     /段正淳/.test(duanTxt) && /permit_recruit/.test(duanTxt) && /叛出/.test(duanTxt),
     duanTxt.slice(0, 180));
+  const auditTxt = await open('/audit');
+  check('zjmud: 一致性审计给出断引用逐条判断',
+    /逐条判断/.test(auditTxt) && /旧道路编号|旧出口/.test(auditTxt) && /运行时生成/.test(auditTxt) && /include 头文件/.test(auditTxt),
+    auditTxt.slice(0, 180));
+  const bareItem = await open('/item/%2Fclone%2Fcloth%2Fcloth');
+  check('zjmud: 无标价、无描述的物品会说明是源码没写',
+    /布衣/.test(bareItem) && /源码没标价/.test(bareItem) && /没有写这件东西的 long 描述/.test(bareItem),
+    bareItem.slice(0, 180));
+  const bareNpc = await open('/npc/%2Fd%2Ffuben%2Fqianchipu%2Fnpc%2Fsldz');
+  check('zjmud: 无描述、无经验的 NPC 会说明是非战斗人物',
+    /试炼弟子/.test(bareNpc) && /没有写这个人的长描述/.test(bareNpc) && /非战斗人物/.test(bareNpc),
+    bareNpc.slice(0, 180));
+  const cityTxt = await open('/cities');
+  const cityRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+  check('zjmud: 城市一览按区域汇总商人、问话人和任务',
+    /城市与区域一览/.test(cityTxt) && cityRows >= 40 && /商人/.test(cityTxt) && /师门任务/.test(cityTxt),
+    'rows=' + cityRows + ' ' + cityTxt.slice(0, 140));
   check('zjmud: 近期页面没有脚本错误', errs.length === 0, errs.slice(0, 2));
   await ctx.close();
 
@@ -162,7 +179,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'questmap', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'npcs', 'items', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
