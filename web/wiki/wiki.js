@@ -839,7 +839,7 @@
   function sortLinks(base, f, opts, cur) {
     return '<div class="sorts">排序：' + opts.map(([v, t]) => '<a href="' + base + '?f=' + enc(f) + '&s=' + v + '"' + (v === cur ? ' aria-current="true"' : '') + '>' + t + '</a>').join(' · ') + '</div>';
   }
-  const SORT_NAME = { count: '按师父数从多到少', pfm: '按绝招数从多到少', exp: '按经验从高到低', qi: '按气血从高到低', neili: '按内力从高到低', value: '按价值从高到低', weight: '按重量从轻到重', damage: '按最大伤害从高到低', armor: '按防御从高到低' };
+  const SORT_NAME = { count: '按师父数从多到少', pfm: '按绝招数从多到少', exp: '按经验从高到低', qi: '按气血从高到低', neili: '按内力从高到低', value: '按价值从高到低', weight: '按重量从轻到重', damage: '按最大伤害从高到低', armor: '按防御从高到低', lv: '按起始等级从高到低' };
   function skills(f, page, sort) {
     const types = [['', '全部'], ['martial', '武功'], ['knowledge', '知识'], ['basic', '基本功夫'], ['pfm', '有绝招'], ['npc', '只有 NPC 会'], ['noteach', '没人教没秘籍'], ['dead', '残留模板']];
     let es = Object.entries(D.skills);
@@ -1920,6 +1920,8 @@
     else if (sort === 'weight') es.sort((a, b) => a[1].w - b[1].w || byName(a, b));
     else if (sort === 'damage') es.sort((a, b) => Math.max(...(b[1].dmg || [0, 0])) - Math.max(...(a[1].dmg || [0, 0])) || byName(a, b));
     else if (sort === 'armor') es.sort((a, b) => (b[1].arm || 0) - (a[1].arm || 0) || byName(a, b));
+    // 秘籍按起始等级排：同一门功夫可能从不同等级的书读起，先看能读到哪一档
+    else if (sort === 'lv') es.sort((a, b) => ((b[1].book && b[1].book.min) || 0) - ((a[1].book && a[1].book.min) || 0) || byName(a, b));
     else es.sort(byName);
     const oT = Object.entries(D.items).filter(([k, i]) => !hasSource(i, k) && (i.orig || []).length).length, oO = Object.entries(D.items).filter(([k, i]) => !hasSource(i, k) && !(i.orig || []).length).length;
     const oDead = Object.entries(D.items).filter(([k, i]) => !hasSource(i, k) && !(i.orig || []).length && !i.refAny).length;
@@ -1944,9 +1946,10 @@
     for (const [, i] of Object.entries(D.items)) dup[i.name] = (dup[i.name] || 0) + 1;
     const solN = es.filter(([, i]) => (i.sold || []).length).length;
     const sortStat = (i) => sort === 'damage' ? (i.dmg && (i.dmg[0] || i.dmg[1]) ? '伤害 ' + Math.max(i.dmg[0] || 0, i.dmg[1] || 0) : '')
-      : sort === 'armor' ? (i.arm != null ? '防御 ' + i.arm : '') : sort === 'weight' ? '重 ' + (i.w || 0) : '';
+      : sort === 'armor' ? (i.arm != null ? '防御 ' + i.arm : '') : sort === 'weight' ? '重 ' + (i.w || 0)
+      : sort === 'lv' ? (i.book ? '等级 ' + i.book.min + '→' + i.book.max : '') : '';
     return '<div class="phead"><h2>物品</h2><div class="muted">从武器、秘籍到一块干粮都在这里；点进去能看到谁卖、谁身上带着、谁倒下会掉。</div></div>' +
-      chips(opts, f, '#/items', sort) + sortLinks('#/items', f, [['value', '价值'], ['weight', '重量'], ['damage', '伤害'], ['armor', '防御']], sort) + pline('筛出 <b>' + es.length + '</b> 件（有人卖 <b>' + solN + '</b> 件），' + (SORT_NAME[sort] || '按名字排') + '。') + note + listPage(es, listBase('#/items', f, sort), page, ([k, i]) => {
+      chips(opts, f, '#/items', sort) + sortLinks('#/items', f, [['value', '价值'], ['weight', '重量'], ['damage', '伤害'], ['armor', '防御']].concat(f === '秘籍' ? [['lv', '等级']] : []), sort) + pline('筛出 <b>' + es.length + '</b> 件（有人卖 <b>' + solN + '</b> 件），' + (SORT_NAME[sort] || '按名字排') + '。') + note + listPage(es, listBase('#/items', f, sort), page, ([k, i]) => {
         const meta = [
           i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '文' : i.value ? money(i.value) : '',
           WHERE_OF(i, k) || (i.orig ? sourceWord(i) : !hasSource(i, k) ? '来源不明' : ''),

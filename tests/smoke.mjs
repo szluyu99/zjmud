@@ -561,6 +561,10 @@ async function zjmudExtras(page, ctx) {
   const nsOk = await until(p2, () => /没有解析到直接来源／产出记录/.test(document.querySelector('main')?.innerText || ''), 8000);
   const nsTxt = await p2.evaluate(() => (document.querySelector('main') || {}).innerText || '');
   check('zjmud: wiki 物品 can filter the ones with no source', nsOk && (await p2.evaluate(() => document.querySelectorAll('main a.row').length)) > 40, nsTxt.replace(/\s+/g, ' ').slice(0, 120));
+  await p2.evaluate(() => { location.hash = '#/items?f=' + encodeURIComponent('秘籍') + '&s=lv'; });
+  const lvOk = await until(p2, () => /等级 \d+→\d+/.test(document.querySelector('main a.row')?.innerText || ''), 8000);
+  const lvRows = await p2.evaluate(() => [...document.querySelectorAll('main a.row')].slice(0, 3).map((a) => a.innerText.replace(/\s+/g, ' ')));
+  check('zjmud: wiki 物品 秘籍可按起始等级排', lvOk && /等级 \d+→\d+/.test(lvRows[0] || ''), lvRows.join(' | ').slice(0, 120));
   await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fbox%2Fchaoji_box'; });
   const boxTxt = await until(p2, () => /超级宝箱|宝箱/.test(document.querySelector('main')?.innerText || ''), 8000).then(() => p2.evaluate(() => document.querySelector('main').innerText));
   check('zjmud: wiki 描述里没有残留的指令标记', boxTxt && !/:[a-z]+:[^\]]*\]/.test(boxTxt), '');
