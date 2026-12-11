@@ -416,6 +416,10 @@ export function pfmStats(mudlibDir, skills, skName) {
       src = stripCmt(src);
       const body = fnBody(src, p.k === 'exert' ? 'exert' : 'perform') || src;
       const e = { f: rel };
+      // 绝招文件里真正的解锁标记；有的绝招 id 和标记名不同（chuan → chuankong），
+      // 也有的只查整门武功（lonely-sword），必须从函数体里读。
+      const mk = /can_perform\/([\w-]+)(?:\/(\w+))?/.exec(body);
+      if (mk) e.marker = mk[1] + (mk[2] ? '/' + mk[2] : '');
       const req = gates(body, skName);
       // 有些门槛写成 (skill = me->query_skill("x", 1)) < 60，gates() 只认直接比较，会漏。
       for (const m of body.matchAll(/\(\s*\w+\s*=\s*[^()]*query_skill\(\s*"([\w-]+)"\s*,\s*1\s*\)\s*\)\s*<\s*(\d+)/g))

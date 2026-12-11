@@ -2042,6 +2042,24 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     for (const k of Object.keys(skillsSrc)) skillsSrc[k] = [...new Set(skillsSrc[k])].slice(0, 6);
   }
 
+  // 需要先学会才能用的绝招：谁 set 了 can_perform/<武功>/<绝招> 这个标记。
+  // 玩家侧的 perform 文件会先查它，NPC 不受限制；有标记却没人 set，就是玩家学不到。
+  const performUnlock = {};
+  {
+    for (const [full] of walk(mudlibDir)) {
+      if (!full.endsWith('.c')) continue;
+      let src;
+      try { src = fs.readFileSync(full, 'utf8'); } catch (e) { continue; }
+      if (!src.includes('can_perform/')) continue;
+      const rel = '/' + path.relative(mudlibDir, full).replace(/\.c$/, '');
+      for (const m of src.matchAll(/(?:set|add)\(\s*"can_perform\/([\w-]+)(?:\/(\w+))?"/g)) {
+        const key = m[1] + (m[2] ? '/' + m[2] : '');
+        (performUnlock[key] = performUnlock[key] || []).push(rel);
+      }
+    }
+    for (const k of Object.keys(performUnlock)) performUnlock[k] = [...new Set(performUnlock[k])].slice(0, 4);
+  }
+
   // 按时间来的事：节日礼物、比武、竞技日（都从源码里读，能对上的才收）
   const events = (() => {
     const out = [];
@@ -2592,7 +2610,12 @@ function stripC(src) {
       s.orig.main = m[1];
     }
     const ps = pfmStats(mudlibDir, skills, skName2);
-    for (const [id, s] of Object.entries(skills)) for (const p of s.pfm) { const e = ps[id + '/' + p.id]; if (e) Object.assign(p, e); }
+    for (const [id, s] of Object.entries(skills)) for (const p of s.pfm) {
+      const e = ps[id + '/' + p.id];
+      if (e) Object.assign(p, e);
+      const u = performUnlock[p.marker || (id + '/' + p.id)] || (p.marker && !p.marker.includes('/') ? performUnlock[p.marker] : null);
+      if (u) p.unlock = u;
+    }
     tough = toughTable(mudlibDir);
     try { rules = JSON.parse(fs.readFileSync(path.join(HERE, 'rules.json'), 'utf8')); } catch (e) { rules = null; }
     try { verify = JSON.parse(fs.readFileSync(path.join(HERE, 'verify.json'), 'utf8')); } catch (e) { verify = null; }

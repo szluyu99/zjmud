@@ -783,6 +783,7 @@
       c('#/oddjobs', '冷门手艺', '针灸、包扎、擦鞋、驱蜂和小道具') +
       c('#/absorb', '吸功与斗转', '四门挨打化解、吸人内力和吸星后患') +
       c('#/neili', '内功与内力上限', '38 门内功的上限系数与突破方式') +
+      c('#/unlock', '绝招怎么解锁', '哪些绝招要标记、每个标记是谁设置的') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2590,6 +2591,31 @@
         '<p class="muted">源码：<code>kungfu/skill/qiankun-danuoyi.c</code>、<code>kungfu/skill/qiankun-danuoyi/nuoyi.c</code>、<code>kungfu/condition/qiankun-except.c</code>、<code>adm/daemons/updated.c</code>、<code>clone/book/qiankun_book.c</code>。</p>';
   }
 
+  // 绝招怎么解锁：perform 文件先查 can_perform 标记，这里列出每个标记是谁设置的。
+  function unlockPage() {
+    const rows = [];
+    for (const [id, s] of Object.entries(D.skills)) for (const p of s.pfm || []) if (p.need) rows.push({ id, s, p });
+    rows.sort((a, b) => a.s.name.localeCompare(b.s.name, 'zh') || (a.p.name || a.p.id).localeCompare(b.p.name || b.p.id, 'zh'));
+    const src = (f) => D.npcs[f] ? npcLink(f) : D.items[f] ? itemLink(f) : (D.rooms && D.rooms[f]) ? roomLink(f) : '<code>' + esc(f) + '</code>';
+    const found = rows.filter((x) => (x.p.unlock || []).length).length;
+    return '<h2>绝招怎么解锁</h2><div class="muted">带 <code>perform</code> 的绝招文件大多先查一个 <code>can_perform/&lt;武功&gt;/&lt;绝招&gt;</code> 标记：NPC 用不受限制，玩家没有这个标记就放不出来。下面是全库 ' + rows.length + ' 个要标记的绝招，其中 ' + found + ' 个能在源码里找到设置点。</div>' +
+      section('完整名单（' + rows.length + ' 个）', '<p class="muted">「设置点」是源码里真正 <code>set</code>／<code>add</code> 这个标记的人或地方；点人物进去看他问话里怎么说。找不到设置点的，通常是残留绝招或只给 NPC 用。</p>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>绝招</th><th>武功</th><th>设置点</th><th>施放门槛</th></tr></thead><tbody>' +
+        rows.map((x) => '<tr><td data-l="绝招"><b>' + esc(x.p.name || x.p.id) + '</b> <code>perform ' + esc(x.p.id) + '</code>' +
+          (x.p.marker ? '<div class="muted"><code>can_perform/' + esc(x.p.marker) + '</code></div>' : '') + '</td>' +
+          '<td data-l="武功">' + skLink(x.id) + '</td>' +
+          '<td data-l="设置点">' + ((x.p.unlock || []).length ? x.p.unlock.map(src).join('、') : '<span class="warn">源码里没找到设置点</span>') + '</td>' +
+          '<td data-l="施放门槛">' + ((x.p.req || []).length ? (x.p.req || []).map(esc).join('；') : '<span class="muted">没有额外条件</span>') + '</td></tr>').join('') +
+        '</tbody></table></div>') +
+      section('三种写法', '<ul class="plainlist">' +
+        '<li><b>按绝招设</b>：<code>set("can_perform/huashan-sword/feilong", 1)</code>，最常见；表里的标记就是这一串。</li>' +
+        '<li><b>按整门武功设</b>：例如' + skLink('lonely-sword') + '的 <code>perform po</code> 查的是 <code>can_perform/lonely-sword</code>，一个标记解锁整门；表里「设置点」仍会列出来。</li>' +
+        '<li><b>累计次数</b>：' + skLink('taiji-quan') + '的 <code>perform tu</code> 用 <code>add</code> 累计，要 <code>can_perform/taiji-quan/tu ≥ 10</code> 才能放；这类设置点也算在表里。</li></ul>') +
+      section('找不到设置点的两个', '<p>' + rows.filter((x) => !(x.p.unlock || []).length).map((x) => skLink(x.id) + ' 的 <code>perform ' + esc(x.p.id) + '</code>').join('、') +
+        '：绝招文件里查了标记，但全库没有任何 <code>set</code>／<code>add</code>。源码里它们只给 NPC 用，玩家正常玩不到；也记进了<a href="#/dead">没接上的功能</a>。</p>' +
+        '<p class="muted">源码：各 <code>kungfu/skill/&lt;武功&gt;/&lt;绝招&gt;.c</code> 的 <code>can_perform</code> 判断，设置点在 <code>kungfu/class/*</code>、<code>d/*/npc/*</code>、<code>adm/daemons/event/*</code> 等。</p>');
+  }
+
   // 内功与内力上限：不同内功每级给上限的加成差多少，以及打坐、闭关和任督二脉怎么把上限推高。
   function neiliPage() {
     const coef = (f) => {
@@ -3274,7 +3300,7 @@
     const es = (f ? all.filter((e) => e.p.k === f) : all).slice().sort((a, b) => a.p.name.localeCompare(b.p.name, 'zh'));
     const taught = all.filter((e) => e.s.teach.length).length;
     return '<h2>绝招</h2>' + chips(kinds, f, '#/pfm') +
-      '<p><a class="btn" href="#/effects">绝招效果总表：每个绝招对目标和自身做什么 →</a></p>' +
+      '<p><a class="btn" href="#/effects">绝招效果总表：每个绝招对目标和自身做什么 →</a> <a class="btn" href="#/unlock">哪些绝招要先解锁 →</a></p>' +
       '<div class="muted">共 ' + all.length + ' 个绝招，其中 ' + taught + ' 个有师父能教。招式要有对应兵器/功夫做底子，运功类的直接 exert。</div>' +
       listPage(es, '#/pfm' + (f ? '?f=' + f : ''), page, (e) => {
         const best = e.s.teach.length ? Math.max(...e.s.teach.map(([, lv]) => lv)) : 0;
@@ -5629,6 +5655,12 @@ function changesPage() {
       f: 'kungfu/class/murong/murongbo.c',
       w: '<code>inquiry</code> 里「斗转星移」写了两遍：前一条 <code>ask_me</code> 教 <code>perform yi</code>，后一条 <code>ask_book2</code> 给秘籍；同一个键被后一条覆盖，玩家问到的始终是给书，<code>ask_me</code> 里设置的 <code>can_perform/douzhuan-xingyi/yi</code> 没有正常入口。',
       go: ['absorb', '吸功与斗转'],
+    },
+    {
+      t: '玉影流月剑的两个绝招',
+      f: 'kungfu/skill/liuyue-jian/liu.c、sheng.c',
+      w: '两个 perform 文件分别查 <code>can_perform/liuyue-jian/liu</code> 和 <code>.../sheng</code>，但全库没有任何 <code>set</code>／<code>add</code> 设置它们；玩家永远放不出来。',
+      go: ['unlock', '绝招解锁'],
     },
   ];
   function deadPage() {
@@ -10650,6 +10682,7 @@ function changesPage() {
     ['qiankun', '乾坤大挪移', '乾坤大挪移 挪移 parry 招架 大挪移 nuoyi 羊皮 梵文 走火入魔 qiankun-except 九阳神功', '悟性上限、挨打挪伤害、大挪移绝招和走火入魔'],
     ['absorb', '吸功与斗转', '吸功 北冥神功 吸星大法 化功大法 斗转星移 suck hua 加力 jiali 免伤 反弹 xixing-fanshi 散功', '四门挨打免伤、吸人内力、吸星后患和斗转反弹'],
     ['neili', '内功与内力上限', '内力上限 max_neili neili_limit 内功 系数 dazuo 打坐 闭关 任督二脉 小还丹 玄黄紫清丹 临济十二庄', '38 门内功的上限系数、打坐到顶和突破方式'],
+    ['unlock', '绝招怎么解锁', '绝招 perform can_perform 解锁 标记 师父 问话 学绝招', '哪些绝招要标记、每个标记是谁设置的'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10871,7 +10904,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11687,6 +11720,7 @@ function changesPage() {
       ['qiankun', '乾坤大挪移', '悟性上限、挪伤害、大挪移与走火入魔'],
       ['absorb', '吸功与斗转', '四门免伤、吸取内力、吸星后患与斗转反弹'],
       ['neili', '内功与内力上限', '上限公式、38 门内功系数和突破方式'],
+      ['unlock', '绝招怎么解锁', '要 can_perform 标记的绝招和设置点'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -11990,7 +12024,7 @@ function changesPage() {
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -12201,6 +12235,7 @@ function changesPage() {
       case 'qiankun': html = qiankunPage(); break;
       case 'absorb': html = absorbPage(); break;
       case 'neili': html = neiliPage(); break;
+      case 'unlock': html = unlockPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
