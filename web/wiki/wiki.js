@@ -2765,7 +2765,7 @@
       '上 <code>draw</code> 风景、人物或物品。它不参与战斗，但等级决定画出来的东西能不能看。</div>' +
       section('先学绘画技巧', '<ul class="plainlist">' +
         '<li>向' + roomLink('/d/room/xiaoyuan') + '的鲁班学：源码里他 <code>set_skill("drawing", 500)</code>，<code>recognize_apprentice</code> 会放行；<code>help/help</code> 的说法是「扬州北的鲁班」。</li>' +
-        '<li><code>drawing</code> 是技术类技能，<code>valid_learn</code> 直接返回 1；没有秘籍，也没有 <code>practice</code> 之外的专门训练命令。</li>' +
+        '<li><code>drawing</code> 是技术类技能，<code>valid_learn</code> 直接返回 1；没有秘籍，也没有专门的训练命令，只能跟鲁班学。</li>' +
         '<li>艺术修养（<code>art-cognize</code>）低于 30 时学不了舞剑术；到 100 级后容貌不再受年龄衰减，每 20 级还额外加 1 点容貌。见<a href="#/attr">属性与天赋</a>。</li></ul>') +
       section('map here：画地图拿经验', '<ul class="plainlist">' +
         '<li>必须在<b>户外</b>（房间有 <code>outdoors</code>）、不是 clone 出来的临时房间、没有 <code>map_all</code>、不忙；这片区域还要在 <code>MAP_D</code> 的地图表里（<code>been_known</code>），房间不能标 <code>no_map</code>。</li>' +
