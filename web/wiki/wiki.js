@@ -5393,6 +5393,50 @@ function changesPage() {
     '/feature/transport.c': '车马与路线',
     '/feature/quester.c': '把问话转给 questd',
   };
+  // 内部模块 → 百科里的玩法页（同一模块可能对应多页）
+  const INTERNAL_PAGES = {
+    '/adm/daemons/combatd.c': [['rules', '战斗公式'], ['fight', '战斗']],
+    '/adm/daemons/skilld.c': [['skills', '武功']],
+    '/adm/daemons/npcd.c': [['npcs', '人物']],
+    '/adm/daemons/questd.c': [['quest', '任务']],
+    '/adm/daemons/familyd.c': [['fams', '门派'], ['jj', '门派竞技']],
+    '/adm/daemons/channeld.c': [['chat', '聊天']],
+    '/adm/daemons/giftd.c': [['gift', '节日礼包'], ['daily', '每日']],
+    '/adm/daemons/eventd.c': [['events', '限时事件']],
+    '/adm/daemons/natured.c': [['nature', '天时']],
+    '/adm/daemons/pkd.c': [['pk', '屠人赛']],
+    '/adm/daemons/fubend.c': [['fuben', '副本']],
+    '/adm/daemons/meridiand.c': [['meridian', '经脉']],
+    '/adm/daemons/moneyd.c': [['trade', '买卖'], ['money', '赚钱']],
+    '/adm/daemons/itemd.c': [['items', '物品'], ['gear', '装备']],
+    '/adm/daemons/weapond.c': [['weapon', '兵器与武功']],
+    '/adm/daemons/mapd.c': [['atlas', '全景图'], ['place', '哪一带']],
+    '/adm/daemons/logind.c': [['web', '浏览器版']],
+    '/adm/daemons/securityd.c': [['cmd', '指令手册']],
+    '/adm/daemons/autotraind.c': [['auto', '挂机']],
+    '/adm/daemons/autoquestd.c': [['auto', '挂机']],
+    '/adm/daemons/storyd.c': [['story', '情节'], ['myth', '奇遇']],
+    '/adm/daemons/topd.c': [['tops', '排行榜']],
+    '/adm/daemons/vipd.c': [['vip', 'VIP']],
+    '/adm/daemons/afkd.c': [['afk', '挂机任务']],
+    '/adm/daemons/aliasd.c': [['cmd', '指令手册']],
+    '/adm/daemons/fingerd.c': [['cmd', '指令手册']],
+    '/feature/guarder.c': [['guard', '守门与通行']],
+    '/feature/finance.c': [['trade', '买卖']],
+    '/feature/dealer.c': [['shops', '补给'], ['economy', '商店与物价']],
+    '/feature/food.c': [['items', '物品']],
+    '/feature/liquid.c': [['items', '物品']],
+    '/feature/cutable.c': [['items', '物品']],
+    '/feature/equip.c': [['gear', '装备']],
+    '/feature/team.c': [['team', '组队']],
+    '/feature/master.c': [['school', '师徒']],
+    '/feature/apprentice.c': [['learn', '收徒']],
+    '/feature/attack.c': [['aggro', '谁先动手']],
+    '/feature/condition.c': [['status', '状态与异常']],
+    '/feature/itemmake.c': [['forge', '铸造']],
+    '/feature/transport.c': [['mount', '坐骑']],
+    '/feature/quester.c': [['quest', '任务']],
+  };
   function internalPage() {
     const I = D.internal || [];
     const known = I.filter((x) => INTERNAL_DESC[x.f]).length;
@@ -5400,12 +5444,13 @@ function changesPage() {
     const sorted = I.slice().sort((a, b) => a.g.localeCompare(b.g, 'zh') || a.f.localeCompare(b.f));
     const rows = sorted.map((x) => {
       const d = descOf(x);
-      return '<tr data-s="' + esc((x.g + ' ' + x.f + ' ' + (INTERNAL_DESC[x.f] || x.desc || '')).toLowerCase()) + '"><td data-l="类型">' + esc(x.g) + '</td><td data-l="模块"><code>' + esc(x.f) + '</code></td><td data-l="管什么">' + d + '</td></tr>';
+      const links = (INTERNAL_PAGES[x.f] || []).map(([r, t]) => '<a href="#/' + r + '">' + esc(t) + '</a>').join('、');
+      return '<tr data-s="' + esc((x.g + ' ' + x.f + ' ' + (INTERNAL_DESC[x.f] || x.desc || '') + ' ' + (INTERNAL_PAGES[x.f] || []).map((y) => y[1]).join(' ')).toLowerCase()) + '"><td data-l="类型">' + esc(x.g) + '</td><td data-l="模块"><code>' + esc(x.f) + '</code></td><td data-l="管什么">' + d + '</td><td data-l="相关页">' + (links || '<span class="muted">—</span>') + '</td></tr>';
     }).join('');
     let h = '<h2>内部模块与工具</h2><div class="muted">这些模块不直接出现在玩家命令里，但决定游戏怎么跑：战斗、技能、NPC 生成、任务、门派、地图、存档等。共 <b>' + I.length + '</b> 个（守护进程 + feature），其中 <b>' + known + '</b> 个有整理过的中文说明，其余显示源码开头注释或标「没有说明」。</div>' +
       section('全部模块', '<form class="searchbar" id="internal-form"><input id="internal-q" type="search" placeholder="按模块名或说明筛，例如：combat、门派、地图、耐久"><button type="submit">筛选</button></form>' +
         '<p class="muted">当前 <b id="internal-count">' + I.length + '</b> 个。</p>' +
-        '<div class="tw"><table class="cardtbl"><thead><tr><th>类型</th><th>模块</th><th>管什么</th></tr></thead><tbody id="internal-body">' + rows + '</tbody></table></div>');
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>类型</th><th>模块</th><th>管什么</th><th>相关页</th></tr></thead><tbody id="internal-body">' + rows + '</tbody></table></div>');
     const W = (D.cmd || []).filter((c) => c.wiz);
     const wg = {};
     for (const c of W) wg[c.label] = (wg[c.label] || 0) + 1;
@@ -5557,7 +5602,7 @@ function changesPage() {
       (S.missing.length ? section('入口文件缺失', '<p>下面这些系统的源码入口在这份 mudlib 里找不到，相关页面只能依据间接引用编写：</p><ul class="plainlist">' +
         S.missing.map((s) => '<li><b>' + esc(s.name) + '</b>：' + s.src.map((f) => '<code>' + esc('/' + f) + '</code>').join('、') + '</li>').join('') + '</ul>') : '') +
       section('后台守护进程', '<p class="muted">这些 daemon 没有单独的玩家页面，但登录、指令、聊天、备份、版本检查等基础功能靠它们跑。列在这里是为了查「某个功能到底谁在管」时有个入口。</p>' +
-        '<div class="tags">' + S.backend.map((f) => '<span class="tag"><code>' + esc('/' + f) + '</code></span>').join('') + '</div>') +
+        '<div class="tags">' + S.backend.map((f) => '<span class="tag"><code>' + esc('/' + f) + '</code></span>').join('') + '</div><p class="muted">完整的守护进程、feature 与说明见<a href="#/internal">内部模块与工具</a>。</p>') +
       section('这张表是怎么来的', '<ul class="plainlist">' +
         '<li>系统清单是人工挑的：只收玩家能直接碰到、或明显影响玩法的系统；纯后台工具（日志、版本号、安全审计）归到上面的 daemon 列表。</li>' +
         '<li>每个系统给出 1–2 个最关键的入口文件，不追求列全；一个功能常常散在指令、继承文件、守护进程三处，页面上会分别标注。</li>' +
@@ -8062,7 +8107,7 @@ function changesPage() {
         '<tr><td><b>assist</b></td><td>同门、自己身上没任务才能帮；对方 <code>right &lt;你的id&gt;</code> 同意后你加入他的队伍（最多 12 人）。目标由你打死时，对方交任务奖励减半。详见<a href="#/shimen">师门任务</a>页的「同门帮忙」。</td></tr>' +
         '</tbody></table>';
     }
-    h += '<p class="muted">出处：' + LAB.map((lab) => { const n = C.filter((c) => c.label === lab).length; return n ? '<code>cmds/' + ({ '常用': 'std', '系统': 'usr', '技艺': 'skill', '组队': 'std/team', '管理': 'adm', '建造': 'arch', '维护': 'imm', '巫师': 'wiz' })[lab] + '</code>（' + n + ' 条）' : ''; }).filter(Boolean).join('、') + '。带「巫师」标记的只有管理员能用，普通玩家执行会被源码里的权限判断挡掉。</p>';
+    h += '<p class="muted">出处：' + LAB.map((lab) => { const n = C.filter((c) => c.label === lab).length; return n ? '<code>cmds/' + ({ '常用': 'std', '系统': 'usr', '技艺': 'skill', '组队': 'std/team', '管理': 'adm', '建造': 'arch', '维护': 'imm', '巫师': 'wiz' })[lab] + '</code>（' + n + ' 条）' : ''; }).filter(Boolean).join('、') + '。带「巫师」标记的只有管理员能用，普通玩家执行会被源码里的权限判断挡掉；对应的系统模块见<a href="#/internal">内部模块与工具</a>。</p>';
     return h;
   }
 

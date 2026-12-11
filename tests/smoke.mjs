@@ -1625,6 +1625,8 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 内部模块页列出守护进程、feature 和管理/巫师指令',
       /内部模块与工具/.test(intTxt) && /combatd/.test(intTxt) && /guarder/.test(intTxt) && /管理／巫师指令/.test(intTxt) && /securityd/.test(intTxt),
       intTxt.slice(0, 120));
+    const intLinks = await p2.evaluate(() => [...document.querySelectorAll('#internal-body a')].map((a) => a.getAttribute('href')));
+    check('zjmud: 内部模块页给模块挂上玩法页链接', intLinks.includes('#/guard') && intLinks.includes('#/status') && intLinks.includes('#/trade') && intLinks.includes('#/fuben'), JSON.stringify([...new Set(intLinks)].slice(0, 8)));
     const scTxt = await open('/school');
     check('zjmud: 师徒页补上清理门户的时间与废武功细节',
       /清理门户：谁会来/.test(scTxt) && /100,000/.test(scTxt) && /内功、轻功、招架、暗器整类删除/.test(scTxt) && /中央广场/.test(scTxt) && /detach\/times/.test(scTxt),
