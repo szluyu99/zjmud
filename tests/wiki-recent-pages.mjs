@@ -185,6 +185,15 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 物品页链接同名的其他几件',
     /布衣/.test(clothTxt) && /同名的其他几件/.test(clothTxt) && /看同名物品对照/.test(clothTxt),
     clothTxt.slice(0, 180));
+  const sameRoomTxt = await open('/samerooms');
+  const sameRoomRows = await pg.evaluate(() => document.querySelectorAll('#sameroom-body tr').length);
+  check('zjmud: 同名地点页把同名不同文件的地点和区域并列',
+    /同名地点对照/.test(sameRoomTxt) && sameRoomRows >= 300 && /山路/.test(sameRoomTxt) && /客店/.test(sameRoomTxt),
+    'rows=' + sameRoomRows + ' ' + sameRoomTxt.slice(0, 140));
+  const roomSameTxt = await open('/room/%2Fd%2Fbaituo%2Fshanlu');
+  check('zjmud: 地点页链接同名的其他几间',
+    /山路/.test(roomSameTxt) && /同名的其他地点|同名地点/.test(roomSameTxt) && /看全部同名地点/.test(roomSameTxt),
+    roomSameTxt.slice(0, 180));
   const fishTxt = await open('/fishing');
   check('zjmud: 钓鱼页列出钓点、鱼种、拉杆时机和经验窗口',
     /钓鱼/.test(fishTxt) && /钓点与鱼/.test(fishTxt) && /龙虾/.test(fishTxt) && /25%/.test(fishTxt) && /30000–100000/.test(fishTxt) && /draw diao gan/.test(fishTxt) && /烤鱼/.test(fishTxt),
@@ -205,7 +214,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'npcs', 'samenpcs', 'items', 'sameitems', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
