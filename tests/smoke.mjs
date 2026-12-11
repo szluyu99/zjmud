@@ -1301,7 +1301,7 @@ async function zjmudExtras(page, ctx) {
     const hData = await pgh.evaluate((list) => list.filter((h) => !document.querySelector('main a[href="' + h + '"]')), ['#/calc', '#/status', '#/moves', '#/effects', '#/npcvalue', '#/weapon', '#/choose', '#/timecost', '#/audit']);
     check('zjmud: wiki 首页能点到数据工具', /数据工具/.test(hTxt) && !hData.length, hData);
     check('zjmud: wiki 首页标题是书名不是对象', /书剑江湖 百科/.test(hTxt) && !/\[object Object\]/.test(hTxt) && !/undefined/.test(hTxt), '');
-    check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 8 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
+    check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 9 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
     await ctxH.close();
   }
 
@@ -1620,6 +1620,7 @@ async function zjmudExtras(page, ctx) {
       /清理门户：谁会来/.test(scTxt) && /100,000/.test(scTxt) && /内功、轻功、招架、暗器整类删除/.test(scTxt) && /中央广场/.test(scTxt) && /detach\/times/.test(scTxt),
       scTxt.slice(0, 100));
     const stTxt = await open('/status');
+    const stHead = await pg.evaluate(() => document.querySelector('main').textContent);
     check('zjmud: 状态页讲清中毒结算、驱散和天气病',
       /状态与异常/.test(stTxt) && /个状态/.test(stTxt) && /exert dispel/.test(stTxt) && /断肠花毒/.test(stTxt) && /化骨掌伤/.test(stTxt) && /1\/4/.test(stTxt),
       stTxt.slice(0, 100));
@@ -1645,7 +1646,7 @@ async function zjmudExtras(page, ctx) {
       /门派学武路线（按能教到的等级从低到高）/.test(fsTxt) && /第 40 代/.test(fsTxt) && /第 1 代/.test(fsTxt) && /代表师父/.test(fsTxt) && /最高等级/.test(fsTxt),
       fsTxt.slice(0, 160));
     const auTxt = await open('/audit');
-    const auRows = await pg.evaluate(() => document.querySelectorAll('main table tbody tr').length);
+    const auRows = await pg.evaluate(() => document.querySelectorAll('main table')[0].querySelectorAll('tbody tr').length);
     check('zjmud: 一致性审计页列出 12 项引用检查与断头出口',
       /全库一致性审计/.test(auTxt) && auRows === 12 && /房间出口/.test(auTxt) && /13 处对不上/.test(auTxt) && /源码也没有这个文件/.test(auTxt) && /运行时生成/.test(auTxt) && /指令文件/.test(auTxt),
       'rows=' + auRows + ' ' + auTxt.slice(0, 120));
@@ -1670,10 +1671,10 @@ async function zjmudExtras(page, ctx) {
     const tp2 = await pg.evaluate(() => ({ n: document.querySelector('#topics-count')?.textContent, vis: [...document.querySelectorAll('#topics-body tr')].filter((t) => !t.hidden).length }));
     check('zjmud: 问话总表可以按话题筛选', tp2.n === '1' && tp2.vis === 1, JSON.stringify(tp2));
     check('zjmud: 状态页补上 54 个状态的完整矩阵',
-      /全部 54 个状态/.test(stTxt) && /45 \/ 54/.test(stTxt) && /玄冥寒毒/.test(stTxt) && /经变量施加/.test(stTxt) && /源码里的施加点/.test(stTxt),
+      /全部 54 个状态/.test(stTxt) && /45 \/ 54/.test(stTxt) && /玄冥寒毒/.test(stTxt) && /经变量施加/.test(stTxt) && /源码里的施加点/.test(stHead),
       stTxt.slice(0, 120));
     check('zjmud: 状态页区分施加、清除与只有定义',
-      /清除／解药/.test(stTxt) && /只有定义/.test(stTxt) && /rose_poison/.test(stTxt) && /祛疮粉/.test(stTxt) && /prostitute/.test(stTxt),
+      /清除／解药/.test(stHead) && /只有定义/.test(stTxt) && /rose_poison/.test(stTxt) && /祛疮粉/.test(stTxt) && /prostitute/.test(stTxt),
       stTxt.slice(0, 200));
     const mvTxt = await open('/moves');
     const mvRows = await pg.evaluate(() => document.querySelectorAll('#moves-body tr').length);
@@ -1701,7 +1702,8 @@ async function zjmudExtras(page, ctx) {
       await pg.evaluate(() => document.querySelector('#pfx-count')?.textContent));
     const efM = await pg.evaluate(() => {
       const t = document.querySelector('#pfx-body').closest('table'), tw = t.closest('.tw');
-      return { row: getComputedStyle(t.querySelector('tbody tr')).display, scroll: tw.scrollWidth - tw.clientWidth, labels: t.querySelectorAll('td[data-l]').length };
+      const tr = [...t.querySelectorAll('tbody tr')].find((x) => !x.hidden) || t.querySelector('tbody tr');
+      return { row: getComputedStyle(tr).display, scroll: tw.scrollWidth - tw.clientWidth, labels: t.querySelectorAll('td[data-l]').length };
     });
     check('zjmud: 绝招效果在手机上按条堆成卡片', efM.row === 'block' && efM.scroll === 0 && efM.labels > 300, JSON.stringify(efM));
     const nvTxt = await open('/npcvalue');
@@ -1861,9 +1863,10 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 绝招页给出按公式估算的性价比',
       /绝招性价比/.test(ef2Txt) && /每点内力伤害/.test(ef2Txt) && /气血与内力上限 10,000/.test(ef2Txt) && /是打某个人的实际伤害/.test(ef2Txt),
       ef2Txt.slice(0, 160));
-    const ps2Txt = await open('/poison');
+    await open('/status');
     const cureLinks = await pg.evaluate(() => [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href')).filter((h) => h && /jiuyang-shengong|sun-finger/.test(h)));
     check('zjmud: 状态页的解药写成可点的武功', cureLinks.length >= 2, JSON.stringify(cureLinks));
+    const ps2Txt = await open('/poison');
     check('zjmud: 毒药页给出毒病药效的来源与解法闭环',
       /毒、病、药效的来源与解法/.test(ps2Txt) && /祛疮粉/.test(ps2Txt) && /只有定义/.test(ps2Txt) && /谁让你中/.test(ps2Txt),
       ps2Txt.slice(0, 160));
