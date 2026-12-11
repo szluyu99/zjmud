@@ -5551,16 +5551,25 @@ function changesPage() {
       if (Array.isArray(n.qiRange) && n.qiRange.length) return (n.qiRange[0] + n.qiRange[n.qiRange.length - 1]) / 2;
       return 0;
     };
+    // 房间的常驻对象表里写着每轮刷几个；优先按人物自己所在地的那个房间算。
+    const spawnOf = (f, n) => {
+      for (const rf of n.at || []) {
+        const oc = D.rooms && D.rooms[rf] && D.rooms[rf].oc;
+        if (oc && oc[f]) { const m = String(oc[f]).match(/\d+/); return { n: m ? Number(m[0]) : 1, room: rf }; }
+      }
+      return null;
+    };
     let list = Object.entries(D.npcs || {}).map(([f, n]) => {
       const exp = exNum(n), qi = qiNum(n);
       const drops = n.drop || [];
       const value = drops.reduce((a, d) => a + ((D.items[d] && D.items[d].value) || 0), 0);
-      return { f, n, exp, qi, drops, ratio: qi > 0 ? exp / qi : 0, value };
+      return { f, n, exp, qi, drops, ratio: qi > 0 ? exp / qi : 0, value, spawn: spawnOf(f, n), fuben: (n.at || []).some((r) => /^\/d\/fuben\//.test(r)) };
     });
     if (filt === 'drop') list = list.filter((x) => x.drops.length);
     else if (filt === 'teach') list = list.filter((x) => x.n.teach);
     else if (filt === 'rand') list = list.filter((x) => x.n.rand);
     else if (filt === 'at') list = list.filter((x) => (x.n.at || []).length);
+    else if (filt === 'plain') list = list.filter((x) => (x.n.at || []).length && x.exp > 0 && !x.fuben && !(x.n.sell || []).length && !x.n.teach && !(x.n.ask || []).length && !(x.n.learnSk || []).length && !x.n.appNo && !x.n.rand);
     if (sort === 'ratio') list = list.filter((x) => x.qi > 0 && x.exp > 0);
     if (sort === 'value') list = list.filter((x) => x.value > 0);
     const cmp = {
@@ -5573,7 +5582,7 @@ function changesPage() {
     }[sort] || ((a, b) => b.exp - a.exp || a.n.name.localeCompare(b.n.name, 'zh'));
     list.sort(cmp);
     const SORTS = [['exp', '按经验'], ['qi', '按气血'], ['ratio', '按经验/气血'], ['value', '按掉落值'], ['drop', '按掉落数'], ['name', '按名字']];
-    const FILTS = [['', '全部'], ['at', '有固定位置'], ['drop', '有掉落'], ['teach', '会收徒'], ['rand', '随机刷新']];
+    const FILTS = [['', '全部'], ['at', '有固定位置'], ['plain', '能刷的'], ['drop', '有掉落'], ['teach', '会收徒'], ['rand', '随机刷新']];
     const q = (k, v) => (v ? k + '=' + enc(v) : '');
     const sortLinks = '<div class="chips">' + SORTS.map(([v, t]) => {
       const qs = [q('s', v), q('f', filt)].filter(Boolean).join('&');
@@ -5589,13 +5598,15 @@ function changesPage() {
       const drops = x.drops.slice(0, 3).map((d) => itemLink(d)).join('、') + (x.drops.length > 3 ? ' 等 ' + x.drops.length + ' 样' : '');
       const where = n.at && n.at[0] ? roomLink(n.at[0]) : (n.randAt && n.randAt.length ? '<span class="muted">随机刷新 ' + n.randAt.length + ' 处</span>' : '<span class="muted">位置不固定</span>');
       const metrics = (x.ratio > 0 ? ' · 经验/气血 ' + (Math.round(x.ratio * 10) / 10) : '') + (x.value > 0 ? ' · 掉落值 ' + x.value.toLocaleString('en-US') : '');
+      const tags = [(n.sell || []).length ? '商店' : '', n.teach ? '教学' : '', (n.ask || []).length ? '问话' : '', x.fuben ? '副本' : ''].filter(Boolean);
       return '<a class="row" href="#/npc/' + enc(x.f) + '"><span class="r">' + esc(expText(n)) + '</span><b>' + esc(n.name) + '</b>' +
-        '<span class="s">' + where + (skills ? ' · ' + skills : '') + (drops ? ' · 掉落 ' + drops : '') + metrics + (n.teach ? ' · 收徒' : '') + (n.rand ? ' · 名字随机' : '') + '</span></a>';
+        '<span class="s">' + where + (x.spawn ? ' · 每轮 ' + x.spawn.n + ' 个' : '') + (skills ? ' · ' + skills : '') + (drops ? ' · 掉落 ' + drops : '') + metrics +
+        (tags.length ? ' · ' + tags.join('/') : '') + (n.rand ? ' · 名字随机' : '') + '</span></a>';
     };
     const totalN = Object.keys(D.npcs || {}).length;
     return '<h2>NPC 经验与掉落</h2>' +
       '<div class="muted">按源码里的实战经验、气血和掉落表横向排 NPC：去哪练、打谁能掉什么。经验是模板值或随机区间，不是击杀后实际到手（还要看死亡结算）；共 <b>' + totalN + '</b> 人。</div>' +
-      section('筛选与排序', '<p class="muted">「经验/气血」只拿模板经验除以模板气血，用来比较<b>同样打掉一条命</b>谁给的经验多，不代表实际每秒收益（还看命中、伤害和刷新）。「掉落值」是把掉落表里物品的标价加起来，源码没写概率，也不代表每只都掉。两个指标都受随机区间影响，先看<a href="#/npcvalue?f=at&s=ratio">有固定位置、按经验/气血排</a>，再点人物看细节。</p>' + filtLinks + sortLinks) +
+      section('筛选与排序', '<p class="muted">房间每 ' + Math.round((D.resetSec || 1800) / 60) + ' 分钟重置一次，「每轮 N 个」来自房间的常驻对象表；「能刷的」= 野外有固定位置、有经验、不是商人／师父／问话人物，也排除副本里的怪，尽量避开任务 NPC。' + '「经验/气血」只拿模板经验除以模板气血，用来比较<b>同样打掉一条命</b>谁给的经验多，不代表实际每秒收益（还看命中、伤害和刷新）。「掉落值」是把掉落表里物品的标价加起来，源码没写概率，也不代表每只都掉。两个指标都受随机区间影响，先看<a href="#/npcvalue?f=at&s=ratio">有固定位置、按经验/气血排</a>，再点人物看细节。</p>' + filtLinks + sortLinks) +
       section('名单', listPage(list, '#/npcvalue' + (filt || sort ? '?' + [q('f', filt), q('s', sort)].filter(Boolean).join('&') : ''), page, mk) +
         '<p class="muted">点人物看气血、武功、位置和完整掉落；随机刷新人物的经验／气血是区间。掉落只列源码 <code>drop</code> 表，任务、对话、箱子里给的东西不算。</p>');
   }

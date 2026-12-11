@@ -1677,6 +1677,14 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: NPC 收益页可按有掉落筛选和排序',
       nv2Rows === 15 && /有掉落/.test(nv2Txt) && /北海谪龙/.test(nv2Txt),
       'rows=' + nv2Rows + ' ' + nv2Txt.slice(0, 120));
+    const nvPlainTxt = await open('/npcvalue?f=plain&s=exp');
+    const nvPlain = await pg.evaluate(() => {
+      const t = document.querySelector('main')?.innerText || '';
+      return { n: document.querySelectorAll('main a.row').length, on: [...document.querySelectorAll('.chips a.on')].map((a) => a.textContent), bad: /· (商店|教学|问话|副本)/.test(t), spawn: (t.match(/每轮 \d+ 个/g) || []).length };
+    });
+    check('zjmud: NPC 收益能筛出可刷人物并标出每轮数量',
+      nvPlain.n === 60 && nvPlain.on.includes('能刷的') && !nvPlain.bad && nvPlain.spawn >= 50 && /房间每 30 分钟重置/.test(nvPlainTxt),
+      JSON.stringify(nvPlain));
     const rmTxt = await open('/room/%2Fd%2Fcity%2Fdamo');
     check('zjmud: 房间页把断头出口标在出口旁',
       /目标源码不存在/.test(rmTxt) && /资料里对不上的地方/.test(rmTxt) && /road1/.test(rmTxt) && /一致性审计/.test(rmTxt),
