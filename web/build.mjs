@@ -19,7 +19,9 @@ const out = path.resolve(arg('--out', path.join(root, 'site')));
 export const GAMES = [
   { id: 'zjmud', config: 'config.zj', title: '书剑江湖', desc: '指间争锋 MUD，图形按钮界面', zj: true, wiki: true },
   // 覆盖层：先拷 base 游戏，再把 games/<id>/ 里的文件盖上去（只放新增或改过的文件）
-  { id: 'zjrogue', base: 'zjmud', config: 'config.zj', title: '书剑江湖·远征', desc: '实验版：在书剑江湖上做「江湖远征」新玩法，开发中。存档和书剑江湖分开', zj: true, wiki: true },
+  // 远征的百科不再单独列出：它只是书剑江湖上的玩法，进游戏仍可玩；
+  // 数据照样生成一份给游戏里的小地图用，但不进百科的游戏列表。
+  { id: 'zjrogue', base: 'zjmud', config: 'config.zj', title: '书剑江湖·远征', desc: '实验版：在书剑江湖上做「江湖远征」新玩法，开发中。存档和书剑江湖分开', zj: true, wiki: true, wikiPage: false },
 ];
 
 // --only a,b：只构建其中几个游戏（调试某个游戏时省时间；产物是局部的，不要拿去发布）
@@ -292,7 +294,7 @@ for (const g of GAMES) {
     if (data.helpIdx) fs.writeFileSync(path.join(wdir, g.id + '.help.json'), JSON.stringify(data.helpIdx));
     // 全景图的布局离线算好，页面只当图片画（几 KB，手机上也不卡）
     fs.writeFileSync(path.join(wdir, g.id + '.atlas.json'), JSON.stringify({ ...buildAtlas(data), fam: buildFamPins(data) }));
-    list.push({ id: g.id, title: g.title });
+    if (g.wikiPage !== false) list.push({ id: g.id, title: g.title });
     console.log(`wiki ${g.id}: ${Object.keys(data.skills).length} skills, ${Object.keys(data.npcs).length} npcs, ${Object.keys(data.items).length} items, ${Object.keys(data.rooms).length} rooms (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }
   let html = fs.readFileSync(path.join(root, 'web/wiki/index.html'), 'utf8')
@@ -308,7 +310,7 @@ for (const g of GAMES) {
 }
 
 const cards = GAMES.map((g) => `    <a class="card" href="${g.id}/"><h2>${g.title}</h2><p>${g.desc}</p></a>`).join('\n');
-const wikiLinks = GAMES.filter((g) => g.wiki).map((g) => `<a href="wiki/?g=${g.id}">${g.title}</a>`).join('、');
+const wikiLinks = GAMES.filter((g) => g.wiki && g.wikiPage !== false).map((g) => `<a href="wiki/?g=${g.id}">${g.title}</a>`).join('、');
 fs.writeFileSync(path.join(out, 'index.html'), `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>

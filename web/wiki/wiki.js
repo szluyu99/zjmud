@@ -5166,7 +5166,6 @@ function changesPage() {
         '<li><b>只有你一个玩家</b>：聊天频道没有别人，寄售、拍卖、结婚、结义这些需要另一个玩家的玩法没有对象。</li>' +
         '<li><b>没有充值、账号和社群</b>：原服的充值、账号找回、玩家社群说明不适用于这里；元宝是游戏内货币。</li>' +
         '<li>原服的活动、开服时间和公告可能和源码里的玩法对不上，以百科按源码整理的页面为准。</li>' +
-        '<li>远征（<a href="../zjrogue/">书剑江湖·远征</a>）是另一个实验玩法，<b>存档和主游戏分开</b>。</li>' +
         '</ul>') +
       section('入口', '<p><a class="btn" href="../zjmud/">进游戏 →</a> <a class="btn" href="#/start">第一天怎么走 →</a> <a class="btn" href="#/settings">游戏内设置 →</a></p>' +
         '<p class="muted">存档代码在 <code>web/mudwasm.js</code>（IndexedDB、导出／导入／重置、离线缓存），游戏页的「存档」面板由 <code>web/build.mjs</code> 生成。</p>');

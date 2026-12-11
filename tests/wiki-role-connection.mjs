@@ -46,13 +46,11 @@ export async function wikiRoleConnectionChecks(browser, base, check) {
       check('wiki: disconnected role game address uses current game at ' + width, await page.locator('main button[data-copy]').getAttribute('data-copy') === base + 'zjmud/');
       await page.waitForFunction(() => /没有一个开着的游戏窗口回应/.test(document.querySelector('#mewait')?.textContent || ''));
       await checkRoleLayout(page, width, check, 'timeout');
-      await page.goto(base + 'wiki/index.html?g=zjrogue#/me');
-      await page.waitForSelector('#mewait');
-      check('wiki: role game address also follows selected game from index.html at ' + width, await page.locator('main button[data-copy]').getAttribute('data-copy') === base + 'zjrogue/');
 
       // Game and wiki are opened separately. The real game-side giveStats handles the request.
       const game = await gameFixture(ctx, base, 'zjmud');
-      await page.goto(base + 'wiki/?g=zjmud#/me');
+      // 已经停在 #/me 的超时状态，重新加载一次让它重新发问
+      await page.reload();
       await page.waitForFunction(() => document.querySelector('main h2')?.textContent === '回归角色');
       check('wiki: separate same-origin tab receives role through real minimap handler at ' + width, await game.evaluate(() => statCalls.some(x => x.fn === 'mudwasm_stats' && x.args.length === 0)));
       const connected = await page.locator('main').innerText();
