@@ -515,6 +515,10 @@ async function zjmudExtras(page, ctx) {
   const supOk = await until(p2, () => /跑腿任务货单/.test(document.querySelector('main')?.innerText || ''), 8000);
   const supTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');
   check('zjmud: wiki 跑腿货物页反向说明它是任务货单', supOk && /收货人/.test(supTxt) && /任务页/.test(supTxt), supTxt.replace(/\s+/g, ' ').slice(0, 160));
+  await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fcloth%2Ffemale-shoe'; });
+  const dupSlotOk = await until(p2, () => /cloth\/female-shoe/.test(document.querySelector('main table.slot')?.innerText || ''), 8000);
+  const dupSlotTxt = await p2.evaluate(() => document.querySelector('main table.slot')?.innerText || '');
+  check('zjmud: wiki 同部位表里同名装备用文件路径区分', dupSlotOk && /obj\/flower_shoe/.test(dupSlotTxt), dupSlotTxt.replace(/\s+/g, ' ').slice(0, 160));
   await p2.evaluate(() => { location.hash = '#/item/%2Fclone%2Fgift%2Ftianxiang1'; });
   const qItemOk = await until(p2, () => /师门任务奖池/.test(document.querySelector('main')?.innerText || ''), 8000);
   const qItemTxt = await p2.evaluate(() => document.querySelector('main')?.innerText || '');

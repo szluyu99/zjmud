@@ -2042,7 +2042,11 @@
         const rank = list.findIndex(([k]) => k === f);
         if (rank < 0) return '';
         const pick = new Set([0, 1, 2, rank - 1, rank, rank + 1]);
+        // 同名不同文件（绣花鞋、布衣这类）在这张表里数值一样，只写名字会像重复行；撞名时补短路径
+        const nameN = {};
+        for (const [, x] of list) nameN[x.name] = (nameN[x.name] || 0) + 1;
         const rows = list.filter((_, n) => pick.has(n) && n >= 0).map(([k, x]) => '<tr' + (k === f ? ' class="top"' : '') + '><td>' + (k === f ? '<b>' + esc(x.name) + '</b>' : itemLink(k)) +
+          (nameN[x.name] > 1 ? ' <span class="muted">' + esc(k.split('/').filter(Boolean).slice(-2).join('/')) + '</span>' : '') +
           '</td><td class="n">' + sc(x) + '</td><td class="n">' + (x.w || 0) + '</td></tr>').join('');
         const what = isW ? '同类兵器（' + esc(skName(i.skt)) + '）' : '同部位（' + esc(SLOT[i.at] || i.at) + '）';
         const score = sc(i);
@@ -2821,12 +2825,16 @@
     all.sort((a, b) => value(b[1], 'main') - value(a[1], 'main') || (a[1].w || 0) - (b[1].w || 0));
     all.sort((a, b) => compareRecordedNumbers(value(a[1], sort), value(b[1], sort), direction));
     const from = (i) => sourceBrief(i) || '来源待查';
+    // 同名不同文件在全表里数值可能一样；撞名时补短路径，免得看起来像重复行
+    const nameN = {};
+    for (const [, i] of all) nameN[i.name] = (nameN[i.name] || 0) + 1;
+    const nameCell = (f, i) => itemLink(f) + (nameN[i.name] > 1 ? ' <span class="muted">' + esc(f.split('/').filter(Boolean).slice(-2).join('/')) + '</span>' : '');
     const header = (label, field) => '<th scope="col" class="n" data-type="number"' + (sort === field ? ' aria-sort="' + (direction === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><button type="button" class="equipment-sort" data-equipment-sort="' + esc(field) + '" aria-description="可排序" commandfor="equipment-compare" command="--sort">' + esc(label) + '<span class="sort-arrow" aria-hidden="true"></span></button></th>';
     const cell = (v, signed = false) => '<td class="n"' + (v == null ? '' : ' data-value="' + v + '"') + '>' + (v == null ? '—' : (signed && v > 0 ? '+' : '') + v) + '</td>';
     const caption = '装备对比：' + (isW ? skName(key) : SLOT[key] || key);
     return head + '<p class="muted">全部已解析的额外数值均列出；「—」表示该项没有这个字段，排序时置后。0 与空缺分开显示，条件和动态效果需继续核对。</p><p class="visually-hidden" id="equipment-sort-status" role="status"></p>' +
       '<div class="tw" tabindex="0" role="region" aria-labelledby="equipment-caption"><table id="equipment-compare" class="slot" data-slot="' + esc(canonical) + '"><caption id="equipment-caption" class="visually-hidden">' + esc(caption) + '</caption><thead><tr><th scope="col">名字</th>' + header(isW ? '伤害' : '防御', 'main') + pc.map((k) => header(D.skills[k] ? skName(k) : PROP[k] || k, 'p:' + k)).join('') + header('重量', 'weight') + header('价值', 'value') + '<th scope="col">从哪来</th></tr></thead><tbody>' +
-      all.map(([f, i], idx) => '<tr data-item="' + esc(f) + '"' + (idx === 0 ? ' class="top"' : '') + '><td>' + itemLink(f) + '</td>' + cell(value(i, 'main')) + pc.map((k) => cell(value(i, 'p:' + k), true)).join('') + cell(value(i, 'weight')) + cell(value(i, 'value')) + '<td>' + esc(from(i)) + '</td></tr>').join('') + '</tbody></table></div>';
+      all.map(([f, i], idx) => '<tr data-item="' + esc(f) + '"' + (idx === 0 ? ' class="top"' : '') + '><td>' + nameCell(f, i) + '</td>' + cell(value(i, 'main')) + pc.map((k) => cell(value(i, 'p:' + k), true)).join('') + cell(value(i, 'weight')) + cell(value(i, 'value')) + '<td>' + esc(from(i)) + '</td></tr>').join('') + '</tbody></table></div>';
   }
   function bindEquipmentSort() {
     const table = document.getElementById('equipment-compare');
