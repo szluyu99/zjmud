@@ -658,6 +658,8 @@ async function zjmudExtras(page, ctx) {
     const jjRows = await p3.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 门派竞技 列出所有门派赛场', jjOk && jjRows >= 18 && /21:0\d/.test(jjTxt) && /18 岁/.test(jjTxt), 'rows=' + jjRows);
     check('zjmud: wiki 门派竞技 写明赛制、首席奖励与论剑称号', /首席弟子/.test(jjTxt) && /30 金币存款/.test(jjTxt) && /最多打 7 轮/.test(jjTxt) && /无双/.test(jjTxt) && /ljshop/.test(jjTxt) && /21:29 后判「势均力敌/.test(jjTxt), '');
+    const jjM = await p3.evaluate(() => ({ ph: document.querySelector('#q').placeholder, card: getComputedStyle(document.querySelector('main table.cardtbl tbody tr')).display, kv: /报名窗口/.test(document.querySelector('main .kv')?.innerText || '') }));
+    check('zjmud: wiki 手机上门派竞技用卡片列表，顶栏搜索提示不截断', jjM.ph === '搜索' && jjM.card === 'block' && jjM.kv, JSON.stringify(jjM));
     await ctx5.close();
   }
 

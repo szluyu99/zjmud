@@ -8208,16 +8208,16 @@ function changesPage() {
     const when = (x) => WD[x.day] + ' ' + window_(x);
     let h = '<h2>门派竞技</h2><div class="muted">' + J.arenas.length + ' 套门派竞技场、' + rooms + ' 间比武房。时间和门槛都写在 ' +
       '<code>include/huodong.h</code> 和 <code>include/jjenter.h</code> 里，下面照源码写。</div>';
-    h += '<div class="cards2">' +
-      '<div class="c2"><b>' + esc(WD[J.day] + ' ' + window_(J)) + '</b><span>报名窗口：源码判断「星期对、' + J.hour + ' 点、分钟 ≤ ' + mm(J.pre) + '」，开赛后自动进比武房</span></div>' +
-      '<div class="c2"><b>' + (J.arenas[0] && J.arenas[0].age ? J.arenas[0].age + ' 岁' : '—') + ' / 经验 ' + (J.arenas[0] && J.arenas[0].exp ? (J.arenas[0].exp / 10000) + ' 万' : '—') + '</b><span>报名门槛：还必须是本门弟子</span></div>' +
-      '<div class="c2"><b>离开就作废</b><span>进了竞技场再走出去，报名自动取消，得重新报</span></div>' +
-      '</div>';
-    h += section('每家门派一套，点名字进去看比武房', '<table><thead><tr><th>门派</th><th class="n">比武房</th><th>入口</th><th></th></tr></thead><tbody>' +
+    h += kv([
+      ['报名窗口', esc(WD[J.day] + ' ' + window_(J)) + '；源码判断「星期对、' + J.hour + ' 点、分钟 ≤ ' + mm(J.pre) + '」，开赛后自动进比武房'],
+      ['门槛', (J.arenas[0] && J.arenas[0].age ? J.arenas[0].age + ' 岁' : '—') + '、经验 ' + (J.arenas[0] && J.arenas[0].exp ? (J.arenas[0].exp / 10000) + ' 万' : '—') + '，还必须是本门弟子'],
+      ['离开', '进了竞技场再走出去，报名自动取消，得重新报'],
+    ]);
+    h += section('每家门派一套，点名字进去看比武房', '<table class="cardtbl"><thead><tr><th>门派</th><th class="n">比武房</th><th>入口</th><th></th></tr></thead><tbody>' +
       J.arenas.map((a) => {
         const r = D.rooms && D.rooms[a.enter];
         const nm = a.group ? a.fam + '（另设一处在 /' + esc(a.dir.split('/').slice(-2).join('/')) + '）' : a.fam;
-        return '<tr><td><b>' + esc(nm) + '</b></td><td class="n">' + a.rooms.length + '</td><td>' + (r ? roomLink(a.enter) : '<code>' + esc(a.enter) + '</code>') + '</td>' +
+        return '<tr><td><b>' + esc(nm) + '</b></td><td class="n" data-l="比武房">' + a.rooms.length + '</td><td data-l="入口">' + (r ? roomLink(a.enter) : '<code>' + esc(a.enter) + '</code>') + '</td>' +
           '<td>' + (r && r.go ? goBtn(a.enter, '带我去').replace(/data-go="[^"]*"/, 'data-go="' + esc(['fly ' + r.go.fly].concat(r.go.steps, ['jjsign']).join(';')) + '"') : '<span class="muted">' + esc(a.cmd || '') + '</span>') + '</td></tr>';
       }).join('') + '</tbody></table>');
     if (J.lunjian) {
@@ -11176,6 +11176,10 @@ function changesPage() {
       if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { e.preventDefault(); $('#q').focus(); }
     });
     const q = $('#q');
+    // 手机顶栏放不下长提示，别把「人物」截成半个字
+    const qPh = () => { q.placeholder = matchMedia('(max-width: 560px)').matches ? '搜索' : '搜武功、人物、物品、地点、帮助'; };
+    qPh();
+    addEventListener('resize', qPh);
     const queueSearch = () => {
       clearTimeout(t);
       const v = q.value.trim();
