@@ -2314,7 +2314,7 @@
       })) : '') +
       showWhere(i.found, '地上能捡到') +
       ((i.randFound || []).length ? section('在这些房间随机刷出', '<table>' + i.randFound.map((r) => '<tr><td>' + roomLink(r) + '</td><td>' + goBtn(r, '去') + '</td></tr>').join('') + '</table><p class="muted">房间每次加载会从一份名单里随机刷出，不是固定摆在地上。</p>') : '') +
-      ((i.fishAt || []).length ? section('在哪能钓到', '<table>' + i.fishAt.map((r) => '<tr><td>' + roomLink(r) + '</td><td>' + goBtn(r, '去') + '</td></tr>').join('') + '</table><p class="muted">这些房间的 <code>resource/fish</code> 名单里有它；要带钓竿和鱼饵（<code>diao gan</code>、<code>yu er</code>）才能钓。</p>') : '') +
+      ((i.fishAt || []).length ? section('在哪能钓到', '<table>' + i.fishAt.map((r) => '<tr><td>' + roomLink(r) + '</td><td>' + goBtn(r, '去') + '</td></tr>').join('') + '</table><p class="muted">这些房间的 <code>resource/fish</code> 名单里有它；要带钓竿和鱼饵（<code>diao gan</code>、<code>yu er</code>）才能钓。拉杆时机、经验窗口和鱼会烂的细节见<a href="#/fishing">钓鱼</a>。</p>') : '') +
       (i.partOf ? section('怎么分割到', '<p class="muted">先从 ' + partLink(i.partOf.f) + ' 上取：源码数据表里这一部位对应「' + esc(i.partOf.v) + '」，要有那具尸体／猎物，再对它 <code>cut</code> 下这个部位；最好用刀剑类利器，空手需要基本内功 90 以上。</p>') : '') +
       (i.pointsShop ? section('在哪兑换', '<p class="muted">在 ' + (D.rooms[i.pointsShop.f] ? roomLink(i.pointsShop.f) : npcLink(i.pointsShop.f)) + ' 用 ' + esc(i.pointsShop.v) + (D.rooms[i.pointsShop.f] ? ' 兑换；进游戏看这间房的兑换指令。' : ' 兑换，先问价再换。') + '</p>') : '') +
       ((i.orig && (i.orig.length || !mallItem)) ? section('从哪来（源码反查）', itemTracedNote(f, i) + origHtml(i.orig) + (() => {
@@ -2429,9 +2429,59 @@
       '<div class="tw"><table class="cardtbl"><thead><tr><th>名字</th><th>各份文件、位置与门派</th></tr></thead><tbody id="samenpc-body">' + rows + '</tbody></table></div>';
   }
 
+  // 钓鱼在源码里只有一根钓竿、一包鱼饵和一个 draw 时机判定；没有钓鱼技能，也没有鱼的稀有度权重。
+  // 这一页把散在 clone/misc/diaogan.c、clone/fish/*、7 个房间 resource/fish 名单里的东西拼起来。
+  function fishingPage() {
+    const spots = Object.keys(D.rooms).filter((f) => (D.rooms[f].fish || []).length).map((f) => {
+      const r = D.rooms[f];
+      const reg = Object.entries(D.regions).find(([, x]) => (x.rooms || []).includes(f));
+      return { f, name: r.s || f, reg: reg ? (reg[1].name || reg[0]) : '', fish: [...new Set(r.fish || [])] };
+    }).sort((a, b) => a.reg.localeCompare(b.reg, 'zh') || a.name.localeCompare(b.name, 'zh'));
+    const species = [...new Set(spots.flatMap((s) => s.fish))];
+    const fishFiles = Object.keys(D.items).filter((k) => k.indexOf('/clone/fish/') === 0);
+    const unused = fishFiles.filter((k) => species.indexOf(k) < 0);
+    const rod = D.items['/clone/misc/diaogan'];
+    const bait = D.items['/clone/misc/yuer'];
+    const fire = D.items['/d/xingxiu/obj/fire'];
+    const wood = D.items['/clone/misc/wood'];
+    const sellers = (it) => ((it && it.sold) || []).slice(0, 6).map((f) => npcLink(f)).join('、');
+    const spotRows = spots.map((s) => '<tr data-s="' + esc((s.name + ' ' + s.reg + ' ' + s.f).toLowerCase()) + '">' +
+      '<td data-l="区域">' + esc(s.reg || '—') + '</td><td data-l="房间">' + roomLink(s.f) + '<br><span class="muted"><code>' + esc(s.f) + '</code></span></td>' +
+      '<td data-l="能钓到">' + s.fish.map((k) => itemLink(k)).join('、') + '</td></tr>').join('');
+    const fishRows = fishFiles.sort().map((k) => {
+      const i = D.items[k];
+      const inRooms = spots.filter((s) => s.fish.indexOf(k) >= 0);
+      return '<tr><td>' + itemLink(k) + '</td><td class="muted"><code>' + esc(k) + '</code></td><td>' +
+        (inRooms.length ? inRooms.map((s) => roomLink(s.f)).join('、') + '<br><span class="muted">每处名单里 ' + (100 / inRooms[0].fish.length).toFixed(0) + '% 左右</span>' : '<span class="muted">没有任何房间的 <code>resource/fish</code> 名单写它</span>') +
+        '</td></tr>';
+    }).join('');
+    return '<h2>钓鱼</h2><div class="muted">源码里的钓鱼只有三步：拿着钓竿在能钓鱼的房间下杆，等浮子动，及时拉杆。没有钓鱼技能判定，也没有鱼的稀有度权重——每个钓点的名单是等概率随机取一种。全库共 <b>' + spots.length + '</b> 处钓点、<b>' + species.length + '</b> 种鱼。</div>' +
+      section('怎么钓', '<ol>' +
+        '<li><b>准备</b>：身上带钓竿（<code>diao gan</code>）和至少一块鱼饵（<code>yu er</code>）。钓竿注册了 <code>fish</code> 和 <code>draw</code> 两个命令，放在身上才生效。</li>' +
+        '<li><b>下杆</b>：在房间的 <code>resource/fish</code> 名单非空时输入 <code>fish</code>。没名单会提示「这里看不出有鱼的样子」；没鱼饵、正在忙或正在打斗都不行。每次下杆消耗一块鱼饵。</li>' +
+        '<li><b>等浮子</b>：源码分阶段随机，浮子先轻震，再剧震或左右摇；到了第 2 阶段起拉杆才会钓上东西。程序在第 2 阶段有 2/3 概率自动帮你拉一次，自动拉到时鱼必上钩。</li>' +
+        '<li><b>拉杆</b>：输入 <code>draw diao gan</code>（只写 <code>draw</code> 会提示「你要拉什么？」）。第 1 阶段就拉，钩上的鱼饵还在，只是白等一轮；第 4 阶段才拉，鱼已经跑了，这次下杆的鱼饵白搭。</li>' +
+        '<li><b>继续</b>：拉完会自动再下杆，直到你移动、被打断或主动停手；钓上的鱼直接放进背包。</li></ol>') +
+      section('钓点与鱼', '<div class="tw"><table class="cardtbl"><thead><tr><th>区域</th><th>房间</th><th>能钓到</th></tr></thead><tbody>' + spotRows + '</tbody></table></div>' +
+        '<p class="muted">名单里每种鱼等概率：一个房间列 4 种，就是各 25%。名单来自房间文件里的 <code>set("resource/fish", ({...}))</code>。</p>') +
+      section('五种鱼文件', '<div class="tw"><table class="cardtbl"><thead><tr><th>鱼</th><th>源码文件</th><th>出现的钓点</th></tr></thead><tbody>' + fishRows + '</tbody></table></div>' +
+        (unused.length ? '<p class="muted">' + unused.map((k) => itemLink(k)).join('、') + ' 的源码文件在，但没有任何房间把它写进钓鱼名单，静态看钓不到。</p>' : '')) +
+      section('钓上来之后：会死、会烂、可以烤', '<p>鱼离水后 <code>60 + random(60)</code> 秒翻白肚，名字变成「死鱼」，价钱减半；再过 <code>30 + random(30)</code> 秒腐烂成「烂鱼」，价钱归零；再过 <code>20 + random(20)</code> 秒消失。烂鱼不能烤，也不能卖（卖鱼时对象直接销毁）。</p>' +
+        '<p>把鱼放在篝火上 <code>kao yu</code> 可以烤成<a href="#/item/%2Fclone%2Ffood%2Ffish">烤鱼</a>：4 口、每口 30 点食物。篝火不是房间自带的，要先点着：拿<a href="#/item/%2Fd%2Fxingxiu%2Fobj%2Ffire">火折</a>对木材、大树枝、木柴这类可燃物输入 <code>dian</code> 或 <code>light</code>，生成一堆篝火，约 40–70 秒后熄灭。房间已经够热（<code>warm ≥ 40</code>）时点不着。</p>') +
+      section('经验与潜能', '<p>只有经验在 <b>30000–100000</b>（含两端）之间时，每钓上一条才加 <code>5 + random(10)</code> 点经验（5–14），潜能加经验的四分之一（向下取整），且不超过当前潜能上限。低于 30000 或高于 100000 仍然能钓、能拿鱼，只是不再涨经验，源码会直接继续下杆。</p>') +
+      section('在哪买', kv([
+        ['钓竿', rod ? '标价 ' + rod.value + ' 文；' + (sellers(rod) || '源码没写商人') : '源码里没有这件物品'],
+        ['鱼饵', bait ? '标价 ' + bait.value + ' 文；' + (sellers(bait) || '源码没写商人') + '。不可卖店' : '源码里没有这件物品'],
+        ['火折', fire ? '标价 ' + fire.value + ' 文；' + (sellers(fire) || '源码没写商人') + '；一支默认 10 次' : '源码里没有这件物品'],
+        ['木材', wood ? '标价 ' + wood.value + ' 文；' + (sellers(wood) || '源码没写商人') : '源码里没有这件物品'],
+        ['大树枝', '城郊、佛山、杭州山路、苏州虎丘等地地上能捡到，详见物品页'],
+        ['木柴', '白驼山樵夫身上带着'],
+      ])) +
+      '<p class="muted">源码回链：<a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/clone/misc/diaogan.c">clone/misc/diaogan.c</a> · <a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/clone/fish/fish.h">clone/fish/fish.h</a> · <a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/clone/misc/needfire.c">clone/misc/needfire.c</a></p>';
+  }
+
   function specialPage() {
-    const S = [
-      ['agile', '如鬼似魅', '主动', '60–89 秒内躲闪 +身法值；体力 ≥80，消耗气血 40+random(40)；不能叠加', 'special agile'],
+    const S = [      ['agile', '如鬼似魅', '主动', '60–89 秒内躲闪 +身法值；体力 ≥80，消耗气血 40+random(40)；不能叠加', 'special agile'],
       ['hatred', '杀气', '主动', '60–89 秒内伤害和空手伤害 +30／38／42／48（按性格：光明磊落／狡黠多变／心狠手辣／阴险奸诈）；体力 ≥80，消耗气血 40+random(40)；不能叠加', 'special hatred'],
       ['power', '天神降世', '主动', '60–89 秒内命中 +臂力值；体力 ≥80，消耗气血 40+random(40)；不能叠加', 'special power'],
       ['self', '小周天运转', '主动', '非战斗、气血低于有效上限时，消耗精神 60+random(20)，回复气血 = 根骨×10，之后忙 1–5 秒', 'special self'],
@@ -3895,7 +3945,7 @@
       section('钓鱼：钓点、浮标和烤鱼', '<p>全库有 <b>' + fishSpots.length + '</b> 个钓点、<b>' + fishKinds.length + '</b> 种鱼。先在长安找 ' + npcLink(F.vendor || '/d/changan/npc/liu') + ' 买齐工具：' + itemLink(F.rod) + ' ' + fPrice(F.rod, '2,000') + ' 文、' + itemLink(F.bait) + ' ' + fPrice(F.bait, '7') + ' 文/份、' + itemLink(F.fire) + ' ' + fPrice(F.fire, '100') + ' 文（可点 ' + (F.fireUses || 10) + ' 次火）、' + itemLink(F.wood) + ' ' + fPrice(F.wood, '10') + ' 文/捆。</p>' +
         '<ul class="plainlist">' +
           '<li>带钓竿和至少 1 份鱼饵，走到有鱼的房间输入 <code>fish</code>：每次下竿消耗 1 份鱼饵，然后进入忙状态。</li>' +
-          '<li>浮标分阶段：刚动就 <code>draw diao gan</code> 会白费鱼饵；浮标开始上下／左右晃（第 2–3 阶段）拉杆才能钓到；到了第 4 阶段还没拉，鱼就跑了。源码在第 2 阶段有 ' + fAuto + ' 概率自动帮你拉杆。</li>' +
+          '<li>浮标分阶段：刚动就 <code>draw diao gan</code> 会白等一轮，钩上的鱼饵还在；浮标开始上下／左右晃（第 2–3 阶段）拉杆才能钓到；到了第 4 阶段还没拉，鱼就跑了。源码在第 2 阶段有 ' + fAuto + ' 概率自动帮你拉杆。完整钓点、鱼种和鱼会烂的细节见<a href="#/fishing">钓鱼</a>页。</li>' +
           '<li>钓到的鱼按重量算价值：重量 ' + fWeightLo + '–' + fWeightHi + '，价值 = 重量 ÷ ' + fValueDiv + '，约 ' + fValLo + '–' + fValHi + ' 文。活鱼 ' + fDieLo + '–' + fDieHi + ' 秒后死掉，再 ' + fDecayLo + '–' + fDecayHi + ' 秒腐烂，' + fVanishLo + '–' + fVanishHi + ' 秒后消失。</li>' +
           '<li>经验只在实战经验 ' + (F.expMin || 30000).toLocaleString('en-US') + '–' + (F.expMax || 100000).toLocaleString('en-US') + ' 之间给：每条 ' + fGainLo + '–' + fGainHi + ' 经验和 ' + fPotLo + '–' + fPotHi + ' 潜能；不在这个区间仍然能钓到鱼，但不涨经验。钓完会自动再下竿。</li>' +
           '<li>烤鱼：用火折 <code>dian mu cai</code>（或大树枝）点起篝火，再 <code>kao 鱼</code>，得到 ' + (F.cooked?.food || 4) + ' 口、每口 ' + (F.cooked?.supply || 30) + ' 点食物的' + (D.items[F.cooked?.path] ? itemLink(F.cooked.path) : '烤鱼') + '。</li>' +
@@ -10049,6 +10099,7 @@ function changesPage() {
     ['medicine', '丹药与药效', '丹药 药效 回复 内力上限 悟性 解毒 冷却', '丹药的实际回复量、上限、属性和限制'],
     ['special', '天赋特技', '特技 special 天赋 杀气 驻颜 鬼脉 鸿运', '出生随机获得的特技与效果'],
     ['food', '食物与饮水', '食物 饮水 饥饿 口数 酒袋 菜', '每口回复多少、能吃几口、哪里有卖'],
+    ['fishing', '钓鱼', '钓鱼 fish draw 钓竿 鱼饵 鲤鱼 鲫鱼 青鱼 草鱼 龙虾 烤鱼', '钓点、鱼种、拉杆时机、经验窗口和鱼会烂'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10270,7 +10321,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'fishing' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11073,6 +11124,7 @@ function changesPage() {
       ['medicine', '丹药效果', '回复量、上限、属性与使用限制'],
       ['special', '天赋特技', '出生随机获得的特技与效果'],
       ['food', '食物饮水', '每口回复多少、能吃几口'],
+      ['fishing', '钓鱼', '钓点、鱼种、拉杆时机与经验窗口'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -11366,14 +11418,14 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
-    { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
+    { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
@@ -11573,6 +11625,7 @@ function changesPage() {
       case 'medicine': html = medicinePage(); break;
       case 'special': html = specialPage(); break;
       case 'food': html = foodPage(); break;
+      case 'fishing': html = fishingPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
       case 'samenpcs': html = sameNpcsPage(); break;
       case 'rank': html = rankPage(prm.get('g') || '', prm.get('f') || ''); break;

@@ -185,8 +185,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 物品页链接同名的其他几件',
     /布衣/.test(clothTxt) && /同名的其他几件/.test(clothTxt) && /看同名物品对照/.test(clothTxt),
     clothTxt.slice(0, 180));
-  const sameNpcTxt = await open('/samenpcs');
-  const sameNpcRows = await pg.evaluate(() => document.querySelectorAll('#samenpc-body tr').length);
+  const fishTxt = await open('/fishing');
+  check('zjmud: 钓鱼页列出钓点、鱼种、拉杆时机和经验窗口',
+    /钓鱼/.test(fishTxt) && /钓点与鱼/.test(fishTxt) && /龙虾/.test(fishTxt) && /25%/.test(fishTxt) && /30000–100000/.test(fishTxt) && /draw diao gan/.test(fishTxt) && /烤鱼/.test(fishTxt),
+    fishTxt.slice(0, 200));
+  const sameNpcTxt = await open('/samenpcs');  const sameNpcRows = await pg.evaluate(() => document.querySelectorAll('#samenpc-body tr').length);
   check('zjmud: 同名人物页把同名不同文件并列',
     /同名人物对照/.test(sameNpcTxt) && sameNpcRows >= 100 && /店小二/.test(sameNpcTxt) && /小贩/.test(sameNpcTxt),
     'rows=' + sameNpcRows + ' ' + sameNpcTxt.slice(0, 140));
@@ -202,7 +205,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'npcs', 'samenpcs', 'items', 'sameitems', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'npcs', 'samenpcs', 'items', 'sameitems', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
