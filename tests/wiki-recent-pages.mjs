@@ -202,7 +202,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 弓的物品页链到弓箭页', /短弓/.test(bowTxt) && /#\/archery/.test(await pg.content()), bowTxt.slice(0, 140));
   const oddTxt = await open('/oddjobs');
   check('zjmud: 冷门手艺页写清针灸、包扎、擦鞋和驱蜂的判定',
-    /冷门手艺与小道具/.test(oddTxt) && /针灸/.test(oddTxt) && /tear/.test(oddTxt) && /擦鞋/.test(oddTxt) && /驱蜂/.test(oddTxt) && /姚春/.test(oddTxt) && /blood_soaked/.test(oddTxt),
+    /冷门手艺与小道具/.test(oddTxt) && /针灸/.test(oddTxt) && /tear/.test(oddTxt) && /擦鞋/.test(oddTxt) && /驱蜂/.test(oddTxt) && /姚春/.test(oddTxt) && /blood_soaked/.test(oddTxt) && /化尸粉/.test(oddTxt) && /布阵箱/.test(oddTxt) && /九阳真经/.test(oddTxt),
     oddTxt.slice(0, 220));
   const healTxt2 = await open('/heal');
   check('zjmud: 恢复页链到冷门手艺', /#\/oddjobs/.test(await pg.content()), healTxt2.slice(0, 100));
@@ -231,7 +231,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     h: /秘籍与读书/.test(bookTxt), wood: /十八木偶/.test(bookTxt), lvl: /60 → 99 级/.test(bookTxt),
     lit: /literate/.test(bookTxt), src: /study\.c/.test(bookTxt), rows: bookRows >= 140,
     special: /自己写读书命令的三本书/.test(bookTxt) && /自宫/.test(bookTxt) && /武穆遗书/.test(bookTxt),
-    srcmore: /问话给/.test(bookTxt) && /标价/.test(bookTxt),
+    srcmore: /问话给/.test(bookTxt) && /标价/.test(bookTxt) && /十八泥偶可以捏成木偶/.test(bookTxt) && /大悲老人/.test(bookTxt),
   };
   check('zjmud: 秘籍页按武功列出可读等级、门槛和每行耗神',
     bookBool.h && bookBool.wood && bookBool.lvl && bookBool.lit && bookBool.src && bookBool.rows && bookBool.special && bookBool.srcmore,

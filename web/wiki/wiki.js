@@ -2566,7 +2566,14 @@
         '<li>只能对<b>正在交手的对手</b> <code>qufeng &lt;对手&gt;</code>；禁战斗房间不行，忙的时候不行。耗精神 <code>max(30, 30×对手经验÷自己经验)</code>。</li>' +
         '<li>你基本内功 +15 必须高于对手内功，否则蜂群不起作用。对手驱蜂术达到你驱蜂术的 2/3 时，<code>random(你的驱蜂术)</code> 判定通过就能把蜂群喝退。</li>' +
         '<li>成功时伤害档位 <code>steps = (你驱蜂术−对手驱蜂术)÷10</code>，夹在 2–6 之间：对手掉 <code>steps×5</code> 精神、<code>steps×6</code> 气血，并被忙 3 秒。</li></ul>') +
-      '<p class="muted">源码：<code>d/beijing/obj/yinzhen.c</code>、<code>inherit/armor/cloth.c</code>、<code>clone/misc/bandage.c</code>、<code>clone/misc/brush.c</code>、<code>clone/misc/shoeshine.c</code>、<code>d/gumu/obj/ping.c</code>、<code>kungfu/skill/qufeng.c</code>。</p>';
+      section('几件小道具', '<ul class="plainlist">' +
+        '<li><b>' + (D.items['/clone/misc/dust'] ? itemLink('/clone/misc/dust') : '化尸粉') + '</b>（' + npcLink('/d/city/npc/huoji') + ' 卖，50 文）：<code>dissolve &lt;尸体&gt;</code> 只能化尸体、身体部位和人头，直接把目标销毁；源码里没扣自己，一包可以反复用。</li>' +
+        '<li><b>' + (D.items['/clone/misc/gaoyao'] ? itemLink('/clone/misc/gaoyao') : '狗皮膏药') + '</b>（' + npcLink('/d/huanghe/npc/huoji') + ' 卖，5,000 文）：<code>tie</code> 一贴，要求当前气血上限低于最大值；回 50 点气血上限、忙 2 秒，膏药本身用掉。</li>' +
+        '<li><b>' + (D.items['/d/taohua/obj/xiang'] ? itemLink('/d/taohua/obj/xiang') : '布阵箱') + '</b>（桃花岛·道具房，5 次）：<code>array &lt;人&gt;</code>，要求奇门五行 ≥100、对方不忙、不在禁战斗房间；耗精神 <code>max(30, 30×(对方经验+10000)÷(自己经验+10000))</code>。对方 <code>random(你的奇门五行) &lt; 对方奇门五行÷2</code> 就破阵；否则掉 <code>steps×10</code> 精神并忙 1–steps 秒，<code>steps=(你−对方)÷10</code> 夹在 2–8，同时直接开打。</li>' +
+        '<li><b>' + (D.items['/d/tianlongsi/obj/xianglu'] ? itemLink('/d/tianlongsi/obj/xianglu') : '香炉') + '</b>（天龙寺·兜率大士院，固定在地上不能拿）：带香 <code>pushin xiang</code>；如果身上有 <code>marks/dian_temp</code> 标记，约一半机会从香灰里扒出一个盒子，否则只上一柱香。</li>' +
+        '<li><b>' + (D.items['/d/mingjiao/obj/bag'] ? itemLink('/d/mingjiao/obj/bag') : '油布包') + '</b>：给明教大白猿做手术（手里要刀剑类兵器、带鱼骨）后从它腹中取出；<code>open</code>／<code>unpack</code>／<code>dakai</code> 打开，得到' + (D.items['/clone/book/jiuyang-book'] ? itemLink('/clone/book/jiuyang-book') : '「九阳真经」') + '（内功 30–180 级，读书门槛见<a href="#/books">秘籍与读书</a>）。</li>' +
+        '</ul>') +
+      '<p class="muted">源码：<code>d/beijing/obj/yinzhen.c</code>、<code>inherit/armor/cloth.c</code>、<code>clone/misc/bandage.c</code>、<code>clone/misc/brush.c</code>、<code>clone/misc/shoeshine.c</code>、<code>d/gumu/obj/ping.c</code>、<code>kungfu/skill/qufeng.c</code>、<code>clone/misc/dust.c</code>、<code>clone/misc/gaoyao.c</code>、<code>d/taohua/obj/xiang.c</code>、<code>d/tianlongsi/obj/xianglu.c</code>、<code>d/mingjiao/obj/bag.c</code>。</p>';
   }
 
   function musicPage() {
@@ -2708,6 +2715,7 @@
           '<td data-l="每次涨">兵法 +1+random(悟性÷2)</td></tr>' +
         '</tbody></table></div>' +
         '<p class="muted">葵花宝典还有走火风险：辟邪剑法 >10 时，根骨判定不过再判 1/100，最大内力会掉 10+random(10)；鬼脉有 2/3 机会避开。精神低于 60 时它会自动让你吃护心丹、等 20 秒再继续。降龙十八掌秘笈源码里有一段「降龙十八掌 &lt;80 读不懂」，但整段被注释掉了，实际不检查。</p>') +
+      section('十八泥偶可以捏成木偶', '<p>' + (D.items['/clone/book/18niou'] ? itemLink('/clone/book/18niou') : '十八泥偶') + '（' + npcLink('/d/guiyun/npc/dabei') + ' 身上）本身能读到基本内功 30–59 级；拿在手里输入 <code>nie niou</code>，会把外层泥粉剥掉、变成' + (D.items['/clone/book/18muou'] ? itemLink('/clone/book/18muou') : '十八木偶') + '，后者能接着读到 60–99 级。捏开是不可逆的，先读完再捏。</p>') +
       section('全部秘籍', '<form class="searchbar" id="book-form"><input id="book-q" type="search" placeholder="按书名、武功或文件筛，例如：木偶、force、/clone/book"><button type="submit">筛选</button></form>' +
         '<p class="muted">当前 <b id="book-count">' + books.length + '</b> 本。出处写「资料里没有直接来源」的，可能是运行时生成、问话或还没识别到的路径，不代表游戏里拿不到，见<a href="#/gap">缺口说明</a>。</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>秘籍</th><th>武功</th><th>可读等级</th><th>门槛</th><th>每行</th><th>出处</th></tr></thead><tbody id="book-body">' + rows + '</tbody></table></div>');
