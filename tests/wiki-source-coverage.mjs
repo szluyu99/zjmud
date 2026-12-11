@@ -94,7 +94,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
       !tracedItems.length || itemNote.includes(traceExpected), {traceExpected, itemNote});
     if (tracedItems.length) {
       await page.goto(base + 'wiki/?g=zjmud#/items?f=traced');
-      await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '反查到出处', null, {timeout: 12000});
+      await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('反查到出处'), null, {timeout: 12000});
       const tracedTxt = await page.locator('main').innerText();
       check('wiki: the traced-only item list explains which kinds of references remain instead of a generic note',
         /没有解析到玩家可重复获取的入口/.test(tracedTxt) && tracedTxt.includes(traceExpected), {traceExpected, tracedTxt: tracedTxt.slice(0, 220)});
@@ -233,7 +233,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
       /寻找物品任务（\d+ 件）/.test(questPageTxt) && /送货任务（\d+ 件）/.test(questPageTxt) && /探索任务（\d+ 件）/.test(questPageTxt) &&
       spawnCounts.every((n) => questPageTxt.includes('（' + n + ' 件）')) && /quest\/search|quest\/deliver|quest\/explore/.test(questPageTxt), {spawnN, spawnCounts});
     await page.goto(base + 'wiki/?g=zjmud#/items?f=questspawn');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '任务生成', null, {timeout: 12000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('任务生成'), null, {timeout: 12000});
     const spawnListTxt = await page.locator('main').innerText();
     check('wiki: the quest-spawned item filter lists every task object and explains it is not shop stock',
       spawnListTxt.includes('筛出 ' + spawnN + ' 件') && /不是固定商店货/.test(spawnListTxt), {spawnN});
@@ -355,12 +355,12 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     ]) {
       const n = Object.values(items).filter(pred).length;
       await page.goto(base + 'wiki/?g=zjmud#/items?f=' + f);
-      await page.waitForFunction((x) => document.querySelector('main .chips a.on')?.textContent === x, label, {timeout: 15000});
+      await page.waitForFunction((x) => (document.querySelector('main .chips a.on')?.textContent || '').startsWith(x), label, {timeout: 15000});
       const t = await page.locator('main').innerText();
       check('wiki: the item filter ' + f + ' lists exactly the items with that source', t.includes('筛出 ' + n + ' 件') && why.test(t), {f, n, t: t.slice(0, 200)});
     }
     await page.goto(base + 'wiki/?g=zjmud#/items?f=planbuy');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '计划购买', null, {timeout: 15000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('计划购买'), null, {timeout: 15000});
     const listMetas = await page.evaluate(() => [...document.querySelectorAll('main a.row .s')].map((x) => x.textContent.trim()));
     check('wiki: item rows do not start with a dangling separator', listMetas.length > 0 && listMetas.every((m) => !m.startsWith('·')), listMetas.slice(0, 4));
     const fishPlan = await planOf('草鱼');
@@ -416,7 +416,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
       Number(noatM[5]) === noatRef - noatMk && Number(noatM[6]) === noatAll - noatRand - noatRef - noatZero && Number(noatM[7]) === noatZero,
       {shown: noatM && noatM.slice(1), noatAll, noatRef, noatRand, noatMk, noatZero});
     await page.goto(base + 'wiki/?g=zjmud#/npcs?f=dead');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '残留模板', null, {timeout: 12000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('残留模板'), null, {timeout: 12000});
     const deadNpcRows = await page.evaluate(() => [...document.querySelectorAll('main a.row[href^="#/npc/"]')].map((a) => decodeURIComponent(a.getAttribute('href').slice('#/npc/'.length))));
     const deadNpcTxt = await page.locator('main').innerText();
     check('wiki: the NPC template filter lists only zero-reference people and says zero references is not proof they never appear',
@@ -606,12 +606,12 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
       /房间生成/.test(npcGen) && /liandan_lin/.test(npcGen) && /不代表一定按这个方式出现/.test(npcGen) && !/不代表一定掉\/一定给/.test(npcGen), npcGen.slice(0, 220));
     const orphanExpect = unknownItems.filter(([, it]) => it.refAny).map(([id]) => id);
     await page.goto(base + 'wiki/?g=zjmud#/items?f=orphan');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '未反查到出处', null, {timeout: 12000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('未反查到出处'), null, {timeout: 12000});
     const orphanItems = await page.evaluate(() => [...document.querySelectorAll('main a.row[href^="#/item/"]')].map((a) => decodeURIComponent(a.getAttribute('href').slice('#/item/'.length))));
     check('wiki: the orphan filter lists only items mentioned elsewhere but never spawned', orphanItems.length === orphanExpect.length && orphanItems.every((id) => orphanExpect.includes(id)) && !/残留·拿不到|全库没有任何文件会产生/.test(await page.locator('main').innerText()));
     const deadExpect = new Set(unknownItems.filter(([, it]) => !it.refAny).map(([id]) => id));
     await page.goto(base + 'wiki/?g=zjmud#/items?f=dead');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '残留模板', null, {timeout: 12000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('残留模板'), null, {timeout: 12000});
     const deadItems = await page.evaluate(() => [...document.querySelectorAll('main a.row[href^="#/item/"]')].map((a) => decodeURIComponent(a.getAttribute('href').slice('#/item/'.length))));
     const deadTxt = await page.locator('main').innerText();
     check('wiki: the template filter lists zero-reference items without claiming they are definitely unobtainable', deadItems.length > 20 && deadItems.every((id) => deadExpect.has(id)) && /零引用不等于绝对拿不到/.test(deadTxt));
@@ -643,7 +643,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     const noteachShown = Number((await page.locator('main').innerText()).match(/筛出 (\d+) 门/)?.[1]);
     check('wiki: the no-teaching filter lists every skill without teaching, learn or books records', noteachShown === noTeaching, {shown: noteachShown, expected: noTeaching});
     await page.goto(base + 'wiki/?g=zjmud#/skills?f=dead');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '残留模板', null, {timeout: 12000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('残留模板'), null, {timeout: 12000});
     const deadSkillRows = await page.evaluate(() => [...document.querySelectorAll('main a.row[href^="#/skill/"]')].map((a) => decodeURIComponent(a.getAttribute('href').slice('#/skill/'.length))));
     const deadSkillTxt = await page.locator('main').innerText();
     check('wiki: the skill template filter lists only zero-reference skills and says zero references is not proof they are unlearnable',
@@ -1358,7 +1358,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     check('wiki: a vendor whose goods files are gone explains it instead of listing dead items',
       /物品文件已经找不到/.test(huojiText) && !/jinchuang/.test(huojiText), huojiText.slice(-160));
     await page.goto(base + 'wiki/?g=zjmud#/items?f=nosrc');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '无直接来源', null, {timeout: 12000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('无直接来源'), null, {timeout: 12000});
     const nosrcShown = Number((await page.locator('main').innerText()).match(/筛出 (\d+) 件/)?.[1]);
     check('wiki: items sold in the yuanbao shop are not counted as unknown source', nosrcShown === noDirect, {shown: nosrcShown, expected: noDirect});
     check('wiki: an item an ask actually creates counts as a known source', items['/d/city/wuguan/npc/obj/chutou']?.askGive === 1 && related(items['/d/city/wuguan/npc/obj/chutou'], '/d/city/wuguan/npc/obj/chutou'));
@@ -1451,7 +1451,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     check('wiki: a festival gift item counts as a known source', items['/clone/shizhe/yuebing1']?.eventGift === 1 && related(items['/clone/shizhe/yuebing1'], '/clone/shizhe/yuebing1'));
     const tracedExpected = Object.entries(items).filter(([id, i]) => !related(i, id) && (i.orig || []).length).length;
     await page.goto(base + 'wiki/?g=zjmud#/items?f=traced');
-    await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '反查到出处', null, {timeout: 12000});
+    await page.waitForFunction(() => (document.querySelector('main .chips a.on')?.textContent || '').startsWith('反查到出处'), null, {timeout: 12000});
     const tracedShown = Number((await page.locator('main').innerText()).match(/筛出 (\d+) 件/)?.[1]);
     check('wiki: traced items are exactly those without a direct source but with code references', tracedShown === tracedExpected, {shown: tracedShown, expected: tracedExpected});
     const itemChipCurrent = await page.evaluate(() => [...document.querySelectorAll('main .chips a[aria-current="true"]')].map((a) => a.textContent));

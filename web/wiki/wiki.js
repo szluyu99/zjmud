@@ -1904,21 +1904,25 @@
   };
   function items(f, page, sort) {
     const opts = [['', '全部'], ['秘籍', '秘籍'], ['武器', '武器'], ['防具', '防具'], ['食物', '食物'], ['材料', '药材'], ['quest', '师门奖励'], ['questspawn', '任务生成'], ['planbuy', '计划购买'], ['marry', '婚礼赠送'], ['killgive', '打倒交出'], ['recipe', '按药方配'], ['sold', '有卖'], ['nosrc', '无直接来源'], ['traced', '反查到出处'], ['orphan', '未反查到出处'], ['dead', '残留模板']];
-    let es = Object.entries(D.items);
-    if (f === 'questspawn') es = es.filter(([, i]) => i.questSpawn);
-    else if (f === 'planbuy') es = es.filter(([, i]) => !!i.planBuy);
-    else if (f === 'marry') es = es.filter(([, i]) => !!i.marryGift);
-    else if (f === 'killgive') es = es.filter(([, i]) => !!i.killGive);
-    else if (f === 'recipe') es = es.filter(([, i]) => !!i.recipe);
-    else if (f === 'sold') es = es.filter(([, i]) => (i.sold || []).length);
-    else if (f === '材料') es = es.filter(([, i]) => i.use && i.use.length);
-    else if (f === 'quest') es = es.filter(([, i]) => !!i.quest);
-    else if (f === 'nosrc') es = es.filter(([k, i]) => !hasSource(i, k));
-    else if (f === 'traced') es = es.filter(([k, i]) => !hasSource(i, k) && (i.orig || []).length);
-    else if (f === 'orphan') es = es.filter(([k, i]) => !hasSource(i, k) && !(i.orig || []).length && i.refAny);
-    else if (f === 'dead') es = es.filter(([k, i]) => !hasSource(i, k) && !(i.orig || []).length && !i.refAny);
-    else if (f === '秘籍') es = es.filter(([, i]) => !!i.book);
-    else if (f) es = es.filter(([, i]) => itemKind(i) === f);
+    const sel = (ff) => {
+      let r = Object.entries(D.items);
+      if (ff === 'questspawn') r = r.filter(([, i]) => i.questSpawn);
+      else if (ff === 'planbuy') r = r.filter(([, i]) => !!i.planBuy);
+      else if (ff === 'marry') r = r.filter(([, i]) => !!i.marryGift);
+      else if (ff === 'killgive') r = r.filter(([, i]) => !!i.killGive);
+      else if (ff === 'recipe') r = r.filter(([, i]) => !!i.recipe);
+      else if (ff === 'sold') r = r.filter(([, i]) => (i.sold || []).length);
+      else if (ff === '材料') r = r.filter(([, i]) => i.use && i.use.length);
+      else if (ff === 'quest') r = r.filter(([, i]) => !!i.quest);
+      else if (ff === 'nosrc') r = r.filter(([k, i]) => !hasSource(i, k));
+      else if (ff === 'traced') r = r.filter(([k, i]) => !hasSource(i, k) && (i.orig || []).length);
+      else if (ff === 'orphan') r = r.filter(([k, i]) => !hasSource(i, k) && !(i.orig || []).length && i.refAny);
+      else if (ff === 'dead') r = r.filter(([k, i]) => !hasSource(i, k) && !(i.orig || []).length && !i.refAny);
+      else if (ff === '秘籍') r = r.filter(([, i]) => !!i.book);
+      else if (ff) r = r.filter(([, i]) => itemKind(i) === ff);
+      return r;
+    };
+    let es = sel(f);
     if (sort === 'value') es.sort((a, b) => b[1].value - a[1].value || byName(a, b));
     else if (sort === 'weight') es.sort((a, b) => a[1].w - b[1].w || byName(a, b));
     else if (sort === 'damage') es.sort((a, b) => Math.max(...(b[1].dmg || [0, 0])) - Math.max(...(a[1].dmg || [0, 0])) || byName(a, b));
@@ -1952,7 +1956,7 @@
       : sort === 'armor' ? (i.arm != null ? '防御 ' + i.arm : '') : sort === 'weight' ? '重 ' + (i.w || 0)
       : sort === 'lv' ? (i.book ? '等级 ' + i.book.min + '→' + i.book.max : '') : '';
     return '<div class="phead"><h2>物品</h2><div class="muted">从武器、秘籍到一块干粮都在这里；点进去能看到谁卖、谁身上带着、谁倒下会掉。</div></div>' +
-      chips(opts, f, '#/items', sort) + sortLinks('#/items', f, [['value', '价值'], ['weight', '重量'], ['damage', '伤害'], ['armor', '防御']].concat(f === '秘籍' ? [['lv', '等级']] : []), sort) + pline('筛出 <b>' + es.length + '</b> 件（有人卖 <b>' + solN + '</b> 件），' + (SORT_NAME[sort] || '按名字排') + '。') + note + listPage(es, listBase('#/items', f, sort), page, ([k, i]) => {
+      chips(opts.map(([v, t]) => [v, t + ' ' + sel(v).length]), f, '#/items', sort) + sortLinks('#/items', f, [['value', '价值'], ['weight', '重量'], ['damage', '伤害'], ['armor', '防御']].concat(f === '秘籍' ? [['lv', '等级']] : []), sort) + pline('筛出 <b>' + es.length + '</b> 件（有人卖 <b>' + solN + '</b> 件），' + (SORT_NAME[sort] || '按名字排') + '。') + note + listPage(es, listBase('#/items', f, sort), page, ([k, i]) => {
         const meta = [
           i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '文' : i.value ? money(i.value) : '',
           WHERE_OF(i, k) || (i.orig ? sourceWord(i) : !hasSource(i, k) ? '来源不明' : ''),
