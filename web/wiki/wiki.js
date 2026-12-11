@@ -902,7 +902,7 @@
     const planKey = sameName.length ? id : s.name;
     return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
-      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : '') +
+      (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : '') +
       section('游戏里的说法', helpSkillArts(id, s)) +
       (sameName.length ? section('同名的另一门武功', '<p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><div class="tags">' + sameName.map(([k2]) => skLink(k2).replace('<a ', '<a class="tag" ') + ' <code>' + esc(k2) + '</code>').join('') + '</div>') : '') +
       section('门派', Object.keys(fams).length ? '<div class="tags">' + Object.keys(fams).map((n) => link('fam', n, n).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
@@ -2551,6 +2551,35 @@
         '<li>练习：<code>practice xuanyuan-arrow</code> 每次耗气血 70（要求气血 ≥80）；学习要求基本暗器 ≥20，且基本暗器等级不低于轩辕箭。资料里没有教这门或对应的书，只有 16 个 NPC 会。</li></ul>') +
       section('和师门任务的关系', '<p>师门「追杀」任务要求你拿出弓箭射杀目标；没箭就去' + roomLink('/d/city/datiepu') + '一带的铁匠处买。任务分段和奖励见<a href="#/shimen">师门任务</a>，任务物品链见<a href="#/questmap">任务链</a>。</p>') +
       '<p class="muted">源码：<code>clone/weapon/bow.c</code>、<code>clone/weapon/longbow.c</code>、<code>clone/weapon/crossbow.c</code>、<code>kungfu/skill/xuanyuan-arrow/baibu.c</code>。</p>';
+  }
+
+  // 乾坤大挪移：招架技能，看悟性上限、能把伤害挪走，绝招「大挪移」让对手打自己或打队友。
+  function qiankunPage() {
+    const bk = D.items['/clone/book/qiankun_book'];
+    return '<h2>乾坤大挪移</h2><div class="muted">' + skLink('qiankun-danuoyi') + '是明教的招架类武学：激发到 <code>parry</code> 后，挨打时可以把伤害「挪」掉，绝招 <code>perform nuoyi</code> 还能让对手的招式转向。它按每 50 级一层，代码上限 13 层、650 级；玩家能读的羊皮只到 310 级，更高等级见于会这门功夫的 NPC，静态资料里没有玩家教学入口。能留多少还由先天悟性决定。</div>' +
+      section('学到多高：悟性决定上限', '<ul class="plainlist">' +
+        '<li>只能学习或读「' + (bk ? itemLink('/clone/book/qiankun_book') : '羊皮') + '」，不能 <code>practice</code>。书在' + roomLink('/d/mingjiao/mishi') + '，读它要梵文 ≥200、实战经验 ≥1,000,000，能读到 310 级。</li>' +
+        '<li>逐级门槛：先天悟性 ≥ <code>22 + 当前层数</code>；最大内力 ≥2,000；基本内功 ≥300；基本招架、基本轻功、基本内功都不能低于当前乾坤大挪移等级。</li>' +
+        '<li>性别「无性」的人，乾坤大挪移到 50 级后再学不上去；中了 <code>qiankun-except</code>（走火）时也不能继续修炼。</li>' +
+        '<li>系统每天按悟性砍上限：超过 <code>(悟性 − 22) × 50</code> 的，悟性 &lt;30 的重置到该值，悟性 ≥30 的直接删除。悟性 30 能留 400 级，想读满书的 310 级至少要悟性 29；想摸到 650 级要悟性 35。</li></ul>') +
+      section('挨打时怎么挪', '<p>激发为招架且等级 ≥100 时，每次挨打都会判定：</p>' +
+        '<ul class="plainlist">' +
+        '<li>先看你是否<b>比对手悟性高</b>：高的话，<code>ap = 对手基本内功 + 对手阴阳八卦 + 对手「不败」÷3</code>，<code>ap÷2 + random(ap) &lt; 你的乾坤大挪移</code> 就把这次伤害完全挪走；对手阴阳八卦 ≥100 时会得到「已勘破」的失败提示。</li>' +
+        '<li>悟性不高于对手时更难：要 <code>random(ap) &lt; 你的等级÷3</code> 且 <code>ap÷2 &lt; 你的等级</code> 才挪得掉。</li>' +
+        '<li>挪成功后伤害归零，并播放专门的招架／闪避台词。</li></ul>') +
+      section('绝招：大挪移（perform nuoyi）', '<ul class="plainlist">' +
+        '<li>门槛：乾坤大挪移 ≥50（第二层）、内力 ≥400、正在和对手战斗、对手不忙。</li>' +
+        '<li>判定：<code>ap = 等级 + 基本内功</code>（等级 ≥300 时再 +等级）；<code>dp = 对手基本内功 + 对手基本轻功</code>（对手会 martial-cognize 时再加）。</li>' +
+        '<li>成功（<code>ap÷3 + random(ap÷3) &gt; dp</code>）：对手一招打在自己要害上，掉 <code>最大气血÷2</code> 的气血和同样的创伤。</li>' +
+        '<li>失败（<code>ap÷3 + random(ap) &lt; dp</code>）：对手内功深厚，没被带动。</li>' +
+        '<li>中间档：招式被拨偏；如果场上还有别的敌人，会随机转向另一个敌人；没有别人则只是虚惊一场。</li>' +
+        '<li>消耗内力 350、自己忙 2 秒。</li></ul>') +
+      section('走火入魔：qiankun-except', '<p>每次升级时，如果乾坤大挪移等级超过基本内功的 2/3，或等级 ×20 + 400 超过最大内力（350 级前），就会中 <code>qiankun-except</code>，持续回合数等于当时等级：</p>' +
+        '<ul class="plainlist">' +
+        '<li>每回合扣 100 点气血上限、50 点精神上限；如果人已昏迷且气血上限 &lt;100 或精神上限 &lt;50，会直接死，死因写作「强自修炼乾坤大挪移神功，走火入魔而死」。</li>' +
+        '<li>自己驱散必须把内功激发成' + skLink('jiuyang-shengong') + '，且九阳神功等级 +30 ≥ 持续回合；每次驱散按九阳等级 ÷10 减少持续值。</li>' +
+        '<li>别人帮你驱散会当场昏倒，不能代劳。</li></ul>') +
+        '<p class="muted">源码：<code>kungfu/skill/qiankun-danuoyi.c</code>、<code>kungfu/skill/qiankun-danuoyi/nuoyi.c</code>、<code>kungfu/condition/qiankun-except.c</code>、<code>adm/daemons/updated.c</code>、<code>clone/book/qiankun_book.c</code>。</p>';
   }
 
   // 左右互搏：特殊武学，靠低悟性堆层数，战斗中一手一招或双剑合璧。
@@ -10503,6 +10532,7 @@ function changesPage() {
     ['oddjobs', '冷门手艺', '针灸 银针 包扎 布条 擦鞋 刷子 鞋油 驱蜂 蜂浆瓶 驱蜂术 zhenjiu bandage swab qufeng', '四个带独立判定的小手艺：针灸、包扎、擦鞋、驱蜂'],
     ['archery', '弓箭与射击', '弓 箭 短弓 银月弓 弩 点金盘龙弓 羽箭 狼牙箭 凤尾箭 shot inarrow 百步穿杨 轩辕箭', '几把弓的威力与准确度、shot 的命中公式和百步穿杨'],
     ['zuoyou', '左右互搏', '左右互搏 分心二用 双剑合璧 周伯通 小龙女 悟性 层数 perform and twice', '层数、悟性上限、一手一招和双剑合璧'],
+    ['qiankun', '乾坤大挪移', '乾坤大挪移 挪移 parry 招架 大挪移 nuoyi 羊皮 梵文 走火入魔 qiankun-except 九阳神功', '悟性上限、挨打挪伤害、大挪移绝招和走火入魔'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
@@ -10724,7 +10754,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11537,6 +11567,7 @@ function changesPage() {
       ['oddjobs', '冷门手艺', '针灸、包扎、擦鞋、驱蜂的门槛与判定'],
       ['archery', '弓箭与射击', '弓的威力、shot 判定和百步穿杨'],
       ['zuoyou', '左右互搏', '层数、悟性上限、一手一招与双剑合璧'],
+      ['qiankun', '乾坤大挪移', '悟性上限、挪伤害、大挪移与走火入魔'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -11834,13 +11865,13 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
-    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
+    { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
@@ -12048,6 +12079,7 @@ function changesPage() {
       case 'mail': html = mailPage(); break;
       case 'music': html = musicPage(); break;
       case 'zuoyou': html = zuoyouPage(); break;
+      case 'qiankun': html = qiankunPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;

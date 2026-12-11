@@ -211,6 +211,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     arcTxt.slice(0, 200));
   const bowTxt = await open('/item/%2Fclone%2Fweapon%2Fbow');
   check('zjmud: 弓的物品页链到弓箭页', /短弓/.test(bowTxt) && /#\/archery/.test(await pg.content()), bowTxt.slice(0, 140));
+  const qkTxt = await open('/qiankun');
+  check('zjmud: 乾坤大挪移页写清悟性上限、挪伤害和走火入魔',
+    /乾坤大挪移/.test(qkTxt) && /310/.test(qkTxt) && /大挪移/.test(qkTxt) && /走火入魔/.test(qkTxt) && /九阳神功/.test(qkTxt) && /\(悟性 − 22\) × 50/.test(qkTxt) && /梵文/.test(qkTxt),
+    qkTxt.slice(0, 220));
+  const qkSkillTxt = await open('/skill/qiankun-danuoyi');
+  check('zjmud: 乾坤大挪移武功页链到专题', /乾坤大挪移/.test(qkSkillTxt) && /#\/qiankun/.test(await pg.content()), qkSkillTxt.slice(0, 120));
   const zyTxt = await open('/zuoyou');
   check('zjmud: 左右互搏页写清层数、悟性上限和双剑合璧',
     /左右互搏/.test(zyTxt) && /360/.test(zyTxt) && /双剑合璧/.test(zyTxt) && /random\(等级\) < 100/.test(zyTxt) && /35 − 悟性/.test(zyTxt) && /周伯通/.test(zyTxt),
@@ -282,7 +288,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
