@@ -6253,6 +6253,15 @@
       '<li><b>现状</b>：<code>summon</code>／<code>hide</code>／<code>miss</code> 都要求玩家身上先有 <code>can_summon/&lt;id&gt;</code>，而自制兵器只有张天师开光才会写这个标记；张天师没有被任何房间摆放，所以新打造的兵器目前只能 <code>stab</code>，不能召唤／隐藏／追寻。婚礼戒指等系统自己写入 <code>can_summon</code> 的东西不受影响。</li>' +
       '</ul>');
 
+    h += section('隐藏彩蛋：touch 满级自制装备', '<ul class="plainlist">' +
+      '<li><b>玩家按不出来</b>：<code>cmds/std/touch.c</code> 第一句就是 <code>if (!wizardp(me)) return notify_fail("你灵感一现，却又抓不住是什么！");</code>，只有巫师能试。</li>' +
+      '<li>写法：<code>touch &lt;物品&gt;</code>；<code>touch my &lt;id&gt;</code> 会在身上和当前房间里找<b>你自己的</b>东西。</li>' +
+      '<li>物品必须是自己打造的、<code>attack_lvl</code> <b>正好等于 <code>ULTRA_LEVEL</code></b>（25,010），否则只回「你摸了半天，好像没什么反应」。</li>' +
+      '<li>不是主人去摸：手会被划破，<code>receive_damage("qi", 50 + random(50))</code>。</li>' +
+      '<li>主人摸：精力不到 100 时会把精力清零并回「抱着……摸了半天，口中念念有词」；够就扣 <code>80 + random(20)</code> 精力，随机播三段「弹／抚／抓」和光华、龙吟、光芒三种异象。</li>' +
+      '<li>结果：<b>1/1000</b> 概率让房间里所有玩家的气血、精神、内力、精力全部回满并挂上 <code>nopoison</code>；没中时如果自己内力没满，就把内力补满（「一股热气从丹田冉冉升起」）。</li>' +
+      '</ul>');
+
     h += section('做完之后',
       '<div class="muted">' +
       '<p>· 想往上堆：先自己打怪或喂金砂把等级喂上去，再按 <a href="#/gem">宝石与神器</a> 的圣化 → 浸入 → 镶嵌走，最后能镶一颗宝石；摘下来时宝石会碎。</p>' +
@@ -6268,7 +6277,7 @@
       '<tr><td>张天师没人摆</td><td>开光代码完整，但没有任何房间放这个 NPC，等于开光入口丢了</td></tr>' +
       '</tbody></table>');
 
-    h += '<p class="muted">出处：<code>adm/npc/moye.c</code>（报价、类型表、30 秒退料）、<code>adm/npc/ganjiang.c</code>（生成道具文件、命名规则、帮工、开光提示）、<code>cmds/std/search.c</code>（挖矿档位）、<code>feature/itemmake.c</code>（等级与伤害/防御公式）、<code>d/item/npc/zhang.c</code>（开光）。</p>';
+    h += '<p class="muted">出处：<code>adm/npc/moye.c</code>（报价、类型表、30 秒退料）、<code>adm/npc/ganjiang.c</code>（生成道具文件、命名规则、帮工、开光提示）、<code>cmds/std/search.c</code>（挖矿档位）、<code>feature/itemmake.c</code>（等级、伤害/防御公式与 <code>do_touch</code> 门槛）、<code>adm/daemons/itemd.c</code>（<code>do_touch</code> 的判定与回满效果）、<code>cmds/std/touch.c</code>（巫师限定）、<code>d/item/npc/zhang.c</code>（开光）。</p>';
     return h;
   }
 

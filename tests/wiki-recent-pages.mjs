@@ -630,6 +630,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /随身动作：summon、hide、miss、stab/.test(forgeTxt) && /can_summon/.test(forgeTxt) && /ULTRA_LEVEL/.test(forgeTxt) &&
       /25,000 点再加 10/.test(forgeTxt) && /婚礼戒指/.test(forgeTxt) && /张天师/.test(forgeTxt),
     forgeTxt.slice(0, 260));
+  check('zjmud: 铸造页补上 touch 彩蛋的门槛与效果',
+    /隐藏彩蛋：touch 满级自制装备/.test(forgeTxt) && /wizardp\(me\)/.test(forgeTxt) && /25,010/.test(forgeTxt) &&
+      /receive_damage\("qi", 50 \+ random\(50\)\)/.test(forgeTxt) && /1\/1000/.test(forgeTxt) && /nopoison/.test(forgeTxt),
+    forgeTxt.slice(0, 260));
   const fishTxt = await open('/fishing');
   check('zjmud: 钓鱼页列出钓点、鱼种、拉杆时机和经验窗口',
     /钓鱼/.test(fishTxt) && /钓点与鱼/.test(fishTxt) && /龙虾/.test(fishTxt) && /25%/.test(fishTxt) && /30000–100000/.test(fishTxt) && /draw diao gan/.test(fishTxt) && /烤鱼/.test(fishTxt),
