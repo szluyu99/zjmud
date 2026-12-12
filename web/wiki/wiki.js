@@ -775,6 +775,7 @@
       c('#/myth', '奇遇与传说', '到点会在世界里发生的事') +
       c('#/refresh', '刷新与产出', '多久重置、固定刷几个、哪里能钓') +
       c('#/life', '生活技能', '烹饪、采药、修理怎么入门') +
+      c('#/yaowang', '药王庄', '七心海棠浇水 30 次与药橱找药') +
       c('#/economy', '商店与物价', '定价、补货和修理费怎么算') +
       c('#/check', '地图纠错', '哪些房间走不通、画不全') +
       c('#/gates', '进不去的地方', '哪里在拦人、要什么条件') + '</div>' +
@@ -4732,6 +4733,50 @@
   }
 
   // ---------- 副本 ----------
+  function yaowangPage() {
+    const n = (x) => Number(x).toLocaleString('en-US');
+    const mao = '/d/xiangyang/maoshe';
+    const fang = '/d/xiangyang/huafang';
+    const creek = '/d/xiangyang/xibian';
+    const inner = '/d/xiangyang/liwu';
+    let h = '<h2>药王庄：七心海棠与找药</h2><div class="muted">襄阳药王庄是关外胡家的地盘：茅舍抽屉里能摸到七心海棠种子，花房要浇 30 次、每次间隔 5–10 分钟才能种成；里屋还能按医药等级从药橱里找药。两套都只认胡家弟子。</div>' +
+      section('门槛与工具', '<ul class="plainlist">' +
+        '<li>门派必须是<b>关外胡家</b>，且会<b>药王神篇</b>（<code>yaowang-miaoshu</code>）。在 ' + roomLink(mao) + ' 找种子、找水瓢都要求这门 ≥<b>200</b> 级；程灵素能教到 <b>270</b> 级。</li>' +
+        '<li>茅舍 <code>find zhongzi</code> 拿种子、<code>find shuipiao</code> 拿水瓢。种子全服每次启动只有 <b>9</b> 粒，水瓢只有 <b>15</b> 把；同一个人拿过就不能再拿，可以用 <code>fang zhongzi</code>／<code>fang shuipiao</code> 放回去，把名额让出来。</li>' +
+        '<li>种子和水瓢都 <code>no_give</code>／<code>no_drop</code>／<code>no_steal</code>，不能转手。</li>' +
+        '</ul>') +
+      section('挑水、舀水、播种', '<ul class="plainlist">' +
+        '<li>药王庄的水桶在附近地上；胡家弟子 <code>carry shui tong</code> 或 <code>tiao shui tong</code> 挑起来，扣 33–37 精神，忙 1–2 秒。</li>' +
+        '<li>到 ' + roomLink(creek) + ' <code>fill tong</code>：水桶装满（<code>water_level=5</code>），扣 28–30 精神；有 <b>1/20</b> 概率手滑，桶被溪水冲走直接销毁。</li>' +
+        '<li>水瓢 <code>yao shui from tong</code>：从桶里舀一瓢，桶的水位 −1，扣 16–18 精神；桶空了要先回溪边补。也可以站在溪边直接 <code>yao shui</code>，不经过桶，扣 20–22 精神。</li>' +
+        '<li>带着种子输入 <code>zhonghua</code> 播种，扣 50 精神，种子消失，人物记上 <code>yaowang/seeded</code>。</li>' +
+        '</ul>') +
+      section('浇 30 次：5–10 分钟一次', '<ul class="plainlist">' +
+        '<li>必须在 ' + roomLink(fang) + ' 里、瓢里有水，输入 <code>sa shui</code> 或 <code>jiao shui</code>；每次扣 <b>60 + random(60)</b> 精神、忙 3–5 秒。</li>' +
+        '<li>两次浇水间隔必须 <b>≥5 分钟</b>，否则被说「这么一直浇会把花淹死的」；超过 <b>10 分钟</b>没浇，整株失败，清空进度并记一次 <code>yaowang/fail</code>。</li>' +
+        '<li>一共浇 <b>30</b> 次。第 4 次发芽、17 次见花蕾、29–30 次成熟；部分阶段额外扣气血（如第 3 次 100、第 30 次 60）。</li>' +
+        '<li>第 30 次成功时，花房里生成一棵<b>七心海棠</b>（<code>/clone/herb/haitang</code>），要自己 <code>get</code> 走；同时记 <code>yaowang/qxht/get</code>。</li>' +
+        '<li>在花房外浇水只是把水洒地上；没播种就浇水也是白浇，都照扣精神和忙乱。</li>' +
+        '</ul>') +
+      section('七心海棠怎么用', '<ul class="plainlist">' +
+        '<li><code>use 花 to &lt;目标id&gt;</code>：目标气血、精神全满，当前内力、精力临时翻倍。</li>' +
+        '<li><code>use 叶 to &lt;目标id&gt;</code> 或 <code>use 茎 to &lt;目标id&gt;</code>：解天下毒（给目标 <code>nopoison</code> 3），但会造成 200–299 气血剧痛；茎必须在花和叶都还没用掉时才能用。</li>' +
+        '<li>花、叶、茎用过就各自记在 <code>yaowang/qxht/*</code>，一棵只能各用一次；<b>直接吃会当场死亡</b>，死亡描述还写着「脸上始终带着微笑」。</li>' +
+        '</ul>' +
+        '<p class="muted">七心海棠还能在程灵素那里炼成毒蜡烛，见<a href="#/medicine">丹药与毒物</a>相关条目。</p>') +
+      section('里屋找药：按医药等级给药', '<p>' + roomLink(inner) + ' 的 <code>zhao yao</code>／<code>zhao medicine</code> 要求<b>药王神篇 ≥100</b>、<b>医术 medical ≥100</b>、当前精神 ≥300。每次扣 100 精神、忙 2–4 秒；房间每次重置只允许找 <b>3</b> 次，谁先找谁拿。</p>' +
+        '<div class="tw"><table class="verify"><thead><tr><th>药王神篇等级</th><th>可找的药池</th><th class="n">种类</th></tr></thead><tbody>' +
+        '<tr><td>≤150</td><td>精气、跌打、六合</td><td class="n">3</td></tr>' +
+        '<tr><td>151–180</td><td>再加火精、清心</td><td class="n">5</td></tr>' +
+        '<tr><td>181–210</td><td>再加解毒、天心</td><td class="n">7</td></tr>' +
+        '<tr><td>211–240</td><td>再加镇鼎、通脉</td><td class="n">9</td></tr>' +
+        '<tr><td>&gt;240</td><td>再加生生造化丹（池里占两格）</td><td class="n">11</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">刚好 150 级仍按最低池算（判断是 <code>&gt;150</code> 才升级）；找药不扣潜能，但每次只随机出一颗。</p>') +
+      section('出处', '<p class="muted"><code>d/xiangyang/maoshe.c</code>（拿种子／水瓢、全服数量与放回）、<code>d/xiangyang/obj/zhongzi.c</code>（<code>zhonghua</code>）、<code>d/xiangyang/obj/shuipiao.c</code>（舀水、浇水、30 次阶段与失败判定）、<code>d/xiangyang/obj/shuitong.c</code>、<code>d/xiangyang/xibian.c</code>（挑水与补满）、<code>clone/herb/haitang.c</code>（四部位用法与吃下即死）、<code>d/xiangyang/liwu.c</code>（找药等级池）。</p>');
+    return h;
+  }
+
   function secretPage() {
     const holes = [
       ['北京 · 东长安街', 'enter dong', '/d/gaibang/underbj'],
@@ -12000,7 +12045,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12805,7 +12850,8 @@ function changesPage() {
       ['weapon', '兵器与武功', '每类兵器能挂哪些武功、这类里伤害最高的是哪几件'],
       ['slot', '装备对比', '同一部位谁更强'],
       ['make', '配药', '丹药配方、要什么药材'],
-      ['medicine', '丹药效果', '回复量、上限、属性与使用限制'],
+      ['yaowang', '药王庄：七心海棠与找药', '七心海棠 药王庄 药王神篇 yaowang-miaoshu 种子 水瓢 水桶 花房 找药 程灵素 胡家', '种海棠的 30 次浇水、四部位用法与按等级找药'],
+    ['medicine', '丹药效果', '回复量、上限、属性与使用限制'],
       ['special', '天赋特技', '出生随机获得的特技与效果'],
       ['food', '食物饮水', '每口回复多少、能吃几口'],
       ['fishing', '钓鱼', '钓点、鱼种、拉杆时机与经验窗口'],
@@ -13144,7 +13190,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -13355,6 +13401,7 @@ function changesPage() {
       case 'meizhuang': html = meizhuangPage(); break;
       case 'make': html = makePage(page); break;
       case 'medicine': html = medicinePage(); break;
+      case 'yaowang': html = yaowangPage(); break;
       case 'special': html = specialPage(); break;
       case 'food': html = foodPage(); break;
       case 'fishing': html = fishingPage(); break;
