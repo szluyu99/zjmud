@@ -353,6 +353,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 没接上的功能页列出无死亡武斗场',
     /武斗场（无死亡混战）/.test(deadAr) && /#\/arena/.test(await pg.content()),
     deadAr.slice(-200));
+  const rvTxt = await open('/river');
+  check('zjmud: 松花江页写清冰封、坐船、一苇渡江与开冻淹死',
+    /松花江与过江/.test(rvTxt) && /11–4 月/.test(rvTxt) && /5–10 月/.test(rvTxt) && /give 1 silver to chuan fu/.test(rvTxt) &&
+      /cross/.test(rvTxt) && /≥100/.test(rvTxt) && /50 内力/.test(rvTxt) && /淹死/.test(rvTxt) && /bingmian\.c/.test(rvTxt),
+    rvTxt.slice(0, 320));
   const slTxt = await open('/sleep');
   check('zjmud: 睡觉与客栈页写清房间、租金和恢复',
     /睡觉与客栈/.test(slTxt) && /sleep_room/.test(slTxt) && /no_sleep_room/.test(slTxt) && /rent_paid/.test(slTxt) &&
@@ -549,7 +554,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'tops', 'beg', 'mount', 'breakup', 'meridian', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'tops', 'beg', 'mount', 'breakup', 'meridian', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
