@@ -9541,7 +9541,13 @@ function changesPage() {
         '<li><b>各类计数</b>：江湖阅历 <code>score</code>、门派贡献 <code>gongxian</code>、戾气 <code>total_hatred</code>、江湖威望 <code>weiwang</code>、正气／邪气 <code>shen</code>（负数显示成邪气）、灵慧 <code>magic_points − magic_learned</code>。</li>' +
         '</ul>') +
       section('巫师在 score 里多看到的东西', '<p>权限够高（<code>wiz_level &gt; 3</code>）时，<code>score</code> 末尾多几行：账号贡献与充值返利、注册时间；先天属性的来源拆分（升级给的点／雷劈／吃丹）；四种仙丹的成功与废丹次数；隐藏属性 容貌（显示值／存档值）和福源 <code>kar</code>。这些玩家自己看不到。</p>') +
-      section('出处', '<p class="muted"><code>cmds/usr/hp.c</code>（气血／内力／精神／精力／食物／饮水／潜能／经验／愤怒／实战体会／内精极限／天赋与技能点，以及 <code>status_color</code> 分档）、<code>cmds/usr/score.c</code>（称号、三段属性、杀生与死亡、四条关卡、四门评价、阅历／贡献／戾气／威望／正气／灵慧与巫师行）。</p>');
+      section('客户端状态条：hp1 每拍刷一次', '<ul class="plainlist">' +
+        '<li><code>hp1</code> 不是给玩家敲的命令：<code>inherit/char/char.c</code> 的心跳每次都调 <code>"/cmds/usr/hp1"-&gt;main(me)</code>，由它发一条 <code>ZJHPTXT</code> 给客户端画状态条，大约 2 秒刷新一拍。</li>' +
+        '<li>条的字段依次是：气血「当前／当前／有效／<code>max_qi + query_gain_qi()</code>」、内力「当前／当前／最大值／<code>query_current_neili_limit()</code>」、精神「当前／当前／有效／最大」、精力「当前／当前／最大／<code>query_current_jingli_limit()</code>」、怒气「当前／当前／最大」、食物、饮水、经验「当前／当前／<code>level_max_exp</code>」、潜能。</li>' +
+        '<li>气血和精神那两格带命令：点气血条等于 <code>exert recover</code>，点精神条等于 <code>exert regenerate</code>。</li>' +
+        '<li>潜能的分子是「潜能 − 已吸收」；分母第三个数却是 <code>query_potential_limit() − 潜能总量</code>，减的是总量而不是 <code>learned_points</code>，和 <code>hp</code> 面板的口径不一样。</li>' +
+        '<li>它只发给本人、不解析参数；文件末尾帮助里写的「<code>hp &lt;对象&gt;</code> 巫师专用」是旧文案，<code>hp1</code> 本身并不看参数。</li></ul>') +
+      section('出处', '<p class="muted"><code>cmds/usr/hp.c</code>（气血／内力／精神／精力／食物／饮水／潜能／经验／愤怒／实战体会／内精极限／天赋与技能点，以及 <code>status_color</code> 分档）、<code>cmds/usr/score.c</code>（称号、三段属性、杀生与死亡、四条关卡、四门评价、阅历／贡献／戾气／威望／正气／灵慧与巫师行）、<code>cmds/usr/hp1.c</code> 与 <code>inherit/char/char.c</code>（心跳里的客户端状态条）。</p>');
   }
 
   function attrPage() {

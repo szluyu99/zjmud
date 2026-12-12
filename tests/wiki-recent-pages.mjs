@@ -617,6 +617,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /suit_eff/.test(panelTxt) && /relife\/zhuanshi/.test(panelTxt) && /combat\/MKS/.test(panelTxt) &&
       /wiz_level > 3/.test(panelTxt),
     panelTxt.slice(0, 260));
+  check('zjmud: 状态面板页写清客户端状态条 hp1',
+    /客户端状态条：hp1/.test(panelTxt) && /ZJHPTXT/.test(panelTxt) && /query_current_neili_limit\(\)/.test(panelTxt) &&
+      /exert recover/.test(panelTxt) && /exert regenerate/.test(panelTxt) && /learned_points/.test(panelTxt),
+    panelTxt.slice(0, 260));
   const skillsTxt = await open('/skills');
   check('zjmud: 武功页补上 checkskill 的查询范围',
     /checkskill/.test(skillsTxt) && /快速攻击/.test(skillsTxt) && /演练所需/.test(skillsTxt) && /内功功能/.test(skillsTxt),
