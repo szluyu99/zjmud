@@ -1301,7 +1301,7 @@ async function zjmudExtras(page, ctx) {
     const hData = await pgh.evaluate((list) => list.filter((h) => !document.querySelector('main a[href="' + h + '"]')), ['#/calc', '#/status', '#/moves', '#/effects', '#/npcvalue', '#/weapon', '#/choose', '#/timecost', '#/audit']);
     check('zjmud: wiki 首页能点到数据工具', /数据工具/.test(hTxt) && !hData.length, hData);
     check('zjmud: wiki 首页标题是书名不是对象', /书剑江湖 百科/.test(hTxt) && !/\[object Object\]/.test(hTxt) && !/undefined/.test(hTxt), '');
-    check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 12 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
+    check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 13 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
     await ctxH.close();
   }
 
@@ -1989,7 +1989,7 @@ async function zjmudExtras(page, ctx) {
     const gErr = [];
     pgg.on('pageerror', (e) => gErr.push(e.message));
     await pgg.goto(BASE + 'wiki/?g=zjmud#/gift', { waitUntil: 'domcontentloaded' });
-    const gOk = await until(pgg, () => document.querySelectorAll('main table.verify tbody tr').length >= 12, 12000);
+    const gOk = await until(pgg, () => document.querySelectorAll('main table.verify tbody tr').length >= 13, 12000);
     const gTxt = await pgg.evaluate(() => document.querySelector('main')?.innerText || '');
     const gRows = await pgg.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
     check('zjmud: wiki 节日礼包页列出九个节日与日期',
@@ -2115,7 +2115,7 @@ async function zjmudExtras(page, ctx) {
     const dvErr = [];
     pgd.on('pageerror', (e) => dvErr.push(e.message));
     await pgd.goto(BASE + 'wiki/?g=zjmud#/derive', { waitUntil: 'domcontentloaded' });
-    const dvOk = await until(pgd, () => document.querySelectorAll('main table.verify tbody tr').length >= 12, 12000);
+    const dvOk = await until(pgd, () => document.querySelectorAll('main table.verify tbody tr').length >= 13, 12000);
     const dvTxt = await pgd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dvRows = await pgd.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
     check('zjmud: wiki 推演页写清体会上限、门槛与换算',
@@ -2185,7 +2185,7 @@ async function zjmudExtras(page, ctx) {
     const eErr = [];
     pge.on('pageerror', (e) => eErr.push(e.message));
     await pge.goto(BASE + 'wiki/?g=zjmud#/exp', { waitUntil: 'domcontentloaded' });
-    const eOk = await until(pge, () => document.querySelectorAll('main table.verify tbody tr').length >= 12, 12000);
+    const eOk = await until(pge, () => document.querySelectorAll('main table.verify tbody tr').length >= 13, 12000);
     const eTxt = await pge.evaluate(() => document.querySelector('main')?.innerText || '');
     const eRows = await pge.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
     check('zjmud: wiki 武功升级页写清熟练度、经验门槛与换算',
@@ -2265,10 +2265,10 @@ async function zjmudExtras(page, ctx) {
       /luoyun/.test(fTxt) && /friends -sms/.test(fTxt) && !fErr.length, 'rows=' + fRows);
     const ctxDd = await phone(), pgdd = await ctxDd.newPage();
     await pgdd.goto(BASE + 'wiki/?g=zjmud#/dead', { waitUntil: 'domcontentloaded' });
-    await until(pgdd, () => document.querySelectorAll('main table.verify tbody tr').length >= 12, 12000);
+    await until(pgdd, () => document.querySelectorAll('main table.verify tbody tr').length >= 13, 12000);
     const dTxt2 = await pgdd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dRows2 = await pgdd.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
-    check('zjmud: 没接上的功能页补上好友系统与小游戏', dRows2 >= 12 && /好友系统/.test(dTxt2) && /12 处/.test(dTxt2) && /小游戏/.test(dTxt2), 'rows=' + dRows2);
+    check('zjmud: 没接上的功能页补上好友系统与小游戏', dRows2 >= 13 && /好友系统/.test(dTxt2) && /13 处/.test(dTxt2) && /小游戏/.test(dTxt2), 'rows=' + dRows2);
     await ctxDd.close();
     await ctxF.close();
   }
