@@ -399,7 +399,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /岳夫人/.test(seTxt) && /push tai/.test(seTxt) && /玉女剑谱/.test(seTxt) && /had_yunu/.test(seTxt) &&
       /mianbi/.test(seTxt) && /break wall/.test(seTxt) && /五岳剑派失传绝招/.test(seTxt) &&
       /上报四重恩/.test(seTxt) && /pull stone up/.test(seTxt) && /study1 table/.test(seTxt) && /knock bell/.test(seTxt) &&
-      /摔死/.test(seTxt) && /英雄令/.test(seTxt) && /俗家弟子/.test(seTxt),
+      /摔死/.test(seTxt) && /英雄令/.test(seTxt) && /俗家弟子/.test(seTxt) &&
+      /桃花岛：墓碑机关与墓室明珠/.test(seTxt) && /push bei left/.test(seTxt) && /30 秒/.test(seTxt) &&
+      /pick zhu/.test(seTxt) && /10,000/.test(seTxt) && /守墓家奴/.test(seTxt),
     seTxt.slice(0, 340));
   const ywTxt = await open('/yaowang');
   check('zjmud: 药王庄页写清种海棠 30 次、四部位用法与按等级找药',
