@@ -502,6 +502,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /keep_idle/.test(lgTxt) && /learned_idle_force/.test(lgTxt) && /360,000/.test(lgTxt) && /10 点潜能/.test(lgTxt) &&
       /#\/web/.test(await pg.content()) && /#\/penalty/.test(await pg.content()) && /#\/settings/.test(await pg.content()),
     lgTxt.slice(0, 260));
+  check('zjmud: 退出页写清 suicide 的拦截条件与 30 秒倒数',
+    /删档 suicide/.test(lgTxt) && /注释掉的/.test(lgTxt) && /200,000/.test(lgTxt) && /check_password\("YES"/.test(lgTxt) &&
+      /30 秒倒数/.test(lgTxt) && /remove_user/.test(lgTxt) && /p_dizi/.test(lgTxt) && /inherit_to/.test(lgTxt),
+    lgTxt.slice(0, 260));
   const lgPk = await open('/pk');
   check('zjmud: 屠人赛页链到退出断线页', /#\/logout/.test(await pg.content()), lgPk.slice(0, 100));
   const shTxt = await open('/shen');

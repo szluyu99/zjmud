@@ -3081,12 +3081,21 @@
         '<li>同一角色 <b>30 秒</b>内重复存盘会被拒：「为了降低系统负载，请不要频繁储存进度。」</li>' +
         '<li>只有站在写了 <code>valid_startroom</code> 的房间（如宝昌客栈这类客栈／出生点）存盘，才会把 <code>startroom</code> 改成当前房间，并提示「下次连线进来时，会从这里开始」；在别处存盘只保存进度，重生点仍是原来那个。</li>' +
         '<li>不是正常连线进来的角色（没有 <code>link_ob</code>）不能存；两次 <code>save()</code> 任一失败会回「储存失败」。</li></ul>') +
+      section('删档 suicide：七道拦、30 秒倒数、专删 20 万经验以下', '<ul class="plainlist">' +
+        '<li>源码里「修正中，等待开放」的巫师检查是<b>注释掉的</b>，所以所有玩家都能输入 <code>suicide</code>。</li>' +
+        '<li>先过七道拦，任一条命中就拒绝：正在忙；<code>deep_inventory</code> 里还带着别的玩家；有伴侣（<code>marry</code>）；有帮会（<code>banghui</code>）；有玩家师父（<code>p_master/id</code>）；有玩家弟子（<code>p_dizi</code> 非空）；背着衣钵传承（<code>inherit_to</code> 或 <code>inherit_from</code>）。</li>' +
+        '<li>还有一道硬上限：<b>实战经验超过 200,000 就不许删</b>，回「山穷水尽疑无路，柳暗花明又一村……你的经验超出范围」。所以老号想删也删不掉。</li>' +
+        '<li><code>suicide</code> 不带参数只是弹确认，选「确定」实际执行的是 <code>suicide -f</code>；帮助里写的「<code>suicide</code> 重新投胎、<code>-f</code> 永远删除」与源码不符——两条都走永久删档。</li>' +
+        '<li>帮助说 <code>-f</code> 会要求输密码，源码并没有验：<code>check_password("YES", me, 1)</code> 进来先读 <code>ad_password</code>，却只拿 <code>passwd != "YES"</code> 做判断，读到的密码根本没参与。</li>' +
+        '<li>真正的保护是 <b>30 秒倒数</b>：每 5 秒提示还剩几秒，并给「停止自杀」按钮（<code>halt</code>），点了回「你打消了寻死的念头」。倒数期间掉线（<code>link_ob</code> 没了或不再 <code>interactive</code>）则不执行删除。</li>' +
+        '<li>满 30 秒才生效：写 <code>log/static/suicide</code>、存一份 VIP 数据，房间看到「化作轻烟」，<code>combat_exp &gt; 0</code> 的还会发一条传闻「X 自杀了，以后你再也看不到这个人了」，最后 <code>UPDATE_D->remove_user(id)</code> 永久删角色。</li></ul>') +
       section('一张表', '<div class="tw"><table class="cardtbl"><thead><tr><th>情况</th><th>时限</th><th>结果</th></tr></thead><tbody>' +
         '<tr><td data-l="情况">主动 <code>quit</code></td><td data-l="时限">随时（满足条件）</td><td data-l="结果">保存并退出；闭关／<code>close_room</code> 只离线不退</td></tr>' +
         '<tr><td data-l="情况">断线</td><td data-l="时限">900 秒</td><td data-l="结果">自动退出；闭关／<code>close_room</code> 不清理</td></tr>' +
         '<tr><td data-l="情况">发呆</td><td data-l="时限">1,200 秒</td><td data-l="结果">化成飞灰并强制退出；<code>keep_idle</code> 可免</td></tr>' +
+        '<tr><td data-l="情况">删档 <code>suicide</code></td><td data-l="时限">30 秒倒数</td><td data-l="结果">倒数可停；到点永久删除角色与存档，经验 &gt;200,000 者不许删</td></tr>' +
         '</tbody></table></div>' +
-        '<p class="muted">出处：<code>cmds/usr/quit.c</code>（拒绝条件、离线保留、保存）、<code>cmds/usr/save.c</code>（30 秒冷却、<code>valid_startroom</code> 与存档失败）、<code>clone/user/user.c</code>（<code>net_dead</code>、<code>user_dump</code>、900／1,200 秒）、<code>inherit/char/char.c</code>（心跳里的发呆检查与 <code>keep_idle</code>）、<code>include/user.h</code>（<code>NET_DEAD_TIMEOUT</code>、<code>IDLE_TIMEOUT</code>）、<code>adm/npc/youxun.c</code>（发呆神功与 <code>learned_idle_force</code>）。</p>');
+        '<p class="muted">出处：<code>cmds/usr/quit.c</code>（拒绝条件、离线保留、保存）、<code>cmds/usr/save.c</code>（30 秒冷却、<code>valid_startroom</code> 与存档失败）、<code>cmds/usr/suicide.c</code>（七道拦、200,000 经验上限、30 秒倒数、不验密码与 <code>remove_user</code>）、<code>clone/user/user.c</code>（<code>net_dead</code>、<code>user_dump</code>、900／1,200 秒）、<code>inherit/char/char.c</code>（心跳里的发呆检查与 <code>keep_idle</code>）、<code>include/user.h</code>（<code>NET_DEAD_TIMEOUT</code>、<code>IDLE_TIMEOUT</code>）、<code>adm/npc/youxun.c</code>（发呆神功与 <code>learned_idle_force</code>）。</p>');
   }
 
   // 侠客岛雇帮手：黄衣使者出租 1–15 级弟子，按黄金计价、跟随一年并替你护卫。
