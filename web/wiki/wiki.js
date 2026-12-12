@@ -3075,12 +3075,17 @@
         '<li>' + npcLink('/adm/npc/youxun') + '（扬州客栈的游讯）教 <code>idle-force</code>，嘴上说「不收钱」。按师门学艺流程听一次要扣 <b>10 点潜能</b>，并且要求 <code>potential ≥ learned_points + 10</code>；听完挂上 <code>learned_idle_force</code>。</li>' +
         '<li>之后真去发呆满 20 分钟，就触发上面那一次 <b>360,000</b> 点熟练度。没练到 500 级前可以反复去听、再发呆。</li>' +
         '<li>练成后能对别人用 <code>idle 玩家 [次数]</code> 让人发呆，也能用 <code>feed</code> 把人送进猪圈；两条命令的判定、消耗和门槛见<a href="#/settings">设置与命令</a>。</li></ul>') +
+      section('手动存盘 save：30 秒一次，还能改重生点', '<ul class="plainlist">' +
+        '<li>输入 <code>save</code> 会同时保存连接对象（最后在线、来源 IP、注册标记）和角色数据；成功回「档案储存完毕」，并把 <code>last_save</code> 记成当前时间。</li>' +
+        '<li>同一角色 <b>30 秒</b>内重复存盘会被拒：「为了降低系统负载，请不要频繁储存进度。」</li>' +
+        '<li>只有站在写了 <code>valid_startroom</code> 的房间（如宝昌客栈这类客栈／出生点）存盘，才会把 <code>startroom</code> 改成当前房间，并提示「下次连线进来时，会从这里开始」；在别处存盘只保存进度，重生点仍是原来那个。</li>' +
+        '<li>不是正常连线进来的角色（没有 <code>link_ob</code>）不能存；两次 <code>save()</code> 任一失败会回「储存失败」。</li></ul>') +
       section('一张表', '<div class="tw"><table class="cardtbl"><thead><tr><th>情况</th><th>时限</th><th>结果</th></tr></thead><tbody>' +
         '<tr><td data-l="情况">主动 <code>quit</code></td><td data-l="时限">随时（满足条件）</td><td data-l="结果">保存并退出；闭关／<code>close_room</code> 只离线不退</td></tr>' +
         '<tr><td data-l="情况">断线</td><td data-l="时限">900 秒</td><td data-l="结果">自动退出；闭关／<code>close_room</code> 不清理</td></tr>' +
         '<tr><td data-l="情况">发呆</td><td data-l="时限">1,200 秒</td><td data-l="结果">化成飞灰并强制退出；<code>keep_idle</code> 可免</td></tr>' +
         '</tbody></table></div>' +
-        '<p class="muted">出处：<code>cmds/usr/quit.c</code>（拒绝条件、离线保留、保存）、<code>clone/user/user.c</code>（<code>net_dead</code>、<code>user_dump</code>、900／1,200 秒）、<code>inherit/char/char.c</code>（心跳里的发呆检查与 <code>keep_idle</code>）、<code>include/user.h</code>（<code>NET_DEAD_TIMEOUT</code>、<code>IDLE_TIMEOUT</code>）、<code>adm/npc/youxun.c</code>（发呆神功与 <code>learned_idle_force</code>）。</p>');
+        '<p class="muted">出处：<code>cmds/usr/quit.c</code>（拒绝条件、离线保留、保存）、<code>cmds/usr/save.c</code>（30 秒冷却、<code>valid_startroom</code> 与存档失败）、<code>clone/user/user.c</code>（<code>net_dead</code>、<code>user_dump</code>、900／1,200 秒）、<code>inherit/char/char.c</code>（心跳里的发呆检查与 <code>keep_idle</code>）、<code>include/user.h</code>（<code>NET_DEAD_TIMEOUT</code>、<code>IDLE_TIMEOUT</code>）、<code>adm/npc/youxun.c</code>（发呆神功与 <code>learned_idle_force</code>）。</p>');
   }
 
   // 侠客岛雇帮手：黄衣使者出租 1–15 级弟子，按黄金计价、跟随一年并替你护卫。
