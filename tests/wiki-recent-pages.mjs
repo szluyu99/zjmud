@@ -332,6 +332,15 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     mineTxt.slice(0, 260));
   const mineMoney = await open('/money');
   check('zjmud: 赚钱页链到矿山运货页', /#\/mine/.test(await pg.content()), mineMoney.slice(0, 100));
+  const wwTxt = await open('/weiwang');
+  check('zjmud: 威望页列出门槛、涨跌与公式',
+    /江湖威望/.test(wwTxt) && /≥10,000/.test(wwTxt) && /≥100,000/.test(wwTxt) && /≥5,000/.test(wwTxt) && /≥70/.test(wwTxt) &&
+      /鬼话连篇/.test(wwTxt) && /心狠手辣/.test(wwTxt) && /30–59/.test(wwTxt) && /10–19/.test(wwTxt) && /10,000（只一次）/.test(wwTxt) &&
+      /−10/.test(wwTxt) && /−100/.test(wwTxt) && /直接清零/.test(wwTxt) && /−10%/.test(wwTxt) && /20–39 \+ 等级×2/.test(wwTxt) &&
+      /杀手威望 × 10/.test(wwTxt) && /#\/shimen/.test(await pg.content()),
+    wwTxt.slice(0, 260));
+  const wwFight = await open('/fight');
+  check('zjmud: 打斗页链到威望页', /#\/weiwang/.test(await pg.content()), wwFight.slice(0, 100));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -397,7 +406,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

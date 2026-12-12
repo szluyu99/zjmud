@@ -796,6 +796,7 @@
       c('#/guardcmd', '护卫、守物与堵路', 'guard 守人／守物／守出口的判定与消耗') +
       c('#/water', '水源与洗毒', '有水房间、fill 装水、wash 除毒与干燥') +
       c('#/mine', '矿山与运货', '采矿、装车、drive 赶车与工部交货') +
+      c('#/weiwang', '江湖威望', '威望门槛、涨跌来源和声望公式') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2902,6 +2903,48 @@
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
+  }
+
+  // 江湖威望：面板上的 weiwang，不直接加战力，只当门槛和公式输入。
+  function weiwangPage() {
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    return '<h2>江湖威望</h2><div class="muted"><code>score</code> 面板里的「江湖威望」（<code>weiwang</code>）不加攻击、不加防御，也不参与命中。它只做两件事：给一部分 NPC 和地点当门槛，以及作为门派声望、同盟仇杀这些公式的一项输入。下面的门槛和加减都从源码里逐条对过。</div>' +
+      section('它能打开哪些门', '<div class="tw"><table class="cardtbl"><thead><tr><th>地方／人物</th><th>要多少威望</th><th>还差什么</th></tr></thead><tbody>' +
+        '<tr><td data-l="地方／人物">无门派的师门任务</td><td data-l="要多少威望">≥20</td><td data-l="还差什么">还要江湖阅历 ≥2,000、已经出师（<code>out_family</code>）；否则师父只让你多历练</td></tr>' +
+        '<tr><td data-l="地方／人物">' + roomLink('/d/city3/tidugate') + '</td><td data-l="要多少威望">≥10,000</td><td data-l="还差什么">不到 10,000 时，有「鬼话连篇」特技（<code>special_skill/trick</code>）也能把亲兵唬住走北门</td></tr>' +
+        '<tr><td data-l="地方／人物">' + roomLink('/d/lingzhou/jiangjungate') + '</td><td data-l="要多少威望">≥10,000</td><td data-l="还差什么">同上；否则小卫拦住不让往南</td></tr>' +
+        '<tr><td data-l="地方／人物">' + npcLink('/d/changan/npc/gongsun') + '</td><td data-l="要多少威望">男性 ≥10,000</td><td data-l="还差什么">女性不受这条限制；无性会被直接皱眉拒绝</td></tr>' +
+        '<tr><td data-l="地方／人物">' + npcLink('/d/guiyun/npc/kezhene') + '</td><td data-l="要多少威望">≥100,000</td><td data-l="还差什么">还要性格「心狠手辣」，并且只教 <code>xiangmo-zhangfa</code>（降魔杖法）</td></tr>' +
+        '<tr><td data-l="地方／人物">' + npcLink('/d/beijing/npc/shuanger') + '</td><td data-l="要多少威望">≥70</td><td data-l="还差什么">还要是她的主人（<code>host_id</code>），她才会认主跟随</td></tr>' +
+        '<tr><td data-l="地方／人物">单正（问人）</td><td data-l="要多少威望">≥1,000</td><td data-l="还差什么">不到只会得到表面回答，不会附耳告诉你线索</td></tr>' +
+        '<tr><td data-l="地方／人物">调解纠纷（铁面判官）</td><td data-l="要多少威望">≥5,000</td><td data-l="还差什么">不然被判官一句「你算哪一号人物」赶走</td></tr>' +
+        '<tr><td data-l="地方／人物">' + npcLink('/d/xiakedao/npc/renter') + '</td><td data-l="要多少威望">≥1,000</td><td data-l="还差什么">还要江湖阅历 ≥10,000、经验 ≥50,000、<code>combat/DPS</code> ≤30</td></tr>' +
+        '</tbody></table></div>') +
+      section('怎么涨', '<div class="tw"><table class="cardtbl"><thead><tr><th>来源</th><th>给多少威望</th><th>备注</th></tr></thead><tbody>' +
+        '<tr><td data-l="来源">门派竞技 NPC、石人武士</td><td data-l="给多少威望">30–59</td><td data-l="备注">同一次还给 40–79 阅历、200–599 经验、150–449 潜能</td></tr>' +
+        '<tr><td data-l="来源">六大门派悬赏的 capture NPC</td><td data-l="给多少威望">10–19</td><td data-l="备注">要在 <code>capture/&lt;id&gt;</code> 标记下击杀；另给 15–39 阅历</td></tr>' +
+        '<tr><td data-l="来源">挑战者／世界 boss</td><td data-l="给多少威望">最后一击 <code>random(对手经验÷1000)+10</code></td><td data-l="备注">所有造成过伤害的人再按 <code>boss 伤害÷100</code> 追加</td></tr>' +
+        '<tr><td data-l="来源">师门任务、击毙任务目标</td><td data-l="给多少威望">按任务档次的基础值 × 百分比</td><td data-l="备注">具体档次见<a href="#/shimen">师门任务</a>；击毙目标再 +<code>random(3)</code></td></tr>' +
+        '<tr><td data-l="来源">调解纠纷</td><td data-l="给多少威望">10–29</td><td data-l="备注">同时给 10–19 阅历、100–199 经验和 30–79 潜能</td></tr>' +
+        '<tr><td data-l="来源">王盘山夺屠龙刀</td><td data-l="给多少威望">10,000（只一次）</td><td data-l="备注">同一次给 20,000 经验、500 潜能、5,000 阅历；标记 <code>guan/王盘扬刀威名扬</code></td></tr>' +
+        '<tr><td data-l="来源">节日礼包</td><td data-l="给多少威望">50–79（只一次）</td><td data-l="备注">同时给 2,000–2,099 阅历；见<a href="#/gift">节日礼包</a></td></tr>' +
+        '<tr><td data-l="来源">金手札</td><td data-l="给多少威望">道具配置的 <code>n</code></td><td data-l="备注">和加经验／潜能／阅历共用同一张配置表</td></tr>' +
+        '<tr><td data-l="来源">' + npcLink('/d/beijing/npc/zhuangyu') + '／' + npcLink('/d/beijing/npc/furen') + '</td><td data-l="给多少威望">各 +10</td><td data-l="备注">救庄允城时威望低于 20；给庄夫人吴之荣的尸体时威望在 50–69 之间</td></tr>' +
+        '<tr><td data-l="来源">救' + npcLink('/d/beijing/npc/dubi') + '／帮' + npcLink('/d/city/npc/mao18') + '</td><td data-l="给多少威望">各 +10</td><td data-l="备注">杜壁要求当前威望低于 60；茅十八要求低于 200</td></tr>' +
+        '</tbody></table></div>') +
+      section('怎么掉', '<div class="tw"><table class="cardtbl"><thead><tr><th>行为</th><th>扣多少</th><th>细节</th></tr></thead><tbody>' +
+        '<tr><td data-l="行为">给人擦鞋</td><td data-l="扣多少">−10</td><td data-l="细节">威望高于 10 才扣，否则直接归零；收入与判定见<a href="#/oddjobs">冷门手艺</a></td></tr>' +
+        '<tr><td data-l="行为">战斗中给人擦鞋求和</td><td data-l="扣多少">−100</td><td data-l="细节">只有威望高于 1,000 才能用这招收手，对方会停止攻击</td></tr>' +
+        '<tr><td data-l="行为">叛师改投</td><td data-l="扣多少">直接清零</td><td data-l="细节">拜另一位师父时选择背叛师门，<code>set("weiwang", 0)</code>；见<a href="#/school">师徒</a></td></tr>' +
+        '<tr><td data-l="行为">真死一次</td><td data-l="扣多少">−10%</td><td data-l="细节">正神、威望、江湖阅历各扣 1/10；经验另扣 2%；见<a href="#/fight">打斗</a></td></tr>' +
+        '<tr><td data-l="行为">杀结拜兄弟／同盟内讧</td><td data-l="扣多少">−10%</td><td data-l="细节">结拜兄弟被杀、同一同盟内互相残杀都按当前威望的 1/10 扣；见<a href="#/league">结义同盟</a></td></tr>' +
+        '<tr><td data-l="行为">放弃师门杀敌任务</td><td data-l="扣多少">20–39 + 等级×2</td><td data-l="细节">任务等级 0／1 照扣，2／3 不扣；同时门派贡献高于 10 点时扣 10 点</td></tr>' +
+        '</tbody></table></div>') +
+      section('还会进哪些公式', '<ul class="plainlist">' +
+        '<li><b>门派声望</b>：击杀带来的声望变化里有 <code>杀手威望 × 10</code> 一项，和死者经验、杀手阅历一起除一个固定数；见<a href="#/fame">门派声望</a>。</li>' +
+        '<li><b>同盟仇杀</b>：同盟间杀人的声望增减同样用 <code>死者经验 + 杀手阅历×2 + 杀手威望×10</code> 再除以 1,000。</li>' +
+        '<li><b>调解纠纷的奖励百分比</b>：<code>30000×100 ÷ (random(威望+1) + 30000)</code>，威望越高，这个百分比会略低于 100。</li></ul>' +
+        '<p class="muted">出处：<code>cmds/usr/score.c</code>（面板显示）、<code>cmds/std/surrender.c</code> 之外的加减见下列文件——<code>kungfu/class/generate/jjnpc.c</code>／<code>capturenpc*.c</code>、<code>inherit/char/challenger.c</code>、<code>adm/daemons/questd.c</code>、<code>clone/quest/judge.c</code>、<code>kungfu/class/misc/shanzheng.c</code>、<code>adm/daemons/combatd.c</code>（死亡）、<code>adm/daemons/leagued.c</code>／<code>familyd.c</code>（声望公式）、<code>clone/misc/brush.c</code>、<code>cmds/skill/apprentice.c</code>、<code>d/beijing/npc/*</code>、<code>d/guiyun/npc/kezhene.c</code>、<code>d/city3/tidugate.c</code>、<code>d/lingzhou/jiangjungate.c</code>、<code>d/xiakedao/npc/renter.c</code>。</p>');
   }
 
   // 矿山、搬石与运货：两处监工的采矿活、装车、drive 赶车和工部交货。
@@ -5731,7 +5774,7 @@ function changesPage() {
       section('打不过会不会死', '<p>玩家对玩家：对方<b>经验不到 ' + n(F.noDieExp) + '</b> 又被人有意打晕时，会随机走 ' + F.escapeKinds + ' 种「神秘人出手相救」剧情之一，<b>不会真死</b>。这是新手保护。</p>' +
         '<p>真死之后，人变成鬼魂被送到 <a href="#/room/' + encodeURIComponent(F.deathRoom) + '">鬼门关</a>，气血和精神都压到 1，尸体留在原地（身上的装备在尸体里，可以捡回来）。同时结算这些损失：</p>' +
         '<ul class="plainlist">' +
-        '<li>实战经验 <b>−' + F.deathExpPct + '%</b>（向下取整）；正神、威望、江湖阅历（<code>score</code>）各 <b>−' + Math.round(100 / F.deathShenDiv) + '%</b>。</li>' +
+        '<li>实战经验 <b>−' + F.deathExpPct + '%</b>（向下取整）；正神、威望、江湖阅历（<code>score</code>）各 <b>−' + Math.round(100 / F.deathShenDiv) + '%</b>。威望能开哪些门见<a href="#/weiwang">江湖威望</a>。</li>' +
         '<li>实战体会（<code>experience</code>）压回「已吸收」的值：还没推演掉的体会全部清空。</li>' +
         '<li>潜能压回「已花潜能」：实战经验超过 <b>' + n(F.deathPotentialExp) + '</b> 时，攒着没用的潜能全部清空；没到这个数则不动。</li>' +
         '<li>武功等级：实战经验 ≥ <b>' + n(F.deathPotentialExp) + '</b> 才掉——每门熟练度先扣 <code>((等级+1)² + 1) ÷ 5</code>，扣穿就掉 1 级（细节见 <a href="#/exp">武功升级</a> 页）。</li>' +
@@ -11069,6 +11112,7 @@ function changesPage() {
     ['guardcmd', '护卫与堵路', '护卫 保护 guard 守物 守路 堵门 guarded 暗算 偷袭 精神', '玩家 guard：守人、守物、守出口的判定与消耗'],
     ['water', '水源与洗毒', '水源 装水 灌水 fill wash 洗手 洗兵器 洗防具 除毒 洗毒 湿 干 resource/water 清水 水袋', '哪些房间有水、fill 怎么装、wash 怎么除毒和多久能干'],
     ['mine', '矿山与运货', '矿场 矿山 搬石 石料 铜矿石 监工 mine move drive 大车 运货 押货 工部 铜厂 石厂 工钱', '两处矿场的采矿活、装车赶车和工部交货奖励'],
+    ['weiwang', '江湖威望', '威望 weiwang 门槛 提督府 大将军府 公孙大娘 柯镇恶 双儿 侠客岛 擦鞋 叛师 死亡 结拜 调解', '威望能进哪些门、怎么涨怎么掉、进了哪些公式'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11256,7 +11300,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12120,6 +12164,7 @@ function changesPage() {
       ['services', '进城办事', '钱庄、武庙、镖局、车马行、赌场各在哪'],
       ['money', '赚钱', '单机版里真正能稳定换到钱的几条路'],
       ['mine', '矿山与运货', '两处矿场采矿、装车赶车与工部交货'],
+      ['weiwang', '江湖威望', '威望门槛、涨跌来源与进到的公式'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12387,7 +12432,7 @@ function changesPage() {
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
-    { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
+    { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['weiwang', '威望'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
@@ -12612,6 +12657,7 @@ function changesPage() {
       case 'guardcmd': html = guardCmdPage(); break;
       case 'water': html = waterPage(); break;
       case 'mine': html = minePage(); break;
+      case 'weiwang': html = weiwangPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
