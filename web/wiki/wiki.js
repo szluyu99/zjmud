@@ -2890,8 +2890,8 @@
         '<tr><td data-l="书">' + itemLink('/clone/book/ling1') + '／' + itemLink('/clone/book/ling2') + '／' + itemLink('/clone/book/ling3') + '</td><td data-l="要梵文">≥150</td><td data-l="能读什么">圣火令法 0→49 级；经验 ≥1,000,000、每行耗神 80、难度 46。</td></tr>' +
         '<tr><td data-l="书">' + itemLink('/clone/book/yijinjing') + '</td><td data-l="要梵文">≥200</td><td data-l="能读什么">易筋经神功／冰蚕寒功 0→180 级；经验 ≥1,000,000、每行耗神 100、难度 50。</td></tr>' +
         '<tr><td data-l="书">' + itemLink('/clone/book/qiankun_book') + '</td><td data-l="要梵文">≥200</td><td data-l="能读什么">乾坤大挪移 0→310 级；经验 ≥1,000,000、每行耗神 200、难度 45。</td></tr>' +
-        '<tr><td data-l="书"><code>/d/tulong/obj/zhenjing</code></td><td data-l="要梵文">≥199</td><td data-l="能读什么">侠客岛真经；梵文不到 199 时，太玄功到 199 也能读。</td></tr>' +
         '</tbody></table></div>' +
+        '<p class="muted">例外：<code>/d/tulong/obj/zhenjing</code> 是<b>九阴真经</b>，不是侠客岛真经。源码里「梵文 ≥199 且太玄功 ≥199 才能读」的判断被整段注释掉了，所以它<b>不受梵文门槛限制</b>；用 <code>research &lt;技能&gt; from zhenjing</code> 研究易筋锻骨、幻阴步、催心掌、九阴白骨爪，规则见<a href="#/tulong">屠龙与倚天</a>。</p>' +
         '<p class="muted">源码：<code>cmds/skill/study.c</code>、<code>kungfu/skill/sanscrit.c</code>、<code>kungfu/skill/count.c</code>、各书物品文件的 <code>need</code> 字段、<code>clone/book/*.c</code>。</p>');
   }
 
@@ -3488,6 +3488,7 @@
         '<li>每行涨的熟练度 = <code>识字等级 ÷ 10 + 1</code>。识字越高，读同一本书涨得越快。</li>' +
         '<li>还要过武功自己的 <code>valid_learn</code> 和 <code>can_learn</code> 判定（门派、身份、等级上限等），不是所有书对所有人都能读。</li></ul>' +
         '<p class="muted">源码：<a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/cmds/skill/study.c">cmds/skill/study.c</a></p>') +
+      section('特例：九阴真经不用梵文', '<p class="muted"><code>/d/tulong/obj/zhenjing</code> 是<b>九阴真经</b>，不是侠客岛真经。源码里「梵文 ≥199 且太玄功 ≥199 才能读」的判断被整段注释掉了，所以它<b>不受梵文门槛限制</b>；用 <code>research &lt;技能&gt; from zhenjing</code> 研究易筋锻骨、幻阴步、催心掌、九阴白骨爪，规则见<a href="#/tulong">屠龙与倚天</a>。</p>') +
       section('自己写读书命令的三本书', '<p class="muted">这三本没有走通用的 <code>skill</code> 字段，而是自己在物品里注册 <code>study</code>／<code>du</code>，门槛、消耗和涨幅都写死在各自文件里，和上面 154 本不一样。</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>书</th><th>前提</th><th>每次付出</th><th>每次涨</th></tr></thead><tbody>' +
         '<tr><td>' + (D.items['/clone/book/kuihua'] ? itemLink('/clone/book/kuihua') : '葵花宝典') + '<br><span class="muted"><code>/clone/book/kuihua.c</code></span></td>' +
