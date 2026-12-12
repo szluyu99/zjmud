@@ -27,7 +27,7 @@ export async function wikiRankingDataChecks(browser, base, check) {
       check('wiki: rankings explain online snapshots rather than last-login freezing at ' + width, /超过 60 秒/.test(text) && /最后收到的数值/.test(text) && /师门计数/.test(text) && !/名次会停在最后登录/.test(text));
       check('wiki: rankings explain the actual minute window and shutdown calls at ' + width, /00–09 分/.test(text) && /整数除法/.test(text) && /mud_shutdown/.test(text) && !/存盘每 10 秒一次|按秒数取模/.test(text));
       check('wiki: rankings distinguish daemon writes from browser-save guarantees at ' + width, /不等于浏览器存档已同步完成/.test(text) && /榜单守护对象启动时/.test(text));
-      check('wiki: rankings retain all six boards without page overflow at ' + width, await page.locator('main table.verify tbody tr').count() === 6 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1));
+      check('wiki: rankings retain all six boards without page overflow at ' + width, await page.locator('main table.verify').first().locator('tbody tr').count() === 6 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1));
       check('wiki: rankings have no page errors at ' + width, !errors.length, errors);
     } finally {await ctx.close();}
   }
