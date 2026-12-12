@@ -771,6 +771,9 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: wiki 指令手册补充了冷门指令的真实门槛',
       /冷门指令：帮助里没说透的几条/.test(cmTxt) && /只有出家人/.test(cmTxt) && /10 秒没人跟票/.test(cmTxt) && /最多 15 票/.test(cmTxt) &&
       /random\(等级²\)/.test(cmTxt) && /500 级/.test(cmTxt) && /同门帮忙/.test(cmTxt) && !cmErr.length, cmErr[0] || '');
+    check('zjmud: wiki 指令手册写清 mycmds 的十个战斗按钮',
+      /mycmds：十个自定义战斗按钮/.test(cmTxt) && /mycmds reset <1–10>/.test(cmTxt) && /标题:命令/.test(cmTxt) &&
+      /mycmds\/fight\/bN/.test(cmTxt) && /mycmds1\.c/.test(cmTxt), '');
     check('zjmud: wiki 指令手册有用法导读、别名和未写说明清单',
       /怎么用这本指令大全/.test(cmTxt) && /必填/.test(cmTxt) && /别名速查（19 组）/.test(cmTxt) && /也可以写成/.test(cmTxt) &&
       /没有 @HELP 说明的 13 条/.test(cmTxt) && /普通邀请满/.test(cmTxt) && /exp301/.test(cmTxt) && /此功能正在编写中/.test(cmTxt) &&

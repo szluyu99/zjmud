@@ -10535,6 +10535,15 @@ function changesPage() {
         '</tbody></table>';
     }).join('');
     if (!kw) {
+      h += section('mycmds：十个自定义战斗按钮', '<div class="tw"><table class="verify"><thead><tr><th>用法</th><th>做什么</th></tr></thead><tbody>' +
+        '<tr><td><code>mycmds</code></td><td>打开按钮菜单：常用指令、技能相关、战斗相关、任务相关、游戏指南、频道交流六组，另有两颗飞行／附近的地图按钮。</td></tr>' +
+        '<tr><td><code>mycmds fight</code></td><td>看十个战斗按钮 b1–b10：设过的显示「标题」和命令，没设的显示「点击选择 N」。b11 是「重新定义」。</td></tr>' +
+        '<tr><td><code>mycmds reset</code></td><td>把 b1–b10 全部列成「点击选择 N」，逐个重设。</td></tr>' +
+        '<tr><td><code>mycmds reset &lt;1–10&gt;</code></td><td>列出能挂到这个位置的绝招：你现在激发（<code>enable</code>）和准备（<code>prepare</code>）的武功里带 <code>perform</code> 的那些；空手时先取 prepare 的拳脚类，再取可激发的拳脚类；有兵器时按兵器 <code>skill_type</code> 取那一系。列表末尾固定还有拉弓射箭、<code>exert recover</code>／<code>regenerate</code>／<code>heal</code>／<code>dispel</code>、<code>burning</code> 释放怒气、<code>use huxin dan</code> 和「绝技一／二／三」（<code>aa</code>／<code>bb</code>／<code>cc</code>）。</td></tr>' +
+        '<tr><td><code>mycmds reset &lt;1–10&gt; &lt;标题:命令&gt;</code></td><td>直接写入。必须是一段「标题:命令」：全角冒号自动变半角，<code>#E</code> 按源码的 <code>ESA</code> 转义处理，<code>/</code> 和换行会折成按钮里的换行；格式不对报「格式错误」。按钮号只收 1–10。命令写「自定义」会弹输入框让你填同样的「标题:命令」。</td></tr>' +
+        '</tbody></table></div>' +
+        '<p>设定存在角色身上（<code>mycmds/fight/bN</code>），随存档保存，不是客户端本地配置。预设能给的就是上面那几条固定项，绝招列表只列你当前真的能用的。</p>' +
+        '<p class="muted">源码里另有一份 <code>cmds/usr/mycmds1.c</code>，内容与 <code>mycmds.c</code> 几乎逐行相同，全库没有地方引用它，也没有别名指向它——实际生效的是 <code>mycmds</code>。</p>');
       h += '<h3>冷门指令：帮助里没说透的几条</h3>' +
         '<p class="muted">下面这几条，源码里的判断比 <code>@HELP</code> 写得更细——数字都按 <code>cmds/</code> 里的实际代码列。</p>' +
         '<table class="verify"><thead><tr><th>指令</th><th>真正的门槛与效果</th></tr></thead><tbody>' +
