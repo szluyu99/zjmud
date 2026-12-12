@@ -8687,10 +8687,20 @@ function changesPage() {
       '<p>' + C.menu.map((m) => '<code>liaotian ' + esc(m.id) + '</code>（' + esc(m.label) + '）').join('、') + '</p>' +
       '<p class="muted">只打 <code>liaotian</code> 默认是闲聊频道；<code>liaotian voice …</code> 发语音，客户端不支持时提示「你的客户端版本不支持语音消息」。</p>');
 
+    h += section('谁在线：who 与 finger', '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>源码实际做的事</th></tr></thead><tbody>' +
+      '<tr><td><code>who [页码]</code></td><td>列出所有有房间的在线角色，按实战经验<b>从低到高</b>排（<code>sort_user2</code>），每页 10 人；每条是「称号 姓名(id)」加一个可点的 <code>look &lt;id&gt;</code>。你看不见的角色会被滤掉。</td></tr>' +
+      '<tr><td><code>who -l</code>／<code>-i</code>／<code>-w</code>、<code>who @站名</code></td><td><b>都不生效</b>：<code>main</code> 只解析一个页码，其它参数一律当第 1 页。源码里 <code>opt_long</code>／<code>opt_id</code>／<code>opt_wiz</code>／<code>SendInterMud</code> 声明了却从没读过，帮助里那几行是旧文案。</td></tr>' +
+      '<tr><td><code>finger</code></td><td>不带参数：精神 &lt; 50 直接拒绝，非巫师扣 <b>50 精神</b>，显示在线表（姓名／帐号／发呆秒数，断线的写「断线中」）。</td></tr>' +
+      '<tr><td><code>finger &lt;名字&gt;</code></td><td>精神 &lt; 15 拒绝，非巫师扣 <b>15 精神</b>；给英文代号、姓名、权限等级、邮箱、上次连线时间、在线上还是断线。别人的邮箱受 <code>env/public</code> 控制，不公开就显示「不告诉你」；查自己则强制显示。</td></tr>' +
+      '<tr><td><code>finger -m</code></td><td>只有巫师能用：只列 <code>name() != name(1)</code> 的人，也就是正在戴面具／易容行动的角色。</td></tr>' +
+      '<tr><td>巫师看 <code>finger</code> 列表</td><td>巫师等级 ≥2 换另一套表：多出 IP、按 IP 排序、统计「多少人来自多少个不同地点」；查某人还能看到上次从哪来。IP 只有 <code>is_admin()</code> 或站点权限 <code>finger=enable</code> 才显示，同 IP 有几个号也只对这类人算。</td></tr>' +
+      '</tbody></table></div>' +
+      '<p class="muted">远程写法 <code>finger 名字@站名</code> 会转给对方站点的 finger 服务。</p>');
+
     h += section('出处', '<p class="muted"><code>' + esc(C.files.daemon) + '</code>（频道表、长度 ' + C.maxLen + '、冷却 ' + C.cooldown + ' 秒、谣言/长啸代价、<code>only</code> 过滤）、<code>' +
       esc(C.files.cmd) + '</code>（<code>liaotian</code>）、<code>' + esc(C.files.tune) + '</code>（<code>tune</code>）、<code>' + esc(C.files.tell) + '</code>、<code>' +
       esc(C.files.reply) + '</code>、<code>' + esc(C.files.whisper) + '</code>、<code>' + esc(C.files.say) + '</code>、<code>' + esc(C.files.emote) + '</code>、<code>' +
-      esc(C.files.help) + '</code>。</p>');
+      esc(C.files.help) + '</code>；在线列表见 <code>cmds/usr/who.c</code>、<code>cmds/usr/finger.c</code> 与 <code>adm/daemons/fingerd.c</code>。</p>');
     return h;
   }
 
