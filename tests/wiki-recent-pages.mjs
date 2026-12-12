@@ -392,6 +392,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /隐藏入口与门派捷径/.test(seTxt) && /enter dong/.test(seTxt) && /underbj/.test(seTxt) && /underqz/.test(seTxt) && /underxs/.test(seTxt) &&
       /push shibei/.test(seTxt) && /enter mash/.test(seTxt) && /血刀门/.test(seTxt) && /雪山寺/.test(seTxt) &&
       /巨木旗/.test(seTxt) && /total_steps/.test(seTxt) && /恒真/.test(seTxt) &&
+      /杖法通解/.test(seTxt) && /break wall/.test(seTxt) && /had_staffbook/.test(seTxt) && /80–139/.test(seTxt) &&
       /福州向阳老宅/.test(seTxt) && /break men/.test(seTxt) && /use fire/.test(seTxt) && /林震南/.test(seTxt) &&
       /1\/10/.test(seTxt) && /房梁/.test(seTxt) && /袈裟/.test(seTxt) &&
       /燕子坞/.test(seTxt) && /tan qin/.test(seTxt) && /break qin/.test(seTxt) && /光复大燕/.test(seTxt) &&
