@@ -6054,6 +6054,15 @@
       '<tr><td class="n">结果</td><td>把自家帮会名记进对方的「被打」名单，等对方接</td></tr>' +
       '</tbody></table>');
 
+    h += section('王陵争霸：每天一次的帮会贡献', '<table class="verify"><tbody>' +
+      '<tr><td class="n">在哪</td><td>' + rm('/d/lingzhou/qingxinquan') + '（灵州），房间动作「王陵争霸」，命令 <code>wlzb</code></td></tr>' +
+      '<tr><td class="n">谁能参加</td><td>必须已经加入帮会（<code>banghui</code> 存在）；<b>每人每天一次</b>，同一个帮会同一名成员也只能记一次</td></tr>' +
+      '<tr><td class="n">打什么</td><td>进入「王陵通道」单挑一个石人武士：经验 <b>3,000,000</b>、气血／精神各 <b>50,000</b>、内力 10,000，空手／内功／棍法／中平枪法各 380 级，护甲 +350、伤害 +150</td></tr>' +
+      '<tr><td class="n">死亡</td><td>这个房间带 <code>out_room</code>，气血归零不会真死：系统把你复活、气血精神补到 1，送回清新泉，并按「坚持了多久 + 打掉对方多少气血」给帮会记贡献</td></tr>' +
+      '<tr><td class="n">击杀奖励</td><td>经验 200–599、潜能 150–449、江湖阅历 40–79、威望 30–59；另外按「剩余秒数（最多按 900 秒算）×2 + 1,000 − 500×自己掉血比例」给帮会加贡献</td></tr>' +
+      '</tbody></table>' +
+      '<p class="muted">贡献值存进 <code>WARS_D</code> 的 <code>wangling/&lt;帮会名&gt;/pot</code>。源码里还有一座「西夏王陵」大殿和四个石人，但清新泉往北的出口被写死为「王陵争霸战暂未开放」，正常只能打通道里的单挑。</p>');
+
     if (o.deadCmds && o.deadCmds.length) {
       const uniq = [...new Set(o.deadCmds)];
       h += section('这些命令源码里被注释掉了（按不出来）', '<p><code>banghui</code> 有整段命令被 <code>/* */</code> 关掉了，' +
@@ -7580,7 +7589,7 @@ function changesPage() {
     '/adm/daemons/cpud.c': 'CPU 占用限制',
     '/adm/daemons/memoryd.c': '内存回收',
     '/adm/daemons/buildd.c': '建房／文件构建（巫师）',
-    '/adm/daemons/warsd.c': '帮会战争数据（全库无引用，死代码）',
+    '/adm/daemons/warsd.c': '帮会战争数据；灵州王陵争霸的帮会贡献 pot 存在这里（见<a href="#/org">帮会页</a>）',
     '/feature/action.c': '动作系统',
     '/feature/alias.c': '命令别名',
     '/feature/attribute.c': '属性计算与年龄影响',

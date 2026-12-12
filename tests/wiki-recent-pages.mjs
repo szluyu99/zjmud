@@ -407,6 +407,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /另外五处门/.test(seTxt) && /重阳令/.test(seTxt) && /temp\/marks/.test(seTxt) && /群玉楼雅室/.test(seTxt) &&
       /push hei zi/.test(seTxt) && /break dong/.test(seTxt) && /负数/.test(seTxt),
     seTxt.slice(0, 340));
+  const orgTxt = await open('/org');
+  check('zjmud: 帮会页写清王陵争霸的每日限制、石人数值与贡献',
+    /王陵争霸/.test(orgTxt) && /wlzb/.test(orgTxt) && /每人每天一次/.test(orgTxt) && /石人武士/.test(orgTxt) &&
+      /3,000,000/.test(orgTxt) && /50,000/.test(orgTxt) && /WARS_D/.test(orgTxt) && /暂未开放/.test(orgTxt),
+    orgTxt.slice(0, 340));
   const ywTxt = await open('/yaowang');
   check('zjmud: 药王庄页写清种海棠 30 次、四部位用法与按等级找药',
     /药王庄：七心海棠与找药/.test(ywTxt) && /find zhongzi/.test(ywTxt) && /find shuipiao/.test(ywTxt) && /≥200/.test(ywTxt) &&
