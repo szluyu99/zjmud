@@ -4577,6 +4577,20 @@
         '<li>源码原意是经验 <code>基本内功 ÷ 3 + 50</code>、潜能 <code>基本内功 ÷ 3 + 10</code>，提示文字也按这个写。</li>' +
         '</ul>' +
         '<p class="muted">但结算里调用的 <code>add_exp_combat()</code> 在全库<b>找不到定义</b>：这次调用会失败返回 0，扣掉 40 后只剩保底 <b>1 点潜能</b>，经验实际拿不到。也就是说武馆打杂现在主要赚工钱和练基本功夫，别指望经验。</p>') +
+      section('练武场：空手打沙袋、打木桩', '<div class="tw"><table class="verify"><thead><tr><th>地点</th><th>动作</th><th>练什么</th><th>上限</th></tr></thead><tbody>' +
+        '<tr><td>' + roomLink('/d/city/wuguan/wuchang1') + ' 西武场</td><td><code>da zhuang</code></td><td>基本拳法 cuff</td><td>&lt; 20 级</td></tr>' +
+        '<tr><td rowspan="4">' + roomLink('/d/city/wuguan/wuchang2') + ' 西练武场</td><td><code>chuo shadai</code></td><td>基本指法 finger</td><td>&lt; 20 级</td></tr>' +
+        '<tr><td><code>pai shadai</code></td><td>基本掌法 strike</td><td>&lt; 20 级</td></tr>' +
+        '<tr><td><code>da shadai</code></td><td>基本拳脚 unarmed</td><td>&lt; 20 级</td></tr>' +
+        '<tr><td><code>zhua shadai</code></td><td>基本抓法 claw</td><td>&lt; 30 级</td></tr>' +
+        '</tbody></table></div>' +
+        '<ul class="plainlist">' +
+        '<li>每个动作都是一次判定：先扣 <code>random(根骨)</code> 精神、<code>random(臂力)</code> 气血；当前值不够会<b>当场晕倒</b>，不是死亡。</li>' +
+        '<li>扣完有 30% 机会（<code>random(10) &gt; 6</code>）长 <code>悟性 ÷ 6</code> 级对应功夫，且只在还没到上限时生效。所以这几处适合把基本功夫垫到 20／30 级，再往上打就不涨了。</li>' +
+        '<li>源码里 <code>chuo</code>／<code>pai</code>／<code>da</code> 都检查「手上不能拿兵器」，只有 <code>zhua shadai</code> 漏了这项检查，拿着兵器也能抓。</li>' +
+        '<li>两处都是 <code>no_fight</code>，战斗中不能练；忙的时候也会被拒绝。</li>' +
+        '</ul>' +
+        '<p class="muted">路线：西廊 <code>south</code> 进西练武场，再 <code>west</code> 到西武场。武馆后面还有一条不写在出口里的暗道：后花园 <code>northeast</code> 进破祠堂，<code>zuan dong</code> 钻到后院；后院和冬暖阁之间靠 <code>tiao chuang</code> 互跳，<b>轻功 dodge ≥ 100</b> 才不会被万震山拦下（后院跳进冬暖阁、冬暖阁跳回后院都查这个值）。破祠堂的房间描述里有位中年乞妇，但 <code>objects</code> 是空的，实际没有这个 NPC；源码在这里写 <code>quest/LCHJ</code> 日志，指向连城诀线索。</p>') +
       section('源码里没接上的两条支线', '<ul class="plainlist">' +
         '<li>周圻、沈城各有一段「<code>jobask</code> 为 2／3 时教你地理／战斗常识」的奖励，但全库没有任何地方设置 <code>jobask</code>，正常玩不会触发。</li>' +
         '<li>鲁坤在 <code>need_answer</code> 存在时，干满 5 次会把你转给「狄云兄弟」；<code>need_answer</code> 同样没有设置点，而且武馆里没有狄云这个 NPC（两个狄云分别在注册区和另一份新手区）。所以这条新手引导链在源码里是断的。</li>' +
