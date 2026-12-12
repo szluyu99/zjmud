@@ -6786,7 +6786,7 @@ function changesPage() {
     const pull = (when, what, where, gate, href, label) =>
       ROW.push('<tr><td><b>' + when + '</b></td><td data-l="做什么">' + what + '</td><td data-l="在哪">' + where + '</td><td data-l="门槛／给什么">' + gate + '</td><td data-l="看哪页"><a href="#/' + href + '">' + label + '</a></td></tr>');
     if (DL.temple) pull('每天一次', '武庙签到 <code>day_sign</code>', '<a href="#/room/' + enc(DL.temple.room) + '">扬州武庙</a>', '+' + numFmt(DL.temple.exp) + ' 经验、同额潜能、一颗冲脉丹（下品），再抽一次礼包', 'daily', '每日页');
-    if (DL.streak) pull('每天一次', '连签 <code>daysign</code>', '任意地方', numFmt(DL.streak.base) + ' + random(' + numFmt(DL.streak.roll) + ') + 连续天数×' + numFmt(DL.streak.perDay) + ' 经验与潜能；礼包概率 (10 + 天数×10)%，第 6 天 70%', 'daily', '每日页');
+    if (DL.streak) pull('每天一次', '连签 <code>daysign</code>', '任意地方', numFmt(DL.streak.base) + ' + random(' + numFmt(DL.streak.roll) + ') + 连续天数×' + numFmt(DL.streak.perDay) + ' 经验与潜能；礼包概率 (10 + 天数×10)%，第 7 天起固定 80%', 'daily', '每日页');
     if (DL.online) pull('每 ' + Math.round(DL.online.gate / (DL.online.perSec || 1) / 60) + ' 分钟', '在线奖励 <code>getreward</code>', '任意地方', '每 ' + ((DL.online.beatMs || 2000) / 1000) + ' 秒心跳 +' + DL.online.per + ' 点（约每秒 ' + (DL.online.perSec || 1) + ' 点），攒 ' + numFmt(DL.online.gate) + ' 点（约 ' + Math.round(DL.online.gate / (DL.online.perSec || 1) / 60) + ' 分钟）能领一次，最多攒 ' + Math.round(DL.online.cap / (DL.online.perSec || 1) / 3600) + ' 小时；经验=点数、潜能=点数÷2、铜钱=点数', 'daily', '每日页');
     if (D.shimen) pull('每天不限', '师门任务 <code>quest <师父></code>', '门派师父身边', '每次有时限（约 15 分 47 秒），经验 3–5 万之间师父不派活', 'shimen', '师门任务');
     if (D.escort) pull('每天 ' + D.escort.dailyJobs + ' 次', '护镖', '<a href="#/room/' + enc(D.escort.room || '/d/fuzhou/biaojuzt') + '">福州福威镖局</a>', D.escort.team.min + '–' + D.escort.team.max + ' 人组队、每人 ≥' + numFmt(D.escort.perPlayer.expMin) + ' 经验、存款 ≥' + numFmt(D.escort.perPlayer.balanceMin) + ' 文', 'escort', '护镖页');
@@ -9883,9 +9883,10 @@ function changesPage() {
       section('连续签到（攒天数的那一份）', '<p>打 <code>daysign</code>（或者 <code>getreward -daysign</code>）。它记的是「连着签了几天」：</p>' +
         '<table class="verify"><thead><tr><th>项目</th><th>规则</th></tr></thead><tbody>' +
         '<tr><td>奖励</td><td>经验与潜能各 <code>random(' + f2(S.roll) + ') + ' + f2(S.base) + ' + 连续天数 × ' + f2(S.perDay) + '</code></td></tr>' +
-        '<tr><td>一轮多长</td><td>' + S.maxDays + ' 天封顶，一轮签满就重新算</td></tr>' +
+        '<tr><td>一轮多长</td><td>连续天数到 <b>' + S.maxDays + '</b> 时会先压回 ' + S.maxDays + '、再 <code>+1</code>，所以<b>第 ' + (S.maxDays + 1) + ' 天起停在 ' + (S.maxDays + 1) + ' 天</b>：既不清零重算，也不会继续变高</td></tr>' +
         '<tr><td>断签</td><td>昨天没签，连续天数直接归零（「连续记录从今天开始」）</td></tr>' +
-        '<tr><td>额外掉落</td><td>天书、葡萄各 <code>(' + S.giftBase + ' + 连续天数 × ' + S.giftBase + ')%</code>：第 1 天 ' + (S.giftBase * 2) + '%，签到第 ' + S.maxDays + ' 天 ' + (S.giftBase + S.maxDays * S.giftBase) + '%</td></tr>' +
+        '<tr><td>换日时间</td><td>用 <code>time()/86400</code> 判断是不是同一天，按 UTC 零点换日，也就是<b>北京时间早上 8 点</b></td></tr>' +
+        '<tr><td>额外掉落</td><td>天书、葡萄各 <code>(' + S.giftBase + ' + 连续天数 × ' + S.giftBase + ')%</code>：第 1 天 ' + (S.giftBase * 2) + '%，第 ' + S.maxDays + ' 天 ' + (S.giftBase + S.maxDays * S.giftBase) + '%，第 ' + (S.maxDays + 1) + ' 天起固定 ' + (S.giftBase + (S.maxDays + 1) * S.giftBase) + '%</td></tr>' +
         '</tbody></table>') +
       section('在线时长换经验', '<p>在线时间按心跳记：每 ' + beatS + ' 秒 +' + O.per + ' 点（约每秒 ' + rate + ' 点），不是每秒都加。攒到 ' + f2(O.gate) + ' 点就能打 <code>getreward -online</code> 领：</p>' +
         '<table class="verify"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +

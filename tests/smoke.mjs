@@ -1185,7 +1185,7 @@ async function zjmudExtras(page, ctx) {
     const dyTxt = await pgd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dyRows = await pgd.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 每日页写清两套签到与掉落机率',
-      dyOk && dyRows >= 16 && /day_sign/.test(dyTxt) && /5,000/.test(dyTxt) && /冲脉丹/.test(dyTxt) && /第 1 天 20%/.test(dyTxt) && /第 6 天 70%/.test(dyTxt) && !dyErr.length, dyErr[0] || 'rows=' + dyRows);
+      dyOk && dyRows >= 16 && /day_sign/.test(dyTxt) && /5,000/.test(dyTxt) && /冲脉丹/.test(dyTxt) && /第 1 天 20%/.test(dyTxt) && /第 7 天起固定 80%/.test(dyTxt) && /北京时间早上 8 点/.test(dyTxt) && !dyErr.length, dyErr[0] || 'rows=' + dyRows);
     check('zjmud: wiki 每日页写清在线奖励与节日礼包',
       /getreward -online/.test(dyTxt) && /1,800/.test(dyTxt) && /43,200/.test(dyTxt) && /约 30 分钟/.test(dyTxt) && /约 12 小时/.test(dyTxt) && /节日礼包/.test(dyTxt) && /劳动节/.test(dyTxt), '');
     await ctxDy.close();
