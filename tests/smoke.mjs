@@ -2229,6 +2229,9 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: wiki 设置页写清账号与系统信息命令',
       /账号与系统信息：changepasswd/.test(s2Txt) && /\$1\$ShuJian/.test(s2Txt) && /log\/changpw/.test(s2Txt) &&
       /875981023/.test(s2Txt) && /system -ui/.test(s2Txt) && /admin/.test(s2Txt) && /wizlist/.test(s2Txt) && /42/.test(s2Txt), '');
+    check('zjmud: wiki 设置页写清发呆神功的判定与禁言时长',
+      /发呆神功 idle：完整判定/.test(s2Txt) && /至少 50 级/.test(s2Txt) && /300 级/.test(s2Txt) &&
+      /no_idle/.test(s2Txt) && /min\(等级, 180\)/.test(s2Txt) && /无助|无辜受害/.test(s2Txt), '');
     await ctxS2.close();
   }
 

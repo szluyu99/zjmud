@@ -8605,6 +8605,15 @@ function changesPage() {
       '<tr><td><code>idle &lt;玩家&gt; [次数]</code></td><td>发呆神功：要学过 <code>idle-force</code> 且至少 <b>' + S.idleSkillMin + '</b> 级；不到 <b>' + S.idleFarMin + '</b> 级只能对同一间屋的人用；每次扣 <b>' + S.idleJing + '×次数</b> 精神与同等潜能，冷却 ' + S.idleCd + ' 秒。对方会先经过一轮判定（经验与 idle-force 等级），没通过就「没有任何效果」。发呆 1,200 秒被系统踢下线的规则见<a href="#/logout">退出、断线与发呆</a></td></tr>' +
       '</tbody></table></div>');
 
+    h += section('发呆神功 idle：完整判定', '<ul class="plainlist">' +
+      '<li>自己被禁言（<code>ban_say(0)</code>）时直接不能用；目标不能是自己，也不能是巫师（回「你的发呆神功等级还没有那么高」）。</li>' +
+      '<li>门槛：<code>idle-force</code> 至少 <b>50 级</b>；<b>300 级</b>以前只能对同一间屋的人用，300 级起可以跨房间，但目标必须在线且对你可见。</li>' +
+      '<li>对方设了 <code>env/no_idle</code> 就免疫（「你不能让这个人发呆」）。</li>' +
+      '<li>代价：每次扣 <b>10×次数</b> 精神、<b>次数</b> 点潜能（记到 <code>learned_points</code>），精神或潜能不够都放不出来；同一目标 10 秒内连用要改用 <code>idle &lt;玩家&gt; &lt;次数&gt;</code>。</li>' +
+      '<li>判定两条，任何一条成立就算失败（「没有任何效果」）：<code>random(等级²) + 等级² &lt; 对方实战经验</code>，或 <code>random(等级) + 等级÷2 &lt; 对方的 idle-force 等级</code>。对方经验越高、自己也练这门，就越难中。</li>' +
+      '<li>成功时禁言时长是 <b><code>min(等级, 180) × 次数</code> 秒</b>，并全服传闻「某某施展发呆神功，某某无辜受害」。</li>' +
+      '</ul>');
+
     h += section('账号与系统信息：changepasswd、time、bjtime、uptime、system', '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>源码实际行为</th></tr></thead><tbody>' +
       '<tr><td><code>changepasswd &lt;自己的ID&gt; &lt;新密码&gt;</code></td><td>只能改自己：先用 <code>LOGIN_D-&gt;find_body</code> 找到这个 ID 的角色，再要求发出命令的角色就是它本人，否则一律回「你只能修改自己的密码」。写进连接对象时用 <code>crypt(密码, "$1$ShuJian")</code>——<b>盐是写死的</b>。成功后把新密码明文回显三遍，提醒去客户端用户中心同步改，并提示重登时不要选「上次登录」；<b>同时把明文新密码写进 <code>log/changpw</code></b>。</td></tr>' +
       '<tr><td><code>time</code></td><td>三行：MUD 时辰（<code>NATURE_D-&gt;game_time()</code>）、现实日期（<code>CHINESE_D-&gt;chinese_date</code>）、会员剩余时间 <code>zjvip/times</code>。</td></tr>' +
