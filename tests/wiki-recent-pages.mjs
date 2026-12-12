@@ -288,6 +288,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /persuade/.test(fcTxt) && /jingzuo/.test(fcTxt) && /jingxiu/.test(fcTxt) && /pay = 2000/.test(fcTxt) &&
       /player_pay\(me, 10000 \+ item->value\(\)\)/.test(fcTxt) && /assist/.test(fcTxt),
     fcTxt.slice(0, 260));
+  const begTxt = await open('/beg');
+  check('zjmud: 乞讨页写明实际指令名是 gbeg，help 里的 beg 只是旧文案',
+    /gbeg <人>/.test(begTxt) && /按文件名注册/.test(begTxt) && /输 beg 找不到/.test(begTxt) && /cmds\/std\/gbeg\.c/.test(begTxt) && /beg <某物> from <某人>/.test(begTxt) && /present\(arg, environment\(me\)\)/.test(begTxt),
+    begTxt.slice(0, 260));
   const slTxt = await open('/sleep');
   check('zjmud: 睡觉与客栈页写清房间、租金和恢复',
     /睡觉与客栈/.test(slTxt) && /sleep_room/.test(slTxt) && /no_sleep_room/.test(slTxt) && /rent_paid/.test(slTxt) &&
@@ -398,8 +402,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 车马坐骑页链到魔幻兽页', /#\/beast/.test(await pg.content()), bstMount.slice(0, 100));
   check('zjmud: 车马坐骑页写清驯兽命令与不存在的 help 项',
     /nofollow/.test(bstMount) && /release 野兽/.test(bstMount) && /attack 目标/.test(bstMount) &&
+      /ting 动物/.test(bstMount) && /cmds\/std\/ting\.c/.test(bstMount) && /kill_ob/.test(bstMount) &&
       /stay/.test(bstMount) && /wei\(feed\)/.test(bstMount) && /找不到同名指令文件/.test(bstMount),
-    bstMount.slice(-260));
+    bstMount.slice(-320));
   const rageTxt = await open('/deep');
   check('zjmud: 练功之外页写清 burning 燃烧怒气的门槛与加成',
     /burning\|fenu/.test(rageTxt) && /怒气 ≥1,000/.test(rageTxt) && /500 \+ random\(300\)/.test(rageTxt) &&
@@ -483,7 +488,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'tops', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'tops', 'beg', 'mount', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

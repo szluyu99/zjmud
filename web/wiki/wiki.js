@@ -2821,7 +2821,7 @@
   function famCmdPage() {
     return '<h2>门派专属命令</h2><div class="muted">游戏里有一批命令第一句就查门派：不是那家的人根本敲不动。下面按门派列出它们的作用、额外条件，以及详细页；最后一条是源码里<b>算了折扣却没扣</b>的 bug。</div>' +
       section('丐帮', '<div class="tw"><table class="cardtbl"><thead><tr><th>命令</th><th>条件 / 效果</th><th>详细页</th></tr></thead><tbody>' +
-        '<tr><td data-l="命令"><code>beg &lt;人&gt;</code></td><td data-l="条件 / 效果">丐帮专属乞讨；不能对同门、巫师、正在打架的人用，房间里不能 <code>no_beg</code>／<code>no_fight</code>；对方身上要有钱。</td><td data-l="详细页"><a href="#/beg">乞讨</a></td></tr>' +
+        '<tr><td data-l="命令"><code>gbeg &lt;人&gt;</code></td><td data-l="条件 / 效果">丐帮专属乞讨；不能对同门、巫师、正在打架的人用，房间里不能 <code>no_beg</code>／<code>no_fight</code>；对方身上要有钱。</td><td data-l="详细页"><a href="#/beg">乞讨</a></td></tr>' +
         '<tr><td data-l="命令"><code>check &lt;人&gt;</code>／<code>dating</code></td><td data-l="条件 / 效果">向屋里会说话的 NPC 打听别人技能；<code>checking</code> ≥10，目标不能同屋；一次只随机报一门。</td><td data-l="详细页"><a href="#/inspect">打探与道听途说</a></td></tr>' +
         '<tr><td data-l="命令"><code>steal</code></td><td data-l="条件 / 效果">丐帮的 <code>sp</code> 用 <code>stealing×10</code>，其他门派只有 <code>×5</code>；其余判定相同。</td><td data-l="详细页"><a href="#/steal">偷窃</a></td></tr>' +
         '<tr><td data-l="命令"><code>sleep</code></td><td data-l="条件 / 效果">别人必须在有 <code>sleep_room</code> 的房间才能睡；丐帮没有这个限制（但 <code>no_sleep_room</code> 仍挡住，客栈仍要先付租金）。</td><td data-l="详细页"><a href="#/heal">恢复与吃喝</a></td></tr>' +
@@ -5904,9 +5904,10 @@ function changesPage() {
       '<tr><td class="n">变成坐骑</td><td>名字里带 ' + T.words.map((w) => '「' + w + '」').join('') + ' 之一的，成功后自动 <code>set("ridable", 1)</code></td></tr>' +
       '<tr><td class="n">带它走</td><td><code>come 野兽</code>：驭兽术 ≥10、它已被你驯服、不忙不在打架；精神 −<code>max_jing ÷ (training÷10) − 10</code>，成功后它跟着你</td></tr>' +
       '<tr><td class="n">放它咬人</td><td><code>attack 目标</code>：驭兽术 ≥30、不在禁斗房间，同样扣上面那笔精神；会挑一只你在本房间的驯兽扑上去。目标是 16 岁以下玩家会被拒</td></tr>' +
-      '<tr><td class="n">停止跟随</td><td>实际命令是 <code>nofollow</code>（源码文件 <code>cmds/std/nofollow.c</code>），要求它就在本房间、不在打架；help 里写的 <code>stay</code> 没有对应指令文件</td></tr>' +
+      '<tr><td class="n">停止跟随</td><td>实际命令是 <code>nofollow</code>（源码文件 <code>cmds/std/nofollow.c</code>；文件开头注释和 help 都还写着 <code>stay</code>），要求它就在本房间、不在打架，而且你还记着 <code>comedby</code></td></tr>' +
+      '<tr><td class="n">让它住手</td><td><code>ting 动物</code>（源码文件 <code>cmds/std/ting.c</code>，help 仍写 <code>stop &lt;对象&gt;</code>）：它必须正在打架、<code>temp owner</code> 还是你；成功会对它执行 <code>halt</code>。对别人驯服的动物用，会被它直接 <code>kill_ob</code></td></tr>' +
       '<tr><td class="n">放离</td><td><code>release 野兽</code>：只有它 <code>temp owner</code> 是你时可用，清掉主人和跟随关系；说话类野兽会被说「走吧」，其它显示放归自然</td></tr>' +
-      '<tr><td class="n">help 里有、源码里没有</td><td><code>stay</code>、<code>stop 动物</code>、<code>wei(feed) 动物</code>、<code>yin 动物</code> 都只出现在 help 文本里，全库找不到同名指令文件；<code>feed</code> 是另一个把人送进猪圈的玩法，不是喂动物</td></tr>' +
+      '<tr><td class="n">help 里有、源码里没有</td><td><code>wei(feed) 动物</code>、<code>yin 动物</code> 只出现在 help 文本里，全库找不到同名指令文件；<code>stay</code>、<code>stop</code> 的<b>文件名</b>也不存在，但功能分别在 <code>nofollow</code> 和 <code>ting</code> 里。另外 <code>feed</code> 是另一个把人送进猪圈的玩法，不是喂动物</td></tr>' +
       '</tbody></table>' +
       '<p class="muted">想养一只可以定制、会认主和成长的宠物，是另一套<a href="#/beast">魔幻兽</a>系统：100 两黄金向扬州市集的魔幻兽商人买，不走 <code>train</code>。</p>');
 
@@ -6650,7 +6651,7 @@ function changesPage() {
         '<li>收徒条件写「身份必须是和尚」的师父会先看身份，不够就拒绝；先找能改身份的师父再来。</li>' +
         '</ul>') +
       section('还有哪些身份', '<p class="muted">源码的称号和 NPC 里还会出现书生、喇嘛、剑客、官员、药师等 <code>class</code>，但本版没有找到给玩家设置这些身份的入口；它们主要影响 NPC 或头顶称号。称号规则见<a href="#/rank">名号</a>页。</p>') +
-      section('出处', '<p class="muted"><code>feature/apprentice.c</code>（拜师写身份、和尚／太监不覆盖）、<code>cmds/usr/engage.c</code>（和尚求婚被拒）、<code>d/shaolin/guangchang1.c</code>（俗家弟子不得入寺）、<code>cmds/std/beg.c</code>（只有丐帮能乞讨）、<code>adm/daemons/rankd.c</code>（按身份给默认称号）；收徒条件来自 <code>kungfu/class/**/*.c</code> 的 <code>accept_apprentice</code>。</p>');
+      section('出处', '<p class="muted"><code>feature/apprentice.c</code>（拜师写身份、和尚／太监不覆盖）、<code>cmds/usr/engage.c</code>（和尚求婚被拒）、<code>d/shaolin/guangchang1.c</code>（俗家弟子不得入寺）、<code>cmds/std/gbeg.c</code>（只有丐帮能乞讨；文件名带 g，help 里写的 <code>beg</code> 不是实际指令名）、<code>adm/daemons/rankd.c</code>（按身份给默认称号）；收徒条件来自 <code>kungfu/class/**/*.c</code> 的 <code>accept_apprentice</code>。</p>');
   }
 
   // ---------- 死亡与鬼魂：新手保护、真死损失、替身傀儡 ----------
@@ -8240,11 +8241,11 @@ function changesPage() {
     const tbl = (head, rowsHtml) => '<table class="verify"><thead><tr>' + head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rowsHtml + '</tbody></table>';
     const parts = [];
     parts.push('<h2>乞讨：丐帮要饭的完整算法</h2>');
-    parts.push('<p class="lead">丐帮专属的一条生财路：<code>beg &lt;人&gt;</code>，等 3 秒，成了对方丢给你一点钱。它和偷窃几乎是镜像关系——<b>偷窃只许偷 NPC，乞讨反而能向玩家伸手</b>；偷窃失手会被当场打死，乞讨失手最多挨一句「滚」。</p>');
+    parts.push('<p class="lead">丐帮专属的一条生财路：<code>gbeg &lt;人&gt;</code>，等 3 秒，成了对方丢给你一点钱。它和偷窃几乎是镜像关系——<b>偷窃只许偷 NPC，乞讨反而能向玩家伸手</b>；偷窃失手会被当场打死，乞讨失手最多挨一句「滚」。</p>');
 
     parts.push(section('门槛与对象：谁能要、能向谁要', '<ul class="tight">' +
       '<li><b>只有丐帮</b>：<code>if (me-&gt;query("family/family_name") != "丐帮") return notify_fail("只有乞丐才能乞讨！");</code></li>' +
-      '<li>命令只认一个参数 <code>beg &lt;人&gt;</code>。帮助里写的 <code>beg &lt;某物&gt; from &lt;某人&gt;</code> 是旧文案，源码只把第一个词当对象名（<code>present(arg, environment(me))</code>），照帮助那样写反而不认识。</li>' +
+      '<li><b>实际指令名是 <code>gbeg</code></b>：源码文件叫 <code>cmds/std/gbeg.c</code>，命令按文件名注册，所以输 <code>beg</code> 找不到；<code>gbeg</code> 只认一个参数（<code>gbeg &lt;人&gt;</code>）。help 里写的 <code>beg &lt;某物&gt; from &lt;某人&gt;</code> 是旧文案，源码只把第一个词当对象名（<code>present(arg, environment(me))</code>），照帮助那样写反而不认识。</li>' +
       '<li>不能向丐帮同门要（<code>你不能向乞丐乞讨！</code>）、玩家不能向巫师要、不能要自己。</li>' +
       '<li>你自己不能忙、不能正在打架；对方也不能正在打架。</li>' +
       '<li>对方身上得有钱，按 <code>gold</code> → <code>silver</code> → <code>coin</code> 找第一样；带 <code>equipped</code> 或 <code>no_drop</code> 的不算（「这是那人的随身家伙」）。</li>' +
@@ -8276,9 +8277,9 @@ function changesPage() {
       ['拿走', '整个物品', '钱的 1/' + getDiv + '，至少 1 枚'],
       ['连带', '有 <code>thief</code> 值，攒多了顶「惯窃」', '无副作用'],
     ].map((r) => '<tr><td>' + esc(r[0]) + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>').join('');
-    parts.push(section('和偷窃的对比', tbl(['', '偷窃 steal', '乞讨 beg'], cmp)));
+    parts.push(section('和偷窃的对比', tbl(['', '偷窃 steal', '乞讨 gbeg'], cmp)));
 
-    parts.push(section('谁能教', '<p>空空儿（丐帮）同时教 <code>stealing</code> <code>begging</code> <code>checking</code>，乞讨到 ' + (G.teacherSkill || 150) + ' 级；洪七公与王剑通能给到 200 级。这条技能在源码里只有 <code>beg</code> 一个使用者，练它就是为了要饭。</p>' +
+    parts.push(section('谁能教', '<p>空空儿（丐帮）同时教 <code>stealing</code> <code>begging</code> <code>checking</code>，乞讨到 ' + (G.teacherSkill || 150) + ' 级；洪七公与王剑通能给到 200 级。这条技能在源码里只有 <code>gbeg</code> 一个使用者，练它就是为了要饭。</p>' +
       '<p class="muted">源码：' + esc((G.files || []).join(' ')) + '</p>'));
 
     return parts.join('');
@@ -11400,7 +11401,7 @@ function changesPage() {
     ['nature', '天时', '天时 昼夜 季节 天气 时辰', '昼夜、季节、天气的时段与影响'],
     ['gift', '节日礼包', '节日礼包 礼包 节日', '什么时候发、里面有什么'],
     ['steal', '偷窃', '偷窃 偷 摸东西 steal', '从 NPC 身上摸东西的成功率与后果'],
-    ['beg', '乞讨', '乞讨 beg 要钱 丐帮', '向谁讨、讨到什么、上限受什么影响'],
+    ['beg', '乞讨', '乞讨 beg gbeg 要钱 丐帮', '向谁讨、讨到什么、上限受什么影响'],
     ['breakup', '任督二脉', '任督二脉 breakup 闭关 元婴', '两段闭关的门槛、烧潜能与判定'],
     ['derive', '推演', '推演 derive 武学修养 体会', '实战体会换武学修养、上限与小黑屋'],
     ['poison', '毒药', '毒药 涂毒 解毒 poison', '毒药等级、涂毒、发作与解毒'],

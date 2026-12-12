@@ -3378,7 +3378,7 @@ export function begTable(mudlibDir) {
     return { id: k, unit: (/set\("unit",\s*"([^"]+)"/.exec(src) || [, ''])[1], value: num(src, /set\("base_value",\s*(\d+)/, 0) };
   });
   return {
-    cmd: 'beg <人>',
+    cmd: 'gbeg <人>',
     family: '丐帮',
     delay: num(bg, /call_out\(\s*"compelete_beg",\s*(\d+)/, 3),
     spCube: /sp\s*=\s*sp\s*\*\s*sp\s*\*\s*sp\s*\/\s*\d+/.test(bg),
