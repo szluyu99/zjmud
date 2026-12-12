@@ -410,7 +410,8 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const orgTxt = await open('/org');
   check('zjmud: 帮会页写清王陵争霸的每日限制、石人数值与贡献',
     /王陵争霸/.test(orgTxt) && /wlzb/.test(orgTxt) && /每人每天一次/.test(orgTxt) && /石人武士/.test(orgTxt) &&
-      /3,000,000/.test(orgTxt) && /50,000/.test(orgTxt) && /WARS_D/.test(orgTxt) && /暂未开放/.test(orgTxt),
+      /3,000,000/.test(orgTxt) && /50,000/.test(orgTxt) && /WARS_D/.test(orgTxt) && /暂未开放/.test(orgTxt) &&
+      /zhudi/.test(orgTxt) && /chubei/.test(orgTxt) && /发不起来/.test(orgTxt),
     orgTxt.slice(0, 340));
   const outTxt = await open('/logout');
   check('zjmud: 退出页写清手动 save 的 30 秒冷却与重生点规则',

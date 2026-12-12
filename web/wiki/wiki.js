@@ -6057,7 +6057,8 @@
       '<tr><td class="n">谁能发起</td><td>帮主或副帮主，命令 <code>banghui attack &lt;对方帮会&gt;</code></td></tr>' +
       '<tr><td class="n">条件</td><td>对方<b>必须已经有驻地</b>，自家帮会储备要 ≥ <b>' + o.war.chubei.toLocaleString() + '</b></td></tr>' +
       '<tr><td class="n">结果</td><td>把自家帮会名记进对方的「被打」名单，等对方接</td></tr>' +
-      '</tbody></table>');
+      '</tbody></table>' +
+      '<p class="muted">但源码里 <code>zhudi</code>（驻地）和 <code>chubei</code>（储备）<b>只有查询、从来没有任何赋值</b>；原本能换储备的捐献命令 <code>banghui gx</code> 也被整段注释。所以「对方有驻地」和「储备 ≥10,000」两条永远不成立，帮战实际发不起来。</p>');
 
     h += section('王陵争霸：每天一次的帮会贡献', '<table class="verify"><tbody>' +
       '<tr><td class="n">在哪</td><td>' + rm('/d/lingzhou/qingxinquan') + '（灵州），房间动作「王陵争霸」，命令 <code>wlzb</code></td></tr>' +
@@ -6895,6 +6896,12 @@ function changesPage() {
       f: 'd/city/wuguan/{citang,houyuan2,woshi}.c、d/city/wuguan/npc/dizi7.c',
       w: '武馆破祠堂、后院和冬暖阁只写 <code>log_file("quest/LCHJ")</code>，七弟子冯坦只有属性和技能，没有问话或任务；全库没有读取 <code>quest/LCHJ</code> 的逻辑，也没有后续 NPC。万震山、戚长发这条线在武馆里只有占位。',
       go: ['wuguan', '武馆打杂'],
+    },
+    {
+      t: '帮会战与驻地',
+      f: 'cmds/usr/banghui.c、adm/daemons/banghuid.c',
+      w: '<code>banghui attack</code> 要求对方帮会有 <code>zhudi</code>、自家帮会 <code>chubei</code> 储备 ≥10,000；全库只有查询这两个字段，没有任何赋值，原本能加储备的捐献命令又被注释，所以帮战永远发不起来。',
+      go: ['org', '帮会页'],
     },
   ];
   function deadPage() {
