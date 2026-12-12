@@ -4590,7 +4590,7 @@
         '<li>源码里 <code>chuo</code>／<code>pai</code>／<code>da</code> 都检查「手上不能拿兵器」，只有 <code>zhua shadai</code> 漏了这项检查，拿着兵器也能抓。</li>' +
         '<li>两处都是 <code>no_fight</code>，战斗中不能练；忙的时候也会被拒绝。</li>' +
         '</ul>' +
-        '<p class="muted">路线：西廊 <code>south</code> 进西练武场，再 <code>west</code> 到西武场。武馆后面还有一条不写在出口里的暗道：后花园 <code>northeast</code> 进破祠堂，<code>zuan dong</code> 钻到后院；后院和冬暖阁之间靠 <code>tiao chuang</code> 互跳，<b>轻功 dodge ≥ 100</b> 才不会被万震山拦下（后院跳进冬暖阁、冬暖阁跳回后院都查这个值）。破祠堂的房间描述里有位中年乞妇，但 <code>objects</code> 是空的，实际没有这个 NPC；源码在这里写 <code>quest/LCHJ</code> 日志，指向连城诀线索。</p>') +
+        '<p class="muted">路线：西廊 <code>south</code> 进西练武场，再 <code>west</code> 到西武场。武馆后面还有一条不写在出口里的暗道：后花园 <code>northeast</code> 进破祠堂，<code>zuan dong</code> 钻到后院；后院和冬暖阁之间靠 <code>tiao chuang</code> 互跳，<b>轻功 dodge ≥ 100</b> 才不会被万震山拦下（后院跳进冬暖阁、冬暖阁跳回后院都查这个值）。破祠堂的房间描述里有位中年乞妇，但 <code>objects</code> 是空的，实际没有这个 NPC；源码在这里只写 <code>quest/LCHJ</code> 日志，七弟子冯坦也只有属性、没有问话或任务，连城诀这条线在武馆里只有占位。</p>') +
       section('东边：跳沙坑、木人与武馆教头', '<ul class="plainlist">' +
         '<li>' + roomLink('/d/city/wuguan/wuchang3') + ' 东练武场有沙坑：<code>tiao shakeng</code> 练基本轻功 dodge。消耗和沙袋一样是 <code>random(根骨)</code> 精神、<code>random(臂力)</code> 气血，不够会晕倒；30% 机会在 dodge 不到 20 级时长 <code>悟性 ÷ 6</code>。这个动作不检查手上有没有兵器。</li>' +
         '<li>' + roomLink('/d/city/wuguan/wuchang4') + ' 东武场和西武场各摆着一个<b>木人</b>。木人本身只有 2,000 战斗经验，但 <code>fight</code> 时会把自己改成和你一样的属性、技能和技能映射，等于照着自己的水平打；同一 id 连续挑战不刷新，其他人接手会累计 <code>fight_times</code>，随机数 <code>random(fight_times) ≥ 6</code> 后会被打坏，坏了要等 5–10 分钟才恢复。</li>' +
@@ -6884,6 +6884,12 @@ function changesPage() {
       f: 'cmds/std/purchase.c',
       w: '源码算了 <code>pay</code>：段氏皇族 2000，其他门派按讨价还价打折；但真正扣钱用的是固定 <code>10000 + item->value()</code>，<code>pay</code> 没被使用，所以这些折扣都不生效。',
       go: ['famcmd', '门派专属命令'],
+    },
+    {
+      t: '连城诀任务链',
+      f: 'd/city/wuguan/{citang,houyuan2,woshi}.c、d/city/wuguan/npc/dizi7.c',
+      w: '武馆破祠堂、后院和冬暖阁只写 <code>log_file("quest/LCHJ")</code>，七弟子冯坦只有属性和技能，没有问话或任务；全库没有读取 <code>quest/LCHJ</code> 的逻辑，也没有后续 NPC。万震山、戚长发这条线在武馆里只有占位。',
+      go: ['wuguan', '武馆打杂'],
     },
   ];
   function deadPage() {
