@@ -341,6 +341,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     wwTxt.slice(0, 260));
   const wwFight = await open('/fight');
   check('zjmud: 打斗页链到威望页', /#\/weiwang/.test(await pg.content()), wwFight.slice(0, 100));
+  check('zjmud: 打斗页写清 halt 与 surrender 的边界',
+    /停手、认输与投降/.test(wwFight) && /remove_all_enemy\(0\)/.test(wwFight) && /−50/.test(wwFight) && /废话少说，纳命来/.test(wwFight) && /is_killing\(\)/.test(wwFight),
+    wwFight.slice(-260));
   const capTxt = await open('/cap');
   check('zjmud: 上限页写清精力、潜能和体会上限公式',
     /精力、潜能与体会上限/.test(capTxt) && /magic_points/.test(capTxt) && /悟性（int）×20/.test(capTxt) &&

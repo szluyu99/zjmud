@@ -5939,6 +5939,11 @@ function changesPage() {
         '<p>判定是 <code>身法值÷2 + random(身法值) &lt; 守备值×' + F.fleeGuardDiv + '÷6</code>：成立就被拦下，逃跑失败并 <b>忙 ' + F.fleeBusy + ' 秒</b>。两边数值一样时大约 <b>2/3</b> 能走掉；你的身法值达到对方的 <b>5/3 倍</b>就必定成功，低到对方的 <b>5/9</b> 以下就必定被拦。这里的身法取存档里的基础值，不含轻功、装备和套装的加成；轻功等级则按基本＋激发＋加成算。</p>' +
         '<p>被玩家拦住时还有一条蛮力路：你的 <code>内功等级（基本＋激发） + 臂力×2</code> 超过对方 <b>2 倍</b> 就把它撞出 50–99 点创伤，<b>3 倍</b> 是 100–199 点，<b>4 倍</b> 直接撞晕，然后照样走出去。NPC 守卫不吃这套，只能老老实实过身法判定。</p>' +
         '<p><b>烟雾弹</b>（<code>yanwu dan</code>）和<b>麝香粉</b>（<code>shexiang fen</code>）用 <code>apply</code> 可以强制脱身；对方江湖阅历（<code>score</code>）比你高得越多越容易被识破——差距 20 万时烟雾弹约 3/4 被识破，麝香粉差距 50 万也只有一半机会被看穿。把 <code>set wimpy_apply yanwu</code>（或 <code>shexiang fen</code>）设好，气或精掉到 <code><a href="#/settings">wimpy</a></code> 比例时会自动扔一颗，比你手动 apply 稳。</p>') +
+      section('停手、认输与投降', '<div class="tw"><table class="cardtbl"><thead><tr><th>命令</th><th>什么时候能用</th><th>结果</th></tr></thead><tbody>' +
+        '<tr><td data-l="命令"><code>halt</code></td><td data-l="什么时候能用">正在忙（且忙的是动作而不是整数计时）或正在战斗</td><td data-l="结果">忙的话中断当前动作；战斗中 <code>remove_all_enemy(0)</code>，只清掉<b>没有在杀你</b>的敌人，正在下杀手的人仍会继续打。比武时若对手已不在和你交手，判你认输（<code>lost</code>），对方 <code>win</code>。</td></tr>' +
+        '<tr><td data-l="命令"><code>surrender</code></td><td data-l="什么时候能用">正在战斗，且自己不忙</td><td data-l="结果">清空敌人并忙 <b>1–3 秒</b>，江湖阅历 <b>−50</b>（不足 50 归零）。但如果 <code>last_opponent</code> 还活着并且正在杀你，会被一句「废话少说，纳命来」拒绝，战斗继续。</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">两条命令都救不了「对方已经下杀手」的场面：<code>halt</code> 的 <code>remove_all_enemy(0)</code> 会跳过 <code>is_killing()</code> 为真的敌人，<code>surrender</code> 则先检查 <code>last_opponent</code> 是否在杀你。想真正脱身还是得走上面的逃跑判定或烟雾弹。源码：<code>cmds/std/halt.c</code>、<code>cmds/std/surrender.c</code>、<code>feature/attack.c</code>（<code>remove_all_enemy</code>）。</p>') +
       section('打不过会不会死', '<p>玩家对玩家：对方<b>经验不到 ' + n(F.noDieExp) + '</b> 又被人有意打晕时，会随机走 ' + F.escapeKinds + ' 种「神秘人出手相救」剧情之一，<b>不会真死</b>。这是新手保护。</p>' +
         '<p>真死之后，人变成鬼魂被送到 <a href="#/room/' + encodeURIComponent(F.deathRoom) + '">鬼门关</a>，气血和精神都压到 1，尸体留在原地（身上的装备在尸体里，可以捡回来）。同时结算这些损失：</p>' +
         '<ul class="plainlist">' +
