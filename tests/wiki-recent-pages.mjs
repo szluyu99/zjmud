@@ -311,6 +311,17 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 打斗页链到护卫堵路页', /#\/guardcmd/.test(await pg.content()), gcFight.slice(0, 100));
   const gcGuard = await open('/guard');
   check('zjmud: 守门页链到玩家护卫堵路页', /#\/guardcmd/.test(await pg.content()), gcGuard.slice(0, 100));
+  const wtrTxt = await open('/water');
+  check('zjmud: 水源与洗毒页列出水房、fill 与 wash 判定',
+    /水源与洗毒/.test(wtrTxt) && /43 间/.test(wtrTxt) && /resource\/water/.test(wtrTxt) &&
+      /max_liquid/.test(wtrTxt) && /drink_func/.test(wtrTxt) && /10000/.test(wtrTxt) && /4000/.test(wtrTxt) && /1000/.test(wtrTxt) &&
+      /120 \+ random\(120\)/.test(wtrTxt) && /布料 \+30%/.test(wtrTxt) && /钢铁 −70%/.test(wtrTxt) && /random\(毒技\) < 30/.test(wtrTxt) &&
+      /龙井/.test(wtrTxt) && /白鹤泉/.test(wtrTxt) && /#\/poison/.test(await pg.content()),
+    wtrTxt.slice(0, 260));
+  const wtrPoison = await open('/poison');
+  check('zjmud: 毒药页链到水源洗毒页', /#\/water/.test(await pg.content()), wtrPoison.slice(0, 100));
+  const wtrFood = await open('/food');
+  check('zjmud: 食物饮水页链到水源洗毒页', /#\/water/.test(await pg.content()), wtrFood.slice(0, 100));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -376,7 +387,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

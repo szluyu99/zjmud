@@ -1011,6 +1011,13 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     rooms[f] = { s: plain(r.s), e: ex, n: Object.keys(r.n || {}).map(norm), nf: r.nf ? 1 : 0, o: r.o ? 1 : 0,
       lg: boardText(plain(r.long || '')), d: desc, al: acts };
   }
+  // 能装水／洗东西的房间：源码里 set("resource/water", 1)。注释掉的写法不算。
+  const waterRooms = [];
+  for (const f of Object.keys(rooms)) {
+    let src = '';
+    try { src = fs.readFileSync(path.join(mudlibDir, f.slice(1) + '.c'), 'utf8'); } catch (e) { continue; }
+    if (/^\s*set\s*\(\s*"resource\/water"/m.test(src)) waterRooms.push(f);
+  }
   // 出门被挡：valid_leave 里按方向 notify_fail 的规矩（门在、路也在，但走过去会被拦）
   function leaveGuards(mudlibDir, rooms) {
     const out = {};
@@ -2933,7 +2940,7 @@ function stripC(src) {
     }
     return out;
   };
-  return { title, made: new Date().toISOString().slice(0, 10), resetSec, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, afk: afkTable(), internal: internalTable(), dyn, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
+  return { title, made: new Date().toISOString().slice(0, 10), resetSec, waterRooms, myth: mythTable(mudlibDir, new Set(Object.keys(npcs))), life: lifeTable(mudlibDir), rquest, fly, skills, npcs, items, consumables: consumableTable(mudlibDir, items), rooms: roomOut, fams, regions, cls, flyOf, markSrc, markUse, markStep, roomActs, scenes, quests, recipes, howIn, arranged, gated, arena, skillsSrc, events, help, helpIdx, itemStem: stems.uniq, itemStemOf: stems.stemOf, rank, jj, mer, org, trade, gem, cmd, forge, mount, penalty, auto, gap, deadReview, deadNpc, tops, sale, swear, marry, titleCfg, level, daily, suit, fight, train, heal, school, attr, mall, fuben, pk, shimen, casino, vip: vipTable(mudlibDir), invent: inventTable(mudlibDir), league: leagueTable(mudlibDir), deep: deepTable(mudlibDir), fame: fameTable(mudlibDir), news: newsTable(mudlibDir), chat: chatTable(mudlibDir), settings: settingsTable(mudlibDir), exp: expTable(mudlibDir), nature: natureTable(mudlibDir), gift, steal: stealTable(mudlibDir), breakup: breakupTable(mudlibDir), derive: deriveTable(mudlibDir), beg: begTable(mudlibDir), poison: poisonTable(mudlibDir), combine: combineTable(mudlibDir), limits, conditions, systems, afk: afkTable(), internal: internalTable(), dyn, questAudit: questAuditTable(mudlibDir, { items, npcs, rooms: roomOut, quests, rquest, skills }), audit: auditTable(mudlibDir, { rooms: roomOut, npcs, items, skills, fams, cmd }), conditionSources: conditionSourceTable(mudlibDir, { conditions, skills, npcs, items }), pfmEffects: pfmEffectTable(mudlibDir, { skills }),
     escort,
     reborn, tough, rules, verify };
 }

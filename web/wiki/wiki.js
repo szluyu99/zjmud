@@ -794,6 +794,7 @@
       c('#/sleep', '睡觉与客栈', 'sleep 的房间与租金限制、睡眠时间和冷却') +
       c('#/scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛') +
       c('#/guardcmd', '护卫、守物与堵路', 'guard 守人／守物／守出口的判定与消耗') +
+      c('#/water', '水源与洗毒', '有水房间、fill 装水、wash 除毒与干燥') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2445,7 +2446,7 @@
       '<form class="searchbar" id="food-form"><input id="food-q" type="search" placeholder="按名字、食物值或来源筛，例如：鸡腿、100、酒楼"><button type="submit">筛选</button></form>' +
       '<p class="muted">当前 <b id="food-count">' + list.length + '</b> 种。</p>' +
       '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>食物</th><th>饮水</th><th>口数</th><th>来源</th></tr></thead><tbody id="food-body">' + rows + '</tbody></table></div>' +
-      '<p class="muted">「口数」来自源码的 <code>food_remaining</code>；没有写这个字段的食物按一口吃完处理。酒袋这类饮水物品的液体类型也来自源码。</p>';
+      '<p class="muted">「口数」来自源码的 <code>food_remaining</code>；没有写这个字段的食物按一口吃完处理。酒袋这类饮水物品的液体类型也来自源码。空水袋去哪里灌满，见<a href="#/water">水源与洗毒</a>。</p>';
   }
 
   function sameItemsPage() {
@@ -2872,6 +2873,34 @@
         '<tr><td data-l="书"><code>/d/tulong/obj/zhenjing</code></td><td data-l="要梵文">≥199</td><td data-l="能读什么">侠客岛真经；梵文不到 199 时，太玄功到 199 也能读。</td></tr>' +
         '</tbody></table></div>' +
         '<p class="muted">源码：<code>cmds/skill/study.c</code>、<code>kungfu/skill/sanscrit.c</code>、<code>kungfu/skill/count.c</code>、各书物品文件的 <code>need</code> 字段、<code>clone/book/*.c</code>。</p>');
+  }
+
+  // 水源与洗毒：有水房间、fill 装水、wash 洗手／洗兵器的除毒与干燥。
+  function waterPage() {
+    const rooms = (D.waterRooms || []).slice().sort((a, b) => a.localeCompare(b));
+    const rows = rooms.map((f) => '<tr><td data-l="房间">' + roomLink(f) + '</td><td data-l="文件"><code>' + esc(f) + '</code></td></tr>').join('');
+    return '<h2>水源与洗毒</h2><div class="muted">只有源码里写了 <code>resource/water</code> 的房间才能装水和洗东西。全库共 <b>' + rooms.length + '</b> 间。水边最常见的两个用途是 <code>fill</code> 灌满水袋、<code>wash</code> 洗掉兵器或防具上的毒；洗的时候水色会出卖残留毒的多少，哪怕你毒技不够看不出来。</div>' +
+      section('有水的地方（' + rooms.length + ' 间）', '<div class="tw"><table class="cardtbl"><thead><tr><th>房间</th><th>文件</th></tr></thead><tbody>' + (rows || '<tr><td colspan="2" class="muted">这版数据里没有扫到水源房间。</td></tr>') + '</tbody></table></div>' +
+        '<p class="muted">判定只看房间的 <code>resource/water</code> 标记；被注释掉的 <code>set("resource/water")</code> 不算，所以像蟠龙厨房那种注释写法不在表里。井、泉、湖、茶馆、厨房、溪边都可能是水源，名字本身不作数。</p>') +
+      section('装水：fill 容器', '<ul class="plainlist">' +
+        '<li>格式 <code>fill 容器</code>；人要在水源房间，容器要在身上，并且带 <code>liquid</code> 映射（例如' + itemLink('/clone/food/jiudai') + '这类水袋）。</li>' +
+        '<li>不能忙、不能战斗。装一次把容器直接灌到 <code>max_liquid</code>，液体类型设为 <code>water</code>、名字设为「清水」，并清掉原来的 <code>drink_func</code>。</li>' +
+        '<li>容器里原来不是清水时，会先把剩下的液体倒掉，再重新装满——所以别拿它装药酒或毒饮。</li>' +
+        '<li>装好后用 <code>drink</code> 喝，补水值与普通饮水相同；食物和饮水的回复见<a href="#/food">食物与饮水</a>。</li></ul>') +
+      section('洗手、洗兵器、洗防具：wash', '<ul class="plainlist">' +
+        '<li>格式 <code>wash hand</code>／<code>wash me</code>／<code>wash 兵器或防具</code>；同样要在水源房间，不能忙、不能战斗。</li>' +
+        '<li><code>hand</code>／<code>me</code> 洗自己；其他活人会被回一句「你要给人家 X 洗澡？」，不会真的动手。不是兵器也不是防具的东西不能洗。</li>' +
+        '<li>洗任何目标都会 <code>delete_temp("daub")</code>，把整层涂毒记录清掉——包括毒名、涂毒人和剩余量。也就是说 <code>wash</code> 是彻底的除毒，不只是洗掉一部分。</li>' +
+        '<li>洗之前如果目标上还有毒，水色会按剩余毒的 <code>remain</code> 分档：超过 <b>10000</b> 腥臭无比、超过 <b>4000</b> 碧汪汪、超过 <b>1000</b> 色变难闻，剩下一点则「颜色有点不对」。没毒就是普通洗一洗。</li>' +
+        '<li>穿着（<code>equipped == "worn"</code>）的防具会先自动脱下来再洗；洗完调用 <code>washed(120 + random(120))</code>，挂上「湿乎乎的，没法穿」，等干了才能再穿。</li>' +
+        '<li>干燥时间按材质修正：布料 +30%（156–309 秒）、皮革不变（120–239 秒）、丝绸 −30%（84–167 秒）、竹子 −50%（60–119 秒）、钢铁 −70%（36–71 秒）。干燥逻辑写在 <code>inherit/armor/cloth.c</code> 和 <code>inherit/armor/boots.c</code>。</li>' +
+        '<li>拿在手上或放在地上的兵器／防具只清毒，不会变湿，也没有干燥等待。</li></ul>') +
+      section('不上水也能看毒：look 的判定', '<ul class="plainlist">' +
+        '<li>看兵器／防具时，若上面还有毒：你自己炼的毒会直接显示「你发现这上面还有你炼制的 X」；你亲手涂的则显示「这上面还有你亲手布下的 X」。</li>' +
+        '<li>不是你弄的毒，要先过 <code>random(4) &amp;&amp; random(毒技) &lt; 30</code> 这一关：两个条件同时成立就什么都看不出来；否则看到「泛着一些奇异荧光」。毒技 ≥120 时还会补一句「可能是 X」。</li>' +
+        '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
+        '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
+        '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
   }
 
   // 吸功与斗转：三门吸功的被动免伤与主动吸取，加上斗转星移的化解与反弹。
@@ -8043,6 +8072,7 @@ function changesPage() {
       '<li>伤势恢复与主动驱毒是两件事：恢复玩法见 <a href="#/heal">恢复</a>，主动去毒用 <code>exert dispel</code>。</li>' +
       '<li>打通任督二脉以后驱毒需求 ×0.7、驱散能力 +30%，见 <a href="#/breakup">任督二脉</a>。</li>' +
       '<li>毒药从哪来：<a href="#/steal">偷窃</a> 与 <a href="#/shops">补给</a> 里的药店；星宿派的毒另有来路。</li>' +
+        '<li>想彻底洗掉涂上的毒，去有水的地方（房间带 <code>resource/water</code>）用 <code>wash</code> 洗兵器、防具或手；水色还能看出大概剩多少毒。水源列表与干燥时间见<a href="#/water">水源与洗毒</a>。</li>' +
       '</ul>'));
     parts.push('<p class="muted">源码：' + (P.files || []).map((f) => '<code>' + esc(f) + '</code>').join('、') + '</p>');
     return parts.join('');
@@ -11002,6 +11032,7 @@ function changesPage() {
     ['aggro', '谁会先动手', '主动开打 记仇 血债 通缉 捕快 安全区 aggressive vendetta', '哪些 NPC 会先动手、被通缉后谁来抓'],
     ['guard', '守门与通行', '守门 守卫 guarder permit_pass 通行令牌 门派 拦路 进不去', '谁把门、什么门派能过、令牌怎么用、动手会怎样'],
     ['guardcmd', '护卫与堵路', '护卫 保护 guard 守物 守路 堵门 guarded 暗算 偷袭 精神', '玩家 guard：守人、守物、守出口的判定与消耗'],
+    ['water', '水源与洗毒', '水源 装水 灌水 fill wash 洗手 洗兵器 洗防具 除毒 洗毒 湿 干 resource/water 清水 水袋', '哪些房间有水、fill 怎么装、wash 怎么除毒和多久能干'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11189,7 +11220,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12015,7 +12046,6 @@ function changesPage() {
       ['famcmd', '门派专属命令', '哪些命令只有特定门派能用、哪些折扣没生效'],
       ['sleep', '睡觉与客栈', 'sleep 的房间与租金限制、睡眠时间和冷却'],
       ['scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛'],
-      ['guardcmd', '护卫与堵路', '玩家 guard：守人、守物、守出口的判定与消耗'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -12060,6 +12090,7 @@ function changesPage() {
       ['aggro', '谁会先动手', '哪些 NPC 会先动手、被通缉后谁来抓'],
       ['guard', '守门与通行', '哪些 NPC 把门、按什么门派放行、令牌怎么用'],
       ['guardcmd', '护卫与堵路', '玩家 guard：守人、守物、守出口的判定与消耗'],
+      ['water', '水源与洗毒', '水源房间、fill 装水、wash 除毒与干燥时间'],
       ['afk', '挂机任务', '管理员挂机任务的定义、条件和奖励'],
       ['internal', '内部模块与工具', '守护进程、feature、管理/巫师指令一览'],
       ['status', '状态与异常', '中毒、疾病、药效与驱散'],
@@ -12321,7 +12352,7 @@ function changesPage() {
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
-    { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
+    { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
@@ -12542,6 +12573,7 @@ function changesPage() {
       case 'sleep': html = sleepPage(); break;
       case 'scholar': html = scholarPage(); break;
       case 'guardcmd': html = guardCmdPage(); break;
+      case 'water': html = waterPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
