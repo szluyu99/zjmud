@@ -733,6 +733,8 @@ async function zjmudExtras(page, ctx) {
       tOk && tRows >= 30 && /壹仟两金票/.test(tTxt) && /10,000,000/.test(tTxt) && /钱庄/.test(tTxt) && /100 两银/.test(tTxt) && !tErr.length, tErr[0] || 'rows=' + tRows);
     check('zjmud: wiki 买卖页点明当铺断了、三条换钱路各抽多少',
       /一个老板都没有/.test(tTxt) && /当铺/.test(tTxt) && /五成/.test(tTxt) && /托管费/.test(tTxt) && /中介费/.test(tTxt) && /10%/.test(tTxt), '');
+    check('zjmud: wiki 买卖页写清拍卖行是开着的与三个参数',
+      /拍卖行是开着的/.test(tTxt) && /paimai -h/.test(tTxt) && /paimai -i/.test(tTxt) && /canpaimai/.test(tTxt), '');
     await ctxT.close();
   }
 
@@ -1304,7 +1306,7 @@ async function zjmudExtras(page, ctx) {
     const hData = await pgh.evaluate((list) => list.filter((h) => !document.querySelector('main a[href="' + h + '"]')), ['#/calc', '#/status', '#/moves', '#/effects', '#/npcvalue', '#/weapon', '#/choose', '#/timecost', '#/audit']);
     check('zjmud: wiki 首页能点到数据工具', /数据工具/.test(hTxt) && !hData.length, hData);
     check('zjmud: wiki 首页标题是书名不是对象', /书剑江湖 百科/.test(hTxt) && !/\[object Object\]/.test(hTxt) && !/undefined/.test(hTxt), '');
-    check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 15 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
+    check('zjmud: wiki 首页系统卡片的计数按数据来', /世界里没入口的 14 处/.test(hTxt) && /2 场混战，积分换丹药/.test(hTxt), '');
     await ctxH.close();
   }
 
@@ -1445,7 +1447,7 @@ async function zjmudExtras(page, ctx) {
     const dTxt = await pgd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dRows = await pgd.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 没接上的功能页列出各处并给出判定方法',
-      dOk && dRows >= 12 && /张天师/.test(dTxt) && /canpaimai/.test(dTxt) && /price_build/.test(dTxt) && /add_action/.test(dTxt) && /小游戏/.test(dTxt) && /斗转星移/.test(dTxt) && !dErr.length, dErr[0] || 'rows=' + dRows);
+      dOk && dRows >= 12 && /张天师/.test(dTxt) && /owner_build/.test(dTxt) && /price_build/.test(dTxt) && /add_action/.test(dTxt) && /小游戏/.test(dTxt) && /斗转星移/.test(dTxt) && !dErr.length, dErr[0] || 'rows=' + dRows);
     await ctxD.close();
   }
 
@@ -2277,7 +2279,7 @@ async function zjmudExtras(page, ctx) {
     await until(pgdd, () => document.querySelectorAll('main table.verify tbody tr').length >= 15, 12000);
     const dTxt2 = await pgdd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dRows2 = await pgdd.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
-    check('zjmud: 没接上的功能页补上好友系统与小游戏', dRows2 >= 15 && /好友系统/.test(dTxt2) && /15 处/.test(dTxt2) && /小游戏/.test(dTxt2) && /连城诀/.test(dTxt2) && /帮会战/.test(dTxt2), 'rows=' + dRows2);
+    check('zjmud: 没接上的功能页补上好友系统与小游戏', dRows2 >= 14 && /好友系统/.test(dTxt2) && /14 处/.test(dTxt2) && !/拍卖行/.test(dTxt2) && /小游戏/.test(dTxt2) && /连城诀/.test(dTxt2) && /帮会战/.test(dTxt2), 'rows=' + dRows2);
     await ctxDd.close();
     await ctxF.close();
   }

@@ -6857,12 +6857,6 @@ function changesPage() {
       go: null,
     },
     {
-      t: '拍卖行',
-      f: 'cmds/usr/paimai.c',
-      w: '命令里第一句就查 <code>canpaimai</code> 这个标记，全库只有这一处读它：没有房间给动作，也没有任何地方授予它。',
-      go: null,
-    },
-    {
       t: '长安的镖局',
       f: 'd/changan/biaoju-dayuan.c',
       w: '有镖局大院、有镖头、有闲聊，就是没有接镖动作。真正能接镖的是福州的福威镖局。',
@@ -6942,7 +6936,7 @@ function changesPage() {
       section(DEAD.length + ' 处', '<table class="verify"><thead><tr><th>功能</th><th>源码</th><th>为什么玩不到</th><th>相关页</th></tr></thead><tbody>' + rows + '</tbody></table>') +
       section('怎么判断一条是不是「没接上」', '<ul class="plainlist">' +
         '<li>看入口：房间里有没有 <code>add_action</code>，或者 NPC 有没有被哪间房 clone。两样都没有，就是没人能触发。</li>' +
-        '<li>看标记：像 <code>canpaimai</code>、<code>price_build</code> 这种「先查标记再干活」的写法，如果全库只有查询、没有赋值，就永远进不去。</li>' +
+        '<li>看标记：像 <code>price_build</code>／<code>owner_build</code> 这种「先查标记再干活」的写法，如果全库只有查询、没有赋值，就永远进不去。</li>' +
         '<li>看引用数：<code>grep</code> 一个文件被谁 clone / include，0 处引用就是死文件。</li>' +
         '</ul>') +
       section('出处', '<p class="muted">每条都写在「源码」列里；判定方法就是上面三条，可以自己用仓库里的源码复核。</p>');
@@ -10827,8 +10821,8 @@ function changesPage() {
     // ---- 拍卖 ----
     const A = T.auction;
     const hours2 = Math.round((A.maxChecks * A.idleCheck) / 60);
-    h += section('拍卖行：稀罕物卖高价的地方', '<p>在交易频道里用 <code>paimai</code>：</p><table class="verify"><tbody>' +
-      '<tr><td class="n">看场子</td><td><code>paimai -l</code> 看正在拍的、<code>paimai -i</code> 看规则</td></tr>' +
+    h += section('拍卖行：稀罕物卖高价的地方', '<p>在交易频道里用 <code>paimai</code>。源码里那句 <code>canpaimai</code> 检查已被 <code>/* */</code> 注释掉，所以拍卖行是<b>开着的</b>，不是死功能：</p><table class="verify"><tbody>' +
+      '<tr><td class="n">看场子</td><td><code>paimai -l</code> 看正在拍的、<code>paimai -i</code> 看物品介绍、<code>paimai -h</code> 看详细规则</td></tr>' +
       '<tr><td class="n">上拍</td><td><code>paimai &lt;物品id&gt; for &lt;底价&gt; &lt;gold|silver&gt;</code></td></tr>' +
       '<tr><td class="n">加价</td><td><code>paimai &lt;物品id&gt; add &lt;加价&gt; gold</code></td></tr>' +
       '</tbody></table>' +
