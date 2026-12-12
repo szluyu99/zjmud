@@ -8701,8 +8701,9 @@ function changesPage() {
       section('怒气：打起来的那股狠劲', '<ul class="plainlist">' +
         '<li><code>pique|jianu &lt;点数&gt;|none</code> 设定每次命中额外打出几点怒气；上限 = <code>query_max_craze() ÷ ' + G.maxDiv + '</code>，性格不合就是 0，敲 <code>none</code> 关掉。</li>' +
         '<li><code>berserk|baofa</code> 发作：根骨或臂力 ≥ ' + G.conMin + '、内力 ≥ ' + n(G.neiliMin) + '；怒气涨 <code>资质 × random(内功+' + G.gainBase + ') ÷ ' + G.gainDiv + '</code>，掉气血 <code>点数×' + G.qiMul + '÷根骨</code>、内力 −(' + G.neiliBase + '–' + (G.neiliBase + 199) + ')，忙 ' + G.busy + ' 秒。</li>' +
+        '<li><code>burning|fenu</code> 燃烧怒气：要求当前怒气 ≥1,000，花 <code>500 + random(300)</code> 点怒气，给自己加攻击 <code>基本内功 ÷ 5</code>，持续 <code>1 + 基本内功 + random(100)</code> 秒；已经在燃烧时不能再开。源码另有一个 <code>burning</code> 状态文件，但全库没有 <code>apply_condition("burning")</code>，实际只有这条命令的临时加成。</li>' +
         '</ul>' +
-        '<p class="muted">怒气高不只是数字：源码里打中时有几率触发「暴怒」必杀技。</p>') +
+        '<p class="muted">怒气高不只是数字：源码里打中时有几率触发「暴怒」必杀技。<code>burning</code> 的加成和 <code>berserk</code> 不冲突，先爆发再燃烧能把两段攻击加成叠在同一轮里。</p>') +
       section('出处', '<p class="muted"><code>' + esc(P.files.research) + '</code>（研究：权重表、公式、精神消耗）、<code>' +
         esc(P.files.yanlian) + '</code>（演练）、<code>' + esc(P.files.tuna) + '</code>（吐纳）、<code>' +
         esc(P.files.jingxiu) + '</code>（少林静修）、<code>' + esc(P.files.jingzuo) + '</code>（峨嵋静坐）、<code>' +

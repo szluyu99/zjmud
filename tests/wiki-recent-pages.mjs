@@ -396,6 +396,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     bstTxt.slice(0, 260));
   const bstMount = await open('/mount');
   check('zjmud: 车马坐骑页链到魔幻兽页', /#\/beast/.test(await pg.content()), bstMount.slice(0, 100));
+  const rageTxt = await open('/deep');
+  check('zjmud: 练功之外页写清 burning 燃烧怒气的门槛与加成',
+    /burning\|fenu/.test(rageTxt) && /怒气 ≥1,000/.test(rageTxt) && /500 \+ random\(300\)/.test(rageTxt) &&
+      /基本内功 ÷ 5/.test(rageTxt) && /1 \+ 基本内功 \+ random\(100\)/.test(rageTxt) && /apply_condition\("burning"\)/.test(rageTxt),
+    rageTxt.slice(-260));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
