@@ -798,6 +798,7 @@
       c('#/mine', '矿山与运货', '采矿、装车、drive 赶车与工部交货') +
       c('#/weiwang', '江湖威望', '威望门槛、涨跌来源和声望公式') +
       c('#/cap', '精力潜能与体会上限', '三条隐藏上限公式与封顶') +
+      c('#/hire', '侠客岛雇帮手', '15 级价目、雇人门槛与跟随护卫') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2906,6 +2907,43 @@
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
   }
 
+  // 侠客岛雇帮手：黄衣使者出租 1–15 级弟子，按黄金计价、跟随一年并替你护卫。
+  function hirePage() {
+    const info = [
+      [500, 800, 10], [800, 1000, 20], [1000, 1200, 25], [1200, 1600, 30], [1500, 2000, 35],
+      [2000, 2500, 40], [2500, 3000, 50], [3000, 3500, 60], [3500, 4000, 80], [4000, 5000, 100],
+      [4500, 6000, 150], [5000, 7000, 200], [6000, 8000, 300], [7000, 9000, 500], [8000, 9999, 700],
+    ];
+    const rows = info.map(([life, neili, gold], i) => '<tr><td data-l="等级" class="n">' + (i + 1) + '</td><td data-l="气血上限" class="n">' + life.toLocaleString('en-US') + '</td><td data-l="内力上限" class="n">' + neili.toLocaleString('en-US') + '</td><td data-l="租金" class="n">' + gold + ' 两黄金（' + (gold * 10000).toLocaleString('en-US') + ' 文）</td></tr>').join('');
+    return '<h2>侠客岛雇帮手</h2><div class="muted">南海渔港的' + npcLink('/d/xiakedao/npc/renter') + '（黄衣使者）出租侠客岛弟子：15 个等级，按黄金收钱，雇来的人会跟着你、替你护卫、在你开打时加入战团。它不是宠物，也不能长期拥有——源码里 <code>help_time</code> 满 <b>86,400 秒</b>就会告辞。</div>' +
+      section('先看人、再问价', '<ul class="plainlist">' +
+        '<li>对黄衣使者 <code>ask renter about 同门</code>（或 <code>师兄</code>／<code>rent</code>）列出当前 15 个师兄弟的编号、名字和等级。</li>' +
+        '<li>再 <code>ask renter about &lt;名字或 id&gt;</code> 指定要雇谁，他报一个黄金价，并记下 <code>pending/rent/helper</code> 和 <code>pending/rent/cost</code>。</li>' +
+        '<li>把金子 <code>give</code> 给黄衣使者付款。源码按 <code>钱的价值 ÷ 10000</code> 算两黄金数，够数才成交；<b>多给不退零钱</b>，整叠钱都会被收走。</li>' +
+        '<li>已经有同门跟着你时再问，他会回「现在不是有 X 和你在一起么」，不能再雇第二个。</li></ul>') +
+      section('雇人的硬门槛', '<div class="tw"><table class="cardtbl"><thead><tr><th>条件</th><th>要求</th></tr></thead><tbody>' +
+        '<tr><td data-l="条件">江湖威望</td><td data-l="要求">≥1,000</td></tr>' +
+        '<tr><td data-l="条件">江湖阅历</td><td data-l="要求">≥10,000</td></tr>' +
+        '<tr><td data-l="条件">实战经验</td><td data-l="要求">≥50,000</td></tr>' +
+        '<tr><td data-l="条件">伤害记录</td><td data-l="要求"><code>combat/DPS</code> ≤30、<code>combat/WPK</code> ≤30（伤人太多或杀气太重会被拒）</td></tr>' +
+        '<tr><td data-l="条件">实力差</td><td data-l="要求">帮手的经验要在你的 <b>1/2 到 1.5 倍</b>之间：你经验不到他 2/3 会嫌他太强，他的经验不到你一半会嫌帮不上忙</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">如果钱不够但带了「讨价还价」特技（<code>special_skill/treat</code>），给到报价的一半以上也会被哭着收下——这是源码里唯一能打折的地方。</p>') +
+      section('15 个等级与价目', '<div class="tw"><table class="cardtbl"><thead><tr><th>等级</th><th>气血上限</th><th>内力上限</th><th>租金</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="muted">等级只写死了气血、内力和租金；武功和实战经验由 <code>NPC_D->init_npc_skill()</code> 按等级生成。雇来后精神 = 气血上限 ÷2，精力上限 = 内力上限 ÷4，加力 = 内功等级 ÷2，另外护甲 +100、伤害 +15。</p>') +
+      section('雇来之后会做什么', '<ul class="plainlist">' +
+        '<li>入队后自动跟随你；你走到别的房间、他空下来时会自己找过来。你正在打架而他赶到时，会「大喝一声加入战团」，攻击所有正在打你的人。</li>' +
+        '<li>被雇时源码直接调 <code>guard</code> 命令让他守你，所以别人打你会触发<a href="#/guardcmd">护卫</a>那套「同房间守卫加入」的规则。</li>' +
+        '<li>同门（侠客岛）之间动手，他会跳开喊「大家住手」；<code>fight</code>／<code>hit</code> 一律拒绝。</li>' +
+        '<li>你对他下 <code>kill</code>，他会说「合则留，不合则去」然后直接离开并销毁。</li>' +
+        '<li>每轮 <code>scan()</code> 都会给他挂 <code>nopoison</code>，毒对他不生效。</li>' +
+        '<li>从 <code>help_time</code> 起算满 <b>86,400 秒（24 小时）</b>，他会 <code>tell</code> 你「跟随你一年，是时候回侠客岛啦」然后消失。台词说「一年」，代码写的是 86,400 秒——以代码为准。</li></ul>') +
+      section('刷新与没有人的时候', '<ul class="plainlist">' +
+        '<li>渔港房间加载时会一次性生成 1–15 级各一个；被雇走一个就从 <code>helpers</code> 列表里删掉一个。</li>' +
+        '<li>列表空了会回「我的师兄弟都走啦，你还是等两天再来吧」；房间 <code>reset()</code> 时重新生成全套。</li>' +
+        '</ul><p class="muted">出处：<code>d/xiakedao/npc/renter.c</code>（价目表、门槛、付款、雇佣状态）、<code>kungfu/class/generate/helper.c</code>（气血／内力初始化、跟随、护卫、同门与时限）、<code>d/xiakedao/haigang.c</code>（黄衣使者的位置）。</p>');
+  }
+
   // 精力、潜能与体会上限：三条隐藏上限公式，决定吐纳、潜能和推演的天花板。
   function capPage() {
     const n = (x) => Number(x || 0).toLocaleString('en-US');
@@ -2959,7 +2997,7 @@
         '<tr><td data-l="地方／人物">' + npcLink('/d/beijing/npc/shuanger') + '</td><td data-l="要多少威望">≥70</td><td data-l="还差什么">还要是她的主人（<code>host_id</code>），她才会认主跟随</td></tr>' +
         '<tr><td data-l="地方／人物">单正（问人）</td><td data-l="要多少威望">≥1,000</td><td data-l="还差什么">不到只会得到表面回答，不会附耳告诉你线索</td></tr>' +
         '<tr><td data-l="地方／人物">调解纠纷（铁面判官）</td><td data-l="要多少威望">≥5,000</td><td data-l="还差什么">不然被判官一句「你算哪一号人物」赶走</td></tr>' +
-        '<tr><td data-l="地方／人物">' + npcLink('/d/xiakedao/npc/renter') + '</td><td data-l="要多少威望">≥1,000</td><td data-l="还差什么">还要江湖阅历 ≥10,000、经验 ≥50,000、<code>combat/DPS</code> ≤30</td></tr>' +
+        '<tr><td data-l="地方／人物">' + npcLink('/d/xiakedao/npc/renter') + '</td><td data-l="要多少威望">≥1,000</td><td data-l="还差什么">还要江湖阅历 ≥10,000、经验 ≥50,000、<code>combat/DPS</code> ≤30；雇法与价目见<a href="#/hire">侠客岛雇帮手</a></td></tr>' +
         '</tbody></table></div>') +
       section('怎么涨', '<div class="tw"><table class="cardtbl"><thead><tr><th>来源</th><th>给多少威望</th><th>备注</th></tr></thead><tbody>' +
         '<tr><td data-l="来源">门派竞技 NPC、石人武士</td><td data-l="给多少威望">30–59</td><td data-l="备注">同一次还给 40–79 阅历、200–599 经验、150–449 潜能</td></tr>' +
@@ -5742,7 +5780,7 @@ function changesPage() {
       section('和暗算、偷袭的关系', '<ul class="plainlist">' +
         '<li><code>ansuan</code> 在出手前就检查目标的 <code>guarded</code>：只要附近有守卫，直接回「X附近有帮手，不方便下手暗算」，根本不会扑过去。</li>' +
         '<li><code>touxi</code> 没有这道预检；但偷袭会 <code>kill_ob</code>，开打后守卫仍按守人规则加入。</li>' +
-        '<li>所以守人是防隔房间暗算最直接的办法；守物是防人顺手拿走地上东西；守路用来堵逃跑路线或拦路。</li></ul>' +
+        '<li>所以守人是防隔房间暗算最直接的办法；守物是防人顺手拿走地上东西；守路用来堵逃跑路线或拦路。侠客岛雇来的帮手也是用这套守人规则，见<a href="#/hire">侠客岛雇帮手</a>。</li></ul>' +
         '<p class="muted">出处：<code>cmds/std/guard.c</code>、<code>feature/attack.c</code>（守卫加入与「不能杀你要保护的人」）、<code>feature/damage.c</code>（守物／守路每跳耗精）、<code>feature/move.c</code>（移动解除）、<code>cmds/std/go.c</code>（守路判定）、<code>cmds/std/get.c</code>／<code>eat.c</code>／<code>drink.c</code>／<code>apply.c</code>／<code>use.c</code>／<code>ride.c</code>、<code>adm/daemons/questd.c</code>（<code>no_guard</code>）。</p>');
   }
 
@@ -11155,6 +11193,7 @@ function changesPage() {
     ['mine', '矿山与运货', '矿场 矿山 搬石 石料 铜矿石 监工 mine move drive 大车 运货 押货 工部 铜厂 石厂 工钱', '两处矿场的采矿活、装车赶车和工部交货奖励'],
     ['weiwang', '江湖威望', '威望 weiwang 门槛 提督府 大将军府 公孙大娘 柯镇恶 双儿 侠客岛 擦鞋 叛师 死亡 结拜 调解', '威望能进哪些门、怎么涨怎么掉、进了哪些公式'],
     ['cap', '精力潜能与体会上限', '上限 精力上限 潜能上限 体会上限 magic_points 灵慧 悟性 悟性×300 宗师 闭关房 close_room 元婴 animaout 实战体会', '三条隐藏上限公式：精力、潜能、推演体会'],
+    ['hire', '侠客岛雇帮手', '帮手 雇佣 rent 黄衣使者 侠客岛 弟子 同门 师兄 黄金 租金 护卫 跟随 86400', '15 级价目、雇人门槛、付款与跟随护卫规则'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11342,7 +11381,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12208,6 +12247,7 @@ function changesPage() {
       ['mine', '矿山与运货', '两处矿场采矿、装车赶车与工部交货'],
       ['weiwang', '江湖威望', '威望门槛、涨跌来源与进到的公式'],
       ['cap', '精力潜能与体会上限', '三条隐藏上限公式与封顶'],
+      ['hire', '侠客岛雇帮手', '15 级价目、雇人门槛与跟随护卫'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12475,7 +12515,7 @@ function changesPage() {
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
-    { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['weiwang', '威望'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
+    { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['weiwang', '威望'], ['hire', '雇帮手'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
@@ -12702,6 +12742,7 @@ function changesPage() {
       case 'mine': html = minePage(); break;
       case 'weiwang': html = weiwangPage(); break;
       case 'cap': html = capPage(); break;
+      case 'hire': html = hirePage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
