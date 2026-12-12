@@ -4912,7 +4912,16 @@
         '<li>明教弟子 <code>total_steps</code> 直接改成 <b>1</b>，走一步就到位；其它门派要老老实实走 10 步。</li>' +
         '</ul>' +
         '<p class="muted">明教山门还有一个写反的判断：条件写成「不是明教 <b>或</b> 不是武当」，对任何人都恒真，所以外客持兵器上山会被大汉拦，本门弟子持兵器也一样会被拦——想上山先放下兵器。</p>') +
-      section('出处', '<p class="muted"><code>d/beijing/caroad_e1.c</code>、<code>d/quanzhou/tieqiang.c</code>、<code>d/xuedao/hollow.c</code>、<code>d/xingxiu/silk4.c</code>（丐帮四个入口）、<code>d/xuedao/sroad8.c</code>、<code>d/city/dangpu.c</code>、<code>d/lingjiu/{men2,men3,midao1}.c</code>、<code>d/quanzhen/shantang.c</code>、<code>d/guiyun/chufang.c</code>、<code>d/xiangyang/{huapu,maoshe}.c</code>、<code>d/shaolin/jlyuan.c</code>、<code>d/huashan/chaopath2.c</code>、<code>d/mingjiao/{jmqjiguan,shanmen}.c</code>。</p>');
+      section('福州向阳老宅：破门、枯井与密码密室', '<ul class="plainlist">' +
+        '<li>从福州城西向阳巷往北进 ' + roomLink('/d/fuzhou/laozhai') + ' 向阳老宅。后门被砖瓦堵着，<code>break men</code> 要求<b>当前内力 ≥ 500</b>，成功后打开往北的后院，只扣 200 内力（不是 500），<b>5 秒</b>后重新堵上；内力不够会被清零。</li>' +
+        '<li>后院往南的 ' + roomLink('/d/fuzhou/houyuan') + ' 那扇门反过来只要<b>当前内力 ≥ 200</b>，同样只扣 200、5 秒后关闭；后院里 <code>down</code> 可以下到枯井。</li>' +
+        '<li>' + roomLink('/d/fuzhou/well') + ' 井里要用火：身上带着 id 为 <code>fire</code> 的火折，<code>use fire</code> 才能发现井壁裂缝并记下标记，再 <code>zuan</code> 钻进密道。没点火的 <code>zuan</code>（井底那间）会撞井壁：一半概率只是晕，另一半会把 <code>literate</code> 硬扣 1 级。</li>' +
+        '<li>' + roomLink('/d/fuzhou/midao') + ' 密道墙上有四块刻着 1–4 的石板。正确输入是 <code>press &lt;四位数&gt;</code>：这个数不是登录密码，而是福威镖局林震南给你的<b>四位铜钱数</b>，每一位都是 1–4。对了打开通往 ' + roomLink('/d/fuzhou/mishi') + ' 密室的门 5 秒；错了有 <b>1/10</b> 概率触发毒箭<b>当场死亡</b>，其余只是没反应。</li>' +
+        '<li>拿这四位数要按顺序问林震南：<code>ask lin zhennan about 福威镖局</code> → <code>ask lin zhennan about 远图公</code> → <code>ask lin zhennan about 辟邪剑法</code>。第三步会随机生成 <code>1–4</code> 组成的四位数，用「几千几百几十个铜钱」的说法告诉你；以后 <code>ask lin zhennan about 铜钱</code> 还能再听一遍。跳过前两步直接问辟邪剑法，他会当场动手。</li>' +
+        '<li>密室里先 <code>climb xiang</code> 爬上铁箱（记 <code>marks/跳1</code>），再 <code>jump liang</code>：身法 ≥ 20 才能上房梁，离开密室会清掉标记。房梁本身现在是空的。</li>' +
+        '<li>源码里还有一件能抖出《葵花宝典》的 <code>/d/fuzhou/obj/jiasha</code>（袈裟），但全库没有任何房间加载它；真正的《葵花宝典》另有华山那条线会掉。所以老宅这条链走到房梁就断了。</li>' +
+        '</ul>') +
+      section('出处', '<p class="muted"><code>d/beijing/caroad_e1.c</code>、<code>d/quanzhou/tieqiang.c</code>、<code>d/xuedao/hollow.c</code>、<code>d/xingxiu/silk4.c</code>（丐帮四个入口）、<code>d/xuedao/sroad8.c</code>、<code>d/city/dangpu.c</code>、<code>d/lingjiu/{men2,men3,midao1}.c</code>、<code>d/quanzhen/shantang.c</code>、<code>d/guiyun/chufang.c</code>、<code>d/xiangyang/{huapu,maoshe}.c</code>、<code>d/shaolin/jlyuan.c</code>、<code>d/huashan/chaopath2.c</code>、<code>d/mingjiao/{jmqjiguan,shanmen}.c</code>、<code>d/fuzhou/{xiangyang,laozhai,houyuan,well,well1,midao,mishi,liang}.c</code>、<code>d/fuzhou/hubiao/linzhennan.c</code>、<code>d/fuzhou/obj/{tiexiang,jiasha}.c</code>（向阳老宅与密码密室）。</p>');
     return h;
   }
 

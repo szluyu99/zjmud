@@ -391,7 +391,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 隐藏入口页列出丐帮四处洞、门派门禁与巨木旗机关',
     /隐藏入口与门派捷径/.test(seTxt) && /enter dong/.test(seTxt) && /underbj/.test(seTxt) && /underqz/.test(seTxt) && /underxs/.test(seTxt) &&
       /push shibei/.test(seTxt) && /enter mash/.test(seTxt) && /血刀门/.test(seTxt) && /雪山寺/.test(seTxt) &&
-      /巨木旗/.test(seTxt) && /total_steps/.test(seTxt) && /恒真/.test(seTxt),
+      /巨木旗/.test(seTxt) && /total_steps/.test(seTxt) && /恒真/.test(seTxt) &&
+      /福州向阳老宅/.test(seTxt) && /break men/.test(seTxt) && /use fire/.test(seTxt) && /林震南/.test(seTxt) &&
+      /1\/10/.test(seTxt) && /房梁/.test(seTxt) && /袈裟/.test(seTxt),
     seTxt.slice(0, 340));
   const ywTxt = await open('/yaowang');
   check('zjmud: 药王庄页写清种海棠 30 次、四部位用法与按等级找药',
