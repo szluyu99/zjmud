@@ -396,6 +396,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     bstTxt.slice(0, 260));
   const bstMount = await open('/mount');
   check('zjmud: 车马坐骑页链到魔幻兽页', /#\/beast/.test(await pg.content()), bstMount.slice(0, 100));
+  check('zjmud: 车马坐骑页写清驯兽命令与不存在的 help 项',
+    /nofollow/.test(bstMount) && /release 野兽/.test(bstMount) && /attack 目标/.test(bstMount) &&
+      /stay/.test(bstMount) && /wei\(feed\)/.test(bstMount) && /找不到同名指令文件/.test(bstMount),
+    bstMount.slice(-260));
   const rageTxt = await open('/deep');
   check('zjmud: 练功之外页写清 burning 燃烧怒气的门槛与加成',
     /burning\|fenu/.test(rageTxt) && /怒气 ≥1,000/.test(rageTxt) && /500 \+ random\(300\)/.test(rageTxt) &&

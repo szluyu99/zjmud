@@ -5874,7 +5874,11 @@ function changesPage() {
       '<tr><td class="n">成败</td><td><code>random(training + int) < random(combat_exp / ' + T.dpDiv + ') / 2</code> 就失败：野兽直接扑你（「你驭兽术不精，那东西野性不泯，冲着你就窜了过来！」），并让你忙 1 秒</td></tr>' +
       '<tr><td class="n">成功</td><td>它安静下来（态度 peace、清空仇恨），记下 <code>owner</code>／<code>owner_name</code>／<code>owner_id</code>，你还能长一点驭兽术</td></tr>' +
       '<tr><td class="n">变成坐骑</td><td>名字里带 ' + T.words.map((w) => '「' + w + '」').join('') + ' 之一的，成功后自动 <code>set("ridable", 1)</code></td></tr>' +
-      '<tr><td class="n">带它走</td><td><code>come 动物</code> 跟随、<code>stay</code> 停下、<code>attack 某人</code> 放它咬人、<code>stop 动物</code> 叫停</td></tr>' +
+      '<tr><td class="n">带它走</td><td><code>come 野兽</code>：驭兽术 ≥10、它已被你驯服、不忙不在打架；精神 −<code>max_jing ÷ (training÷10) − 10</code>，成功后它跟着你</td></tr>' +
+      '<tr><td class="n">放它咬人</td><td><code>attack 目标</code>：驭兽术 ≥30、不在禁斗房间，同样扣上面那笔精神；会挑一只你在本房间的驯兽扑上去。目标是 16 岁以下玩家会被拒</td></tr>' +
+      '<tr><td class="n">停止跟随</td><td>实际命令是 <code>nofollow</code>（源码文件 <code>cmds/std/nofollow.c</code>），要求它就在本房间、不在打架；help 里写的 <code>stay</code> 没有对应指令文件</td></tr>' +
+      '<tr><td class="n">放离</td><td><code>release 野兽</code>：只有它 <code>temp owner</code> 是你时可用，清掉主人和跟随关系；说话类野兽会被说「走吧」，其它显示放归自然</td></tr>' +
+      '<tr><td class="n">help 里有、源码里没有</td><td><code>stay</code>、<code>stop 动物</code>、<code>wei(feed) 动物</code>、<code>yin 动物</code> 都只出现在 help 文本里，全库找不到同名指令文件；<code>feed</code> 是另一个把人送进猪圈的玩法，不是喂动物</td></tr>' +
       '</tbody></table>' +
       '<p class="muted">想养一只可以定制、会认主和成长的宠物，是另一套<a href="#/beast">魔幻兽</a>系统：100 两黄金向扬州市集的魔幻兽商人买，不走 <code>train</code>。</p>');
 
