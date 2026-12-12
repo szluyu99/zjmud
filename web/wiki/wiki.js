@@ -803,6 +803,7 @@
       c('#/shen', '正神与侠义', '正神加减、杀人衰减与正邪门槛') +
       c('#/fly', '飞行与白雕', '45 个飞行点、fly 限制与御剑半成品') +
       c('#/beast', '魔幻兽', '100 两黄金定制、四阶段成长、灌输与召唤') +
+      c('#/cheat', '金手指（单机专用）', '元宝、黄金、经验、潜能、技能等资源菜单') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2909,6 +2910,33 @@
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
+  }
+
+  // 金手指：浏览器单机版自带的资源菜单，列出全部参数和实际效果。
+  function cheatPage() {
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    return '<h2>金手指（单机专用）</h2><div class="muted">浏览器单机版没有充值、也没有别的玩家，所以源码里留了一条 <code>jinshouzhi</code>（金手指）命令：出生后随时可用，不加冷却也不扣任何东西，直接给自己加资源。它只要求 <code>userp(me)</code> 和 <code>born</code> 为真，NPC 和在投胎界面的人用不了。</div>' +
+      section('不带参数：菜单', '<p>直接输入 <code>jinshouzhi</code> 会显示当前元宝、经验、未花潜能和可点的按钮。菜单对应的参数如下：</p>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>菜单</th><th>参数</th><th>实际效果</th></tr></thead><tbody>' +
+        '<tr><td data-l="菜单">元宝 +1000／+10000</td><td data-l="参数"><code>jinshouzhi yuanbao 1000</code></td><td data-l="实际效果"><code>add("yuanbao", n)</code>，直接加元宝</td></tr>' +
+        '<tr><td data-l="菜单">黄金 +100／+1000</td><td data-l="参数"><code>jinshouzhi gold 100</code></td><td data-l="实际效果"><code>MONEY_D->pay_player(me, n×10000)</code>；超过携带部分会折成银票</td></tr>' +
+        '<tr><td data-l="菜单">经验 +1 万／+10 万</td><td data-l="参数"><code>jinshouzhi exp 10000</code></td><td data-l="实际效果"><code>combat_exp + n</code></td></tr>' +
+        '<tr><td data-l="菜单">潜能 +1 万</td><td data-l="参数"><code>jinshouzhi pot 10000</code></td><td data-l="实际效果"><code>potential + n</code>，直接加未花潜能</td></tr>' +
+        '<tr><td data-l="菜单">阅历 +1000</td><td data-l="参数"><code>jinshouzhi score 1000</code></td><td data-l="实际效果">江湖阅历 + n；会连带抬高体会上限，见<a href="#/cap">上限</a></td></tr>' +
+        '<tr><td data-l="菜单">威望 +100</td><td data-l="参数"><code>jinshouzhi weiwang 100</code></td><td data-l="实际效果">江湖威望 + n；见<a href="#/weiwang">威望</a></td></tr>' +
+        '<tr><td data-l="菜单">贡献 +1000</td><td data-l="参数"><code>jinshouzhi gongxian 1000</code></td><td data-l="实际效果">门派贡献 + n</td></tr>' +
+        '<tr><td data-l="菜单">内力上限 +500</td><td data-l="参数"><code>jinshouzhi neili 500</code></td><td data-l="实际效果"><code>max_neili + n</code>，并把当前内力补满</td></tr>' +
+        '<tr><td data-l="菜单">精力上限 +500</td><td data-l="参数"><code>jinshouzhi jingli 500</code></td><td data-l="实际效果"><code>max_jingli + n</code>，并把当前精力补满</td></tr>' +
+        '<tr><td data-l="菜单">技能 +10 级</td><td data-l="参数"><code>jinshouzhi skill 10</code></td><td data-l="实际效果">把你<b>已经会的每一门技能</b>（含知识类、生活技能）都 <code>set_skill(等级 + n)</code>；不检查等级上限</td></tr>' +
+        '<tr><td data-l="菜单">状态回满</td><td data-l="参数"><code>jinshouzhi full 0</code></td><td data-l="实际效果">气血／精神／内力／精力／食物／饮水全部设成上限，并 <code>clear_condition(0)</code> 清掉所有状态</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">每条命令执行完都会再显示一次菜单；数字没有上限，也没有次数限制。参数写错或数量不对时只显示菜单，不报错。</p>') +
+      section('会绕过哪些正常规则', '<ul class="plainlist">' +
+        '<li><code>skill</code> 直接 <code>set_skill()</code>，绕过师父上限、读书区间、潜能消耗和属性限制；连 <code>literate</code>、<code>training</code>、<code>idle-force</code> 这些知识技能也会一起涨。</li>' +
+        '<li><code>pot</code> 加的是 <code>potential</code> 总值，不经过 <code>learned_points</code>，所以不受<a href="#/cap">潜能上限</a>限制。</li>' +
+        '<li><code>full</code> 的 <code>clear_condition(0)</code> 会把中毒、疾病、饥饿、忙乱等状态一起清掉；正常游戏里这些要吃药、疗伤或等时间。</li>' +
+        '<li>它只改角色数据，不推进任务、不给物品、不开地图；要东西还是得走<a href="#/find">寻物</a>。</li></ul>' +
+        '<p class="muted">出处：<code>cmds/usr/jinshouzhi.c</code>（全部参数、菜单和效果）、<code>adm/daemons/moneyd.c</code>（<code>pay_player</code> 的银票折算）。浏览器存档的位置和导出见<a href="#/web">浏览器版说明</a>。</p>');
   }
 
   // 魔幻兽：一百两黄金定制一只，认主、灌输能量、教技能、吹哨召唤与未接上的铠化。
@@ -6737,7 +6765,7 @@ function changesPage() {
   // ---------- 浏览器版：存档、离线、和原服的区别 ----------
   function webPage() {
     return '<h2>浏览器版说明</h2>' +
-      '<p class="muted">这个站点上的《书剑江湖》是单机版：FluffOS 驱动编译成 WebAssembly，直接在你的浏览器里跑，不需要连服务器。下面这些和原服不一样，第一次玩先看。</p>' +
+      '<p class="muted">这个站点上的《书剑江湖》是单机版：FluffOS 驱动编译成 WebAssembly，直接在你的浏览器里跑，不需要连服务器。下面这些和原服不一样，第一次玩先看。单机版还自带资源菜单 <code>jinshouzhi</code>，见<a href="#/cheat">金手指</a>。</p>' +
       section('存档在哪', '<ul class="plainlist">' +
         '<li>存档保存在<b>本浏览器的 IndexedDB</b>（库名 <code>mudwasm</code>），刷新、关页面都不会丢。</li>' +
         '<li>游戏会在切走页面、关闭页面时自动保存，平时输入命令后约 2 秒也会同步一次。</li>' +
@@ -11346,6 +11374,7 @@ function changesPage() {
     ['shen', '正神与侠义', '正神 侠义 shen 正气 邪气 正派 邪派 杀人衰减 正气丹 邪气丹 绝户 伏魔 祭血神刀 拜师门槛', '正神怎么加减、杀人衰减公式和正邪门槛'],
     ['fly', '飞行与白雕', '飞行 fly 白雕 落脚点 御剑术 flyon 飞剑 home hell 6 秒 2 秒 VIP outdoors no_fly', '45 个飞行点、fly 限制与御剑半成品'],
     ['beast', '魔幻兽', '魔幻兽 幻兽 魔宠 商人 choose whistle upgrade teach shape modify 铠化 rideto 能量石 幻兽之哨 驭兽术 training', '100 两黄金定制、四阶段成长、灌输与召唤'],
+    ['cheat', '金手指', '金手指 jinshouzhi 单机 元宝 黄金 经验 潜能 阅历 威望 贡献 内力上限 精力上限 技能 状态回满', '单机专用资源菜单的全部参数与效果'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11533,7 +11562,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12404,6 +12433,7 @@ function changesPage() {
       ['shen', '正神与侠义', '正神加减、杀人衰减与正邪门槛'],
       ['fly', '飞行与白雕', '45 个飞行点、fly 限制与御剑半成品'],
       ['beast', '魔幻兽', '100 两黄金定制、四阶段成长、灌输与召唤'],
+      ['cheat', '金手指', '单机专用资源菜单的全部参数与效果'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12676,7 +12706,7 @@ function changesPage() {
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['beast', '魔幻兽'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['cheat', '金手指'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
   let NAV_APPLY = null;
@@ -12903,6 +12933,7 @@ function changesPage() {
       case 'shen': html = shenPage(); break;
       case 'fly': html = flyPage(); break;
       case 'beast': html = beastPage(); break;
+      case 'cheat': html = cheatPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
