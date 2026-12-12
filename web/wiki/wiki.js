@@ -8567,6 +8567,17 @@ function changesPage() {
     let h = '<h2>任督二脉与元婴出世</h2>' +
       '<p class="muted">这是全游戏两段「闭关」修行：先打通任督二脉，再修成元婴出世。两段都不是练功练出来的，而是<b>拿潜能换、在休息的地方慢慢等</b>，而且是概率事件——有人一次就成，有人烧掉几十万潜能也没成。</p>';
 
+    h += section('先分清 breakup 和 beat：两个命令的帮助都写着 breakup', '<p>源码里有两个「打通任督二脉」相关的玩家指令，帮助文字几乎一样，但做的是两套系统：</p>' +
+      '<table class="verify"><thead><tr><th>项目</th><th><code>breakup</code>（本页）</th><th><code>beat</code>（<a href="#/meridian">奇经八脉</a>）</th></tr></thead><tbody>' +
+      '<tr><td>源码文件</td><td><code>cmds/skill/breakup.c</code></td><td><code>cmds/skill/beat.c</code>，文件开头和 help 都还写着 <code>breakup</code></td></tr>' +
+      '<tr><td>做什么</td><td>闭关赌一次判定，直接打通任督二脉</td><td>按 <code>beat 经脉 with 丹药</code> 一穴一穴冲奇经八脉</td></tr>' +
+      '<tr><td>房间</td><td>要 <code>sleep_room</code>，且安全（<code>no_fight</code> 或 <code>owner_special</code>）</td><td>只要安全（<code>no_fight</code> 或 <code>owner_special</code>），不要求能休息</td></tr>' +
+      '<tr><td>硬门槛</td><td>剩余潜能 ≥ ' + n(bu.potential) + '、基本内功 ≥ ' + bu.force + ' 级、内力上限 ≥ ' + n(bu.neili) + '</td><td>基本内功 ≥ 100 级、当前气／精／内力都 ≥ 90%、带一颗品级够的冲脉丹</td></tr>' +
+      '<tr><td>消耗</td><td>每心跳烧 1 点已花潜能，赌概率</td><td>不烧潜能；失败会增加下一次的成功率</td></tr>' +
+      '<tr><td>结果</td><td>写 <code>breakup</code> 标记，精神上限翻倍、内力上限 +' + ef.neiliPct + '%</td><td>写 <code>meridian</code> 穴位进度，逐穴加属性；不写 <code>breakup</code></td></tr>' +
+      '</tbody></table>' +
+      '<p class="muted">命令按文件名注册，所以 <code>beat</code> 和 <code>breakup</code> 各自进自己的文件；<code>help beat</code> 显示的却是 <code>breakup</code>，看帮助分不出来。两套系统互不替代：冲经脉不会替你打通任督二脉。</p>');
+
     h += section('怎么开始：两段闭关的门槛', '<div class="tw"><table class="verify"><thead><tr><th>条件</th><th class="n">任督二脉（<code>breakup</code>）</th><th class="n">元婴出世（<code>animaout</code>）</th></tr></thead><tbody>' +
       '<tr><td>先决</td><td>无</td><td>必须先打通任督二脉</td></tr>' +
       '<tr><td>所在房间</td><td>要能休息（<code>sleep_room</code>）且安全（<code>no_fight</code> 或 <code>owner_special</code>）</td><td>同上</td></tr>' +
@@ -10119,7 +10130,7 @@ function changesPage() {
     if (cur) return meridianDetail(cur);
     const rows = M.mais.slice().sort((a, b) => b.count - a.count);
     let h = '<h2>奇经八脉</h2><div class="muted">' + M.mais.length + ' 条经脉、' + M.total + ' 个穴位。用 <code>beat 经脉 with 丹药</code> 一穴一穴往前冲，' +
-      '冲开一个加固定属性，冲满再给一笔，八条全满另有奖励。下表数字全是从 <code>' + MER_SRC + '</code> 里读出来的。</div>';
+      '冲开一个加固定属性，冲满再给一笔，八条全满另有奖励。下表数字全是从 <code>' + MER_SRC + '</code> 里读出来的。注意 <code>beat</code> 的 help 仍写着 <code>breakup</code>，和<a href="#/breakup">任督二脉</a>不是同一套系统。</div>';
     h += '<table class="verify"><thead><tr><th>经脉</th><th>加什么</th><th class="n">穴位</th><th class="n">冲满合计</th><th class="n">其中冲满奖励</th><th></th></tr></thead><tbody>' +
       rows.map((m) => '<tr><td><b>' + esc(m.name) + '</b></td><td>' + esc(m.gain) + (m.pick ? '<br><span class="muted">冲满要先选定 ' + esc(m.pick) + '</span>' : '') + '</td>' +
         '<td class="n">' + m.count + '</td><td class="n">+' + m.sum + '</td><td class="n">+' + m.full + '</td>' +
