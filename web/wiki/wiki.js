@@ -6229,6 +6229,15 @@
         (F.zhang.placed ? '' : '——文件在、服务写得完整，但没有一个房间 clone 他，所以现在打出来的兵器都是「未开光」，只能用和强化，想保存召唤得等有人把这个 NPC 摆出来') + '</td></tr>' +
       '</tbody></table>');
 
+    h += section('随身动作：summon、hide、miss、stab',
+      '<ul class="plainlist">' +
+      '<li><code>summon &lt;id&gt;</code>：当前内力 ≥ 500，扣 500，把已经开光的东西从地上或别处召回手里，召回兵器会自动 <code>wield</code>、护甲会自动 <code>wear</code>。东西本来就在你身上时只回一句「不就在你身上嘛」。</li>' +
+      '<li><code>hide &lt;id&gt;</code>：只有主人能用，精力 ≥ 100，扣 100，把东西从现场收起，之后靠 <code>summon</code> 取回。</li>' +
+      '<li><code>miss &lt;id&gt;</code>：只对兵器／空手兵器，且 <code>attack_lvl</code> 要到 <code>ULTRA_LEVEL</code>（九级 25,000 点再加 10）。自己不能忙、不能打架；目标所在房间必须是户外（巫师例外），否则「难以到达」；精力 ≥ 400，成功后扣 300+random(100)，人直接飞到物品所在房间。</li>' +
+      '<li><code>stab &lt;id&gt;</code>：兵器或手部护甲才能插，物品的等级也要到 <code>ULTRA_LEVEL</code>；必须在户外（巫师例外）。插下后除插的人或主人外，别人 <code>get</code> 会回「仿佛是生长在这里一般」。</li>' +
+      '<li><b>现状</b>：<code>summon</code>／<code>hide</code>／<code>miss</code> 都要求玩家身上先有 <code>can_summon/&lt;id&gt;</code>，而自制兵器只有张天师开光才会写这个标记；张天师没有被任何房间摆放，所以新打造的兵器目前只能 <code>stab</code>，不能召唤／隐藏／追寻。婚礼戒指等系统自己写入 <code>can_summon</code> 的东西不受影响。</li>' +
+      '</ul>');
+
     h += section('做完之后',
       '<div class="muted">' +
       '<p>· 想往上堆：先自己打怪或喂金砂把等级喂上去，再按 <a href="#/gem">宝石与神器</a> 的圣化 → 浸入 → 镶嵌走，最后能镶一颗宝石；摘下来时宝石会碎。</p>' +

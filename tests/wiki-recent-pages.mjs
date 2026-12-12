@@ -605,6 +605,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 武功页补上 checkskill 的查询范围',
     /checkskill/.test(skillsTxt) && /快速攻击/.test(skillsTxt) && /演练所需/.test(skillsTxt) && /内功功能/.test(skillsTxt),
     skillsTxt.slice(0, 260));
+  const forgeTxt = await open('/forge');
+  check('zjmud: 铸造页写清自制兵器四个随身动作与当前限制',
+    /随身动作：summon、hide、miss、stab/.test(forgeTxt) && /can_summon/.test(forgeTxt) && /ULTRA_LEVEL/.test(forgeTxt) &&
+      /25,000 点再加 10/.test(forgeTxt) && /婚礼戒指/.test(forgeTxt) && /张天师/.test(forgeTxt),
+    forgeTxt.slice(0, 260));
   const fishTxt = await open('/fishing');
   check('zjmud: 钓鱼页列出钓点、鱼种、拉杆时机和经验窗口',
     /钓鱼/.test(fishTxt) && /钓点与鱼/.test(fishTxt) && /龙虾/.test(fishTxt) && /25%/.test(fishTxt) && /30000–100000/.test(fishTxt) && /draw diao gan/.test(fishTxt) && /烤鱼/.test(fishTxt),
