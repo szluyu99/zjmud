@@ -2184,7 +2184,11 @@ export function mallTable(mudlibDir) {
     items,
     listed: items.filter((x) => !x.noShop).length,
     hidden: items.filter((x) => x.noShop).length,
-    discount: { days: [1, 3], fix: Number((cmd.match(/fix = (\d+);/) || [])[1] || 80) },
+    discount: (() => {
+      // 源码：if((today[4]+1)==1 && today[3]>=1 && today[3]<=3) fix = 80;
+      const m = cmd.match(/\(today\[4\]\s*\+\s*1\)\s*==\s*(\d+)[\s\S]{0,80}?today\[3\]\s*>=\s*(\d+)[\s\S]{0,40}?today\[3\]\s*<=\s*(\d+)/);
+      return { month: m ? Number(m[1]) : 1, days: m ? [Number(m[2]), Number(m[3])] : [1, 3], fix: Number((cmd.match(/fix = (\d+);/) || [])[1] || 80) };
+    })(),
     cats: ['宝石类', '属性类', '装备类', '技能类', '丹药类', '任务类', '特殊类', '限时特价'],
     files: { shop: '/cmds/usr/myshop.c', dir: '/clone/vip' },
   };

@@ -1637,7 +1637,7 @@
       }
       const mall = sameFiles.map(mallOf).find((m) => m && !m.noShop) || mallOf(f);
       if (mall && !mall.noShop) steps.push({ title: '元宝商城买「' + i.name + '」', kindLabel: '商城', where: '随时输入 myshop 就能打开，不用走到店铺',
-        cmd: 'myshop', note: mall.yuanbao + ' 元宝' + (D.mall && D.mall.discount ? '；每月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 号 ' + D.mall.discount.fix + '% 价' : '') });
+        cmd: 'myshop', note: mall.yuanbao + ' 元宝' + (D.mall && D.mall.discount ? '；每年 ' + D.mall.discount.month + ' 月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 日 ' + D.mall.discount.fix + '% 价' : '') });
       if (!steps.length) steps.push({ title: '获取方式待查', kindLabel: '缺口', note: '当前提取结果没有给出生成／获取线索，不等于游戏里没有。请继续核对动态路径、生成逻辑或其他入口（见缺口说明）。' });
       // 同一个「问谁+问什么」可能同时从问话表和剧情里冒出来，只留一条
       const seenStep = new Set();
@@ -6803,7 +6803,7 @@ function changesPage() {
       pull('每周' + WD[JJ.lunjian.day].slice(1) + ' ' + JJ.lunjian.hour + ':00', '华山论剑报名', '<a href="#/room/' + enc((JJ.lunjian.rooms || [])[0] || '/d/lunjian/enter') + '">论剑场</a>', p2(JJ.lunjian.hour, JJ.lunjian.pre || 9) + ' 前报名；同一个 IP 只能一个人参赛；名次给论剑积分，积分能换道具', 'jj', '门派竞技');
       pull('每周' + WD[JJ.lunjian.day].slice(1) + ' 赛后到周六', '领五绝称号奖励 <code>lunjiangift</code>', '<a href="#/room/' + enc((JJ.lunjian.rooms || [])[0] || '/d/lunjian/enter') + '">华山之巅</a>', '只有本周前五能领，一周一次；九转金丹，「无双」两枚', 'jj', '门派竞技');
     }
-    if (D.mall && D.mall.discount) pull('每月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 号', '元宝商城全场 ' + D.mall.discount.fix + '% 价', '<code>myshop</code> 随时能开', '限时特价那几件本来就绑定买家', 'mall', '元宝商城');
+    if (D.mall && D.mall.discount) pull('每年 ' + D.mall.discount.month + ' 月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 日', '元宝商城全场 ' + D.mall.discount.fix + '% 价', '<code>myshop</code> 随时能开', '限时特价那几件本来就绑定买家', 'mall', '元宝商城');
     (DL.holiday || []).slice().sort((a, b) => (a.month - b.month) || (a.daymin - b.daymin)).forEach((h) => {
       const span = h.daymin === h.daymax ? h.month + ' 月 ' + h.daymin + ' 日' : h.month + ' 月 ' + h.daymin + '–' + h.daymax + ' 日';
       ROW.push('<tr><td>' + span + '</td><td>' + esc(h.name) + '礼包</td><td>任意地方</td><td>上线后点礼包图标领</td><td><a href="#/daily">每日页</a></td></tr>');
@@ -6822,7 +6822,7 @@ function changesPage() {
     if (pkTimes.length) introParts.push('每天固定时段的 ' + pkTimes.length + ' 场屠人赛');
     if (jjWhen) introParts.push(jjWhen);
     if (ljWhen) introParts.push(ljWhen);
-    if (disc) introParts.push('每月 ' + disc.days[0] + '–' + disc.days[1] + ' 号的元宝打折');
+    if (disc) introParts.push('每年 ' + disc.month + ' 月 ' + disc.days[0] + '–' + disc.days[1] + ' 日的元宝打折');
     introParts.push('几个节日礼包');
     return '<h2>今天能做什么</h2>' +
       '<p class="muted">把散在各页里的「什么时候能做什么」拼成一张表：' + introParts.join('、') + '。</p>' +
@@ -9500,18 +9500,20 @@ function changesPage() {
       section('怎么用', '<ul class="plainlist">' +
         '<li>随时输入 <code>myshop</code> 就能打开，不用走到哪个店铺；<code>myshop type &lt;类别&gt;</code> 按类筛。</li>' +
         '<li>一共 ' + M.cats.length + ' 个类别：' + M.cats.join('、') + '。</li>' +
-        '<li>每月 <b>' + M.discount.days[0] + '–' + M.discount.days[1] + ' 号</b>全场打 <b>' + M.discount.fix + '%</b>（原价 ×' + M.discount.fix + ' ÷ 100，最低 1 元宝）。</li>' +
+        '<li>每年 <b>' + M.discount.month + ' 月 ' + M.discount.days[0] + '–' + M.discount.days[1] + ' 日</b>全场打 <b>' + M.discount.fix + '%</b>（原价 ×' + M.discount.fix + ' ÷ 100，最低 1 元宝）。源码判断的是 <code>(today[4]+1) == ' + M.discount.month + '</code>，也就是<b>每年</b>这三天，不是每月。</li>' +
         '<li>标了 <code>no_shop</code> 的东西不摆出来，见下表最后一列。</li>' +
-        '<li>限时特价类的道具是<b>绑定</b>的，不能交易给别人。</li>' +
+        '<li>限时特价类的道具是<b>绑定</b>的，不能交易给别人——不过 <code>clone/vip/</code> 下只有 <code>baoshi</code>、<code>weapon</code>、<code>special</code> 三个子目录，属性类／技能类／丹药类／任务类／限时特价这五类都是空的，<code>myshop type 限时特价</code> 只会回「商城中暂无限时特价类商品出售」。</li>' +
         '</ul>') +
       section('价格一览（' + M.listed + ' 件能买，' + M.hidden + ' 件不摆）', '<p>最便宜 ' + esc(cheap.name) + ' ' + n(cheap.yuanbao) + ' 元宝，最贵 ' + esc(dear.name) + ' ' + n(dear.yuanbao) + ' 元宝。按下表从上到下就是价格顺序。</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>东西</th><th>元宝</th><th>分类</th><th>状态</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
       section('要留意的地方', '<ul class="plainlist">' +
-        '<li>元宝价是<b>写死的</b>，不随行情浮动；打折也只按月份那三天。</li>' +
+        '<li>元宝价是<b>写死的</b>，不随行情浮动；打折只在每年 ' + M.discount.month + ' 月 ' + M.discount.days[0] + '–' + M.discount.days[1] + ' 日这三天生效。</li>' +
+        '<li>顶层列表和 <code>myshop look</code>／<code>buy</code> 会按折扣价算；<code>myshop type &lt;类别&gt;</code> 的分类列表<b>不套折扣</b>，显示的是原价，点进去才变。</li>' +
+        '<li>顶层菜单里「限时特价」那一条入口被注释掉了；源码里带 <code>jieri</code> 标记的道具会被 <code>if(file-&gt;query("jieri")&amp;&amp;!jieri)</code> 拦住，而 <code>jieri</code> 这个局部变量从未赋值（恒为 0），所以即使目录里有货也买不了。</li>' +
         '<li>有些元宝商品在 VIP 页（<code>clone/vip</code>）之外还有一份同名物品，价格不同——以商城这一份为准。</li>' +
         '<li>商城买的东西多数<b>不能卖回给 NPC</b>，买之前想清楚。</li>' +
         '</ul>') +
-      section('出处', '<p class="muted"><code>' + esc(M.files.shop) + '</code>（商城指令、类别表、每月折扣）、<code>' + esc(M.files.dir) + '</code>（每件商品的 <code>yuanbao</code> 标价、<code>no_shop</code> 标记）。</p>');
+      section('出处', '<p class="muted"><code>' + esc(M.files.shop) + '</code>（商城指令、类别表、每年 ' + M.discount.month + ' 月的折扣）、<code>' + esc(M.files.dir) + '</code>（每件商品的 <code>yuanbao</code> 标价、<code>no_shop</code> 标记）。</p>');
   }
 
   function panelPage() {
@@ -13176,7 +13178,7 @@ function changesPage() {
       ['snow', '关外雪地与踏雪', '踏雪练轻功与雪地冻伤'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
-      ['mall', '元宝商城', (D.mall ? D.mall.listed + ' 件能买、' + D.mall.hidden + ' 件不摆' + (D.mall.discount ? '、每月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 号按 ' + D.mall.discount.fix + '% 计价' : '') : '元宝能买什么、哪几天打折')],
+      ['mall', '元宝商城', (D.mall ? D.mall.listed + ' 件能买、' + D.mall.hidden + ' 件不摆' + (D.mall.discount ? '、每年 ' + D.mall.discount.month + ' 月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 日按 ' + D.mall.discount.fix + '% 计价' : '') : '元宝能买什么、哪几天打折')],
       ['vip', 'VIP 与会员', '等级门槛、成就奖励、会员特权'],
       ['invent', '自创武功', '闭关门槛、招式公式、' + (D.invent && D.invent.types ? D.invent.types.length + ' 种' : '种类')],
       ['combine', '组合拳术', 'prepare/bei 配对、单向组合与连击'],

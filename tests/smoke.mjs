@@ -1287,7 +1287,9 @@ async function zjmudExtras(page, ctx) {
     const mTxt = await pgm.evaluate(() => document.querySelector('main')?.innerText || '');
     const mRows = await pgm.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 元宝商城页列出标价与折扣',
-      mOk && mRows >= 40 && /80%/.test(mTxt) && /1–3 号/.test(mTxt) && /不摆出来/.test(mTxt) && /限时特价/.test(mTxt) && !mErr.length, mErr[0] || 'rows=' + mRows);
+      mOk && mRows >= 40 && /80%/.test(mTxt) && /1–3 日/.test(mTxt) && /不摆出来/.test(mTxt) && /限时特价/.test(mTxt) && !mErr.length, mErr[0] || 'rows=' + mRows);
+    check('zjmud: wiki 元宝商城页写明折扣只在每年一月与空类别',
+      /每年 1 月 1–3 日/.test(mTxt) && /不是每月/.test(mTxt) && /三个子目录/.test(mTxt) && /jieri/.test(mTxt) && /不套折扣/.test(mTxt), '');
     await ctxM.close();
   }
 
@@ -1461,11 +1463,11 @@ async function zjmudExtras(page, ctx) {
     const tTxt = await pgt.evaluate(() => document.querySelector('main')?.innerText || '');
     const tRows = await pgt.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 今天页把每天、每周、每月的时间点排在一起',
-      tOk && tRows >= 12 && /day_sign/.test(tTxt) && /21:09 前报名/.test(tTxt) && /每周六/.test(tTxt) && /每月 1–3 号/.test(tTxt) && /约 30 分钟/.test(tTxt) && /15 分 47 秒/.test(tTxt) && !tErr.length, tErr[0] || 'rows=' + tRows);
+      tOk && tRows >= 12 && /day_sign/.test(tTxt) && /21:09 前报名/.test(tTxt) && /每周六/.test(tTxt) && /每年 1 月 1–3 日/.test(tTxt) && /约 30 分钟/.test(tTxt) && /15 分 47 秒/.test(tTxt) && !tErr.length, tErr[0] || 'rows=' + tRows);
     check('zjmud: wiki 今天页的开赛时间从数据推导',
       /20:00、21:00 有屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每周日 21:00 华山论剑/.test(tTxt) && !/20:00 或 21:00/.test(tTxt), '');
     check('zjmud: wiki 今天页的简介和师门时限也按数据拼',
-      /每天固定时段的 2 场屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每月 1–3 号的元宝打折/.test(tTxt) && /约 16 分钟的时限/.test(tTxt), tTxt.slice(0, 260));
+      /每天固定时段的 2 场屠人赛/.test(tTxt) && /每周六 21:00 门派竞技/.test(tTxt) && /每年 1 月 1–3 日的元宝打折/.test(tTxt) && /约 16 分钟的时限/.test(tTxt), tTxt.slice(0, 260));
     check('zjmud: wiki 今天页列出五绝称号奖励的领取窗口', /lunjiangift/.test(tTxt) && /本周前五/.test(tTxt), '');
     await ctxT.close();
   }
@@ -1526,7 +1528,7 @@ async function zjmudExtras(page, ctx) {
     const wdata = JSON.parse(fs.readFileSync(path.join(site, 'wiki', 'zjmud.json'), 'utf8'));
     const wantLines = [
       wdata.mall.listed + ' 件能买、' + wdata.mall.hidden + ' 件不摆',
-      '每月 ' + wdata.mall.discount.days[0] + '–' + wdata.mall.discount.days[1] + ' 号按 ' + wdata.mall.discount.fix + '% 计价',
+      '每年 ' + wdata.mall.discount.month + ' 月 ' + wdata.mall.discount.days[0] + '–' + wdata.mall.discount.days[1] + ' 日按 ' + wdata.mall.discount.fix + '% 计价',
       '招式公式、' + wdata.invent.types.length + ' 种',
       wdata.cmd.length + ' 条玩家命令',
     ];
