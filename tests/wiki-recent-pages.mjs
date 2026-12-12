@@ -386,6 +386,16 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     flyTxt.slice(0, 260));
   const flyMount = await open('/mount');
   check('zjmud: 车马坐骑页链到飞行页', /#\/fly/.test(await pg.content()), flyMount.slice(0, 100));
+  const bstTxt = await open('/beast');
+  check('zjmud: 魔幻兽页写清定制、成长与半成品',
+    /魔幻兽/.test(bstTxt) && /100 两黄金/.test(bstTxt) && /1,000,000 文/.test(bstTxt) && /驭兽术 ≥30/.test(bstTxt) && /21 选 1/.test(bstTxt) &&
+      /can_whistle/.test(bstTxt) && /\/data\/beast/.test(bstTxt) && /huanshou_di/.test(bstTxt) && /huanshou_shao/.test(bstTxt) &&
+      /36,000/.test(bstTxt) && /396,000/.test(bstTxt) && /432,000/.test(bstTxt) && /upgrade/.test(bstTxt) && /−100/.test(bstTxt) && /8,000/.test(bstTxt) &&
+      /teach/.test(bstTxt) && /whistle/.test(bstTxt) && /shape/.test(bstTxt) && /modify/.test(bstTxt) && /receive_change/.test(bstTxt) && /rideto/.test(bstTxt) && /8 倍/.test(bstTxt) &&
+      /#\/mount/.test(await pg.content()),
+    bstTxt.slice(0, 260));
+  const bstMount = await open('/mount');
+  check('zjmud: 车马坐骑页链到魔幻兽页', /#\/beast/.test(await pg.content()), bstMount.slice(0, 100));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -451,7 +461,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

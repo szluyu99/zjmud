@@ -802,6 +802,7 @@
       c('#/logout', '退出、断线与发呆', 'quit 条件、断线 900 秒与发呆 1,200 秒') +
       c('#/shen', '正神与侠义', '正神加减、杀人衰减与正邪门槛') +
       c('#/fly', '飞行与白雕', '45 个飞行点、fly 限制与御剑半成品') +
+      c('#/beast', '魔幻兽', '100 两黄金定制、四阶段成长、灌输与召唤') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2908,6 +2909,53 @@
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
+  }
+
+  // 魔幻兽：一百两黄金定制一只，认主、灌输能量、教技能、吹哨召唤与未接上的铠化。
+  function beastPage() {
+    const types = '马、驴、骡、驼、牛、象、狮、虎、豹、鹿、鹤、雕、羊、猴、熊、狼、狐、貂、驹、兽、龙';
+    const stages = [
+      ['<36,000 秒', '卵／幼生期', '还不能认主；可以吹哨召唤出来，但升级会回「暂时还不需要你的能量」'],
+      ['≥36,000 秒', '认主／成长期', '自动认主，随机定五行属性；开始能骑（<code>ridable</code>），每次灌输 <code>power +5、blood +1、armor +2</code>'],
+      ['>396,000 秒', '变态期', '挂上 <code>growup</code>；每次灌输 <code>blood +1、armor +5、power +2</code>'],
+      ['≥432,000 秒', '成熟期', '挂上 <code>become</code> 并提示「终于拥有了铠化的功能」；每次灌输 <code>blood +1</code>、能量 +1，能量满 <code>lvl×2</code> 升一阶'],
+    ];
+    const stageRows = stages.map(([t, n, d]) => '<tr><td data-l="时间" class="n">' + t + '</td><td data-l="阶段">' + n + '</td><td data-l="变化">' + d + '</td></tr>').join('');
+    return '<h2>魔幻兽</h2><div class="muted">扬州' + roomLink('/d/city/shiji') + '的' + npcLink('/adm/npc/beastseller') + '（魔幻兽商人）花 <b>100 两黄金</b>卖你一只定制的魔幻兽。它不吃普通食物、要喂' + itemLink('/clone/misc/shi') + '；会跟着长年龄、认主、随机定五行，成熟后源码打算让它「铠化」成护甲——但铠化和 <code>rideto</code> 都没有命令入口，属于半成品。真正能用的部分是召唤、骑乘、教技能和灌输能量。</div>' +
+      section('买之前：驭兽术 ≥30', '<ul class="plainlist">' +
+        '<li>先 <code>learn</code> 商人的 <code>training</code>（驭兽术）：他教到 400 级，也教 <code>huisheng-jue</code>（这个知识技能全库没有其它用途）。</li>' +
+        '<li>给商人 <b>1,000,000 文</b>（100 两黄金）。驭兽术不到 30 级，他会拒收：「即使养了魔幻兽，也会离你而去」。</li>' +
+        '<li>每人只能有一只：存档里已经有 <code>-beast.o</code> 且身上有 <code>can_whistle</code> 映射时，再 <code>choose</code> 会被拒。</li>' +
+        '<li>付钱后输入 <code>choose</code>，按提示依次输入：类型（21 选 1：' + types + '）、性别（1 雄／0 雌）、英文 id、中文名、描述。</li></ul>') +
+      section('取名和 id 的规矩', '<ul class="plainlist">' +
+        '<li>英文 id：3–20 位小写英文字母（源码允许空格，随后会换成下划线），不能和在线玩家 id、<code>guest</code>／<code>new</code> 或已有存档同名。</li>' +
+        '<li>中文名：2–6 个中文字（最多 12 字节），可以带 <code>$YEL$</code> 这类颜色码；判定前会先把颜色码去掉再查重名。</li>' +
+        '<li>描述最长 60 字节；名字和描述都过 <code>NAME_D->invalid_new_name()</code> 的违规词检查。</li></ul>') +
+      section('生成什么、笛子的问题', '<ul class="plainlist">' +
+        '<li>商人以 <code>clone/npc/magic-beast.c</code> 为模板，替换名字、id、性别、单位、描述和主人，写成 <code>/data/beast/&lt;你的id&gt;-beast.c</code>，并记下 <code>can_whistle/&lt;id&gt;</code>。</li>' +
+        '<li><b>源码 bug</b>：之后 <code>new("/clone/misc/huanshou_di")</code>——这个文件不存在，目录里只有 <code>/clone/misc/huanshou_shao.c</code>（幻兽之哨）。所以走到这一步会报错，自动给笛子的提示也不会执行。</li>' +
+        '<li>补救办法是再 <code>ask 商人 about 幻兽之哨</code>：只要 <code>can_whistle</code> 已经写好，他会给你一根' + itemLink('/clone/misc/huanshou_shao') + '。</li>' +
+        '<li>刚生成的魔幻兽是 <code>race</code> 野兽：气血 300、精神 100、内力 100、经验 50,000、攻击 +50、护甲 +50、<code>obedience 2</code>，态度和平，不能卖。</li></ul>') +
+      section('长大：四个阶段', '<div class="tw"><table class="cardtbl"><thead><tr><th>mud_age</th><th>阶段</th><th>变化</th></tr></thead><tbody>' + stageRows + '</tbody></table></div>' +
+        '<p class="muted">源码按 <code>mud_age</code>（现实秒，聊天室里不涨）判阶段，年龄显示是 <code>mud_age ÷ 43,200</code>。到 36,000 秒认主时随机抽五行之一：金／木／水／火／土，只影响提示文字和展示的「魔力属性」，本页没找到它参与伤害的门槛。</p>') +
+      section('upgrade：把自己的能量灌给它', '<p>魔幻兽和你同房间时，对它输入 <code>upgrade &lt;它的id&gt;</code>。门槛与代价都很硬：</p>' +
+        '<ul class="plainlist">' +
+        '<li>不能忙；当前内力 ≥ 最大内力 90%、当前精力 ≥ 最大精力 90%；基本内功 ≥200、最大内力 ≥8,000、最大精力 ≥1,000；未吸收的实战体会 ≥100。</li>' +
+        '<li>每次固定花掉 <b>最大内力 −100、最大精力 −100、实战体会 100</b>（<code>learned_experience +100</code>），花完把当前内力／精力补满。</li>' +
+        '<li>如果最大内力比 <code>query_neili_limit()</code> 少 400 以上：50% 只是脸色变一变然后照常结算；另外 50% 会「损伤内功根基」，<b>基本内功 −10~14 级</b>并直接中止（这一次不扣上面三项）。</li>' +
+        '<li>成熟期后每次还涨 <code>magic/energy</code>，满 <code>lvl×2</code> 时 <code>lvl +1、power +10、armor +10</code>；<code>lvl</code> 到 9 的倍数且 <code>level ≤9</code> 时再升大级：<code>level +1、power +200、armor +200</code>；<code>level &gt;9</code> 时一次性 <code>power／armor +800</code> 并全服传闻「上古神兽来到人间」。</li></ul>') +
+      section('teach、whistle、shape、modify', '<div class="tw"><table class="cardtbl"><thead><tr><th>命令</th><th>规则</th></tr></thead><tbody>' +
+        '<tr><td data-l="命令"><code>teach &lt;unarmed|literate|dodge&gt;</code></td><td data-l="规则">只能教基本拳脚、读书写字、轻功；你的这门技能必须高于它。花 1 点潜能、精神 <code>100 ÷ 你的悟性</code>；成功时它涨 <code>你的悟性 × 它的悟性</code>。有 <code>random(100) &lt; obedience</code>（默认 2%）概率它不学，但潜能和精神照扣。</td></tr>' +
+        '<tr><td data-l="命令"><code>whistle &lt;id&gt;</code></td><td data-l="规则">魔幻兽在别处：化作光芒飞来你身边；已经在同一房间：它「一闪就不见了」并保存离开；正在战斗中召唤会顺手清掉敌人。help 说「要有一定精力」，源码<b>没有检查精神或精力</b>。</td></tr>' +
+        '<tr><td data-l="命令"><code>shape &lt;id&gt;</code></td><td data-l="规则">查看它的气血、精神、食物、饮水、攻击、防御、主人和杀气。</td></tr>' +
+        '<tr><td data-l="命令"><code>modify &lt;项&gt; &lt;内容&gt;</code></td><td data-l="规则">可改 <code>flee</code>（逃跑百分比）、<code>desc</code>（≤100）、<code>nickname</code>／<code>title</code>（≤20）、<code>arrive_msg</code>／<code>leave_msg</code>（≤60）；名字类可带颜色码，内容不能有空格、回车或控制符。</td></tr>' +
+        '</tbody></table></div>') +
+      section('没接上的部分', '<ul class="plainlist">' +
+        '<li><b>铠化</b>：源码写了 <code>receive_change()</code>（变成护甲、加 <code>apply/armor = magic/armor</code>）和 <code>receive_recover()</code>（解除铠化），但全库<b>没有任何命令调用它们</b>，成熟期的「拥有铠化功能」只是一句提示。</li>' +
+        '<li><b>rideto</b>：魔幻兽的描述里写「玩家可以骑上它去指定的地方（rideto）」，但 <code>rideto</code> 没有任何实现或命令入口；能骑是因为成长期会设 <code>ridable 1</code>，仍然走普通 <code>ride</code>，见<a href="#/mount">车马坐骑</a>。</li>' +
+        '<li><b>能量石</b>：' + itemLink('/clone/misc/shi') + '只有 <code>is_magic_beast()</code> 的对象能吃，吃下把食物和饮水都设成上限的 8 倍；商人 <code>list</code> 有卖。魔幻兽背包里有能量石时，每次 <code>heal_up()</code> 会自己 <code>eat</code> 一块。</li>' +
+        '<li><b>死亡复活</b>：<code>whistle.c</code> 里「魔幻兽已经死亡，请用 recall reborn 复活」那段被注释掉了，复活命令没有接上。</li></ul>' +
+        '<p class="muted">出处：<code>adm/npc/beastseller.c</code>（价格、定制流程、id／名字校验、写文件、<code>can_whistle</code>、错误笛子路径）、<code>clone/npc/magic-beast.c</code>／<code>magic-beast.h</code>（阶段、认主、<code>upgrade</code>、<code>teach</code>、<code>whistle</code>、<code>shape</code>、<code>modify</code>、铠化接口）、<code>cmds/std/whistle.c</code>、<code>clone/misc/shi.c</code>（能量石）、<code>clone/misc/huanshou_shao.c</code>（幻兽之哨）。</p>');
   }
 
   // 飞行：fly 白雕的 45 个落脚点、限制与 6 秒/2 秒，flyon 御剑的门槛。
@@ -5827,7 +5875,8 @@ function changesPage() {
       '<tr><td class="n">成功</td><td>它安静下来（态度 peace、清空仇恨），记下 <code>owner</code>／<code>owner_name</code>／<code>owner_id</code>，你还能长一点驭兽术</td></tr>' +
       '<tr><td class="n">变成坐骑</td><td>名字里带 ' + T.words.map((w) => '「' + w + '」').join('') + ' 之一的，成功后自动 <code>set("ridable", 1)</code></td></tr>' +
       '<tr><td class="n">带它走</td><td><code>come 动物</code> 跟随、<code>stay</code> 停下、<code>attack 某人</code> 放它咬人、<code>stop 动物</code> 叫停</td></tr>' +
-      '</tbody></table>');
+      '</tbody></table>' +
+      '<p class="muted">想养一只可以定制、会认主和成长的宠物，是另一套<a href="#/beast">魔幻兽</a>系统：100 两黄金向扬州市集的魔幻兽商人买，不走 <code>train</code>。</p>');
 
     h += section('出处',
       '<p class="muted">车马：<code>' + esc(M.src.map) + '</code>、<code>' + esc(M.src.trans) + '</code>；骑乘：<code>' + esc(M.src.ride) + '</code>、<code>' + esc(M.src.go) + '</code>；驯兽：<code>' + esc(M.src.train) + '</code>。坐骑数据：<code>clone/horse/*.c</code>。</p>');
@@ -11291,6 +11340,7 @@ function changesPage() {
     ['logout', '退出断线与发呆', '退出 quit 断线 掉线 发呆 idle 飞灰 keep_idle 900 1200 发呆神功 idle-force 游讯 闭关 离线', 'quit 拒绝条件、断线与发呆踢人时限'],
     ['shen', '正神与侠义', '正神 侠义 shen 正气 邪气 正派 邪派 杀人衰减 正气丹 邪气丹 绝户 伏魔 祭血神刀 拜师门槛', '正神怎么加减、杀人衰减公式和正邪门槛'],
     ['fly', '飞行与白雕', '飞行 fly 白雕 落脚点 御剑术 flyon 飞剑 home hell 6 秒 2 秒 VIP outdoors no_fly', '45 个飞行点、fly 限制与御剑半成品'],
+    ['beast', '魔幻兽', '魔幻兽 幻兽 魔宠 商人 choose whistle upgrade teach shape modify 铠化 rideto 能量石 幻兽之哨 驭兽术 training', '100 两黄金定制、四阶段成长、灌输与召唤'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11478,7 +11528,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12348,6 +12398,7 @@ function changesPage() {
       ['logout', '退出断线与发呆', 'quit 条件、断线 900 秒与发呆 1,200 秒'],
       ['shen', '正神与侠义', '正神加减、杀人衰减与正邪门槛'],
       ['fly', '飞行与白雕', '45 个飞行点、fly 限制与御剑半成品'],
+      ['beast', '魔幻兽', '100 两黄金定制、四阶段成长、灌输与召唤'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12617,7 +12668,7 @@ function changesPage() {
     { label: '江湖', items: [['atlas', '全景图'], ['fly', '飞行'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['shen', '正神侠义'], ['weiwang', '威望'], ['hire', '雇帮手'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
-    { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
+    { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['beast', '魔幻兽'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
@@ -12846,6 +12897,7 @@ function changesPage() {
       case 'logout': html = logoutPage(); break;
       case 'shen': html = shenPage(); break;
       case 'fly': html = flyPage(); break;
+      case 'beast': html = beastPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
