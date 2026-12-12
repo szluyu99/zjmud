@@ -9493,6 +9493,36 @@ function changesPage() {
       section('出处', '<p class="muted"><code>' + esc(M.files.shop) + '</code>（商城指令、类别表、每月折扣）、<code>' + esc(M.files.dir) + '</code>（每件商品的 <code>yuanbao</code> 标价、<code>no_shop</code> 标记）。</p>');
   }
 
+  function panelPage() {
+    const row = (k, v, note) => '<tr><td><code>' + k + '</code></td><td>' + v + '</td><td class="muted">' + (note || '') + '</td></tr>';
+    return '<h2>状态面板：hp 与 score</h2>' +
+      '<div class="muted">游戏里最常开的两块面板分工不同：<code>hp</code> 看「还能打多久」，<code>score</code> 看「我是谁、攒了多少」。两份都只给看自己；看别人要巫师权限。</div>' +
+      section('hp：气血、内力、精神与各项剩余', '<div class="tw"><table class="verify"><thead><tr><th>行</th><th>显示什么</th><th>口径</th></tr></thead><tbody>' +
+        row('气血', '当前 / 有效（百分比）', '百分比分母是 <code>max_qi + query_gain_qi()</code>，会被额外气血上限顶高；分子是有效气血 <code>eff_qi</code>，不是当前值。') +
+        row('内力', '当前 / 最大 (+加力)', '括号里是 <code>jiali</code>，即加力设定值；没开内功时为 0。') +
+        row('精神', '当前 / 有效（百分比）', '分子 <code>eff_jing</code>，分母 <code>max_jing</code>。') +
+        row('精力', '当前 / 最大 (+加精)', '括号里是 <code>jiajing</code>（加精）。') +
+        row('食物 / 饮水', '当前 / 容量 [百分比]', '容量由臂力决定，见<a href="#/food">食物饮水</a>。') +
+        row('潜能', '可用 / 上限 (max)', '两边都先减掉已吸收的 <code>learned_points</code>。') +
+        row('经验', '实战经验 / 升级门槛 (up)', '门槛是 <code>level_max_exp</code>，见<a href="#/level">等级</a>。') +
+        row('实战体会', '未推演 / 上限', '两边都减 <code>learned_experience</code>；攒满去<a href="#/derive">推演</a>。') +
+        row('内精极限', '内力上限 / 精力上限', '<code>query_neili_limit()</code> 与 <code>query_jingli_limit()</code>，见<a href="#/cap">上限</a>。') +
+        '</tbody></table></div>' +
+        '<p>有怒气时多一行：普通状态显示「愤怒」当前/最大(+<code>jianu</code>)；怒气满且天性「光明磊落」的人显示「竖发冲冠」，其余显示「怒火中烧」，都带 <code>burning</code> 燃烧怒气。平时这一行写「心平气和」。</p>' +
+        '<p>最后一行是 <b>天赋点 / 技能点</b>。血量条颜色按百分比分档：超过 100% 是蓝，≥90 绿，≥60 黄，≥30 更暗的黄，≥10 亮红，再低是深红——只是显示，不影响判定。</p>' +
+        '<p class="muted">不带参数看自己；<code>hp &lt;对象&gt;</code> 只有巫师能用，普通玩家会被拒「只有巫师才可以察看别人的状态」。</p>') +
+      section('score：属性三段与各类计数', '<ul class="plainlist">' +
+        '<li><b>四项属性是三段显示</b>：中括号里的 <code>[N]</code> 是存档的先天值，第一个 <code>(+N)</code> 是武功和普通装备加上去的，第二个绿色 <code>(+N)</code> 是套装 <code>suit_eff</code> 单独算的。面板上的数要分清来自哪一段，见<a href="#/attr">属性</a>。</li>' +
+        '<li><b>身份与出身</b>：称号、年龄／性别／师父、出生家族或「尚未出生」、天性 <code>character</code>、天赋技能列表、会员时间、注入资金、元宝、存款、婚配与童身状态。</li>' +
+        '<li><b>杀生与死亡</b>：杀生次数是 <code>combat/MKS + combat/PKS</code> 之和；有 <code>combat/dietimes</code> 就显示串门次数和上次遇害时间，否则写「尚无死亡记录」。</li>' +
+        '<li><b>四条关卡</b>：任督二脉、元婴出世、生死玄关、转世重生，各自 ○/×。<b>生死玄关和转世重生读的是同一个 <code>relife/zhuanshi</code></b>，所以必然一起亮。</li>' +
+        '<li><b>四门评价</b>：拳脚、兵器、内家、轻身各给一个 <code>opinion</code> 评级（已有小成 → 宗师境界），没有评价就写「无评价」；成为武学大宗师后整段换成一句「你现在已经成为武学大宗师」。</li>' +
+        '<li><b>各类计数</b>：江湖阅历 <code>score</code>、门派贡献 <code>gongxian</code>、戾气 <code>total_hatred</code>、江湖威望 <code>weiwang</code>、正气／邪气 <code>shen</code>（负数显示成邪气）、灵慧 <code>magic_points − magic_learned</code>。</li>' +
+        '</ul>') +
+      section('巫师在 score 里多看到的东西', '<p>权限够高（<code>wiz_level &gt; 3</code>）时，<code>score</code> 末尾多几行：账号贡献与充值返利、注册时间；先天属性的来源拆分（升级给的点／雷劈／吃丹）；四种仙丹的成功与废丹次数；隐藏属性 容貌（显示值／存档值）和福源 <code>kar</code>。这些玩家自己看不到。</p>') +
+      section('出处', '<p class="muted"><code>cmds/usr/hp.c</code>（气血／内力／精神／精力／食物／饮水／潜能／经验／愤怒／实战体会／内精极限／天赋与技能点，以及 <code>status_color</code> 分档）、<code>cmds/usr/score.c</code>（称号、三段属性、杀生与死亡、四条关卡、四门评价、阅历／贡献／戾气／威望／正气／灵慧与巫师行）。</p>');
+  }
+
   function attrPage() {
     const A = D.attr;
     if (! A) return notFound();
@@ -9504,7 +9534,7 @@ function changesPage() {
       const label = next ? (d.over + 1) + '–' + next.over + ' 岁' : (d.over + 1) + ' 岁以上';
       return '<tr><td>' + label + '</td><td>−' + d.cut + '</td></tr>';
     }).join('');
-    return '<h2>属性与天赋</h2><div class="muted">面板上的臂力、悟性、根骨、身法，<b>不是出生时定死的那几个数</b>。练对应的基本功会往上加，装备和套装也会加，所以「先天 20 臂力」的人练满拳脚之后面板可能到 40。</div>' +
+    return '<h2>属性与天赋</h2><div class="muted">面板上的臂力、悟性、根骨、身法，<b>不是出生时定死的那几个数</b>。练对应的基本功会往上加，装备和套装也会加，所以「先天 20 臂力」的人练满拳脚之后面板可能到 40。这两块面板各自怎么显示，见<a href="#/panel">状态面板</a>。</div>' +
       section('面板值 = 先天值 + 加成', '<div class="tw"><table class="verify"><thead><tr><th>属性</th><th>除了先天值，还会加什么</th><th>上限</th></tr></thead><tbody>' +
         '<tr><td>臂力（str）</td><td>' + skillList + ' 各按「等级÷' + A.str.div + '」累加；龙象般若功再加「等级÷' + A.str.longxiangDiv + '」，最多 +' + A.str.longxiangMax + '</td><td>没有硬上限</td></tr>' +
         '<tr><td>悟性（int）</td><td>识字（<code>literate</code>）等级÷' + A.int.div + '</td><td>没有硬上限</td></tr>' +
@@ -12079,6 +12109,7 @@ function changesPage() {
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
+    ['panel', '状态面板', 'hp score 面板 气血 内力 精神 精力 食物 饮水 潜能 经验 内精极限 天赋点 技能点 属性 三段 套装 评价 江湖阅历 门派贡献 戾气 威望 正气 灵慧', 'hp 每一项的口径、score 属性三段与各类计数'],
     ['jiali', '加力与内力', '加力 jiali enforce 内力 伤害 消耗', '加力开多大、每击换多少伤害、什么时候该关'],
     ['systems', '源码系统对照表', '系统 源码 入口 daemon 对照 哪个文件 哪个页面', '每个玩法的源码入口和对应百科页面'],
     ['audit', '全库一致性审计', '审计 一致性 引用 断链 出口 卖货 师父 检查', '房间出口、物品来源、人物武功等引用逐条对账'],
@@ -12270,7 +12301,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -13163,6 +13194,7 @@ function changesPage() {
       ['afk', '挂机任务', '管理员挂机任务的定义、条件和奖励'],
       ['internal', '内部模块与工具', '守护进程、feature、管理/巫师指令一览'],
       ['status', '状态与异常', '中毒、疾病、药效与驱散'],
+      ['panel', '状态面板', 'hp 每一项的口径、score 的三段属性与计数'],
       ['jiali', '加力与内力', '每击烧多少内力、换多少伤害'],
       ['systems', '源码系统对照表', '每个玩法的源码入口、后台 daemon 和对应页面'],
       ['audit', '全库一致性审计', '房间出口、物品来源、人物武功、师父与秘籍引用逐条对账'],
@@ -13417,7 +13449,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -13728,6 +13760,7 @@ function changesPage() {
       case 'afk': html = afkPage(); break;
       case 'internal': html = internalPage(); break;
       case 'status': html = statusPage(); break;
+      case 'panel': html = panelPage(); break;
       case 'jiali': html = jialiPage(); break;
       case 'systems': html = systemsPage(); break;
       case 'audit': html = auditPage(); break;

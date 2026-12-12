@@ -606,6 +606,13 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /负重百分比/.test(gearTxt) && /id here/.test(gearTxt) && /combat\/MKS/.test(gearTxt) &&
       /寻找张天师开光/.test(gearTxt) && /战斗经验 ≥ 300,000/.test(gearTxt),
     gearTxt.slice(0, 260));
+  const panelTxt = await open('/panel');
+  check('zjmud: 状态面板页写清 hp 与 score 的口径',
+    /状态面板：hp 与 score/.test(panelTxt) && /query_gain_qi\(\)/.test(panelTxt) && /eff_qi/.test(panelTxt) &&
+      /learned_points/.test(panelTxt) && /learned_experience/.test(panelTxt) && /query_neili_limit\(\)/.test(panelTxt) &&
+      /suit_eff/.test(panelTxt) && /relife\/zhuanshi/.test(panelTxt) && /combat\/MKS/.test(panelTxt) &&
+      /wiz_level > 3/.test(panelTxt),
+    panelTxt.slice(0, 260));
   const skillsTxt = await open('/skills');
   check('zjmud: 武功页补上 checkskill 的查询范围',
     /checkskill/.test(skillsTxt) && /快速攻击/.test(skillsTxt) && /演练所需/.test(skillsTxt) && /内功功能/.test(skillsTxt),
