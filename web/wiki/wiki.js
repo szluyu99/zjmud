@@ -858,7 +858,7 @@
       c('#/mount', '车马', '车马行去哪、怎么骑') +
       c('#/river', '松花江', '冰封走冰、化冻坐船与一苇渡江') +
       c('#/snow', '关外雪地', '踏雪练轻功、雪地心跳冻伤') +
-      c('#/daily', '每日', '两套签到、在线奖励、节日礼包') + '</div>' +
+      c('#/daily', '每日', '两处签到共用一个冷却、在线奖励、节日礼包') + '</div>' +
       '<h3><span class="hseal">钱</span>钱与往来</h3><div class="cards">' +
       c('#/trade', '买卖', '买卖差价、当铺、钱庄') +
       c('#/sale', '寄售', '黑市怎么挂、抽多少') +
@@ -8549,7 +8549,7 @@ function changesPage() {
     const domText = (k) => Object.keys(dom(k)).map((x) => '<code>' + esc(x) + '</code>=' + dom(k)[x]).join('、');
 
     let h = '<h2>设置、别名与几个开关</h2>' +
-      '<p class="muted">游戏里有一整套 <code>set</code> 开关：聊天拦不拦、战斗信息显示多少、气低了跑不跑。这一页把 ' + S.terms.length + ' 个可设项、各自的类型和「源码里到底读不读」都列出来，顺带写清 <code>alias</code>、<code>nick</code>、<code>showitem</code>、<code>idle</code>，以及 <code>changepasswd</code>、<code>time</code>、<code>bjtime</code>、<code>uptime</code>、<code>system</code> 这几条要有读源码才知道的门道。</p>';
+      '<p class="muted">游戏里有一整套 <code>set</code> 开关：聊天拦不拦、战斗信息显示多少、气低了跑不跑。这一页把 ' + S.terms.length + ' 个可设项、各自的类型和「源码里到底读不读」都列出来，顺带写清 <code>alias</code>、<code>nick</code>、<code>showitem</code>、<code>idle</code>，以及 <code>changepasswd</code>、<code>time</code>、<code>bjtime</code>、<code>uptime</code>、<code>system</code>、<code>wizlist</code> 这几条要有读源码才知道的门道。</p>';
 
     h += section('`set` 的语法与限制', '<table class="verify"><tbody>' +
       '<tr><td class="n">看全部</td><td><code>set</code> 列出你已经设的项；一项都没设会说「你目前没有设定任何环境变数」</td></tr>' +
@@ -8602,6 +8602,7 @@ function changesPage() {
       '<tr><td><code>bjtime</code></td><td>报服务器 <code>time()</code> 的北京时间，外加一个写死 <code>END_TIME 875981023</code>（约 1997 年 10 月）的中秋倒计时；今天算出来是负数，所以只有第一行会出来。文件叫 <code>bjtime.c</code>，帮助里却写「指令格式: time」。</td></tr>' +
       '<tr><td><code>uptime</code></td><td>把 <code>uptime()</code> 拆成天／小时／分／秒，报本服已经连续跑了多久。</td></tr>' +
       '<tr><td><code>system</code></td><td>报 PK 限制（每天最多几人、每人最多几次）和最近五段 CPU 满足度／占用率；<code>system -ui</code> 改成列门派更新优先级，<code>system +&lt;门派&gt; &lt;点数&gt;</code> 调整，但只有在发布服且有 <code>(admin)</code> 权限才改得动。</td></tr>' +
+      '<tr><td><code>wizlist</code></td><td>从 <code>SECURITY_D-&gt;query_wizlist()</code> 取全部巫师账号，按权限头衔分组、隔组换色列出，每组一行；单行超过 <b>42</b> 个字符自动折行。</td></tr>' +
       '</tbody></table></div>');
 
     h += section('出处', '<p class="muted"><code>' + esc(S.files.set) + '</code>（白名单、<code>MAX_ENV_VARS ' + S.maxVars + '</code>、三张枚举表）、<code>' +
@@ -9873,15 +9874,17 @@ function changesPage() {
     const rate = O.perSec || 1, beatS = (O.beatMs || 2000) / 1000;
     const mins = Math.round(O.gate / rate / 60), capH = Math.round(O.cap / rate / 3600);
     const giftRow = (D0.holiday || []).map((h) => '<tr><td>' + esc(h.name.replace(/\d+$/, '')) + '</td><td>' + h.month + ' 月 ' + (h.daymin === h.daymax ? h.daymin : h.daymin + '–' + h.daymax) + ' 日</td></tr>').join('');
-    return '<h2>每日与在线奖励</h2><div class="muted">这里的三样东西都是「一天一次」或「攒着领」，不用抢：武庙签到、连续签到、在线时长换经验。前两样是两套不同的代码，可以分别拿。</div>' +
+    return '<h2>每日与在线奖励</h2><div class="muted">这里的三样东西都是「一天一次」或「攒着领」，不用抢：武庙签到、连续签到、在线时长换经验。前两样是两段不同的代码，但<b>共用同一个 <code>last_day_sign</code> 字段</b>，所以一天只能拿其中一份。</div>' +
       '<div class="chips"><a class="tag" href="#/today">按时间看：今天能做什么</a> <a class="tag" href="#/roadmap">按经验看：成长路线</a></div>' +
-      section('武庙签到（固定那一份）', '<p>去 ' + '<a href="#/room/' + encodeURIComponent(T.room) + '">武庙</a>' + goBtn(T.room) + ' 点「每日签到」或直接打 <code>day_sign</code>。一天只能签一次（按「时」判断，同一天再签会提示已签过）。</p>' +
+      section('武庙签到（固定那一份）', '<p>去 ' + '<a href="#/room/' + encodeURIComponent(T.room) + '">武庙</a>' + goBtn(T.room) + ' 点「每日签到」或直接打 <code>day_sign</code>。一天只能签一次，判断用的是<b>当月几号</b>（<code>localtime(time())[3]</code>），既不是完整年月日，也不是时辰。</p>' +
         '<table class="verify"><thead><tr><th>拿到什么</th><th>数量</th></tr></thead><tbody>' +
         '<tr><td>实战经验</td><td>' + f2(T.exp) + '</td></tr>' +
         '<tr><td>潜能</td><td>' + f2(T.exp) + '</td></tr>' +
         '<tr><td>丹药</td><td><a href="#/item/' + encodeURIComponent(T.item) + '">冲脉丹</a> 一颗</td></tr>' +
         '<tr><td>附带</td><td>顺手检查一次节日礼包（见下）</td></tr>' +
-        '</tbody></table>') +
+        '</tbody></table>' +
+        '<p>两处签到<b>共用一个 <code>last_day_sign</code></b>：武庙签完会把它写成当前时间，当天再打 <code>daysign</code>／<code>getreward -daysign</code> 就会被「今天已签过到了」挡回；反过来先连签，武庙也会认为你今天签过。想清楚要哪一份再动手。</p>' +
+        '<p class="muted">按「几号」判断带来两个坑：<b>跨月的同一个号会被误判</b>（比如上月 5 号和本月 5 号算同一天）；存档里还没有记录时 <code>last = 0</code>，按 1970-01-01 算号数正好是 1，所以<b>每月 1 号第一次签到的角色会被直接告知「今天已签过」</b>。</p>') +
       section('连续签到（攒天数的那一份）', '<p>打 <code>daysign</code>（或者 <code>getreward -daysign</code>）。它记的是「连着签了几天」：</p>' +
         '<table class="verify"><thead><tr><th>项目</th><th>规则</th></tr></thead><tbody>' +
         '<tr><td>奖励</td><td>经验与潜能各 <code>random(' + f2(S.roll) + ') + ' + f2(S.base) + ' + 连续天数 × ' + f2(S.perDay) + '</code></td></tr>' +
@@ -12183,7 +12186,7 @@ function changesPage() {
     ['mount', '车马与坐骑', '坐骑 马 车 车马 赶路 驿站 骑马', '车马、坐骑、驿站与赶路时间'],
     ['river', '松花江与过江', '松花江 过江 船厂 大门坎 冰面 一苇渡江 船夫 cross chuan fu 结冰 开冻', '按月冰封或坐船、一苇渡江的条件与淹死风险'],
     ['snow', '关外雪地与踏雪', '雪地 踏雪 踏雪无痕 amble taxue-wuhen 寒冷 冻伤 ill_dongshang 保暖 warm 关外人氏', '踏雪练轻功的窗口，以及雪地每 4–6 秒的寒冷伤害'],
-    ['daily', '每日与在线奖励', '每日 签到 在线 奖励 节日 礼包', '两套签到、在线时长换经验、节日礼包'],
+    ['daily', '每日与在线奖励', '每日 签到 在线 奖励 节日 礼包', '两处签到共用一个冷却、在线时长换经验、节日礼包'],
     ['trade', '买卖与货币', '买卖 钱 银子 黄金 当铺 钱庄 存款 汇率', '买卖差价、当铺、钱庄与三种货币'],
     ['sale', '黑市寄售', '寄售 黑市 托管 拍卖 抽成', '黑市怎么挂、抽多少、超时怎么退'],
     ['mall', '元宝商城', '元宝 商城 充值 买 打折 限时特价', '元宝能买什么、哪几天打折、什么不摆出来'],
@@ -13202,7 +13205,7 @@ function changesPage() {
       ['auto', '挂机', '自动修炼与自动师门'],
       ['casino', '赌场', '两处赌局的赔率与抽水'],
       ['reborn', '转世', '五道门槛、转世拿什么'],
-      ['daily', '每日', '两套签到、在线奖励、节日礼包'],
+      ['daily', '每日', '两处签到共用一个冷却、在线奖励、节日礼包'],
       ['gift', '节日礼包', '什么时候发、里面有什么'],
       ['news', '新闻', '登录时念的未读新闻与公告'],
       ['chat', '聊天', '频道、私聊、表情与刷屏限制'],
