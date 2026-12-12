@@ -799,6 +799,7 @@
       c('#/weiwang', '江湖威望', '威望门槛、涨跌来源和声望公式') +
       c('#/cap', '精力潜能与体会上限', '三条隐藏上限公式与封顶') +
       c('#/hire', '侠客岛雇帮手', '15 级价目、雇人门槛与跟随护卫') +
+      c('#/logout', '退出、断线与发呆', 'quit 条件、断线 900 秒与发呆 1,200 秒') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2905,6 +2906,39 @@
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
+  }
+
+  // 退出、断线与发呆：quit 的拒绝条件、900 秒断线清理、1200 秒发呆飞灰和发呆神功。
+  function logoutPage() {
+    return '<h2>退出、断线与发呆</h2><div class="muted">游戏里有三条完全不同的「离开」：自己打 <code>quit</code>、网络断掉、以及人在电脑前但角色 20 分钟没动。前两种会保存并退出，第三种会被系统当众化成飞灰再强制退出。闭关或挂机中的人物例外——掉线也不退，继续在游戏里干活。</div>' +
+      section('quit：这些情况不让走', '<ul class="plainlist">' +
+        '<li>正在忙（<code>is_busy()</code>）而且没有 <code>doing</code> 状态；正在打架；正在和人比武（<code>competitor</code>）；刚刚打晕了别人（<code>dps_count() &gt; 0</code>）。</li>' +
+        '<li>身上有 <code>killer</code> 状态（被通缉）：源码直接回「你现在正在被通缉，不能正常退出游戏！」——想下线得先等通缉解除，见<a href="#/penalty">通缉悬赏</a>。</li>' +
+        '<li>巫师锁了登录（<code>LOGIN_D->get_madlock()</code>）时，所有人都会被「时空已经封闭」挡回。</li></ul>') +
+      section('quit 成功之后', '<ul class="plainlist">' +
+        '<li>正常退出会保存 <code>link_ob</code>（最后在线时间、来源 IP、注册标记），然后销毁连接对象；角色数据写进存档。</li>' +
+        '<li><b>正在闭关（<code>doing</code>）或在 <code>close_room</code> 房间里时不一样</b>：只提示「你暂时离线，人物不退出」，人物留在原地继续跑闭关／挂机，房间只看到「离线了」。</li>' +
+        '<li>浏览器单机版的存档位置、导出和清空不在这一页，见<a href="#/web">浏览器版说明</a>。</li></ul>') +
+      section('断线：900 秒后自动退出', '<ul class="plainlist">' +
+        '<li>连接一断，角色先 <code>remove_interactive()</code>、停掉心跳，房间提示「断线了」，同时清空敌人。</li>' +
+        '<li>不是闭关、也不在 <code>close_room</code> 时，会挂一个 <b>900 秒（15 分钟）</b>的定时器；到点还没重连，就「断线超过 15 分钟，自动退出这个世界」，由系统执行 <code>halt</code> + 强制 <code>quit</code>。</li>' +
+        '<li>闭关或 <code>close_room</code> 里断线，不挂这个定时器，只显示「离线了」，人物继续。</li></ul>') +
+      section('发呆：1200 秒化成飞灰', '<ul class="plainlist">' +
+        '<li>每个心跳检查 <code>query_idle(me) &gt; 1200</code>：也就是现实 <b>20 分钟</b>没有任何输入，且不是巫师、没有设置 <code>set keep_idle 1</code>，就调用 <code>user_dump(DUMP_IDLE)</code>。</li>' +
+        '<li>房间里会看到「一阵风吹来，将发呆中的 X 化为一堆飞灰，消失了」；随后系统强制退出，不是普通下线。</li>' +
+        '<li>如果身上有 <code>learned_idle_force</code> 标记（刚从' + npcLink('/adm/npc/youxun') + '那里听完发呆神功），化灰前会先「狂笑三声，我终于明白了」，<code>improve_skill("idle-force", 360000)</code>，相当于一次巨额熟练度，然后才消失。</li>' +
+        '<li>没有这个标记的人只会收到「您已经发呆超过 20 分钟了，请下次再来」，照样退出。</li>' +
+        '<li><code>keep_idle</code> 是唯一能留人的开关：源码读 <code>env/keep_idle</code>，设了就只刷新提示、不踢人。它和 <code>idle-force</code> 等级无关。</li></ul>') +
+      section('发呆神功怎么来、怎么用', '<ul class="plainlist">' +
+        '<li>' + npcLink('/adm/npc/youxun') + '（扬州客栈的游讯）教 <code>idle-force</code>，嘴上说「不收钱」。按师门学艺流程听一次要扣 <b>10 点潜能</b>，并且要求 <code>potential ≥ learned_points + 10</code>；听完挂上 <code>learned_idle_force</code>。</li>' +
+        '<li>之后真去发呆满 20 分钟，就触发上面那一次 <b>360,000</b> 点熟练度。没练到 500 级前可以反复去听、再发呆。</li>' +
+        '<li>练成后能对别人用 <code>idle 玩家 [次数]</code> 让人发呆，也能用 <code>feed</code> 把人送进猪圈；两条命令的判定、消耗和门槛见<a href="#/settings">设置与命令</a>。</li></ul>') +
+      section('一张表', '<div class="tw"><table class="cardtbl"><thead><tr><th>情况</th><th>时限</th><th>结果</th></tr></thead><tbody>' +
+        '<tr><td data-l="情况">主动 <code>quit</code></td><td data-l="时限">随时（满足条件）</td><td data-l="结果">保存并退出；闭关／<code>close_room</code> 只离线不退</td></tr>' +
+        '<tr><td data-l="情况">断线</td><td data-l="时限">900 秒</td><td data-l="结果">自动退出；闭关／<code>close_room</code> 不清理</td></tr>' +
+        '<tr><td data-l="情况">发呆</td><td data-l="时限">1,200 秒</td><td data-l="结果">化成飞灰并强制退出；<code>keep_idle</code> 可免</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">出处：<code>cmds/usr/quit.c</code>（拒绝条件、离线保留、保存）、<code>clone/user/user.c</code>（<code>net_dead</code>、<code>user_dump</code>、900／1,200 秒）、<code>inherit/char/char.c</code>（心跳里的发呆检查与 <code>keep_idle</code>）、<code>include/user.h</code>（<code>NET_DEAD_TIMEOUT</code>、<code>IDLE_TIMEOUT</code>）、<code>adm/npc/youxun.c</code>（发呆神功与 <code>learned_idle_force</code>）。</p>');
   }
 
   // 侠客岛雇帮手：黄衣使者出租 1–15 级弟子，按黄金计价、跟随一年并替你护卫。
@@ -5618,7 +5652,7 @@ function changesPage() {
 
     h += section('红名期间的硬限制',
       '<table class="verify"><tbody>' +
-      '<tr><td class="n">不能退出</td><td><code>quit</code> 直接被拒：「你现在正在被通缉，不能正常退出游戏！」</td></tr>' +
+      '<tr><td class="n">不能退出</td><td><code>quit</code> 直接被拒：「你现在正在被通缉，不能正常退出游戏！」完整下线规则见<a href="#/logout">退出、断线与发呆</a></td></tr>' +
       '<tr><td class="n">安全区照样挨刀</td><td><code>no_fight</code> 的房间对红名不设防（<code>combatd</code> 里三处判定都是「除非动手的人或挨打的人是红名」）</td></tr>' +
       '<tr><td class="n">进不了副本</td><td><code>fuben</code> 组队时检查，队里有红名就进不去</td></tr>' +
       '<tr><td class="n">回不了家</td><td>家园开了「谢绝参观」还硬闯，提示「通缉状态还敢回家？」</td></tr>' +
@@ -6608,7 +6642,7 @@ function changesPage() {
         '<li>原服的活动、开服时间和公告可能和源码里的玩法对不上，以百科按源码整理的页面为准。</li>' +
         '</ul>') +
       section('入口', '<p><a class="btn" href="../zjmud/">进游戏 →</a> <a class="btn" href="#/start">第一天怎么走 →</a> <a class="btn" href="#/settings">游戏内设置 →</a></p>' +
-        '<p class="muted">存档代码在 <code>web/mudwasm.js</code>（IndexedDB、导出／导入／重置、离线缓存），游戏页的「存档」面板由 <code>web/build.mjs</code> 生成。</p>');
+        '<p class="muted">存档代码在 <code>web/mudwasm.js</code>（IndexedDB、导出／导入／重置、离线缓存），游戏页的「存档」面板由 <code>web/build.mjs</code> 生成。游戏内 <code>quit</code>、断线 900 秒和发呆 1,200 秒的规则见<a href="#/logout">退出、断线与发呆</a>。</p>');
   }
 
   // ---------- 负重与携带上限 ----------
@@ -7787,7 +7821,7 @@ function changesPage() {
     h += section('绰号、展示与发呆', '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>规则</th></tr></thead><tbody>' +
       '<tr><td><code>nick 内容</code></td><td>给自己起绰号，最多 <b>' + S.nickMax + '</b> 字节；支持 <code>$RED$</code> 这类颜色宏（源码里至少 ' + S.nickColorMacros + ' 种）；<code>nick none</code> 取消</td></tr>' +
       '<tr><td><code>showitem</code></td><td>向全服展示一件东西，需要 <b>' + (S.showExp / 10000) + ' 万经验</b>，两次之间隔 ' + S.showCd + ' 秒</td></tr>' +
-      '<tr><td><code>idle &lt;玩家&gt; [次数]</code></td><td>发呆神功：要学过 <code>idle-force</code> 且至少 <b>' + S.idleSkillMin + '</b> 级；不到 <b>' + S.idleFarMin + '</b> 级只能对同一间屋的人用；每次扣 <b>' + S.idleJing + '×次数</b> 精神与同等潜能，冷却 ' + S.idleCd + ' 秒。对方会先经过一轮判定（经验与 idle-force 等级），没通过就「没有任何效果」</td></tr>' +
+      '<tr><td><code>idle &lt;玩家&gt; [次数]</code></td><td>发呆神功：要学过 <code>idle-force</code> 且至少 <b>' + S.idleSkillMin + '</b> 级；不到 <b>' + S.idleFarMin + '</b> 级只能对同一间屋的人用；每次扣 <b>' + S.idleJing + '×次数</b> 精神与同等潜能，冷却 ' + S.idleCd + ' 秒。对方会先经过一轮判定（经验与 idle-force 等级），没通过就「没有任何效果」。发呆 1,200 秒被系统踢下线的规则见<a href="#/logout">退出、断线与发呆</a></td></tr>' +
       '</tbody></table></div>');
 
     h += section('出处', '<p class="muted"><code>' + esc(S.files.set) + '</code>（白名单、<code>MAX_ENV_VARS ' + S.maxVars + '</code>、三张枚举表）、<code>' +
@@ -11194,6 +11228,7 @@ function changesPage() {
     ['weiwang', '江湖威望', '威望 weiwang 门槛 提督府 大将军府 公孙大娘 柯镇恶 双儿 侠客岛 擦鞋 叛师 死亡 结拜 调解', '威望能进哪些门、怎么涨怎么掉、进了哪些公式'],
     ['cap', '精力潜能与体会上限', '上限 精力上限 潜能上限 体会上限 magic_points 灵慧 悟性 悟性×300 宗师 闭关房 close_room 元婴 animaout 实战体会', '三条隐藏上限公式：精力、潜能、推演体会'],
     ['hire', '侠客岛雇帮手', '帮手 雇佣 rent 黄衣使者 侠客岛 弟子 同门 师兄 黄金 租金 护卫 跟随 86400', '15 级价目、雇人门槛、付款与跟随护卫规则'],
+    ['logout', '退出断线与发呆', '退出 quit 断线 掉线 发呆 idle 飞灰 keep_idle 900 1200 发呆神功 idle-force 游讯 闭关 离线', 'quit 拒绝条件、断线与发呆踢人时限'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11381,7 +11416,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12248,6 +12283,7 @@ function changesPage() {
       ['weiwang', '江湖威望', '威望门槛、涨跌来源与进到的公式'],
       ['cap', '精力潜能与体会上限', '三条隐藏上限公式与封顶'],
       ['hire', '侠客岛雇帮手', '15 级价目、雇人门槛与跟随护卫'],
+      ['logout', '退出断线与发呆', 'quit 条件、断线 900 秒与发呆 1,200 秒'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12520,7 +12556,7 @@ function changesPage() {
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
   let NAV_APPLY = null;
@@ -12743,6 +12779,7 @@ function changesPage() {
       case 'weiwang': html = weiwangPage(); break;
       case 'cap': html = capPage(); break;
       case 'hire': html = hirePage(); break;
+      case 'logout': html = logoutPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;

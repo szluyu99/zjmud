@@ -356,6 +356,15 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /DPS ≤30/.test(hireTxt) && /WPK ≤30/.test(hireTxt) && /1\/2 到 1.5 倍/.test(hireTxt) && /讨价还价/.test(hireTxt) &&
       /7,000,000 文/.test(hireTxt) && /nopoison/.test(hireTxt) && /#\/guardcmd/.test(await pg.content()) && /#\/weiwang/.test(await pg.content()),
     hireTxt.slice(0, 260));
+  const lgTxt = await open('/logout');
+  check('zjmud: 退出断线页写清 quit、900 秒与发呆 1,200 秒',
+    /退出、断线与发呆/.test(lgTxt) && /killer/.test(lgTxt) && /competitor/.test(lgTxt) && /dps_count/.test(lgTxt) &&
+      /900 秒（15 分钟）/.test(lgTxt) && /1,200/.test(lgTxt) && /20 分钟/.test(lgTxt) &&
+      /keep_idle/.test(lgTxt) && /learned_idle_force/.test(lgTxt) && /360,000/.test(lgTxt) && /10 点潜能/.test(lgTxt) &&
+      /#\/web/.test(await pg.content()) && /#\/penalty/.test(await pg.content()) && /#\/settings/.test(await pg.content()),
+    lgTxt.slice(0, 260));
+  const lgPk = await open('/pk');
+  check('zjmud: 屠人赛页链到退出断线页', /#\/logout/.test(await pg.content()), lgPk.slice(0, 100));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -421,7 +430,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
