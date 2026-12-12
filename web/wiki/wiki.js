@@ -801,6 +801,7 @@
       c('#/hire', '侠客岛雇帮手', '15 级价目、雇人门槛与跟随护卫') +
       c('#/logout', '退出、断线与发呆', 'quit 条件、断线 900 秒与发呆 1,200 秒') +
       c('#/shen', '正神与侠义', '正神加减、杀人衰减与正邪门槛') +
+      c('#/fly', '飞行与白雕', '45 个飞行点、fly 限制与御剑半成品') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2907,6 +2908,29 @@
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
+  }
+
+  // 飞行：fly 白雕的 45 个落脚点、限制与 6 秒/2 秒，flyon 御剑的门槛。
+  function flyPage() {
+    const points = (D.fly || []).slice().sort((a, b) => (a.room || '').localeCompare(b.room || ''));
+    const rows = points.map((p) => '<tr><td data-l="指令"><code>fly ' + esc(p.key) + '</code></td><td data-l="落脚点">' + roomLink(p.room) + '</td></tr>').join('');
+    return '<h2>飞行：白雕与御剑</h2><div class="muted"><code>fly &lt;城市&gt;</code> 是这一版最常用的赶路方式：在室外吹声口哨招来白雕，<b>6 秒</b>后落到目标城市的入口；有 VIP 只要 <b>2 秒</b>。它<b>不看御剑术等级</b>，也不需要任何道具——御剑术只影响另一条 <code>flyon</code> 命令，而那条命令在源码里只设置了状态，没找到真正的位移逻辑。</div>' +
+      section('fly 的限制', '<ul class="plainlist">' +
+        '<li>必须在<b>室外</b>房间（<code>outdoors</code>）；在房间里会被回「在房间里不能乱跑」。房间带 <code>no_magic</code> 或 <code>no_fly</code> 也不行。</li>' +
+        '<li>不能忙（<code>is_busy()</code>）、不能有 <code>doing</code>、不能战斗中、不能正躺着（<code>sleeped</code>）、不能在牢里。</li>' +
+        '<li>负重超过上限、或负重值异常（<code>&lt;0</code>）都不能动，见<a href="#/weight">负重</a>。</li>' +
+        '<li>已经在飞行中（<code>is_flying</code>）时不能再飞；飞行期间自动任务和自动师门也会暂停。</li></ul>') +
+      section('飞一次要多久', '<p>源码先把人移到 <code>/d/city/kongzhong</code>（空中），再定时落地：普通玩家 <b>6 秒</b>；<code>zjvip/times &gt; 1</code> 的 VIP 玩家 <b>2 秒</b>。落地时房间会看到「乘坐白雕从远处飞驰而来，徐徐落下」。</p>') +
+      section('降落点（' + points.length + ' 个）', '<div class="tw"><table class="cardtbl"><thead><tr><th>指令</th><th>落脚点</th></tr></thead><tbody>' + (rows || '<tr><td colspan="2" class="muted">这版数据没有解析到飞行点。</td></tr>') + '</tbody></table></div>' +
+        '<p class="muted">数据里的键是源码 <code>places</code> 映射的规范写法；像 <code>yangzhou</code>／<code>yz</code> 这类同地点别名只保留一个。飞到的是城市入口，不是任意房间；到地方后按<a href="#/route">路线规划</a>继续走。</p>') +
+      section('两个特殊参数', '<ul class="plainlist">' +
+        '<li><code>fly home</code>：要有 <code>private_room/position</code> 且对应房间文件存在。玩家住房系统在全库没有入口（没有房间设 <code>price_build</code>／<code>owner_build</code>），所以普通玩家只会被回「你还没有住房呢」。</li>' +
+        '<li><code>fly hell</code>：列出 <code>/data/hell/</code> 下的城市目录，<code>fly hell &lt;目录&gt;</code> 落到该城市的 <code>guangchang</code>；目录或入口不存在会报「没有这个城市」／「城市入口错误」。</li></ul>') +
+      section('御剑术与 flyon：另一条命令', '<ul class="plainlist">' +
+        '<li><code>flyon &lt;飞剑&gt;</code> 要求御剑术（<code>fly</code> 技能）<b>≥100 级</b>，身上拿着那件东西，并且它带 <code>item_owner()</code>、<code>apply_damage()</code> 且 <code>weapon_level() ≥9</code>；不能忙、不能战斗。</li>' +
+        '<li>成功后只做三件事：说一句踏上飞剑、给剑挂 <code>is_flyed_by</code>、给人物挂 <code>is_flying</code>。源码里除了 <code>fly</code> 自己检查 <code>is_flying</code> 之外，没有别的地方读这两个标记，也没找到位移代码——<b>御剑飞行是半成品</b>，真正赶路仍然是 <code>fly</code>。</li>' +
+        '<li>御剑术可以在' + npcLink('/clone/npc/learn_fly') + '处学：先 <code>give</code> 二十两白银换 <code>mark/御剑术</code>，再 <code>learn 云游仙人 fly</code>；只检查交钱标记，不限制技能。</li></ul>' +
+        '<p class="muted">出处：<code>cmds/usr/fly.c</code>（限制、6／2 秒、地点映射、home／hell）、<code>cmds/std/flyon.c</code>（御剑门槛与状态）、<code>kungfu/skill/fly.c</code>（技能类型与 valid_learn）、<code>clone/npc/learn_fly.c</code>（二十两与 <code>mark/御剑术</code>）、<code>adm/daemons/autoquestd.c</code>／<code>autotraind.c</code>（飞行中暂停）。</p>');
   }
 
   // 正神与侠义：shen 的来源、杀人衰减公式、正邪两侧的门槛。
@@ -5740,7 +5764,7 @@ function changesPage() {
     const T = M.train;
     const R = M.rideRules;
 
-    let h = '<h2>车马坐骑</h2><div class="muted">江湖很大，跑腿靠两样：城里的<b>马厩</b>能花钱坐车直达别的城，路边的野兽驯服了能当<b>坐骑</b>。这一页把两套都写清楚——车费多少、谁不用付、怎么讲价、哪种动物能骑、骑上以后哪些方向走不了。</div>';
+    let h = '<h2>车马坐骑</h2><div class="muted">江湖很大，跑腿靠两样：城里的<b>马厩</b>能花钱坐车直达别的城，路边的野兽驯服了能当<b>坐骑</b>。这一页把两套都写清楚——车费多少、谁不用付、怎么讲价、哪种动物能骑、骑上以后哪些方向走不了。天上还有白雕：<code>fly &lt;城市&gt;</code> 从室外直接飞到 45 个落脚点，见<a href="#/fly">飞行与白雕</a>。</div>';
 
     h += section('一句话版',
       '<table class="verify"><tbody>' +
@@ -11261,6 +11285,7 @@ function changesPage() {
     ['hire', '侠客岛雇帮手', '帮手 雇佣 rent 黄衣使者 侠客岛 弟子 同门 师兄 黄金 租金 护卫 跟随 86400', '15 级价目、雇人门槛、付款与跟随护卫规则'],
     ['logout', '退出断线与发呆', '退出 quit 断线 掉线 发呆 idle 飞灰 keep_idle 900 1200 发呆神功 idle-force 游讯 闭关 离线', 'quit 拒绝条件、断线与发呆踢人时限'],
     ['shen', '正神与侠义', '正神 侠义 shen 正气 邪气 正派 邪派 杀人衰减 正气丹 邪气丹 绝户 伏魔 祭血神刀 拜师门槛', '正神怎么加减、杀人衰减公式和正邪门槛'],
+    ['fly', '飞行与白雕', '飞行 fly 白雕 落脚点 御剑术 flyon 飞剑 home hell 6 秒 2 秒 VIP outdoors no_fly', '45 个飞行点、fly 限制与御剑半成品'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11448,7 +11473,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12317,6 +12342,7 @@ function changesPage() {
       ['hire', '侠客岛雇帮手', '15 级价目、雇人门槛与跟随护卫'],
       ['logout', '退出断线与发呆', 'quit 条件、断线 900 秒与发呆 1,200 秒'],
       ['shen', '正神与侠义', '正神加减、杀人衰减与正邪门槛'],
+      ['fly', '飞行与白雕', '45 个飞行点、fly 限制与御剑半成品'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12583,7 +12609,7 @@ function changesPage() {
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
-    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
+    { label: '江湖', items: [['atlas', '全景图'], ['fly', '飞行'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['shen', '正神侠义'], ['weiwang', '威望'], ['hire', '雇帮手'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
@@ -12814,6 +12840,7 @@ function changesPage() {
       case 'hire': html = hirePage(); break;
       case 'logout': html = logoutPage(); break;
       case 'shen': html = shenPage(); break;
+      case 'fly': html = flyPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
