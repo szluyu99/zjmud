@@ -8555,7 +8555,7 @@ function changesPage() {
     const domText = (k) => Object.keys(dom(k)).map((x) => '<code>' + esc(x) + '</code>=' + dom(k)[x]).join('、');
 
     let h = '<h2>设置、别名与几个开关</h2>' +
-      '<p class="muted">游戏里有一整套 <code>set</code> 开关：聊天拦不拦、战斗信息显示多少、气低了跑不跑。这一页把 ' + S.terms.length + ' 个可设项、各自的类型和「源码里到底读不读」都列出来，顺带写清 <code>alias</code>、<code>nick</code>、<code>showitem</code>、<code>idle</code>。</p>';
+      '<p class="muted">游戏里有一整套 <code>set</code> 开关：聊天拦不拦、战斗信息显示多少、气低了跑不跑。这一页把 ' + S.terms.length + ' 个可设项、各自的类型和「源码里到底读不读」都列出来，顺带写清 <code>alias</code>、<code>nick</code>、<code>showitem</code>、<code>idle</code>，以及 <code>changepasswd</code>、<code>time</code>、<code>bjtime</code>、<code>uptime</code>、<code>system</code> 这几条要有读源码才知道的门道。</p>';
 
     h += section('`set` 的语法与限制', '<table class="verify"><tbody>' +
       '<tr><td class="n">看全部</td><td><code>set</code> 列出你已经设的项；一项都没设会说「你目前没有设定任何环境变数」</td></tr>' +
@@ -8602,8 +8602,16 @@ function changesPage() {
       '<tr><td><code>idle &lt;玩家&gt; [次数]</code></td><td>发呆神功：要学过 <code>idle-force</code> 且至少 <b>' + S.idleSkillMin + '</b> 级；不到 <b>' + S.idleFarMin + '</b> 级只能对同一间屋的人用；每次扣 <b>' + S.idleJing + '×次数</b> 精神与同等潜能，冷却 ' + S.idleCd + ' 秒。对方会先经过一轮判定（经验与 idle-force 等级），没通过就「没有任何效果」。发呆 1,200 秒被系统踢下线的规则见<a href="#/logout">退出、断线与发呆</a></td></tr>' +
       '</tbody></table></div>');
 
+    h += section('账号与系统信息：changepasswd、time、bjtime、uptime、system', '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>源码实际行为</th></tr></thead><tbody>' +
+      '<tr><td><code>changepasswd &lt;自己的ID&gt; &lt;新密码&gt;</code></td><td>只能改自己：先用 <code>LOGIN_D-&gt;find_body</code> 找到这个 ID 的角色，再要求发出命令的角色就是它本人，否则一律回「你只能修改自己的密码」。写进连接对象时用 <code>crypt(密码, "$1$ShuJian")</code>——<b>盐是写死的</b>。成功后把新密码明文回显三遍，提醒去客户端用户中心同步改，并提示重登时不要选「上次登录」；<b>同时把明文新密码写进 <code>log/changpw</code></b>。</td></tr>' +
+      '<tr><td><code>time</code></td><td>三行：MUD 时辰（<code>NATURE_D-&gt;game_time()</code>）、现实日期（<code>CHINESE_D-&gt;chinese_date</code>）、会员剩余时间 <code>zjvip/times</code>。</td></tr>' +
+      '<tr><td><code>bjtime</code></td><td>报服务器 <code>time()</code> 的北京时间，外加一个写死 <code>END_TIME 875981023</code>（约 1997 年 10 月）的中秋倒计时；今天算出来是负数，所以只有第一行会出来。文件叫 <code>bjtime.c</code>，帮助里却写「指令格式: time」。</td></tr>' +
+      '<tr><td><code>uptime</code></td><td>把 <code>uptime()</code> 拆成天／小时／分／秒，报本服已经连续跑了多久。</td></tr>' +
+      '<tr><td><code>system</code></td><td>报 PK 限制（每天最多几人、每人最多几次）和最近五段 CPU 满足度／占用率；<code>system -ui</code> 改成列门派更新优先级，<code>system +&lt;门派&gt; &lt;点数&gt;</code> 调整，但只有在发布服且有 <code>(admin)</code> 权限才改得动。</td></tr>' +
+      '</tbody></table></div>');
+
     h += section('出处', '<p class="muted"><code>' + esc(S.files.set) + '</code>（白名单、<code>MAX_ENV_VARS ' + S.maxVars + '</code>、三张枚举表）、<code>' +
-      esc(S.files.wimpy) + '</code>、<code>' + esc(S.files.alias) + '</code>、<code>' + esc(S.files.nick) + '</code>、<code>' + esc(S.files.showitem) + '</code>、<code>' + esc(S.files.idle) + '</code>；「读它的文件」是构建时扫全库 <code>env/名字</code> 数出来的。</p>');
+      esc(S.files.wimpy) + '</code>、<code>' + esc(S.files.alias) + '</code>、<code>' + esc(S.files.nick) + '</code>、<code>' + esc(S.files.showitem) + '</code>、<code>' + esc(S.files.idle) + '</code>；<code>cmds/usr/changepasswd.c</code>、<code>time.c</code>、<code>bjtime.c</code>、<code>uptime.c</code>、<code>system.c</code>；「读它的文件」是构建时扫全库 <code>env/名字</code> 数出来的。</p>');
     return h;
   }
 

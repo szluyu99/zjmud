@@ -2219,6 +2219,9 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: wiki 设置页写清 sign5 的前置条件与 alias 规则',
       /sign5/.test(s2Txt) && /auto_cmd/.test(s2Txt) && /env\/sign1/.test(s2Txt) && /最多执行前 5 条/.test(s2Txt) &&
       /\$\*/.test(s2Txt) && /nick none/.test(s2Txt) && /idle-force/.test(s2Txt), '');
+    check('zjmud: wiki 设置页写清账号与系统信息命令',
+      /账号与系统信息：changepasswd/.test(s2Txt) && /\$1\$ShuJian/.test(s2Txt) && /log\/changpw/.test(s2Txt) &&
+      /875981023/.test(s2Txt) && /system -ui/.test(s2Txt) && /admin/.test(s2Txt), '');
     await ctxS2.close();
   }
 
