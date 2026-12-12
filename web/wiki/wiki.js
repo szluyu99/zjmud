@@ -797,6 +797,7 @@
       c('#/water', '水源与洗毒', '有水房间、fill 装水、wash 除毒与干燥') +
       c('#/mine', '矿山与运货', '采矿、装车、drive 赶车与工部交货') +
       c('#/weiwang', '江湖威望', '威望门槛、涨跌来源和声望公式') +
+      c('#/cap', '精力潜能与体会上限', '三条隐藏上限公式与封顶') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2903,6 +2904,46 @@
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
+  }
+
+  // 精力、潜能与体会上限：三条隐藏上限公式，决定吐纳、潜能和推演的天花板。
+  function capPage() {
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
+    const expCap = (s) => {
+      let p;
+      if (s < 100) p = Math.floor(s / 2);
+      else if (s < 300) p = Math.floor(s / 4) + 25;
+      else if (s < 1100) p = Math.floor((s - 300) / 8) + 100;
+      else p = Math.floor((s - 1100) / 16) + 200;
+      return Math.min(p, 8000);
+    };
+    return '<h2>精力、潜能与体会上限</h2><div class="muted">面板上有三个很容易被当成「练到顶了」的数字，其实都跟着别的属性走：<b>精力上限</b>看灵慧和悟性，<b>潜能上限</b>看悟性，<b>实战体会上限</b>看江湖阅历。它们都不是固定值，换个属性或换个房间就会变。</div>' +
+      section('精力上限：灵慧÷30 + 悟性×20', '<p><code>query_jingli_limit()</code> 先算底数：</p>' +
+        '<p><code>limit = 灵慧（magic_points）÷30 + 悟性（int）×20</code></p>' +
+        '<ul class="plainlist">' +
+        '<li>再乘闭关加成的 <code>improve/jingli</code>：<code>limit += limit × improve/jingli ÷ 100</code>。闭关时每 1/200 概率领悟一次，<code>improve/jingli +1</code>，上限是根骨（<code>con</code>），所以最多再加根骨个百分点。</li>' +
+        '<li>元婴出世（<code>animaout</code>）后 <code>limit += limit × 3 ÷ 10</code>，再多 30%。</li>' +
+        '<li>当前上限接口 <code>query_current_jingli_limit()</code> 直接返回这条公式，没有额外的临时折损。</li>' +
+        '<li>涨法：<a href="#/train">吐纳</a>把精力攒到上限以上，每跳 +1 上限；闭关、元婴和灵慧（见<a href="#/reborn">转世</a>）是把底数抬高。</li></ul>') +
+      section('潜能上限：悟性×300 + 已学点数', '<p><code>query_potential_limit()</code>：</p>' +
+        '<p><code>上限 = learned_points + (宗师 ? 20,000 : 悟性 × 300)</code></p>' +
+        '<ul class="plainlist">' +
+        '<li><code>learned_points</code> 是已经花掉的潜能，会加回上限里；所以面板通常显示「当前潜能 − 已学」对「上限 − 已学」，两边同时加同一个数。</li>' +
+        '<li>房间带 <code>close_room</code>（闭关房）时，<b>悟性 × 300 这一项再翻倍</b>，上限直接变成两倍档。</li>' +
+        '<li>成为宗师（<code>ultrap()</code>）后固定按 20,000 算，不再看悟性；闭关房的翻倍仍然生效。</li>' +
+        '<li>潜能满了（<code>potential ≥ 上限</code>）后，打怪、钓鱼、擦鞋这些常规来源都不再涨；推演每轮那 1 点潜能是例外，不受上限限制。</li></ul>') +
+      section('实战体会上限：按阅历分四档', '<p>带 <code>learned_experience</code>（已吸收）一起算，<code>query_experience_limit()</code> 是：</p>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>江湖阅历 score</th><th>还能再攒的体会</th></tr></thead><tbody>' +
+        '<tr><td data-l="江湖阅历">＜100</td><td data-l="还能再攒的体会"><code>score ÷ 2</code></td></tr>' +
+        '<tr><td data-l="江湖阅历">100–299</td><td data-l="还能再攒的体会"><code>score ÷ 4 + 25</code></td></tr>' +
+        '<tr><td data-l="江湖阅历">300–1,099</td><td data-l="还能再攒的体会"><code>(score − 300) ÷ 8 + 100</code></td></tr>' +
+        '<tr><td data-l="江湖阅历">≥1,100</td><td data-l="还能再攒的体会"><code>(score − 1,100) ÷ 16 + 200</code>，封顶 8,000</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">非宗师封顶 8,000，宗师 10,000；公式里的除法都向下取整。当前能攒的总量 = <code>learned_experience + 这一档</code>。几个点：阅历 0 → 0、100 → 50、300 → 100、1,100 → 200、5,000 → ' + n(expCap(5000)) + '、12,000 → ' + n(expCap(12000)) + '。完整推演规则和小黑屋见<a href="#/derive">推演</a>。</p>') +
+      section('还有两条别搞混', '<ul class="plainlist">' +
+        '<li><b>内力上限</b>不是这条公式：它按基本内功等级、内功系数、任督二脉和灵慧另算，见<a href="#/neili">内功与内力上限</a>。</li>' +
+        '<li><b>负重上限</b>按臂力算、<b>食物和饮水上限</b>按人物上限函数算，分别见<a href="#/weight">负重</a>和<a href="#/heal">恢复</a>。</li></ul>' +
+        '<p class="muted">出处：<code>clone/user/user.c</code>（<code>query_jingli_limit</code>、<code>query_current_jingli_limit</code>、<code>query_potential_limit</code>、<code>query_experience_limit</code>、<code>can_improve_jingli</code>）、<code>cmds/skill/closed.c</code>（闭关涨 <code>improve/jingli</code>）、<code>cmds/skill/tuna.c</code>（吐纳 +1 上限）、<code>kungfu/skill/breakup.c</code>（元婴 <code>animaout</code>）。</p>');
   }
 
   // 江湖威望：面板上的 weiwang，不直接加战力，只当门槛和公式输入。
@@ -8261,7 +8302,7 @@ function changesPage() {
       '<p class="muted">分档公式：阅历 ' + (L.tiers[0] ? '&lt; ' + L.tiers[0].below + ' 时 ÷ ' + L.tiers[0].div : '') +
       (L.tiers[1] ? '；&lt; ' + L.tiers[1].below + ' 时 ÷ ' + L.tiers[1].div + ' + ' + L.tiers[1].add : '') +
       (L.tiers[2] ? '；&lt; ' + L.tiers[2].below + ' 时 (阅历 − ' + L.tiers[2].min + ') ÷ ' + L.tiers[2].div + ' + ' + L.tiers[2].add : '') +
-      '；再往上每 ' + (L.tiers[3] ? L.tiers[3].div : 16) + ' 点阅历 +1。</p>');
+      '；再往上每 ' + (L.tiers[3] ? L.tiers[3].div : 16) + ' 点阅历 +1。精力上限、潜能上限和这条体会上限的完整公式见<a href="#/cap">精力、潜能与体会上限</a>。</p>');
 
     h += section('推演的门槛', '<div class="tw"><table class="verify"><thead><tr><th>条件</th><th>门槛</th></tr></thead><tbody>' +
       '<tr><td>实战经验</td><td>≥ ' + n(g.combatExp) + '</td></tr>' +
@@ -8463,7 +8504,7 @@ function changesPage() {
         '<ul class="plainlist">' +
         '<li>门槛：年龄 ≥ ' + T.ageMin + ' 岁、内功 ≥ ' + T.forceMin + ' 级、气血 ≥ ' + T.qiPct + '%、精神 ≥ 消耗量、房间不是 <code>no_dazuo</code>、非 busy/非战斗。</li>' +
         '<li>每跳把精换成精力：<code>1 + (内功÷' + T.gainDiv + ')÷2 + random(内功÷' + T.gainDiv + ')</code>，但一次最多换到「消耗量」为止。</li>' +
-        '<li>精力攒到 <b>上限×' + T.capMul + '</b> 之后：若还没到 <code>query_current_jingli_limit()</code>，<b>精力上限 +1</b> 并回满；到顶了就提示「精力修为似乎已经达到了瓶颈」。</li>' +
+        '<li>精力攒到 <b>上限×' + T.capMul + '</b> 之后：若还没到 <code>query_current_jingli_limit()</code>，<b>精力上限 +1</b> 并回满；到顶了就提示「精力修为似乎已经达到了瓶颈」。上限怎么算见<a href="#/cap">精力、潜能与体会上限</a>。</li>' +
         (T.autoTuna ? '<li>精神不够时会自动 <code>exert regenerate</code> 回神再吐纳（托管）。</li>' : '') +
         '</ul>' +
         '<div class="note"><b>源码和帮助对不上：</b>帮助里写「年龄大于 ' + T.helpAge + ' 岁以后」，代码里是 <code>age &lt; ' + T.ageMin + '</code> 才拒绝——也就是 <b>' + T.ageMin + ' 岁就能吐纳</b>。以代码为准。</div>') +
@@ -11113,6 +11154,7 @@ function changesPage() {
     ['water', '水源与洗毒', '水源 装水 灌水 fill wash 洗手 洗兵器 洗防具 除毒 洗毒 湿 干 resource/water 清水 水袋', '哪些房间有水、fill 怎么装、wash 怎么除毒和多久能干'],
     ['mine', '矿山与运货', '矿场 矿山 搬石 石料 铜矿石 监工 mine move drive 大车 运货 押货 工部 铜厂 石厂 工钱', '两处矿场的采矿活、装车赶车和工部交货奖励'],
     ['weiwang', '江湖威望', '威望 weiwang 门槛 提督府 大将军府 公孙大娘 柯镇恶 双儿 侠客岛 擦鞋 叛师 死亡 结拜 调解', '威望能进哪些门、怎么涨怎么掉、进了哪些公式'],
+    ['cap', '精力潜能与体会上限', '上限 精力上限 潜能上限 体会上限 magic_points 灵慧 悟性 悟性×300 宗师 闭关房 close_room 元婴 animaout 实战体会', '三条隐藏上限公式：精力、潜能、推演体会'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11300,7 +11342,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12165,6 +12207,7 @@ function changesPage() {
       ['money', '赚钱', '单机版里真正能稳定换到钱的几条路'],
       ['mine', '矿山与运货', '两处矿场采矿、装车赶车与工部交货'],
       ['weiwang', '江湖威望', '威望门槛、涨跌来源与进到的公式'],
+      ['cap', '精力潜能与体会上限', '三条隐藏上限公式与封顶'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12436,7 +12479,7 @@ function changesPage() {
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
-    { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
+    { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
@@ -12658,6 +12701,7 @@ function changesPage() {
       case 'water': html = waterPage(); break;
       case 'mine': html = minePage(); break;
       case 'weiwang': html = weiwangPage(); break;
+      case 'cap': html = capPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
