@@ -4384,10 +4384,15 @@
       '<tr><td><b>④ 自制</b></td><td>自己命名、开光，属性比店货高</td><td>攒胚子和材料去铸剑室，流程见<a href="#/forge">铸造</a>；耐久掉光了要修，见<a href="#/life">生活技能</a>。</td></tr>' +
       '<tr><td><b>⑤ 套装与宝石</b></td><td>凑套装件数、往孔里镶宝石</td><td>四套套装按件数给加成（<a href="#/suit">套装</a>）；宝石链和镶嵌门槛见<a href="#/gem">宝石</a>。</td></tr>' +
       '</tbody></table></div><p class="muted">装备只决定打得多疼、挨得多疼；能不能打中、能不能躲开看武功和<a href="#/attr">属性</a>。</p>') : '';
+    const armHint = !f && !page ? section('指令 arm：一眼看全装备与攻防', '<ul class="plainlist">' +
+      '<li><code>arm</code> 不带参数看自己：列出头、护甲、衣服、手部、腰部、护腕、裤子、戒指、鞋子、盾牌十个防具位，以及右手、左手两把兵器。</li>' +
+      '<li>同时给出战斗攻击力、战斗防御力、兵器伤害力（空手时是空手伤害力）、装备防护力、真气附加伤害。攻击取当前兵器或空手招式的 <code>skill_power</code>；防御是轻功加招架，空手时招架只按十分之一算。</li>' +
+      '<li><code>arm &lt;别人&gt;</code> 也能看对方的装备位，但具体攻防数字只对巫师或你的孩子（<code>couple/child</code>）显示；其他人只看到装备名。</li>' +
+      '<li>自己已经是鬼魂时会被拒绝：「这些身外之物，生不带来，死不带去」。</li></ul>') : '';
     return '<h2>装备</h2>' + chips(kinds, f, '#/gear') +
       '<div class="muted">' + W.length + ' 件兵器、' + A.length + ' 件有防御值的防具' + (zeroArm ? '（另有 ' + zeroArm + ' 件防御为 0 的装备，只在<a href="#/slot">按部位对比</a>里列出）' : '') + '。伤害最高的兵器：' + (bestW ? itemLink(bestW.k) + '（' + bestW.v + '）' : '—') +
       '；防御最高的防具：' + (bestA ? itemLink(bestA.k) + '（' + bestA.v + '）' : '—') + '。<a href="#/slot/cloth">按部位对比 →</a>　<a href="#/weapon">按兵器类别看武功与出处 →</a></div>' +
-      stages +
+      stages + armHint +
       listPage(es, '#/gear' + (f ? '?f=' + f : ''), page, (e) => {
         const i = e.i;
         const from = sourceBrief(i) || '没写来源';
