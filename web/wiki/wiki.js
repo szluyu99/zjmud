@@ -795,6 +795,7 @@
       c('#/scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛') +
       c('#/guardcmd', '护卫、守物与堵路', 'guard 守人／守物／守出口的判定与消耗') +
       c('#/water', '水源与洗毒', '有水房间、fill 装水、wash 除毒与干燥') +
+      c('#/mine', '矿山与运货', '采矿、装车、drive 赶车与工部交货') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -2901,6 +2902,39 @@
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
+  }
+
+  // 矿山、搬石与运货：两处监工的采矿活、装车、drive 赶车和工部交货。
+  function minePage() {
+    return '<h2>矿山、搬石与运货</h2><div class="muted">这是两条完整的手工活线：先在矿场找监工领「采矿」或「搬石料」，干完一趟把矿石记到本地库存；库存够多再领「运货」，把货装进大车，自己用 <code>drive</code> 一路赶到长安工部交掉。挖矿本身不直接给矿石，给的是工钱、经验和库存。</div>' +
+      section('两处矿场与领活门槛', '<div class="tw"><table class="cardtbl"><thead><tr><th>矿场</th><th>监工</th><th>做什么</th><th>领活条件</th><th>送到</th></tr></thead><tbody>' +
+        '<tr><td data-l="矿场">' + roomLink('/d/hangzhou/kuangshan') + '</td><td data-l="监工">' + npcLink('/d/hangzhou/npc/jiangong') + '</td><td data-l="做什么"><code>ask 监工 about 采矿</code>，再 <code>mine</code></td><td data-l="领活条件">经验 ≥10,000、气血 ≥120、臂力 ≥28；同一 IP 只能有一人在干</td><td data-l="送到">' + roomLink('/d/changan/gongbu-tong') + '（铜矿石）</td></tr>' +
+        '<tr><td data-l="矿场">' + roomLink('/d/guanwai/shichang') + '</td><td data-l="监工">' + npcLink('/d/guanwai/npc/jiangong') + '</td><td data-l="做什么"><code>ask 监工 about 采矿</code>，再 <code>mine</code>／<code>move</code></td><td data-l="领活条件">经验 1,500–25,000、气血 ≥60、臂力 ≥25；同一 IP 只能有一人在干</td><td data-l="送到">' + roomLink('/d/changan/gongbu-shi') + '（石料）</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">领活后只记一个临时标记；再问会回「不是让你去采么」。关外监工的 <code>move</code> 和 <code>mine</code> 都能开工，源码把两个动词都挂到了同一个函数上。</p>') +
+      section('干一趟：16 步、扣气血、给什么', '<ul class="plainlist">' +
+        '<li>杭州铜矿：<code>mine</code> 后进入一个 16 步的忙碌动作，每步扣气血，整趟合计约 <b>44 点</b>。中途 <code>halt</code> 会放弃，标记清空。</li>' +
+        '<li>关外石场：<code>move</code> 是 10 步的动作，整趟约 <b>57 点</b>气血；如果干完时气血低于 60，源码会用内功 <code>exert recover</code> 帮你回一口。</li>' +
+        '<li>杭州一趟的库存与工钱：本地 <code>cuprum_ore</code> +<code>10 + (臂力 − 28)</code> 斤，铜钱 <code>150 + (臂力 − 28) × 10</code>。经验低于 15 万时另给 <code>10 + random(17)</code> 经验（10–26）、<code>(b+2)÷3</code> 潜能、<code>(b+1)÷2</code> 基本拳脚熟练度。</li>' +
+        '<li>关外一趟：本地 <code>stone</code> +<code>15 + (臂力 − 30) × 4 + random(8)</code> 斤，铜钱 <code>100 + (臂力 − 25) × 10</code>；经验固定 <code>7 + random(4)</code>（7–10）、同式潜能与拳脚熟练度。</li>' +
+        '<li>矿石／石料不是发到手里，而是加在矿场房间的库存上；运货时从这份库存里扣。</li></ul>') +
+      section('运货：领车、装多少、丢了赔多少', '<div class="tw"><table class="cardtbl"><thead><tr><th>矿场</th><th>领运货条件</th><th>装车量</th><th>丢货赔偿</th></tr></thead><tbody>' +
+        '<tr><td data-l="矿场">杭州铜矿</td><td data-l="领运货条件">阅历 ≥1,000、经验 ≥50,000、库存 ≥300；手上没有未完成的车</td><td data-l="装车量">取库存，最多 <b>1,000</b> 斤铜矿石</td><td data-l="丢货赔偿">问监工时按 <code>(丢失量 + 99) ÷ 100</code> 两黄金索要；<code>give</code> 够这个数的钱才清掉标记</td></tr>' +
+        '<tr><td data-l="矿场">关外石场</td><td data-l="领运货条件">阅历 ≥1,000、经验 ≥30,000、库存 ≥800</td><td data-l="装车量">取库存，最多 <b>3,000</b> 斤石料</td><td data-l="丢货赔偿"><code>(丢失量 + 99) ÷ 20</code> 两白银</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">领到的是' + itemLink('/clone/misc/cart') + '，车上写死货物名、<code>goods/id</code>、单位和数量，并把你设为车主。赔偿判定看 <code>ob->value()</code>：杭州按 <code>两黄金 × 10000</code> 文、关外按 <code>两白银 × 100</code> 文，给少了监工会回「就这点？一边儿去！」。</p>') +
+      section('赶车：drive 只看车主和驾车技术', '<ul class="plainlist">' +
+        '<li>格式 <code>drive cart 方向</code>；方向支持 <code>n/s/e/w</code> 等缩写。大车 <code>no_get</code>，不能扛走，只能赶。</li>' +
+        '<li>车主判定：车没有主人谁都能赶；有主人时，只有主人本人、或主人也在同一房间时才允许（否则「这是 X 的车，你乱动什么？」）。</li>' +
+        '<li>每次赶车前先判 <code>random(驾车技术 + 100) &lt; 50</code>：不通过就「手忙脚乱的折腾了半天」，车不动并忙 1 秒；通过后才走正常 <code>go</code>。</li>' +
+        '<li>走成功后再判 <code>random(驾车技术 + 100) &lt; 30</code>，会额外忙 1 秒；能涨熟练度时给驾车技术 +1。</li>' +
+        '<li>驾车技术是 <code>technic</code> 类，源码 <code>valid_learn</code> 恒真，但数据里没有任何师父、秘籍或自学入口——0 级也照样能赶，只是每次有一半概率白忙。</li></ul>') +
+      section('到工部交货：谁在场、给谁钱', '<ul class="plainlist">' +
+        '<li>铜矿石送到' + npcLink('/d/changan/npc/worker-liu') + '所在的' + roomLink('/d/changan/gongbu-tong') + '；石料送到' + npcLink('/d/changan/npc/worker-wang') + '所在的' + roomLink('/d/changan/gongbu-shi') + '。两处都 <code>no_fight</code>。</li>' +
+        '<li>工人每心跳检查房间：车必须 <code>is_transport</code>、有主、主人在同房间、货物 id 对得上、数量 ≥1；满足就自动卸货，不需要 <code>give</code>。</li>' +
+        '<li>工钱按 <code>数量 × 10</code> 文发给<b>车主</b>；如果这趟活是你本人领的（<code>job/owner</code> 对得上），再给经验 <code>20 + random(15)</code>（20–34）、潜能 <code>10 + random(7)</code>、阅历 <code>3 + random(5)</code>，并清掉任务标记。</li>' +
+        '<li>卸完车会被学徒拉走并销毁。别人替你赶车也可能交货，但钱和任务奖励都归车主／领活人。</li></ul>' +
+        '<p class="muted">出处：<code>d/hangzhou/npc/jiangong.c</code>、<code>d/guanwai/npc/jiangong.c</code>（领活、分步动作、库存与赔偿）、<code>cmds/std/drive.c</code>、<code>feature/transport.c</code>（车主判定）、<code>clone/misc/cart.c</code>、<code>d/changan/npc/worker-liu.c</code>／<code>worker-wang.c</code>（交货与奖励）、<code>kungfu/skill/driving.c</code>。</p>');
   }
 
   // 吸功与斗转：三门吸功的被动免伤与主动吸取，加上斗转星移的化解与反弹。
@@ -6389,6 +6423,7 @@ function changesPage() {
         '<tr><td><b>给 NPC 擦鞋</b> <code>swab</code></td><td>刷子 200 文、鞋油 90 文（10 次）</td><td>每人 30–59 文；经验 &lt;10 万时另给 10–14 经验</td><td>同一个 NPC 240 秒一次，掉 10 威望；判定见<a href="#/oddjobs">冷门手艺</a></td></tr>' +
         '<tr><td><b>护镖</b></td><td>' + n((E.perPlayer && E.perPlayer.expMin) || 500000) + ' 经验、存款 ' + n((E.perPlayer && E.perPlayer.balanceMin) || 1000000) + ' 文、' + ((E.team && E.team.min) || 2) + '–' + ((E.team && E.team.max) || 4) + ' 人</td><td>押金 ' + (E.depositGold || 50) + ' 两黄金，成功退押金再补 ' + ((E.reward && E.reward.bonusGold) || 5) + ' 两（约 <b>' + n(((E.reward && E.reward.bonusGold) || 5) * 10000) + ' 文</b>）；经验 ' + n((E.reward && E.reward.expMin) || 2000) + '+random(' + n((E.reward && E.reward.expRand) || 1001) + ')，潜能是经验的 1/9</td><td>一天 ' + (E.dailyJobs || 5) + ' 次；失败押金赔掉</td></tr>' +
         '<tr><td><b>钓鱼卖店</b></td><td>钓竿、鱼饵</td><td>' + (fish.length ? fish.map(([f, i]) => itemLink(f) + ' ' + i.value + ' 文').join('、') : '看鱼的价值') + '</td><td>卖店只给半价；钓鱼流程见<a href="#/life">生活技能</a></td></tr>' +
+        '<tr><td><b>矿山运货</b> <code>ask 监工 about 运货</code></td><td>阅历 1,000；经验 5 万（关外 3 万）；矿场库存 ≥300／≥800</td><td>一车最多 1,000 斤铜矿石／3,000 斤石料；交货按 <b>数量 × 10 文</b>，另给 20–34 经验、10–16 潜能和 3–7 阅历</td><td>车要自己用 <code>drive</code> 赶到长安工部；丢货要赔黄金／白银，详见<a href="#/mine">矿山与运货</a></td></tr>' +
         '</tbody></table></div>') +
       section('不算收入、但值得知道的', '<ul class="plainlist">' +
         '<li><b>屠人赛</b>给的是积分，能换' + (ex.length ? ex.map((x) => esc(x.name)).join('、') : '丹药') + '，不直接给钱；见<a href="#/pk">屠人赛</a>。</li>' +
@@ -11033,6 +11068,7 @@ function changesPage() {
     ['guard', '守门与通行', '守门 守卫 guarder permit_pass 通行令牌 门派 拦路 进不去', '谁把门、什么门派能过、令牌怎么用、动手会怎样'],
     ['guardcmd', '护卫与堵路', '护卫 保护 guard 守物 守路 堵门 guarded 暗算 偷袭 精神', '玩家 guard：守人、守物、守出口的判定与消耗'],
     ['water', '水源与洗毒', '水源 装水 灌水 fill wash 洗手 洗兵器 洗防具 除毒 洗毒 湿 干 resource/water 清水 水袋', '哪些房间有水、fill 怎么装、wash 怎么除毒和多久能干'],
+    ['mine', '矿山与运货', '矿场 矿山 搬石 石料 铜矿石 监工 mine move drive 大车 运货 押货 工部 铜厂 石厂 工钱', '两处矿场的采矿活、装车赶车和工部交货奖励'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11220,7 +11256,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12083,6 +12119,7 @@ function changesPage() {
       ['death', '死亡与鬼魂', '真死掉什么、鬼门关、替身傀儡与死亡保护'],
       ['services', '进城办事', '钱庄、武庙、镖局、车马行、赌场各在哪'],
       ['money', '赚钱', '单机版里真正能稳定换到钱的几条路'],
+      ['mine', '矿山与运货', '两处矿场采矿、装车赶车与工部交货'],
       ['glossary', '名词速查', '面板上看不到、但判定一直在用的词'],
       ['web', '浏览器版说明', '存档在哪、什么时候会丢、和原服的区别'],
       ['weight', '负重与携带上限', '身上能背多少、超重会怎样'],
@@ -12353,7 +12390,7 @@ function changesPage() {
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
-    { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
+    { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
@@ -12574,6 +12611,7 @@ function changesPage() {
       case 'scholar': html = scholarPage(); break;
       case 'guardcmd': html = guardCmdPage(); break;
       case 'water': html = waterPage(); break;
+      case 'mine': html = minePage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
