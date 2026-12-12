@@ -4390,10 +4390,16 @@
       '<li>同时给出战斗攻击力、战斗防御力、兵器伤害力（空手时是空手伤害力）、装备防护力、真气附加伤害。攻击取当前兵器或空手招式的 <code>skill_power</code>；防御是轻功加招架，空手时招架只按十分之一算。</li>' +
       '<li><code>arm &lt;别人&gt;</code> 也能看对方的装备位，但具体攻防数字只对巫师或你的孩子（<code>couple/child</code>）显示；其他人只看到装备名。</li>' +
       '<li>自己已经是鬼魂时会被拒绝：「这些身外之物，生不带来，死不带去」。</li></ul>') : '';
+    const bagHint = !f && !page ? section('背包与查看：i / inventory、id、lookmore、showitem', '<ul class="plainlist">' +
+      '<li><code>i</code> 就是 <code>inventory</code>：列出身上所有东西，每页 20 件，翻页用 <code>inventory 2</code>；已穿在身上的前面加绿色方块 ■，开头给元宝数，末尾给负重百分比（当前负重 ÷ 最大负重）。巫师还能查别人：<code>inventory &lt;人&gt;</code>。</li>' +
+      '<li><code>id</code> 把身上的东西按「中文名 = 英文 id」列出来，命令里要用英文 id；<code>id here</code> 看房间里所有人和物，并且额外给一行文件路径，<code>id here for &lt;中文名&gt;</code> 只筛一个人。</li>' +
+      '<li>细看用 <code>lookmore &lt;物品&gt;</code>：自制兵器给经验／该级升级上限／当前几级、圣化状态（未圣化／需某种东西浸透／已完全圣化）、浸透度、血腥值（<code>combat/MKS</code> 与 <code>combat/PKS</code> 之和）、魔力；自制护甲给等级。普通物品给攻击力、破坏力、精确度、防御力、保暖度、部位；非自制的还列材质和价值。毒物另给类别、级别、持续度、制作者。</li>' +
+      '<li>同一块面板里有一行「开光」：有 <code>can_summon/&lt;id&gt;</code> 标记的显示「已开光」，否则提示「未开光 &lt; 寻找张天师开光 &gt;」。随身 <code>summon</code> 和这行开光资格都挂在张天师身上，而他目前没摆进任何房间，见<a href="#/forge">铸造</a>。</li>' +
+      '<li><code>showitem &lt;物品&gt;</code> 把东西发到展示频道，带可点的查看链接；要战斗经验 ≥ 300,000，频道 30 秒冷却。</li></ul>') : '';
     return '<h2>装备</h2>' + chips(kinds, f, '#/gear') +
       '<div class="muted">' + W.length + ' 件兵器、' + A.length + ' 件有防御值的防具' + (zeroArm ? '（另有 ' + zeroArm + ' 件防御为 0 的装备，只在<a href="#/slot">按部位对比</a>里列出）' : '') + '。伤害最高的兵器：' + (bestW ? itemLink(bestW.k) + '（' + bestW.v + '）' : '—') +
       '；防御最高的防具：' + (bestA ? itemLink(bestA.k) + '（' + bestA.v + '）' : '—') + '。<a href="#/slot/cloth">按部位对比 →</a>　<a href="#/weapon">按兵器类别看武功与出处 →</a></div>' +
-      stages + armHint +
+      stages + armHint + bagHint +
       listPage(es, '#/gear' + (f ? '?f=' + f : ''), page, (e) => {
         const i = e.i;
         const from = sourceBrief(i) || '没写来源';

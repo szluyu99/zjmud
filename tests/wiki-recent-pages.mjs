@@ -601,6 +601,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 装备页补上 arm 的装备位与攻防口径',
     /指令 arm/.test(gearTxt) && /十个防具位/.test(gearTxt) && /真气附加伤害/.test(gearTxt) && /十分之一/.test(gearTxt) && /couple\/child/.test(gearTxt),
     gearTxt.slice(0, 260));
+  check('zjmud: 装备页写清背包与细看四个指令',
+    /背包与查看：i \/ inventory、id、lookmore、showitem/.test(gearTxt) && /每页 20 件/.test(gearTxt) &&
+      /负重百分比/.test(gearTxt) && /id here/.test(gearTxt) && /combat\/MKS/.test(gearTxt) &&
+      /寻找张天师开光/.test(gearTxt) && /战斗经验 ≥ 300,000/.test(gearTxt),
+    gearTxt.slice(0, 260));
   const skillsTxt = await open('/skills');
   check('zjmud: 武功页补上 checkskill 的查询范围',
     /checkskill/.test(skillsTxt) && /快速攻击/.test(skillsTxt) && /演练所需/.test(skillsTxt) && /内功功能/.test(skillsTxt),
