@@ -4678,7 +4678,14 @@
         '<li>可以激发到 <code>unarmed</code>、<code>dodge</code>、<code>parry</code>、<code>force</code> 四种用途。</li>' +
         '<li>绝招「太玄劲」：太玄功 ≥ 120、基本内功 ≥ 200、内力 ≥ 150、空手，并且 <code>unarmed</code> 已激发／准备为 taixuan-gong。消耗 120 内力，连打 6 下；判定成功时按太玄功等级临时削掉对手的招架和轻功。</li>' +
         '</ul>') +
-      section('出处', '<p class="muted"><code>d/xiakedao/{xkroad4,haigang,haitan,lin1..8,shanmen,road1..4,pubu,yongdao1..3,shidong1..10,yingbin,dating,shimen,shibi,neiting}.c</code>（上岛路线、屏风与石室入口）、<code>d/xiakedao/shiroom01..24.c</code> 与 <code>d/xiakedao/shiroom.h</code>（石壁判定）、<code>d/xiakedao/shihole1..6.c</code>（六洞串二十四室）、<code>kungfu/skill/taixuan-gong.c</code>（学习条件与可激发用途）、<code>kungfu/skill/taixuan-gong/perform/taixuan.c</code>（太玄劲）。</p>');
+      section('悬崖、谷底与密道：另一条进出路', '<ul class="plainlist">' +
+        '<li>望云台（山路 8 再 <code>southup</code>）有丛小草：<code>take cao</code> 要轻功 ≥ <b>150</b>，成功拿到「腐心草」，但它唯一的 <code>do_effect</code> 是喊一句肚子疼然后消失，没有属性或回复效果；每份房间实例只有 1 株。</li>' +
+        '<li>轻功不到 150 去拿会摔到<b>谷底</b>，扣 50 气血＋50 创伤。谷底 <code>climb shan</code>（轻功 &gt; 50）进密道 8；<code>mai gu</code>（当前内力 &gt; 100）埋骨后打开东面密道 6，5 秒后关闭；<code>swim sea</code> 有 20% 概率被浪冲到海滩。</li>' +
+        '<li>瀑布边还有「跳下去」：<code>plump xuanya</code> 轻功 <b>&lt; 100 直接死亡</b>，≥100 落到<b>崖底</b>湖里。崖底 <code>swim water</code> 有 45% 概率摸到石门，<code>push men</code>（当前内力 &gt; 150）打开通往石洞 9 的西出口 5 秒；另一半概率摸到铁索，<code>climb suo</code>（轻功 ≥ 120）爬回瀑布。</li>' +
+        '<li>密道本身是两条捷径：密道 8 → 7，<code>out</code> 直接回大厅；密道 5 的 <code>out</code> 直接回内厅；密道 4 的 <code>break men</code>（当前内力 &gt; 200）打开通往密道 5 的石门 5 秒。</li>' +
+        '<li>所有「推／拍／埋」开门的判定用的都是<b>当前内力</b>，不是上限；失败会把当前内力直接清零。成功的开门都会挂 5 秒后自动关闭。</li>' +
+        '</ul>') +
+      section('出处', '<p class="muted"><code>d/xiakedao/{xkroad4,haigang,haitan,lin1..8,shanmen,road1..4,pubu,yongdao1..3,shidong1..10,yingbin,dating,shimen,shibi,neiting}.c</code>（上岛路线、屏风与石室入口）、<code>d/xiakedao/shiroom01..24.c</code> 与 <code>d/xiakedao/shiroom.h</code>（石壁判定）、<code>d/xiakedao/shihole1..6.c</code>（六洞串二十四室）、<code>kungfu/skill/taixuan-gong.c</code>（学习条件与可激发用途）、<code>kungfu/skill/taixuan-gong/perform/taixuan.c</code>（太玄劲）、<code>d/xiakedao/{wangyun,gudi,yadi,midao1..8,obj/cao}.c</code>（悬崖、谷底与密道）。</p>');
   }
 
   function birthPage() {

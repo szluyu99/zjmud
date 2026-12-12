@@ -339,7 +339,8 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const xkTxt = await open('/xiakedao');
   check('zjmud: 侠客岛页写清上岛路线、石室判定与不识字才能练的太玄功',
     /侠客岛与太玄功/.test(xkTxt) && /enter boat/.test(xkTxt) && /study wall/.test(xkTxt) && /literate 0/.test(xkTxt) &&
-      /500,000/.test(xkTxt) && /deletet/.test(xkTxt) && /太玄劲/.test(xkTxt) && /二十四间石室/.test(xkTxt) && /70%/.test(xkTxt),
+      /500,000/.test(xkTxt) && /deletet/.test(xkTxt) && /太玄劲/.test(xkTxt) && /二十四间石室/.test(xkTxt) && /70%/.test(xkTxt) &&
+      /take cao/.test(xkTxt) && /plump xuanya/.test(xkTxt) && /push men/.test(xkTxt) && /腐心草/.test(xkTxt) && /当前内力/.test(xkTxt),
     xkTxt.slice(0, 340));
   const flTxt = await open('/flower');
   check('zjmud: 小花园种花页写清花种、四步、二次浇水概率与源码坑',
