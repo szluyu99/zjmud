@@ -330,6 +330,12 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /claw/.test(wgTxt) && /30 级/.test(wgTxt) && /漏了这项检查/.test(wgTxt) && /tiao chuang/.test(wgTxt) && /dodge ≥ 100/.test(wgTxt) && /破祠堂/.test(wgTxt) &&
       /tiao shakeng/.test(wgTxt) && /武馆教头/.test(wgTxt) && /180 级/.test(wgTxt) && /xue jiaotou/.test(wgTxt) && /learned_points/.test(wgTxt) && /583,200/.test(wgTxt),
     wgTxt.slice(0, 340));
+  const loTxt = await open('/lonely');
+  check('zjmud: 风清扬与独孤九剑页写清学剑门槛、三个绝招与八式解锁',
+    /风清扬与独孤九剑/.test(loTxt) && /落雁峰/.test(loTxt) && /shen < −1,000/.test(loTxt) && /int ≥ 34/.test(loTxt) &&
+      /总诀式/.test(loTxt) && /破兵式/.test(loTxt) && /剑意/.test(loTxt) && /10 点潜能/.test(loTxt) &&
+      /破剑式/.test(loTxt) && /hammer/.test(loTxt) && /can_perform/.test(loTxt) && /攻击力翻倍/.test(loTxt),
+    loTxt.slice(0, 340));
   const flTxt = await open('/flower');
   check('zjmud: 小花园种花页写清花种、四步、二次浇水概率与源码坑',
     /小花园种花/.test(flTxt) && /花农/.test(flTxt) && /10,000–150,000/.test(flTxt) && /zhonghua/.test(flTxt) && /peiyu/.test(flTxt) &&
@@ -582,7 +588,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'tops', 'beg', 'mount', 'breakup', 'meridian', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'tops', 'beg', 'mount', 'breakup', 'meridian', 'mentor', 'birth', 'wuguan', 'lonely', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';
