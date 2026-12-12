@@ -767,6 +767,7 @@
       '<h3><span class="hseal">事</span>想完成一件事</h3><div class="cards">' + c('#/ask', '任务向导', '问谁、说什么、下一步带什么') + '</div>' +
       '<h3><span class="hseal">典</span>还有这些</h3><div class="cards">' +
       c('#/start', '新手指引', '第一天该干哪几件事') +
+      c('#/birth', '出生与投胎', '四方向选性格、忘忧池洗点、十四处出生地与四个世家') +
       c('#/quest', '任务', '师门任务谁发、跑腿任务送给谁') +
       c('#/myth', '奇遇与传说', '到点会在世界里发生的事') +
       c('#/refresh', '刷新与产出', '多久重置、固定刷几个、哪里能钓') +
@@ -4495,6 +4496,69 @@
   }
 
   // ---------- 新手指引 ----------
+  function birthPage() {
+    const n = (x) => Number(x).toLocaleString('en-US');
+    const places = [
+      ['关外人氏', '/d/guanwai/kedian', '关外·'],
+      ['燕赵人氏', '/d/beijing/kedian', '北京·'],
+      ['齐鲁人氏', '/d/taishan/kedian', '泰山·'],
+      ['秦晋人氏', '/d/changan/kezhan', '长安·'],
+      ['中原人氏', '/d/shaolin/kedian1', '少林·'],
+      ['西域人氏', '/d/xingxiu/kedian', '星宿·'],
+      ['荆州人氏', '/d/xiangyang/kedian', '襄阳·'],
+      ['扬州人氏', '/d/city/kedian', '扬州·'],
+      ['苏州人氏', '/d/suzhou/kedian', '苏州·'],
+      ['杭州人氏', '/d/hangzhou/kedian', '杭州·'],
+      ['福建人氏', '/d/fuzhou/kedian', '福州·'],
+      ['巴蜀人氏', '/d/city3/kedian', '成都·'],
+      ['云南人氏', '/d/dali/kedian', '大理·'],
+      ['两广人氏', '/d/foshan/beidimiao', '佛山·'],
+    ];
+    const fams = [
+      ['欧阳世家', '/d/baituo/dating', '白驼山', '欧阳', 'born 记作「西域人氏」'],
+      ['关外胡家', '/d/guanwai/xiaowu', '关外', '胡', 'born 记作「关外人氏」'],
+      ['段氏皇族', '/d/dali/wangfugate', '大理', '段', 'born 记作「大理人氏」；这个名字不在普通出生地列表里'],
+      ['慕容世家', '/d/yanziwu/cuixia', '燕子坞', '慕容', 'born 记作「江南人氏」；同样只作标签'],
+    ];
+    let h = '<h2>出生与投胎</h2><div class="muted">每个新角色都从「世外桃源」开始：先走四个方向选性格，再到阎罗殿定属性偏属、在忘忧池洗点，最后选出生地投胎。转世重修不会重走这一段，但新角色和转生号都受这里的规则影响。</div>' +
+      section('世外桃源：四个方向选性格', '<p>入口是 <code>/d/register/entry</code>，牌子写着「四个不同方向的出口代表不同的角色发展方向」。四个小屋里各有一位引导人，只有从屋里 <code>out</code> 进阎罗殿时才会把性格写到你身上；走回桃源不会改。</p>' +
+        '<div class="tw"><table class="verify"><thead><tr><th>方向</th><th>性格</th><th>引导人</th><th>怎么定</th></tr></thead><tbody>' +
+        '<tr><td>东</td><td><b>光明磊落</b></td><td>陆天抒</td><td>从东屋 <code>out</code> 去阎罗殿</td></tr>' +
+        '<tr><td>南</td><td><b>狡黠多变</b></td><td>韦小宝</td><td>从南屋 <code>out</code></td></tr>' +
+        '<tr><td>西</td><td><b>阴险奸诈</b></td><td>花铁干</td><td>从西屋 <code>out</code></td></tr>' +
+        '<tr><td>北</td><td><b>心狠手辣</b></td><td>李自成</td><td>从北屋 <code>out</code></td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">性格会进战斗公式：阴险奸诈攻击 +20%，心狠手辣伤害 +20%，光明磊落创伤 −20%，狡黠多变影响「鬼话连篇」等判定。具体见<a href="#/fight">打斗</a>和<a href="#/special">天赋特技</a>。</p>') +
+
+      section('阎罗殿：偏属、洗点、投胎', '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>做什么</th><th>规则</th></tr></thead><tbody>' +
+        '<tr><td><code>pianshu msx</code>／<code>zhx</code>／<code>nlx</code>／<code>mjx</code>／<code>jhx</code></td><td>选属性偏属：猛士／智慧／耐力／敏捷／均衡</td><td>设完偏属会清掉「已洗点」标记，必须再洗一次</td></tr>' +
+        '<tr><td><code>wash</code></td><td>随机洗点</td><td>四项基础从 13 起步，按偏属先给一项 30、根骨或悟性 24；剩下点数随机补到总和 <b>80</b>，每项最多 30。福缘、容貌另各掷 <b>10–30</b></td></tr>' +
+        '<tr><td><code>washto 臂力 悟性 根骨 身法</code></td><td>手动分配</td><td>四个整数，每个 <b>13–30</b>，和必须 <b>80</b>；同样会重掷福缘、容貌</td></tr>' +
+        '<tr><td><code>born &lt;出生地&gt;</code></td><td>投胎到对应出生点</td><td>必须先洗过点；只认中文地名；投胎后年龄 <b>14</b>、<code>mud_age</code> 归零</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">源码里 <code>wash</code> 会先检查你选过偏属，<code>washto</code> 却不检查——没选偏属也能直接手动分配。福缘（<code>kar</code>）和容貌（<code>per</code>）不受你控制，每次洗点都重新随机。</p>');
+
+    h += section('十四处普通出生地', '<div class="tw"><table class="verify"><thead><tr><th>投胎写什么</th><th>落在</th></tr></thead><tbody>' +
+      places.map(([name, room, prefix]) => '<tr><td><code>' + name + '</code></td><td>' + prefix + roomLink(room) + ' ' + goBtn(room, '去') + '</td></tr>').join('') +
+      '</tbody></table></div>' +
+      '<p class="muted">出生地只决定落点和 <code>born</code> 记录，不改门派、属性或初始武功。选「扬州人氏」才会落在扬州客店，其它十三处各有各的客栈／客店。</p>');
+
+    h += section('四个世家：改姓、改落点，但不自动入门', '<div class="tw"><table class="verify"><thead><tr><th>投胎写什么</th><th>落点</th><th>姓氏</th><th>备注</th></tr></thead><tbody>' +
+      fams.map(([name, room, area, surname, note]) => '<tr><td><code>' + name + '</code></td><td>' + area + '·' + roomLink(room) + ' ' + goBtn(room, '去') + '</td><td><b>' + surname + '</b></td><td>' + note + '</td></tr>').join('') +
+      '</tbody></table></div>' +
+      '<p class="muted">选世家会把你的姓改成对应姓氏，并可能改名：<code>born 欧阳世家 名字</code> 可指定新名字，名字按源码长度要 <b>4–8</b>（<code>strlen</code> 字节，中文大约 2–4 个字）、必须是中文，重名会被拒。世家只给落点、姓氏和 <code>born_family</code> 标记，<b>不会自动把你收进门派</b>，入门仍要正常拜师。</p>');
+
+    h += section('投胎时抽的天赋技能', '<p><code>born</code> 最后会调用 <code>UPDATE_D->born_player()</code>，从 <code>/kungfu/special/</code> 里随机抽一项天赋技能：</p>' +
+      '<ul class="plainlist">' +
+      '<li>先天的容貌 <b>&lt; 20</b> 不会抽到 <code>youth</code>（驻颜）；女性不会抽到 <code>ghost</code>（鬼脉）。</li>' +
+      '<li>第一项必给；第二项要 <code>random(30)==1</code> 且实战经验 <b>&gt; 1</b>；第三项再要 <code>random(10)==1</code>。新号经验为 0，所以只抽一项；转过世的人经验大于 1，才有机会一次拿到两项甚至三项。</li>' +
+      '<li>抽到的技能直接写进 <code>special_skill</code>，登录时在「你的天赋技能有：」那一行显示。</li>' +
+      '</ul>');
+
+    h += section('出处', '<p class="muted"><code>d/register/entry.c</code>（四方向入口）、<code>d/register/room{e,s,w,n}.c</code> 与 <code>d/register/npc/{lu,wei,hua,li}.c</code>（性格写入）、<code>d/register/yanluodian.c</code>（偏属、洗点、出生地表与改名）、<code>adm/daemons/updated.c</code>（<code>born_player</code> 抽天赋）、<code>include/login.h</code>（<code>REGISTER_ROOM</code>／<code>BORN_ROOM</code>）。</p>');
+    return h;
+  }
+
   function startPage() {
     const city = '/d/city/kedian';
     // 基本功夫在数据里是 martial（没有单独的 basic 类型），按名字和秘籍记录找
@@ -4508,7 +4572,7 @@
     const step = (n, t, body) => section(n + '. ' + t, body);
     return '<h2>第一天怎么走</h2><p class="muted">这一页是把百科里的东西按「新手最先该干的几件事」排了一遍，都给出可直接点的路。</p>' +
       '<div class="chips"><a class="tag" href="#/today">今天能做什么（按时间）</a> <a class="tag" href="#/roadmap">成长路线（按经验）</a> <a class="tag" href="#/shimen">师门任务怎么接</a></div>' +
-      step('一', '先认路', '<p>出生在' + roomLink(city) + '一带。看路可以点 <a href="#/atlas/city">扬州全景图</a>；点地图上的格子会给出从最近的飞行点过去的走法，复制成指令就能走。</p>' +
+      step('一', '先认路', '<p>出生地是投胎时自己选的：选「扬州人氏」会落在' + roomLink(city) + '一带，其余十三处和四个世家见<a href="#/birth">出生与投胎</a>。看路可以点 <a href="#/atlas/city">扬州全景图</a>；点地图上的格子会给出从最近的飞行点过去的走法，复制成指令就能走。</p>' +
         goBox(city)) +
       step('二', '把基本功练起来', '<p>基本功夫可以拿书读，先把这几本读了：</p><table>' +
         basics.slice(0, 8).map(([k, s]) => '<tr><td>' + skLink(k) + '</td><td>' + s.books.slice(0, 3).map((b) => itemLink(b)).join('、') + '</td></tr>').join('') + '</table>') +
@@ -11412,6 +11476,7 @@ function changesPage() {
     ['combo', '组合筛', '组合筛 门派 伤害 兵器 筛', '门派 + 伤害 + 兵器一起筛武功'],
     ['me', '我的角色', '我的角色 角色 数据 读取', '把游戏里的角色数据读过来'],
     ['start', '新手指引', '新手 入门 第一次 怎么玩', '第一次进游戏先做什么'],
+    ['birth', '出生与投胎', '出生 投胎 洗点 世外桃源 阎罗殿 wash washto pianshu born 性格 出生地 世家 姓氏', '四方向选性格、忘忧池洗点、十四处出生地与四个世家'],
     ['roadmap', '成长路线', '成长 路线 阶段 转世', '从出生到转世，每个阶段该干什么'],
     ['check', '地图纠错', '地图纠错 对不上 错误', '百科和游戏对不上的地方'],
     ['stats', '统计', '统计 数据量 完整度 覆盖', '整站数据量与完整度'],
@@ -11632,7 +11697,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12532,6 +12597,7 @@ function changesPage() {
     ]],
     ['进度与维护', [
       ['start', '新手指引', '第一次进游戏先做什么'],
+      ['birth', '出生与投胎', '四方向选性格、洗点与出生地'],
       ['roadmap', '成长路线', '从出生到转世，每个阶段该干什么'],
       ['me', '我的角色', '把游戏里的角色数据读过来'],
       ['verify', '实测', '让新号在游戏里跑一遍，跟百科对数'],
@@ -12767,7 +12833,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -12967,6 +13033,7 @@ function changesPage() {
       case 'learn': html = key ? learnFam(key) : learnPage(''); break;
       case 'learnskill': html = learnPage(key); break;
       case 'start': html = startPage(); break;
+      case 'birth': html = birthPage(); break;
       case 'events': html = eventsPage(); break;
       case 'myth': html = mythPage(); break;
       case 'fuben': html = fubenPage(page); break;
