@@ -601,6 +601,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 装备页补上 arm 的装备位与攻防口径',
     /指令 arm/.test(gearTxt) && /十个防具位/.test(gearTxt) && /真气附加伤害/.test(gearTxt) && /十分之一/.test(gearTxt) && /couple\/child/.test(gearTxt),
     gearTxt.slice(0, 260));
+  const skillsTxt = await open('/skills');
+  check('zjmud: 武功页补上 checkskill 的查询范围',
+    /checkskill/.test(skillsTxt) && /快速攻击/.test(skillsTxt) && /演练所需/.test(skillsTxt) && /内功功能/.test(skillsTxt),
+    skillsTxt.slice(0, 260));
   const fishTxt = await open('/fishing');
   check('zjmud: 钓鱼页列出钓点、鱼种、拉杆时机和经验窗口',
     /钓鱼/.test(fishTxt) && /钓点与鱼/.test(fishTxt) && /龙虾/.test(fishTxt) && /25%/.test(fishTxt) && /30000–100000/.test(fishTxt) && /draw diao gan/.test(fishTxt) && /烤鱼/.test(fishTxt),
