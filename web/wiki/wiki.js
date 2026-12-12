@@ -854,6 +854,7 @@
       c('#/suit', '套装', '四套套装、几件算整套') +
       c('#/mount', '车马', '车马行去哪、怎么骑') +
       c('#/river', '松花江', '冰封走冰、化冻坐船与一苇渡江') +
+      c('#/snow', '关外雪地', '踏雪练轻功、雪地心跳冻伤') +
       c('#/daily', '每日', '两套签到、在线奖励、节日礼包') + '</div>' +
       '<h3><span class="hseal">钱</span>钱与往来</h3><div class="cards">' +
       c('#/trade', '买卖', '买卖差价、当铺、钱庄') +
@@ -4627,7 +4628,7 @@
     h += section('十四处普通出生地', '<div class="tw"><table class="verify"><thead><tr><th>投胎写什么</th><th>落在</th></tr></thead><tbody>' +
       places.map(([name, room, prefix]) => '<tr><td><code>' + name + '</code></td><td>' + prefix + roomLink(room) + ' ' + goBtn(room, '去') + '</td></tr>').join('') +
       '</tbody></table></div>' +
-      '<p class="muted">出生地只决定落点和 <code>born</code> 记录，不改门派、属性或初始武功。选「扬州人氏」才会落在扬州客店，其它十三处各有各的客栈／客店。</p>');
+      '<p class="muted">出生地只决定落点和 <code>born</code> 记录，不改门派、属性和初始武功；唯一的例外是「关外人氏」会在关外雪地少受 <b>25</b> 点寒冷伤害（见<a href="#/snow">关外雪地与踏雪</a>）。选「扬州人氏」才会落在扬州客店，其它十三处各有各的客栈／客店。</p>');
 
     h += section('四个世家：改姓、改落点，但不自动入门', '<div class="tw"><table class="verify"><thead><tr><th>投胎写什么</th><th>落点</th><th>姓氏</th><th>备注</th></tr></thead><tbody>' +
       fams.map(([name, room, area, surname, note]) => '<tr><td><code>' + name + '</code></td><td>' + area + '·' + roomLink(room) + ' ' + goBtn(room, '去') + '</td><td><b>' + surname + '</b></td><td>' + note + '</td></tr>').join('') +
@@ -4729,6 +4730,33 @@
   }
 
   // ---------- 副本 ----------
+  function snowPage() {
+    const n = (x) => Number(x).toLocaleString('en-US');
+    const yard = '/d/guanwai/taxue';
+    const field = '/d/guanwai/xuedi1';
+    let h = '<h2>关外雪地与踏雪</h2><div class="muted">关外有两套和季节有关的东西：踏雪院的 <code>amble</code> 能练踏雪无痕和基本轻功，雪地房间在冬春会按心跳持续冻人。两者月份窗口还不一样。</div>' +
+      section('踏雪院：amble 怎么练', '<div class="tw"><table class="verify"><tbody>' +
+        '<tr><td class="n">地点</td><td>' + roomLink(yard) + ' ' + goBtn(yard, '去') + '，关外胡家一带</td></tr>' +
+        '<tr><td class="n">月份</td><td>源码 <code>m &gt;= 10 || m &lt;= 2</code>：<b>10、11、12、1、2 月</b>有积雪可踏；其它月份只是普通院子</td></tr>' +
+        '<tr><td class="n">前置</td><td>不忙、不在战斗；食物不能在上限的 <b>90%</b> 以上（吃太饱只会打嗝散步）；当前内力 <b>≥100</b></td></tr>' +
+        '<tr><td class="n">消耗</td><td>内力 <b>50 + random(50)</b>；忙 <b>2–4 秒</b></td></tr>' +
+        '<tr><td class="n">等级效果</td><td>踏雪无痕 &lt;50：走两步陷进雪里；50–99：勉强走一圈、留一地脚印；≥100：三种潇洒描述之一</td></tr>' +
+        '<tr><td class="n">收益</td><td>成功后同时长 <code>dodge</code> 和 <code>taxue-wuhen</code>，各加 <code>等级÷4 + random(等级÷4)</code>（按踏雪无痕当前等级算）</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">不是积雪月份、或者食物太饱，都只给一段闲逛描述，不扣内力也不涨技能。踏雪无痕等级为 0 时，前面的判定会直接失败，所以得先通过其它方式入门这门轻功。</p>') +
+      section('雪地：每 4–6 秒冻一次', '<p>关外三间<b>雪地</b>（' + roomLink(field) + ' 等）共用一个 <code>gwxuedi.h</code>。玩家进入后，只要还在房间里，就每 <b>4 + random(3)</b> 秒结算一次寒冷：</p>' +
+        '<ul class="plainlist">' +
+        '<li>月份窗口是 <b>12、1、2、3、4、5 月</b>；其它月份不冻。</li>' +
+        '<li>伤害 = <code>35 − (根骨÷2 + random(根骨) + 保暖)</code>；出生选「关外人氏」再 <b>−25</b>，最低 0。</li>' +
+        '<li>夜里更冷：18 点到次日 6 点伤害 ×1.5，22 点到次日 4 点再 ×1.5；中午 11–13 点伤害减半。</li>' +
+        '<li>扣的是当前气血；如果结算后气血 &lt;50 且这次伤害 &gt;10，还会叠加 <code>ill_dongshang</code>（冻伤）状态，层数是 <code>5 + 伤害÷3</code>。</li>' +
+        '<li>离开雪地房间时还会额外按同一公式吃一次 <b>×3</b> 的寒冷伤害。</li>' +
+        '</ul>' +
+        '<p class="muted">所以关外不是只看装备：<code>warm</code> 保暖值、根骨、出生地（关外人氏 −25）、时辰都直接改伤害。雪地共 3 间，都在关外。</p>') +
+      section('出处', '<p class="muted"><code>d/guanwai/taxue.c</code>（<code>amble</code> 的月份、饱食、内力、等级与成长）、<code>d/guanwai/gwxuedi.h</code>（雪地心跳、夜晚倍率、保暖与冻伤）、<code>d/guanwai/xuedi{1,2,3}.c</code>（三间雪地房间）。</p>');
+    return h;
+  }
+
   function riverPage() {
     const n = (x) => Number(x).toLocaleString('en-US');
     const west = '/d/guanwai/chuanchang';
@@ -11734,6 +11762,7 @@ function changesPage() {
     ['suit', '套装', '套装 部件 整套 属性加成', '四套套装、件数档位，以及没人读的属性键'],
     ['mount', '车马与坐骑', '坐骑 马 车 车马 赶路 驿站 骑马', '车马、坐骑、驿站与赶路时间'],
     ['river', '松花江与过江', '松花江 过江 船厂 大门坎 冰面 一苇渡江 船夫 cross chuan fu 结冰 开冻', '按月冰封或坐船、一苇渡江的条件与淹死风险'],
+    ['snow', '关外雪地与踏雪', '雪地 踏雪 踏雪无痕 amble taxue-wuhen 寒冷 冻伤 ill_dongshang 保暖 warm 关外人氏', '踏雪练轻功的窗口，以及雪地每 4–6 秒的寒冷伤害'],
     ['daily', '每日与在线奖励', '每日 签到 在线 奖励 节日 礼包', '两套签到、在线时长换经验、节日礼包'],
     ['trade', '买卖与货币', '买卖 钱 银子 黄金 当铺 钱庄 存款 汇率', '买卖差价、当铺、钱庄与三种货币'],
     ['sale', '黑市寄售', '寄售 黑市 托管 拍卖 抽成', '黑市怎么挂、抽多少、超时怎么退'],
@@ -11890,7 +11919,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -12720,6 +12749,7 @@ function changesPage() {
       ['scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['river', '松花江与过江', '冰封走冰、化冻坐船与一苇渡江'],
+      ['snow', '关外雪地与踏雪', '踏雪练轻功与雪地冻伤'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
       ['mall', '元宝商城', (D.mall ? D.mall.listed + ' 件能买、' + D.mall.hidden + ' 件不摆' + (D.mall.discount ? '、每月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 号按 ' + D.mall.discount.fix + '% 计价' : '') : '元宝能买什么、哪几天打折')],
@@ -13031,7 +13061,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -13288,6 +13318,7 @@ function changesPage() {
       case 'forge': html = forgePage(); break;
       case 'mount': html = mountPage(); break;
       case 'river': html = riverPage(); break;
+      case 'snow': html = snowPage(); break;
       case 'penalty': html = penaltyPage(); break;
       case 'auto': html = autoPage(); break;
       case 'gap': html = gapPage(f); break;
