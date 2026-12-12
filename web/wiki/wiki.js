@@ -4921,7 +4921,20 @@
         '<li>密室里先 <code>climb xiang</code> 爬上铁箱（记 <code>marks/跳1</code>），再 <code>jump liang</code>：身法 ≥ 20 才能上房梁，离开密室会清掉标记。房梁本身现在是空的。</li>' +
         '<li>源码里还有一件能抖出《葵花宝典》的 <code>/d/fuzhou/obj/jiasha</code>（袈裟），但全库没有任何房间加载它；真正的《葵花宝典》另有华山那条线会掉。所以老宅这条链走到房梁就断了。</li>' +
         '</ul>') +
-      section('出处', '<p class="muted"><code>d/beijing/caroad_e1.c</code>、<code>d/quanzhou/tieqiang.c</code>、<code>d/xuedao/hollow.c</code>、<code>d/xingxiu/silk4.c</code>（丐帮四个入口）、<code>d/xuedao/sroad8.c</code>、<code>d/city/dangpu.c</code>、<code>d/lingjiu/{men2,men3,midao1}.c</code>、<code>d/quanzhen/shantang.c</code>、<code>d/guiyun/chufang.c</code>、<code>d/xiangyang/{huapu,maoshe}.c</code>、<code>d/shaolin/jlyuan.c</code>、<code>d/huashan/chaopath2.c</code>、<code>d/mingjiao/{jmqjiguan,shanmen}.c</code>、<code>d/fuzhou/{xiangyang,laozhai,houyuan,well,well1,midao,mishi,liang}.c</code>、<code>d/fuzhou/hubiao/linzhennan.c</code>、<code>d/fuzhou/obj/{tiexiang,jiasha}.c</code>（向阳老宅与密码密室）。</p>');
+      section('燕子坞：瑶琴、暗号与还施水阁', '<ul class="plainlist">' +
+        '<li>' + roomLink('/d/yanziwu/tingyu') + ' 听雨居的九弦琴有两个动作：<code>tan qin</code>（<code>play qin</code> 同义）会连人带琴掉进小船，<b>10 秒</b>后送到湖畔，是条单向近路；<code>break qin</code> 会射出梅花镖，气血 <b>&lt; 200 直接死亡</b>，否则昏迷。</li>' +
+        '<li>' + roomLink('/d/yanziwu/lanyue') + ' 揽月居先 <code>knock penjing</code> 敲盆景，房间记下暗号标记；再 <code>say 光复大燕</code>，东面墙才会移开，露出通往 ' + roomLink('/d/yanziwu/huanshi') + ' 还施水阁的木门，<b>5 秒</b>后自动关闭。没有门派检查，房间重置会清掉暗号标记。</li>' +
+        '<li>还施水阁是慕容家的武学书库：<code>out</code> 回揽月居，书架上五种书各自 <code>random(2)</code> 本，也就是每轮 0–1 本，最多同时存在五本。大部分秘籍被封存，只有这几本旧的能读。</li>' +
+        '</ul>' +
+        '<div class="tw"><table class="verify"><thead><tr><th>书</th><th>读什么</th><th>等级区间 / 每行耗神</th></tr></thead><tbody>' +
+        '<tr><td>旧竹片</td><td>基本轻功 <code>dodge</code></td><td>0–29 级 / 10</td></tr>' +
+        '<tr><td>铁手掌</td><td>基本招架 <code>parry</code></td><td>0–29 级 / 10</td></tr>' +
+        '<tr><td>薄绢</td><td>基本内功 <code>force</code></td><td>0–29 级 / 10</td></tr>' +
+        '<tr><td>易筋经文学篇</td><td>读书识字 <code>literate</code></td><td>10–19 级 / 20（低于 10 级读不了）</td></tr>' +
+        '<tr><td>石板</td><td>随机一门：<code>finger</code>／<code>claw</code>／<code>strike</code>／<code>cuff</code>／<code>hand</code></td><td>0–29 级 / 20</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">五本书的难度都是 20、经验门槛都是 0，所以只是入门读物。顺带一提，' + roomLink('/d/yanziwu/xiaoting') + ' 晓寒厅可以 <code>sit chair</code> 坐下后 <code>tap table</code> 叫素素上茶；每轮重置 15 份茶点，离开房间会清掉座位标记。</p>') +
+      section('出处', '<p class="muted"><code>d/beijing/caroad_e1.c</code>、<code>d/quanzhou/tieqiang.c</code>、<code>d/xuedao/hollow.c</code>、<code>d/xingxiu/silk4.c</code>（丐帮四个入口）、<code>d/xuedao/sroad8.c</code>、<code>d/city/dangpu.c</code>、<code>d/lingjiu/{men2,men3,midao1}.c</code>、<code>d/quanzhen/shantang.c</code>、<code>d/guiyun/chufang.c</code>、<code>d/xiangyang/{huapu,maoshe}.c</code>、<code>d/shaolin/jlyuan.c</code>、<code>d/huashan/chaopath2.c</code>、<code>d/mingjiao/{jmqjiguan,shanmen}.c</code>、<code>d/fuzhou/{xiangyang,laozhai,houyuan,well,well1,midao,mishi,liang}.c</code>、<code>d/fuzhou/hubiao/linzhennan.c</code>、<code>d/fuzhou/obj/{tiexiang,jiasha}.c</code>（向阳老宅与密码密室）、<code>d/yanziwu/{tingyu,lanyue,huanshi,xiaoting}.c</code>、<code>d/yanziwu/npc/susu.c</code>、<code>clone/book/book-{bamboo,iron,paper,silk,stone}.c</code>（听雨居、揽月居暗号、还施水阁与茶点）。</p>');
     return h;
   }
 
