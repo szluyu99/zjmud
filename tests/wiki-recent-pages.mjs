@@ -327,7 +327,8 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /16–20 次/.test(wgTxt) && /基本内功 ÷ 2 \+ 50/.test(wgTxt) && /add_exp_combat/.test(wgTxt) &&
       /jobask/.test(wgTxt) && /need_answer/.test(wgTxt) && /襄阳武馆/.test(wgTxt) && /dizi1\.c/.test(wgTxt) &&
       /练武场：空手打沙袋、打木桩/.test(wgTxt) && /da zhuang/.test(wgTxt) && /chuo shadai/.test(wgTxt) && /zhua shadai/.test(wgTxt) &&
-      /claw/.test(wgTxt) && /30 级/.test(wgTxt) && /漏了这项检查/.test(wgTxt) && /tiao chuang/.test(wgTxt) && /dodge ≥ 100/.test(wgTxt) && /破祠堂/.test(wgTxt),
+      /claw/.test(wgTxt) && /30 级/.test(wgTxt) && /漏了这项检查/.test(wgTxt) && /tiao chuang/.test(wgTxt) && /dodge ≥ 100/.test(wgTxt) && /破祠堂/.test(wgTxt) &&
+      /tiao shakeng/.test(wgTxt) && /武馆教头/.test(wgTxt) && /180 级/.test(wgTxt) && /xue jiaotou/.test(wgTxt) && /learned_points/.test(wgTxt) && /583,200/.test(wgTxt),
     wgTxt.slice(0, 340));
   const flTxt = await open('/flower');
   check('zjmud: 小花园种花页写清花种、四步、二次浇水概率与源码坑',

@@ -4591,6 +4591,15 @@
         '<li>两处都是 <code>no_fight</code>，战斗中不能练；忙的时候也会被拒绝。</li>' +
         '</ul>' +
         '<p class="muted">路线：西廊 <code>south</code> 进西练武场，再 <code>west</code> 到西武场。武馆后面还有一条不写在出口里的暗道：后花园 <code>northeast</code> 进破祠堂，<code>zuan dong</code> 钻到后院；后院和冬暖阁之间靠 <code>tiao chuang</code> 互跳，<b>轻功 dodge ≥ 100</b> 才不会被万震山拦下（后院跳进冬暖阁、冬暖阁跳回后院都查这个值）。破祠堂的房间描述里有位中年乞妇，但 <code>objects</code> 是空的，实际没有这个 NPC；源码在这里写 <code>quest/LCHJ</code> 日志，指向连城诀线索。</p>') +
+      section('东边：跳沙坑、木人与武馆教头', '<ul class="plainlist">' +
+        '<li>' + roomLink('/d/city/wuguan/wuchang3') + ' 东练武场有沙坑：<code>tiao shakeng</code> 练基本轻功 dodge。消耗和沙袋一样是 <code>random(根骨)</code> 精神、<code>random(臂力)</code> 气血，不够会晕倒；30% 机会在 dodge 不到 20 级时长 <code>悟性 ÷ 6</code>。这个动作不检查手上有没有兵器。</li>' +
+        '<li>' + roomLink('/d/city/wuguan/wuchang4') + ' 东武场和西武场各摆着一个<b>木人</b>。木人本身只有 2,000 战斗经验，但 <code>fight</code> 时会把自己改成和你一样的属性、技能和技能映射，等于照着自己的水平打；同一 id 连续挑战不刷新，其他人接手会累计 <code>fight_times</code>，随机数 <code>random(fight_times) ≥ 6</code> 后会被打坏，坏了要等 5–10 分钟才恢复。</li>' +
+        '<li>东练武场站着<b>武馆教头</b>（<code>wuguan jiaotou</code>／<code>jiaotou</code>），十五门基本功夫全是 <b>180 级</b>：force、parry、dodge、unarmed、cuff、strike、finger、claw、hand、sword、blade、whip、club、staff、throwing。他的对话里直接写着 <code>cha jiaotou</code> 查技能、<code>xue jiaotou &lt;技能名&gt;</code> 学习。</li>' +
+        '<li><code>cha</code> 是 <code>skills</code> 的别名，<code>xue</code> 是 <code>learn</code> 的别名。教头的 <code>recognize_apprentice</code> 永远返回 1，所以不拜师也能学；他还会 3% 概率 <code>random_move</code>，可能离开东练武场，学之前先找一下人。</li>' +
+        '<li>学习消耗：每请教一句扣 <b>1 点潜能</b>（<code>learned_points</code>）和 <code>(100 + 当前等级×2) ÷ 悟性</code> 点精神，0 级时精神翻倍；每句涨 <code>5 + random((悟性 + 当前等级÷4) ÷ 2)</code> 点技能。一次命令最多跑 800 句，剩下的会自动接着请教。</li>' +
+        '<li>两道硬上限：教头这门只有 180 级，学到同級就会说「程度已经不输你师父」；另外基本功夫受实战经验限制，必须满足 <code>等级³ ÷ 10 ≤ 战斗经验</code> 才能继续涨。例如 100 级要 100,000 经验，180 级要 583,200 经验。</li>' +
+        '<li>身上带 <code>killer</code> 状态（刚杀过人）进东练武场，教头会直接叫破并 <code>kill_ob</code>。</li>' +
+        '</ul>') +
       section('源码里没接上的两条支线', '<ul class="plainlist">' +
         '<li>周圻、沈城各有一段「<code>jobask</code> 为 2／3 时教你地理／战斗常识」的奖励，但全库没有任何地方设置 <code>jobask</code>，正常玩不会触发。</li>' +
         '<li>鲁坤在 <code>need_answer</code> 存在时，干满 5 次会把你转给「狄云兄弟」；<code>need_answer</code> 同样没有设置点，而且武馆里没有狄云这个 NPC（两个狄云分别在注册区和另一份新手区）。所以这条新手引导链在源码里是断的。</li>' +
