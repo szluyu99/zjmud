@@ -5034,7 +5034,18 @@
         '<tr><td class="n">4</td><td>阿大</td><td>阿二必须不在场；源码里 <code>win_aer</code> 的判断被注释掉了</td><td class="n">2,000,000</td></tr>' +
         '</tbody></table></div>' +
         '<p class="muted">阿大动手前会从剑架上拔走倚天剑自己用；把他打到失去意识，倚天剑会随他掉落，赵敏随即离开，鹿杖客和鹤笔翁（各 <b>2,800,000</b> 经验）当场生成并攻击你。拿到剑后要尽快脱身。赵敏本人对所有伤害免疫，<code>fight</code>／<code>kill</code> 都会被拒。</p>') +
-      section('出处', '<p class="muted"><code>adm/daemons/bossd.c</code>（20:30／21:30 心跳与已在外检查）、<code>d/beijing/haigang.c</code>（上船与 30 分钟清场）、<code>d/tulong/tulong/*</code>（王盘山会场、四关与张翠山结算）、<code>d/heimuya/road3.c</code>（倚天开门与关门）、<code>d/tulong/yitian/*</code>（万安寺四关、赵敏与倚天剑）。</p>');
+      section('刀剑对砍：藏着的五件东西', '<ul class="plainlist">' +
+        '<li>屠龙刀自带动作「对砍」，命令是 <code>duikan yitian sword</code>。触发条件是<b>加力 <code>jiali</code> 大于 200</b>，并且<b>倚天剑和屠龙刀都在你身上</b>（源码查的是刀所在环境里的 <code>yitian sword</code>，不是房间里）。</li>' +
+        '<li>加力不够只会「镪」一声冒火星，什么也不发生；条件满足后两把神兵<b>当场销毁</b>，同时往你身上放五件东西：断了的倚天剑、断了的屠龙刀、《九阴真经》、《降龙十八掌秘笈》、《武穆遗书》。</li>' +
+        '<li>两截断兵都只剩 <code>damage 1</code>、价值 0，纯纪念。三本书都是 <code>no_give</code>／<code>no_sell</code>／<code>no_put</code>，只能自己用。</li>' +
+        '</ul>' +
+        '<div class="tw"><table class="verify"><thead><tr><th>书</th><th>怎么读</th><th>门槛</th><th>每读一次</th></tr></thead><tbody>' +
+        '<tr><td>九阴真经</td><td><code>research &lt;技能&gt; from zhenjing</code>（<code>yanjiu</code> 同义）</td><td>实战经验 ≥ 500,000、精／气 ≥ 100、潜能 ≥ 10；易筋锻骨另要识字、悟性 ≥ 26、基本内功 ≥ 100</td><td>扣 100 精、100 气、10 潜能；易筋锻骨 <code>10 + random(悟性×2)</code>、幻阴步 <code>×5</code>、催心掌与九阴白骨爪 <code>×10</code>；各项 200 级封顶</td></tr>' +
+        '<tr><td>降龙十八掌秘笈</td><td><code>du miji</code>／<code>study miji</code></td><td>臂力 ≥ 31、根骨 ≥ 24、基本内功 ≥ 150、内力上限 ≥ 1,500、基本掌法 ≥ 30 且不低于已有降龙十八掌、识字、经验 ≥ 100,000</td><td>扣 100 精、100 气、10 潜能；降龙十八掌 <code>(1 + random(臂力)) × 10</code>，200 级封顶</td></tr>' +
+        '<tr><td>武穆遗书</td><td><code>du yishu</code>／<code>study yishu</code></td><td>识字 ≥ 200、精 ≥ 200、气 ≥ 80、潜能 ≥ 1</td><td>扣 <code>50 + random(30)</code> 气、<code>100 + random(100)</code> 精、1 潜能；兵法学 <code>craft-cognize</code> 涨 <code>1 + random(悟性÷2)</code>，200 级封顶</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">九阴真经里写着「阴险狡诈」性格学到 139 级会被卡，但出生系统写的是「阴险奸诈」，两个字符串对不上，这一条实际永远不会触发。另外屠龙刀初始化时挂了 9,200 秒（约 2 小时 33 分）后的检查：刀在玩家身上会化作光芒飞走并销毁，想对砍别拖太久。</p>') +
+      section('出处', '<p class="muted"><code>adm/daemons/bossd.c</code>（20:30／21:30 心跳与已在外检查）、<code>d/beijing/haigang.c</code>（上船与 30 分钟清场）、<code>d/tulong/tulong/*</code>（王盘山会场、四关与张翠山结算）、<code>d/heimuya/road3.c</code>（倚天开门与关门）、<code>d/tulong/yitian/*</code>（万安寺四关、赵敏与倚天剑）、<code>d/tulong/obj/{tulongdao,yitianjian,duan1,duan2,zhenjing,miji,yishu}.c</code>（对砍条件、五件奖励与读书效果）。</p>');
     return h;
   }
 

@@ -347,7 +347,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /屠龙刀与倚天剑/.test(tlTxt) && /20:30/.test(tlTxt) && /21:30/.test(tlTxt) && /shangchuan/.test(tlTxt) &&
       /常金鹏/.test(tlTxt) && /袁光波/.test(tlTxt) && /麦鲸/.test(tlTxt) && /郭三拳/.test(tlTxt) &&
       /get blade from ding/.test(tlTxt) && /王盘扬刀威名扬/.test(tlTxt) &&
-      /何太冲/.test(tlTxt) && /win_he/.test(tlTxt) && /2,800,000/.test(tlTxt) && /bossd\.c/.test(tlTxt),
+      /何太冲/.test(tlTxt) && /win_he/.test(tlTxt) && /2,800,000/.test(tlTxt) && /bossd\.c/.test(tlTxt) &&
+      /刀剑对砍/.test(tlTxt) && /duikan yitian sword/.test(tlTxt) && /jiali/.test(tlTxt) && /九阴真经/.test(tlTxt) &&
+      /降龙十八掌秘笈/.test(tlTxt) && /武穆遗书/.test(tlTxt) && /craft-cognize/.test(tlTxt) && /阴险狡诈/.test(tlTxt),
     tlTxt.slice(0, 340));
   const evTl = await open('/events');
   check('zjmud: 限时页链到屠龙与倚天',
