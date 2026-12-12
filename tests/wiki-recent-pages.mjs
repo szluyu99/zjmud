@@ -300,6 +300,17 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /350/.test(scTxt) && /300/.test(scTxt) && /≥150/.test(scTxt) && /≥200/.test(scTxt) &&
       /九章算术/.test(scTxt) && /鬼谷神算/.test(scTxt) && /阴阳八卦/.test(scTxt) && /圣火令/.test(scTxt) && /乾坤大挪移/.test(scTxt),
     scTxt.slice(0, 260));
+  const gcTxt = await open('/guardcmd');
+  check('zjmud: 护卫堵路页写清 guard 三种用法与判定',
+    /护卫、守物与堵路/.test(gcTxt) && /guarded/.test(gcTxt) && /60%/.test(gcTxt) && /75%/.test(gcTxt) &&
+      /30 \+ random\(20\)/.test(gcTxt) && /50%/.test(gcTxt) && /no_guard/.test(gcTxt) &&
+      /fp÷2 \+ random\(fp\)/.test(gcTxt) && /gp×5÷6/.test(gcTxt) && /4 倍/.test(gcTxt) && /3 倍/.test(gcTxt) && /2 倍/.test(gcTxt) &&
+      /防止任何人拿走/.test(gcTxt) && /不方便下手暗算/.test(gcTxt),
+    gcTxt.slice(0, 260));
+  const gcFight = await open('/fight');
+  check('zjmud: 打斗页链到护卫堵路页', /#\/guardcmd/.test(await pg.content()), gcFight.slice(0, 100));
+  const gcGuard = await open('/guard');
+  check('zjmud: 守门页链到玩家护卫堵路页', /#\/guardcmd/.test(await pg.content()), gcGuard.slice(0, 100));
   const gzTxt = await open('/skill/guzheng-jifa');
   check('zjmud: 琴箫和轩辕箭的武功页链到专题页',
     /古筝技法/.test(gzTxt) && /#\/music/.test(await pg.content()), gzTxt.slice(0, 120));
@@ -365,7 +376,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const mobErrs = [];
   mobP.on('pageerror', (e) => mobErrs.push(e.message));
   const mobBad = [];
-  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
+  for (const r of ['', 'skills', 'music', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'oddjobs', 'books', 'muding', 'idclash', 'mail', 'npcs', 'samenpcs', 'items', 'sameitems', 'samerooms', 'fishing', 'quest', 'questmap', 'cities', 'jj', 'guard', 'afk', 'internal', 'gap', 'audit', 'economy', 'cmd', 'fight', 'fams', 'today', 'gossip', 'looks', 'oldnew', 'topics', 'medicine', 'special', 'food']) {
     await mobP.goto(BASE + 'wiki/?g=zjmud#/' + r, { waitUntil: 'domcontentloaded' });
     await mobP.waitForFunction(() => {
       const t = document.querySelector('main')?.innerText || '';

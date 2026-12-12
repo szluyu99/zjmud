@@ -793,6 +793,7 @@
       c('#/famcmd', '门派专属命令', '哪些命令只有特定门派能用、哪些折扣没生效') +
       c('#/sleep', '睡觉与客栈', 'sleep 的房间与租金限制、睡眠时间和冷却') +
       c('#/scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛') +
+      c('#/guardcmd', '护卫、守物与堵路', 'guard 守人／守物／守出口的判定与消耗') +
       c('#/sameitems', '同名对照', '同名物品、人物、地点与 id 冲突') + '</div>' +
       '<h3><span class="hseal">查</span>查东西</h3><div class="cards">' +
       c('#/pfm', '绝招', (D.counts && D.counts.pfm != null ? D.counts.pfm : (D.skills ? Object.values(D.skills).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0) : 0)) + ' 个，谁能教') +
@@ -5562,6 +5563,42 @@ function changesPage() {
 
   // ---------- 缺口说明：哪些东西源码里就查不到，为什么 ----------
   const f2 = (n) => Number(n).toLocaleString('en-US');
+  // 护卫与堵路：玩家自己的 guard 指令，和 NPC 守门不是一回事。
+  function guardCmdPage() {
+    return '<h2>护卫、守物与堵路</h2><div class="muted">这是玩家自己输入的 <code>guard</code>，不是<a href="#/guard">NPC 守门</a>。它有三种用法：站到别人身前替他挡攻击、守住地上的东西不让别人拿、守住一个出口只拦某个人。守人的状态跟着你走；守物和守路只要你一移动就解除。</div>' +
+      section('三种用法与门槛', '<div class="tw"><table class="cardtbl"><thead><tr><th>格式</th><th>设置条件</th><th>效果</th></tr></thead><tbody>' +
+        '<tr><td data-l="格式"><code>guard 人物</code></td><td data-l="设置条件">人物在同一房间；当前精神 ≥ 上限的 <b>60%</b></td><td data-l="效果">把自己加进对方的 <code>guarded</code> 名单。有人打他时，同房间还活着的守卫会自动加入战团。</td></tr>' +
+        '<tr><td data-l="格式"><code>guard 地上物品</code></td><td data-l="设置条件">物品在同一房间（地上，不是背包里）；精神 ≥ 上限的 <b>60%</b></td><td data-l="效果">别人不能 <code>get</code>、<code>eat</code>、<code>drink</code>、<code>apply</code>、<code>use</code>、<code>ride</code> 这件东西；守卫自己不受限制。</td></tr>' +
+        '<tr><td data-l="格式"><code>guard 出口 for 人物id</code></td><td data-l="设置条件">出口真实存在；房间不能 <code>no_fight</code>；精神 ≥ 上限的 <b>75%</b>；id 不能是自己</td><td data-l="效果">只拦这个 id 从这个方向离开；别人照常走。拦截按轻功判定，可能被强行撞开。</td></tr>' +
+        '<tr><td data-l="格式"><code>guard cancel</code>／<code>guard</code></td><td data-l="设置条件">—</td><td data-l="效果">取消当前守卫／报告你正在守什么。</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">设置时不能忙、不能正在战斗，否则回「你现在没有办法分心去做这类事」。守人和守物都只认当前房间里的对象，背包里的东西不能守。</p>') +
+      section('守人：攻击者会被同房间的守卫围上来', '<ul class="plainlist">' +
+        '<li>目标身上维护一个 <code>guarded</code> 名单，可以同时挂多个守卫；你只是其中一个。</li>' +
+        '<li>有人攻击目标时，同房间、活着、且还没在杀攻击者的守卫会随机说一句台词然后 <code>kill_ob</code> 攻击者；目标若记了血债，守卫也会跟着 <code>want_kill</code>。</li>' +
+        '<li>守卫自己在名单里，所以守卫不能杀自己保护的人：会提示「不能杀你要保护的人」。</li>' +
+        '<li>守人的状态不因你移动而解除；只要攻击发生时你和目标在同一房间，就仍然会加入。离开房间只是暂时够不着。</li>' +
+        '<li>目标带 <code>no_guard</code> 时只打印「看起来不愿意接受你的保护」，但源码已经先把它加进名单了——这句是台词，保护照样生效。师门杀敌任务生成的敌人就被 <code>questd</code> 设了这个标记。</li></ul>') +
+      section('守物：别人拿不走', '<ul class="plainlist">' +
+        '<li>检查发生在 <code>get</code>／<code>eat</code>／<code>drink</code>／<code>apply</code>／<code>use</code>／<code>ride</code> 各自的入口：只要守卫还在同一房间并且活着，就回「X正守在Y一旁，防止任何人拿走」（骑走时是「防止任何人骑走」）。</li>' +
+        '<li>过滤条件只排除守卫本人，所以守的人可以自己拿、自己吃。源码只看守卫在不在场、活没活着，<b>不看他忙不忙</b>；help 里说「没忙着」与源码不符。</li>' +
+        '<li>你一移动，<code>move.c</code> 就把你从物品的 <code>guarded</code> 名单里删掉，守卫自动结束。</li></ul>') +
+      section('守路：只拦指定的人', '<ul class="plainlist">' +
+        '<li>出口守卫记在房间的 <code>guarded/&lt;方向&gt;</code> 上，所以房间里所有人都能看见你「鬼鬼祟祟的望了望四周」。</li>' +
+        '<li>被拦的人 <code>go</code> 这个方向时，源码把他的轻功值 <code>fp = 轻功 + 身法×15</code> 和守卫的 <code>gp</code> 比：<code>fp÷2 + random(fp) &lt; gp×5÷6</code> 就被拦下，忙 1 秒，提示「你被拦住了去路」。</li>' +
+        '<li>如果逃跑判定过了，就绕过守卫继续走。如果守卫是玩家而硬闯者力量压过对方：力量按 <code>基本内功 + 臂力×2</code> 算，超过守卫 <b>4 倍</b>把守卫打晕；超过 <b>3 倍</b>撞出 100–199 气血伤；超过 <b>2 倍</b>撞出 50–99 气血伤；不到 2 倍就还是被拦住。</li>' +
+        '<li>已经在和守卫战斗的人经过这个方向也会被一起判定；守卫若不在了，房间的名单不会自动清理，但没人拦。</li></ul>') +
+      section('消耗与自动解除', '<ul class="plainlist">' +
+        '<li>守物和守路时，每次心跳扣 <code>30 + random(20)</code> 点精神（30–49），并随机说一句盯着四周的台词。</li>' +
+        '<li>当前精神低于上限 <b>50%</b> 时会自动 <code>guard cancel</code>：「你觉得太累了，需要放松放松了」。</li>' +
+        '<li><b>守人源码里没有这项每跳扣精神</b>；help 说守卫状态都耗精，但 <code>feature/damage.c</code> 只处理守物／守路（<code>guardfor</code> 不是人物时）。</li></ul>') +
+      section('和暗算、偷袭的关系', '<ul class="plainlist">' +
+        '<li><code>ansuan</code> 在出手前就检查目标的 <code>guarded</code>：只要附近有守卫，直接回「X附近有帮手，不方便下手暗算」，根本不会扑过去。</li>' +
+        '<li><code>touxi</code> 没有这道预检；但偷袭会 <code>kill_ob</code>，开打后守卫仍按守人规则加入。</li>' +
+        '<li>所以守人是防隔房间暗算最直接的办法；守物是防人顺手拿走地上东西；守路用来堵逃跑路线或拦路。</li></ul>' +
+        '<p class="muted">出处：<code>cmds/std/guard.c</code>、<code>feature/attack.c</code>（守卫加入与「不能杀你要保护的人」）、<code>feature/damage.c</code>（守物／守路每跳耗精）、<code>feature/move.c</code>（移动解除）、<code>cmds/std/go.c</code>（守路判定）、<code>cmds/std/get.c</code>／<code>eat.c</code>／<code>drink.c</code>／<code>apply.c</code>／<code>use.c</code>／<code>ride.c</code>、<code>adm/daemons/questd.c</code>（<code>no_guard</code>）。</p>');
+  }
+
   function fightPage() {
     const F = D.fight;
     if (! F) return notFound();
@@ -5581,7 +5618,7 @@ function changesPage() {
         '<h4>暗算的两个判定</h4><ul class="plainlist">' +
         '<li><b>有没有打措手不及</b>：<code>random(你的经验) &gt; 对方经验 ÷ ' + (AS.hitDiv || 2) + '</code> 且对方不是守卫，目标会忙 ' + (AS.surpriseBusy?.[0] ?? 2) + '–' + (AS.surpriseBusy?.[1] ?? 5) + ' 秒；否则目标立刻反击一下。</li>' +
         '<li><b>有没有被认出来</b>：<code>random(你的经验) &lt; 对方经验 ÷ ' + (AS.seenDiv || 5) + '</code> 或对方是守卫，就会被发现，目标当场 <code>kill_ob</code>／<code>fight_ob</code>，你忙 ' + (AS.busy || 3) + ' 秒；否则你退回原房间，对方不知道是谁动的手。</li>' +
-        '</ul><p class="muted">出处：<code>' + [C.files?.fight, C.files?.hit, C.files?.kill, C.files?.touxi, C.files?.ansuan].filter(Boolean).map(esc).join('</code>、<code>') + '</code>。</p>') +
+        '</ul><p class="muted">出处：<code>' + [C.files?.fight, C.files?.hit, C.files?.kill, C.files?.touxi, C.files?.ansuan].filter(Boolean).map(esc).join('</code>、<code>') + '</code>。玩家自己的 <code>guard</code> 怎么守人、守物、守出口，见<a href="#/guardcmd">护卫与堵路</a>。</p>') +
       section('一招怎么判', '<ol class="plainlist">' +
         '<li><b>先看躲闪</b>：<code>random(ap + dp) < dp</code> 就算躲开（dp 是对方的轻功防御值）。</li>' +
         '<li><b>没躲开再看招架</b>：<code>random(ap + pp) < pp</code> 就算架住（pp 是对方的招架值）。</li>' +
@@ -6500,7 +6537,7 @@ function changesPage() {
         '</ul>') +
       section('守门人清单（' + all.length + '）', '<div class="tw"><table class="cardtbl"><thead><tr><th>守门人</th><th>门派</th><th>把守的房间 / 方向</th><th>特例</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<p class="muted">方向是从房间源码的 <code>dir == "…"</code>／<code>dir != "…"</code> 里读的；没写方向表示源码没限方向。' + (special.length ? '带通行令牌特例的是 ' + special.map(([f]) => npcLink(f)).join('、') + '。' : '') + '</p>') +
-      section('出处', '<p class="muted"><code>/feature/guarder.c</code>（判定顺序、令牌特例、<code>check_enemy</code>／<code>kill_enemy</code>）、各门派房间的 <code>valid_leave</code>、<code>/inherit/char/npc.c</code>（hit/kill/fight/ansuan/touxi 入口）。</p>');
+      section('出处', '<p class="muted"><code>/feature/guarder.c</code>（判定顺序、令牌特例、<code>check_enemy</code>／<code>kill_enemy</code>）、各门派房间的 <code>valid_leave</code>、<code>/inherit/char/npc.c</code>（hit/kill/fight/ansuan/touxi 入口）。玩家自己用 <code>guard</code> 守人／守物／守出口见<a href="#/guardcmd">护卫与堵路</a>。</p>');
   }
 
   // ---------- 挂机任务（管理员） ----------
@@ -10964,6 +11001,7 @@ function changesPage() {
     ['age', '年龄与岁月', '年龄 变老 容貌 岁月 mud_age 称呼 面具', '年龄怎么涨、老了会怎样、卡住哪些玩法'],
     ['aggro', '谁会先动手', '主动开打 记仇 血债 通缉 捕快 安全区 aggressive vendetta', '哪些 NPC 会先动手、被通缉后谁来抓'],
     ['guard', '守门与通行', '守门 守卫 guarder permit_pass 通行令牌 门派 拦路 进不去', '谁把门、什么门派能过、令牌怎么用、动手会怎样'],
+    ['guardcmd', '护卫与堵路', '护卫 保护 guard 守物 守路 堵门 guarded 暗算 偷袭 精神', '玩家 guard：守人、守物、守出口的判定与消耗'],
     ['afk', '挂机任务', '挂机 afk 抄书 打铁 挂机任务 管理员 心跳', '管理员挂机任务的条件的奖励，以及为什么玩家用不了'],
     ['internal', '内部模块与工具', '守护进程 daemon feature 内部 工具 巫师 权限', '战斗、技能、任务、地图等内部模块和巫师指令一览'],
     ['status', '状态与异常', '状态 中毒 毒 疾病 发烧 醉酒 药效 condition 驱散 dispel', '中了毒／病了怎么结算、怎么解、哪些状态一直跟着你'],
@@ -11151,7 +11189,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -11977,6 +12015,7 @@ function changesPage() {
       ['famcmd', '门派专属命令', '哪些命令只有特定门派能用、哪些折扣没生效'],
       ['sleep', '睡觉与客栈', 'sleep 的房间与租金限制、睡眠时间和冷却'],
       ['scholar', '识字、算术与梵文', '三门知识技能卡住的书、武功与门槛'],
+      ['guardcmd', '护卫与堵路', '玩家 guard：守人、守物、守出口的判定与消耗'],
       ['mount', '车马坐骑', '车马行路线、坐骑从哪来'],
       ['trade', '买卖', '商店、当铺、货币与存款'],
       ['sale', '寄售', '黑市托管、抽成、超时返还'],
@@ -12020,6 +12059,7 @@ function changesPage() {
       ['age', '年龄与岁月', '年龄怎么涨、老了会怎样'],
       ['aggro', '谁会先动手', '哪些 NPC 会先动手、被通缉后谁来抓'],
       ['guard', '守门与通行', '哪些 NPC 把门、按什么门派放行、令牌怎么用'],
+      ['guardcmd', '护卫与堵路', '玩家 guard：守人、守物、守出口的判定与消耗'],
       ['afk', '挂机任务', '管理员挂机任务的定义、条件和奖励'],
       ['internal', '内部模块与工具', '守护进程、feature、管理/巫师指令一览'],
       ['status', '状态与异常', '中毒、疾病、药效与驱散'],
@@ -12278,7 +12318,7 @@ function changesPage() {
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
-    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
+    { label: '江湖', items: [['atlas', '全景图'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
@@ -12501,6 +12541,7 @@ function changesPage() {
       case 'famcmd': html = famCmdPage(); break;
       case 'sleep': html = sleepPage(); break;
       case 'scholar': html = scholarPage(); break;
+      case 'guardcmd': html = guardCmdPage(); break;
       case 'oddjobs': html = oddjobsPage(); break;
       case 'archery': html = archeryPage(); break;
       case 'sameitems': html = sameItemsPage(); break;
