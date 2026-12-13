@@ -16,6 +16,9 @@ export async function wikiErrorsChecks(browser, base, check) {
   const wall = read('d/xiangyang/walln1.c');
   const qingxin = read('kungfu/skill/qingxin-pushan.c');
   const imbue = read('cmds/skill/imbue.c');
+  const hit = read('cmds/std/hit.c');
+  const kill = read('cmds/std/kill.c');
+  const jinchuang = read('clone/misc/jinchuang.c');
   check('wiki: weapon practice requires the matching weapon type',
     /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
   check('wiki: unarmed practice refuses a held weapon',
@@ -42,6 +45,12 @@ export async function wikiErrorsChecks(browser, base, check) {
     /query\("jing"\) < 80\)[\s\S]{0,80}你的精神不够好，没法练习了/.test(qingxin));
   check('wiki: imbue and enhance refuse to run while fighting',
     /is_fighting\(\)[\s\S]{0,80}你现在正在打架，没时间做这些事情/.test(imbue));
+  check('wiki: hit without a target and in a no_fight room both refuse with their own wording',
+    /! objectp\(obj = present\(arg, environment\(me\)\)\)[\s\S]{0,60}你想攻击谁/.test(hit) && /这里禁止战斗/.test(hit));
+  check('wiki: kill without a target or with an absent target gives the two prompt variants',
+    /你想杀谁/.test(kill) && /这里没有这个人/.test(kill));
+  check('wiki: jinchuang refuses to heal when effective qi is already full',
+    /eff_qi"\) == \(int\)me->query\("max_qi"\)\)[\s\S]{0,80}你现在不需要用金创药/.test(jinchuang));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -53,7 +62,8 @@ export async function wikiErrorsChecks(browser, base, check) {
       const text = await page.locator('#errors-body').innerText();
       const wanted = ['对方都已经这样了，用不着这么费力吧？', '你使用的武器不对。', '你必须空手练习！',
         '你的体力太低了。', '你的真气不够。', '你已经在运功中了。', '你的内功火候太浅。',
-        '在这里不能攻击他人。', '你正在战斗中,无法专心干活!', '你要打开什么？', '你太累了，还是休息一会儿吧。'];
+        '在这里不能攻击他人。', '你正在战斗中,无法专心干活!', '你要打开什么？', '你太累了，还是休息一会儿吧。',
+        '你想攻击谁？', '这里没有这个人。', '你现在不需要用金创药。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -62,7 +72,8 @@ export async function wikiErrorsChecks(browser, base, check) {
       for (const [q, expect] of [['体力', '你的体力太低了。'], ['真气', '你的真气不够。'], ['武器', '你使用的武器不对。'],
         ['内功火候', '你的内功火候太浅。'], ['攻击他人', '在这里不能攻击他人。'], ['专心', '你正在战斗中,无法专心干活!'],
         ['敲', '你要打开什么？'], ['太累', '你太累了，还是休息一会儿吧。'],
-        ['精神', '你的体力太低了。'], ['打架', '你正在战斗中,无法专心干活!']]) {
+        ['精神', '你的体力太低了。'], ['打架', '你正在战斗中,无法专心干活!'],
+        ['攻击谁', '你想攻击谁？'], ['没有这个人', '这里没有这个人。'], ['金创药', '你现在不需要用金创药。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
         const rows = await page.evaluate(() => [...document.querySelectorAll('#errors-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
