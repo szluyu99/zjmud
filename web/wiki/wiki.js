@@ -2461,13 +2461,22 @@
       .sort((a, b) => (b[1].food + b[1].water) - (a[1].food + a[1].water) || a[1].name.localeCompare(b[1].name, 'zh'));
     const rows = list.map(([f, i]) => '<tr data-s="' + esc((i.name + ' ' + (i.food ? '食物 ' + i.food : '') + ' ' + (i.water ? '饮水' : '') + ' ' + (i.liquid || '')).toLowerCase()) + '">' +
       '<td>' + itemLink(f) + '<br><span class="muted">' + (i.value ? money(i.value) : '—') + ' · 重 ' + (i.w || 0) + '</span></td>' +
-      '<td class="n">' + (i.food ? i.food : '—') + '</td><td class="n">' + (i.water ? (i.liquid || '可以喝') : '—') + '</td>' +
+      '<td class="n">' + (i.food ? i.food : '—') + '</td><td class="n">' + (i.water ? '可以喝' : '—') + '</td>' +
       '<td class="n">' + (i.bites ? i.bites + ' 口' : '—') + '</td><td>' + sourceBrief(i) + '</td></tr>').join('');
-    return '<h2>食物与饮水</h2><div class="muted">食物值和饮水值就是每口回复的量：吃一口加 <code>food_supply</code>，喝一口加 <code>liquid</code>；吃饱上限由人物的 <code>max_food_capacity()</code> 决定，见<a href="#/heal">恢复</a>。身上食物见底会掉气血和上限。共 <b>' + list.length + '</b> 种能吃能喝的东西。</div>' +
+    return '<h2>食物与饮水</h2><div class="muted">吃的每口加 <code>food_supply</code>，能喝的东西每口固定加 <b>30</b> 点饮水（跟容器里装的是什么无关）；吃饱／喝足的上限由 <code>max_food_capacity()</code>／<code>max_water_capacity()</code> 决定，都是「臂力 × 10 + 100」，见<a href="#/heal">恢复</a>。身上食物见底会掉气血和上限。共 <b>' + list.length + '</b> 种能吃能喝的东西。</div>' +
       '<form class="searchbar" id="food-form"><input id="food-q" type="search" placeholder="按名字、食物值或来源筛，例如：鸡腿、100、酒楼"><button type="submit">筛选</button></form>' +
       '<p class="muted">当前 <b id="food-count">' + list.length + '</b> 种。</p>' +
-      '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>食物</th><th>饮水</th><th>口数</th><th>来源</th></tr></thead><tbody id="food-body">' + rows + '</tbody></table></div>' +
-      '<p class="muted">「口数」来自源码的 <code>food_remaining</code>；没有写这个字段的食物按一口吃完处理。酒袋这类饮水物品的液体类型也来自源码。空水袋去哪里灌满，见<a href="#/water">水源与洗毒</a>。</p>';
+      '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>食物</th><th>能喝</th><th>口数</th><th>来源</th></tr></thead><tbody id="food-body">' + rows + '</tbody></table></div>' +
+      '<p class="muted">「口数」来自源码的 <code>food_remaining</code>；没有写这个字段的食物按一口吃完处理。空水袋去哪里灌满，见<a href="#/water">水源与洗毒</a>。</p>' +
+      section('一次 eat／drink 到底吃几口', '<ul class="plainlist">' +
+        '<li><b>不是一口。</b><code>eat</code> 会循环「加 <code>food_supply</code>、<code>food_remaining</code> 减 1」，直到你吃饱或者东西吃完；<code>drink</code> 同理，每口固定 <b>+30</b> 饮水，直到喝足或容器里的 <code>liquid/remaining</code> 归零。</li>' +
+        '<li>已经超过上限时两条命令都直接拒绝：「你已经吃太饱了」／「你已经喝太多了」。</li>' +
+        '<li>正在打架时不能吃喝（「边打架边吃东西也不怕弄坏了胃」／「也不怕呛着」）。</li>' +
+        '<li><code>material == "plant"</code> 的食物是整件塞进嘴里吃掉，<b>不加食物值</b>；带 <code>only_do_effect</code> 的东西（丹药等）走 <code>do_effect</code>，也不按口算。</li>' +
+        '<li><code>eat/drink ... in [all] &lt;容器&gt;</code> 能从包裹里取；没设 <code>env/careful</code> 时还会去地上找同名的东西。</li>' +
+        '<li>喝空以后，如果设了 <code>env/auto_drinkout</code> 且容器在你身上，空容器会被丢到地上并销毁。</li>' +
+        '<li>容器的 <code>liquid/type</code> 是 <code>alcohol</code> 时，喝完按 <code>liquid/drunk_apply</code> 增加醉酒状态。</li>' +
+        '</ul>');
   }
 
   function sameItemsPage() {

@@ -129,6 +129,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 食物饮水页列出每口回复量和口数',
     /食物与饮水/.test(foodTxt) && foodRows >= 150 && /烤鸡腿/.test(foodTxt) && /口/.test(foodTxt),
     'rows=' + foodRows + ' ' + foodTxt.slice(0, 140));
+  check('zjmud: 食物饮水页写清 eat/drink 一次会连吃几口',
+    /一次 eat／drink 到底吃几口/.test(foodTxt) && /不是一口/.test(foodTxt) && /固定 \+30/.test(foodTxt) &&
+      /plant/.test(foodTxt) && /auto_drinkout/.test(foodTxt) && /drunk_apply/.test(foodTxt) && /臂力 × 10 \+ 100/.test(foodTxt),
+    foodTxt.slice(0, 140));
   const medItem = await open('/item/%2Fclone%2Fmedicine%2Fbaihu');
   check('zjmud: 丹药物品页把药效写出来',
     /白虎夺命丹/.test(medItem) && /药效（源码）/.test(medItem) && /气血回满/.test(medItem) && /冷却 120 秒/.test(medItem),
