@@ -1245,6 +1245,8 @@ async function zjmudExtras(page, ctx) {
     const hlRows = await pgt.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 恢复页写清每轮回复与断水断粮',
       hlOk && hlRows >= 4 && /根骨×2/.test(hlTxt) && /水见底/.test(hlTxt) && /第 13 次/.test(hlTxt) && /9～11 秒/.test(hlTxt) && /臂力×10 \+ 100/.test(hlTxt) && !trErr.length, trErr[0] || 'rows=' + hlRows);
+    check('zjmud: wiki 恢复页写清鬼魂折半与断水断粮先后',
+      /鬼魂状态整套回复只有四分之一/.test(hlTxt) && /水只剩 1 点时/.test(hlTxt) && /精力、内力不回/.test(hlTxt), '');
     await ctxTr.close();
   }
 
