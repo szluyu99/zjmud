@@ -4704,10 +4704,10 @@
         '<li>岛上：海滩 <code>south</code> 进树林 1–8（东西出口都指回自己，只能南北走）→ 山门 → 山路 1–4 → 瀑布 <code>jump pubu</code>（轻功 ≥ 50 才跳得进去）→ 甬道 1→2→石洞 1 → 东面洞门 <code>enter</code> 进迎宾馆。</li>' +
         '<li>从迎宾馆往南：石洞 2 → 东 石洞 3 → 南 石洞 4 → 西 石洞 5 → 南进 ' + roomLink(hall) + ' 大厅 ' + goBtn(hall, '去') + '。</li>' +
         '</ul>') +
-      section('屏风捷径与一个让门关不上的拼写错误', '<ul class="plainlist">' +
+      section('屏风捷径与一个只漏扣内力的拼写错误', '<ul class="plainlist">' +
         '<li>大厅南面屏风可以 <code>push pingfeng</code>：<b>当前内力 ≥ 100</b> 时推开，临时打开往南的甬道；内力不够会把当前内力直接清零。</li>' +
         '<li>甬道 3 往南是石门，<code>enter</code> 进 ' + roomLink(wall) + ' 石壁，再往西就是 ' + roomLink(inner) + ' 内厅；内厅 <code>enter</code> 进第一座石洞，之后六座石洞串起二十四间石室。</li>' +
-        '<li>源码在推开屏风后调用 <code>me->deletet("neili", -100)</code>，全库没有 <code>deletet</code> 这个函数（正确的是 <code>delete</code>）。这一行会报错中断，导致后面的 5 秒自动关门 <code>call_out</code> 根本挂不上——<b>只要成功推过一次，这个房间实例的南出口就一直开着</b>，内力也没扣。</li>' +
+        '<li>源码在推开屏风后调用 <code>me->deletet("neili", -100)</code>，全库没有 <code>deletet</code> 这个函数（正确的是 <code>delete</code>）。所以<b>这 100 点内力不会扣</b>。但缺失函数调用按返回 0 处理、不会中断：后面的 <code>call_out("close", 5)</code> 照常挂上，<b>5 秒后「屏风自动又合上了」</b>，南出口照常删除。本机 wasm 实测：推开后内力仍是 500，等过 5 秒再看，south 已经不在。</li>' +
         '</ul>') +
       section('二十四间石室：study wall 的判定', '<p>石室 1–24 用的是同一段 <code>shiroom.h</code>，区别只在墙上诗句和连通哪个石洞。命令是 <code>study wall</code>（<code>think wall</code> 同义），每间规则完全一样：</p>' +
         '<ul class="plainlist">' +
