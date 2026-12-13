@@ -9,6 +9,9 @@ export async function wikiErrorsChecks(browser, base, check) {
   const powerup = read('kungfu/skill/shenghuo-xinfa/powerup.c');
   const luan = read('kungfu/skill/xuantie-jian/luan.c');
   const qing = read('kungfu/skill/tianyu-qijian/qing.c');
+  const qingliang = read('kungfu/skill/qingliang-daxuefa.c');
+  const suck = read('kungfu/skill/xixing-dafa/suck.c');
+  const caidi = read('d/city/wuguan/caidi.c');
   check('wiki: weapon practice requires the matching weapon type',
     /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
   check('wiki: unarmed practice refuses a held weapon',
@@ -21,6 +24,12 @@ export async function wikiErrorsChecks(browser, base, check) {
     /query\("neili"\) < 500\)[\s\S]{0,80}你的真气不够/.test(luan) && /add\("neili", -100\)/.test(luan));
   check('wiki: performs refuse a target that is no longer living',
     /! living\(target\)[\s\S]{0,80}对方都已经这样了，用不着这么费力吧/.test(qing));
+  check('wiki: 内功火候太浅 is the basic force skill, not the mapped special force',
+    /query_skill\("force"\) < 100\)[\s\S]{0,80}你的内功火候太浅/.test(qingliang));
+  check('wiki: the attack-in-a-safe-zone prompt comes from no_fight, not from a special weapon',
+    /query\("no_fight"\)[\s\S]{0,80}在这里不能攻击他人/.test(suck));
+  check('wiki: chores refuse to start while the player is fighting',
+    /is_fighting\(\)[\s\S]{0,80}你正在战斗中,无法专心干活!/.test(caidi));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -31,13 +40,15 @@ export async function wikiErrorsChecks(browser, base, check) {
       await page.waitForSelector('#errors-body tr[data-s]', {timeout: 15000});
       const text = await page.locator('#errors-body').innerText();
       const wanted = ['对方都已经这样了，用不着这么费力吧？', '你使用的武器不对。', '你必须空手练习！',
-        '你的体力太低了。', '你的真气不够。', '你已经在运功中了。'];
+        '你的体力太低了。', '你的真气不够。', '你已经在运功中了。', '你的内功火候太浅。',
+        '在这里不能攻击他人。', '你正在战斗中,无法专心干活!'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
       check('wiki: errors page count matches its rows at ' + width,
         Number(await page.locator('#errors-count').innerText()) === total, total);
-      for (const [q, expect] of [['体力', '你的体力太低了。'], ['真气', '你的真气不够。'], ['武器', '你使用的武器不对。']]) {
+      for (const [q, expect] of [['体力', '你的体力太低了。'], ['真气', '你的真气不够。'], ['武器', '你使用的武器不对。'],
+        ['内功火候', '你的内功火候太浅。'], ['攻击他人', '在这里不能攻击他人。'], ['专心', '你正在战斗中,无法专心干活!']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
         const rows = await page.evaluate(() => [...document.querySelectorAll('#errors-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
