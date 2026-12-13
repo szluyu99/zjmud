@@ -535,7 +535,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /魔幻兽/.test(bstTxt) && /100 两黄金/.test(bstTxt) && /1,000,000 文/.test(bstTxt) && /驭兽术 ≥30/.test(bstTxt) && /21 选 1/.test(bstTxt) &&
       /can_whistle/.test(bstTxt) && /\/data\/beast/.test(bstTxt) && /huanshou_di/.test(bstTxt) && /huanshou_shao/.test(bstTxt) &&
       /36,000/.test(bstTxt) && /396,000/.test(bstTxt) && /432,000/.test(bstTxt) && /upgrade/.test(bstTxt) && /−100/.test(bstTxt) && /8,000/.test(bstTxt) &&
-      /teach/.test(bstTxt) && /whistle/.test(bstTxt) && /shape/.test(bstTxt) && /modify/.test(bstTxt) && /一个都没有定义/.test(bstTxt) && /receive_change/.test(bstTxt) && /rideto/.test(bstTxt) && /8 倍/.test(bstTxt) &&
+      /teach/.test(bstTxt) && /whistle/.test(bstTxt) && /shape/.test(bstTxt) && /modify/.test(bstTxt) && /一个都没有定义/.test(bstTxt) && /完全(?:不校验|被跳过)/.test(bstTxt) && /receive_change/.test(bstTxt) && /rideto/.test(bstTxt) && /8 倍/.test(bstTxt) &&
       /#\/mount/.test(await pg.content()),
     bstTxt.slice(0, 260));
   const bstMount = await open('/mount');
