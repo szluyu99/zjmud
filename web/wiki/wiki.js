@@ -8635,7 +8635,7 @@ function changesPage() {
         ['exert', '运功恢复或加力', 'exert recover / exert regenerate'],
         ['wield / wear', '拿兵器 / 穿护甲', 'wield jian / wear cloth'],
         ['remove / unwield', '脱护甲 / 放下兵器', 'remove cloth / unwield jian'],
-        ['flee / halt', '逃跑 / 停下当前动作或战斗', 'flee / halt'],
+        ['go 方向 / halt', '战斗中朝方向走就是逃跑；<code>halt</code> 停下当前动作或战斗', 'go north / halt'],
       ]],
       ['系统', [
         ['help', '查命令或主题的帮助', 'help set'],
