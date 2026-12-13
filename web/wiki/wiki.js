@@ -10201,7 +10201,7 @@ function changesPage() {
         '<li>屋里如果有<b>证婚人</b>，由证婚人主持；没有的话第一次只是确认「你想私定终身嘛？」，<b>再打一次同样的命令</b>才算正式求婚。</li>' +
         '<li>对方屏幕上出现「答应(right)还是不答应(refuse)」，打 <code>right</code> 就成亲，打 <code>refuse</code> 就作罢。</li>' +
         '<li>成亲后双方存档里记下 <code>couple/id</code> 与 <code>couple/name</code>，全服会看到一条传闻；<code>score</code> 里会写「你的伴侣是…」。</li>' +
-        '</ol>') +
+        '</ol><p class="muted">如果提议的人走开或倒下，你再打 <code>right</code>／<code>refuse</code> 会提示「可惜啊，人家已经不在这儿了」或「人家现在听不到你说的话」，让他重新求婚。</p>') +
       section('要满足的条件', '<table class="verify"><thead><tr><th>条件</th><th>不满足时</th></tr></thead><tbody>' +
         '<tr><td>双方都满 ' + W.minAge + ' 岁</td><td>「我要快快长大，早早结婚！」</td></tr>' +
         '<tr><td>一男一女</td><td>「你想和…结婚生理上似乎不太合适吧？」</td></tr>' +
@@ -10234,7 +10234,7 @@ function changesPage() {
         '<li>两个人<b>站在同一个房间</b>，由一个人输入 <code>swear with &lt;对方的 id&gt;</code>。</li>' +
         '<li>对方屏幕上会出现「' + '答应(right)还是不答应(refuse)' + '」，打 <code>right</code> 就算结拜，打 <code>refuse</code> 就作罢。</li>' +
         '<li>成功时两个人一起磕头发誓，全服会看到一条传闻；之后用 <code>brothers</code> 就能看到自己所有结义兄弟。</li>' +
-        '</ol><p class="muted">提议之后可以打 <code>swear cancel</code> 收回；对方还没答应之前不能再提第二次。</p>') +
+        '</ol><p class="muted">提议之后可以打 <code>swear cancel</code> 收回；对方还没答应之前不能再提第二次。如果提议的人走开或倒下，你再打 <code>right</code>／<code>refuse</code> 会提示「可惜啊，人家已经不在这儿了」或「人家现在听不到你说的话」，让他重新提议。</p>') +
       section('要满足的条件', '<table class="verify"><thead><tr><th>条件</th><th>不满足时</th></tr></thead><tbody>' +
         '<tr><td>双方都满 ' + W.minAge + ' 岁</td><td>「小毛孩子捣什么乱？一边玩去！」</td></tr>' +
         '<tr><td>对方是活着的玩家（NPC 不行）</td><td>NPC 只会「面露难色，看来是不感兴趣」</td></tr>' +
