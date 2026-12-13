@@ -73,6 +73,12 @@ export async function wikiErrorsChecks(browser, base, check) {
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
+  check('wiki: the mask needs 100 pretending levels, an adult target and a speaking non-wizard',
+    /query_skill\("pretending", 1\) < 100\)[\s\S]{0,60}你拿着面具摸来摸去/.test(mask) &&
+    /query\("age"\) >= 60[\s\S]{0,80}你太老了，难以扮得像/.test(mask) &&
+    /! query_temp\("owner"\)\)[\s\S]{0,60}你现在并没有使用面具/.test(mask) &&
+    /wizardp\(who\)\)[\s\S]{0,60}你无法假扮巫师/.test(mask) &&
+    /! who->query\("can_speak"\)\)[\s\S]{0,60}好像太难了点/.test(mask));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -86,7 +92,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你的体力太低了。', '你的真气不够。', '你已经在运功中了。', '你的内功火候太浅。',
         '在这里不能攻击他人。', '你正在战斗中,无法专心干活!', '你要打开什么？', '你太累了，还是休息一会儿吧。',
         '你想攻击谁？', '这里没有这个人。', '你现在不需要用金创药。', '你必须先找一把剑才能练剑法。',
-        '没有这个玩家。', '你必须跟馆主领了这工作才能在这里干!', '那人警惕性好高，你难以下手。', '你还是专心拱猪吧！', '你想假装谁？'];
+        '没有这个玩家。', '你必须跟馆主领了这工作才能在这里干!', '那人警惕性好高，你难以下手。', '你还是专心拱猪吧！', '你想假装谁？',
+        '你拿着面具摸来摸去，就是不会使用。', '你太老了，难以扮得像。', '你现在并没有使用面具。', '你无法假扮巫师。',
+        '假扮「某人」？好像太难了点。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -100,7 +108,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['找一把剑', '你必须先找一把剑才能练剑法。'], ['没有这个玩家', '没有这个玩家。'],
         ['领了这工作', '你必须跟馆主领了这工作才能在这里干!'], ['警惕性', '那人警惕性好高，你难以下手。'],
         ['拱猪', '你还是专心拱猪吧！'], ['修为不够', '你的内功火候太浅。'], ['内力不够了', '你的内力不够。'],
-        ['假装', '你想假装谁？'],
+        ['假装', '你想假装谁？'], ['摸来摸去', '你拿着面具摸来摸去'],
+        ['太老', '你太老了，难以扮得像。'], ['并没有使用面具', '你现在并没有使用面具。'],
+        ['假扮巫师', '你无法假扮巫师。'], ['太难了点', '好像太难了点。'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
