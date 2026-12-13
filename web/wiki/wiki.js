@@ -8757,6 +8757,15 @@ function changesPage() {
       ['也许是缺乏实战经验，总是无法领会。', '武功／毒技的等级立方已经超过实战经验（<code>can_improve_skill</code>），书里的字都认识也涨不上去；原文会在中间带上书名。', '先去练功或做任务攒实战经验，见' + A('train', '修炼') + '、' + A('exp', '等级与经验') + '。'],
       ['你是个文盲，先学点文化(literate)吧。', '没学过 <code>literate</code>（识字）；所有读书都先查这一项。', '找师父学识字或读扫盲书，见' + A('scholar', '识字算术梵文') + '。'],
       ['你现在太累了，结果一行也没有看下去。', '扣精神时精神不够，运功回气也没成功（提示前会先试 <code>force/regenerate</code>）。', '先睡觉、打坐或吃药回精神，见' + A('heal', '恢复') + '。'],
+      ['你刚刚才练习过（如果你要连续练习，可以指明练习的次数）。', '同一秒内第二次输入 <code>practice</code>；连续练要在命令里带次数。', '用 <code>practice &lt;种类&gt; &lt;次数&gt;</code>（1–9999），见' + A('train', '修炼') + '。'],
+      ['你已经在战斗中了，学一点实战经验吧。', '战斗状态不能练招；<code>halt</code> 也不会立刻脱战。', '先摆脱对手，见' + A('fight', '打斗') + '。'],
+      ['你无法在这个地方安心练习。', '房间带 <code>no_learn</code> <b>或</b> <code>no_fight</code>；练习比读书更挑地方。', '换一间普通房间再练，见' + A('train', '修炼') + '。'],
+      ['练习次数必须大于1次，但不能超过9999次。', '次数写成 0、负数或 10000 以上；提示语说「大于1」，实际 1 次也放行。', '改成 1–9999，见' + A('train', '修炼') + '。'],
+      ['你只能练习用 enable 指定的特殊技能。', '<code>practice</code> 后面要写基本功夫种类（如 <code>sword</code>），而且这一种类已经 <code>enable</code> 了特殊武功。', '先 <code>enable sword &lt;剑法&gt;</code>，再练，见' + A('train', '修炼') + '。'],
+      ['你好像还没有学过这项技能吧？最好先去请教别人。', '这门特殊武功还是 0 级，练不了。', '先跟师父 <code>learn</code> 到 1 级以上，见' + A('learn', '收徒与请教') + '。'],
+      ['你对这方面的技能还是一窍不通，最好从先从基本学起。', '对应的基本功夫还是 0 级（没学过）。', '先把 <code>force</code>、<code>sword</code> 这类基本功夫学起来，见' + A('train', '修炼') + '。'],
+      ['你的基本功夫火候不够，难以继续提升这门特殊武功。', '基本功夫等级不高于特殊功夫（源码是 <code>skill_basic &lt;= skill</code> 就拦），想「青出于蓝」必须先补基本功夫；原文会带上两门功夫的名字。', '先练基本功夫或请教到更高，见' + A('train', '修炼') + '。'],
+      ['也许是缺乏实战经验，你的练习总没法进步。', '特殊武功的等级立方已经超过实战经验（<code>can_improve_skill</code>）。', '去练功或做任务攒实战经验，见' + A('train', '修炼') + '、' + A('exp', '等级与经验') + '。'],
       ['你要捡起什麽东西？', '<code>get</code> 后面没写东西；原文用的是「麽」，有些显示会写成「什么」。', '先 <code>look</code> 看地上有什么，再 <code>get &lt;id&gt;</code>，见' + A('weight', '负重与携带上限') + '。'],
       ['你附近没有这样东西。', '<code>get</code> 要捡的东西不在当前房间（活人也算「拿不起来」）。', '先 <code>look</code> 看清 id，或走到东西所在的房间，见' + A('find', '寻物') + '。'],
       ['这里没有这样东西。', '<code>get &lt;东西&gt; from &lt;容器&gt;</code> 时容器里没有这件东西，或容器 id 写错。', '先 <code>look &lt;容器&gt;</code>／<code>open</code> 看看里面，见' + A('gear', '装备') + '。'],
@@ -10107,6 +10116,15 @@ function changesPage() {
         '<li>每行精神消耗 <code>max(' + T.study.minCost + ', (书的 jing_cost×20 + 难度 − 悟性) ÷ 20)</code>，悟性越高越省。</li>' +
         '<li>一本书有 <code>skill/exp_required</code>（经验不够读不懂）、<code>skill/min_skill</code>、<code>skill/max_skill</code>（太浅了不再涨），还有 <code>skill/need</code> 要求先会别的功夫。</li>' +
         '<li>一次最多读 ' + T.study.maxRounds + ' 行，命令里的次数最多 ' + n(T.study.argMax) + '。</li>' +
+        '</ul>') +
+      section('练习：练招和「青出于蓝」', '<p>练习（<code>practice|lian</code>）不是学新招，而是把<b>已经 enable 的特殊武功</b>往上练。它有一条硬规定：<b>对应的基本功夫必须比特殊功夫等级高</b>，否则只会回「火候不够，难以继续提升」。所以想靠练招超过师父，得先把基本功夫练上去。</p>' +
+        '<ul class="plainlist">' +
+        '<li>格式 <code>practice &lt;技能种类&gt; &lt;次数&gt;</code>：种类写 <code>sword</code>、<code>force</code> 这类基本功夫，源码按 <code>enable</code> 的映射找到要练的特殊武功。次数 1–9999（提示语写「必须大于1次」，实际 1 次也能练）。</li>' +
+        '<li>每练一趟涨 <code>基本功夫÷5 + 1</code> 点熟练度；房间带 <code>practice_room</code>（练功房）时再 ×6/5（取整），如果身上挂着 <code>db_exp</code>（天灵丹药效）则直接 ×2。</li>' +
+        '<li>每一趟都要过这门武功自己的 <code>practice_skill()</code>：它负责扣气血／精神／内力、检查兵器类型（剑法要拿剑、拳脚要空手）。返回 0 就中断，剩下的次数交给 1 秒后自动续练的「托管」。</li>' +
+        '<li>托管（<code>pending/auto_lian</code>）会自己 <code>exert recover</code>／<code>regenerate</code>；内力低于 500 时还会吃护心丹并打坐，等恢复够了再接着练。</li>' +
+        '<li>战斗、忙乱、同 1 秒内重复输入都不能开始；房间带 <code>no_learn</code> <b>或</b> <code>no_fight</code> 都不行（这点和读书不同：读书只卡 <code>no_learn</code>／<code>no_study</code>，禁战斗的房间反而能读）。</li>' +
+        '<li>和别的路一样受「等级³÷' + T.limit.cubeDiv + ' 不超过实战经验」限制，练不动时回「也许是缺乏实战经验，你的练习总没法进步。」</li>' +
         '</ul>') +
       section('打坐练气：气血换内力', '<ul class="plainlist">' +
         '<li>坐下之前先看三件事：基本内功（<code>force</code>）至少 ' + T.neili.forceMin + ' 级；已经 <code>enable force &lt;内功&gt;</code>，而且这门内功也至少 ' + T.neili.enableMin + ' 级；当前精不低于上限的 ' + T.neili.jingPct + '%（不够会提示「精不够，无法控制内息的流动」）。</li>' +

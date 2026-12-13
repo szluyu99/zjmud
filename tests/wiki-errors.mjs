@@ -73,6 +73,19 @@ export async function wikiErrorsChecks(browser, base, check) {
     /accept_ansuan[\s\S]{0,120}那人警惕性好高/.test(shennpc) && /accept_touxi[\s\S]{0,120}那人警惕性好高/.test(shennpc));
   check('wiki: the pig rooms set pigging and practice refuses there',
     /set\("pigging", 1\)/.test(wproom) && /query\("pigging"\)[\s\S]{0,80}你还是专心拱猪吧/.test(practice));
+  check('wiki: practice needs enable, basic above special, and 1-9999 times',
+    /is_fighting\(\)[\s\S]{0,80}你已经在战斗中了，学一点实战经验吧/.test(practice) &&
+    /query_skill_mapped\(base_skname\)[\s\S]{0,60}你只能练习用 enable 指定的特殊技能/.test(practice) &&
+    /skill < 1\)[\s\S]{0,60}你好像还没有学过这项技能/.test(practice) &&
+    /skill_basic < 1\)[\s\S]{0,60}一窍不通/.test(practice) &&
+    /skill_basic <= skill\)[\s\S]{0,120}火候不够/.test(practice) &&
+    /times < 1 \|\| times > 9999[\s\S]{0,60}练习次数必须大于1次/.test(practice));
+  check('wiki: practice gain is basic/5+1 with practice_room and db_exp bonuses',
+    /tmpi = \(skill_basic \/ 5 \+ 1\)/.test(practice) && /practice_room/.test(practice) &&
+    /tmpi \*= 2/.test(practice) && /tmpi = tmpi\*6\/5/.test(practice));
+  check('wiki: practice refuses no_learn/no_fight rooms and auto-continues remaining uses',
+    /query\("no_learn"\) \|\| environment\(me\)->query\("no_fight"\)[\s\S]{0,60}你无法在这个地方安心练习/.test(practice) &&
+    /pending\/auto_lian/.test(practice) && /call_out\("auto_lian",1/.test(practice));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -120,7 +133,13 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你研读了一会儿，但是却发现你对这门技能的理解还太浅，结果毫无收获。',
         '也许是缺乏实战经验，总是无法领会。', '你是个文盲，先学点文化(literate)吧。',
         '你现在太累了，结果一行也没有看下去。', '你要捡起什麽东西？', '你附近没有这样东西。',
-        '这里没有这样东西。', '每次只能拿一样东西。', '你身上的东西实在是太多了，没法再拿东西了。'];
+        '这里没有这样东西。', '每次只能拿一样东西。', '你身上的东西实在是太多了，没法再拿东西了。',
+        '你刚刚才练习过（如果你要连续练习，可以指明练习的次数）。', '你已经在战斗中了，学一点实战经验吧。',
+        '你无法在这个地方安心练习。', '练习次数必须大于1次，但不能超过9999次。',
+        '你只能练习用 enable 指定的特殊技能。', '你好像还没有学过这项技能吧？最好先去请教别人。',
+        '你对这方面的技能还是一窍不通，最好从先从基本学起。',
+        '你的基本功夫火候不够，难以继续提升这门特殊武功。',
+        '也许是缺乏实战经验，你的练习总没法进步。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -145,6 +164,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['捡起', '你要捡起什麽东西？'], ['附近没有', '你附近没有这样东西。'],
         ['每次只能拿一样', '每次只能拿一样东西。'], ['东西实在是太多', '你身上的东西实在是太多了'],
         ['这里没有这样东西', '这里没有这样东西。'],
+        ['练习次数', '练习次数必须大于1次'], ['enable 指定', '你只能练习用 enable 指定的特殊技能。'],
+        ['一窍不通', '你对这方面的技能还是一窍不通'], ['练习总没法进步', '你的练习总没法进步。'],
+        ['练习过', '你刚刚才练习过'], ['安心练习', '你无法在这个地方安心练习。'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
@@ -181,6 +203,12 @@ export async function wikiErrorsChecks(browser, base, check) {
       const weightText = await page.locator('main').innerText();
       check('wiki: weight page explains the 20-item cap and wizard-only get all at ' + width,
         weightText.includes('20 件') && weightText.includes('MAX_ITEM_CARRIED') && weightText.includes('get all'));
+      await page.goto(base + 'wiki/?g=zjmud#/train');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const trainText = await page.locator('main').innerText();
+      check('wiki: train page explains practice, its gains and the basic-vs-special rule at ' + width,
+        trainText.includes('练习：练招和「青出于蓝」') && trainText.includes('基本功夫÷5 + 1') &&
+        trainText.includes('基本功夫必须比特殊功夫等级高') && trainText.includes('no_fight'));
     } finally { await ctx.close(); }
   }
 }
