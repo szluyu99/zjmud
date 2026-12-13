@@ -882,7 +882,7 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: wiki 车马页写清免票、讲价与坐骑限制',
       /段氏皇族/.test(mnTxt) && /higgling/.test(mnTxt) && /north\/south\/east\/west/.test(mnTxt) && /驭兽术/.test(mnTxt) && /ride ziliu ma/.test(mnTxt), '');
     check('zjmud: wiki 车马页写明 xia 的 delele_temp 拼写错误',
-      /delele_temp/.test(mnTxt) && /delete_temp/.test(mnTxt) && /人还挂着骑乘状态/.test(mnTxt) && /只能重连/.test(mnTxt), '');
+      /delele_temp/.test(mnTxt) && /delete_temp/.test(mnTxt) && /不影响下马/.test(mnTxt) && /你下什么下/.test(mnTxt), '');
     await ctxM.close();
   }
 
