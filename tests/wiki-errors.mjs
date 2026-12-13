@@ -26,6 +26,10 @@ export async function wikiErrorsChecks(browser, base, check) {
   const wproom = read('d/city/wproom.c');
   const practice = read('cmds/skill/practice.c');
   const learnc = read('cmds/skill/learn.c');
+  const eat = read('cmds/std/eat.c');
+  const drink = read('cmds/std/drink.c');
+  const usec = read('cmds/std/use.c');
+  const applyc = read('cmds/std/apply.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
   const getc = read('cmds/std/get.c');
@@ -99,6 +103,11 @@ export async function wikiErrorsChecks(browser, base, check) {
     /learned_points"\)\) < times[\s\S]{0,60}潜能不够学习这么多次/.test(learnc) &&
     /没有必要再单独学习" \+ to_chinese/.test(learnc) &&
     /你不散了" \+ to_chinese\(skill_name\)/.test(learnc));
+  check('wiki: eat/drink/use share the container search prompts',
+    /你要吃什么东西/.test(eat) && /翻遍了身上带的东西，也没找到想要的/.test(eat) &&
+    /你要抢劫啊/.test(eat) && /你要喝什么东西/.test(drink) && /你要使用什么东西/.test(usec));
+  check('wiki: apply/use refuse missing items and used-up items with their own wording',
+    /身上没有这样东西，附近也没有/.test(applyc) && /已经用完了/.test(applyc) && /怎么用/.test(applyc));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -158,7 +167,10 @@ export async function wikiErrorsChecks(browser, base, check) {
         '这项技能你恐怕必须找别人学了。', '这项技能你的程度已经不输你师父了。',
         '某某皱了皱眉头，不禁想起你过去的叛师经历。', '依你目前的能力，没有办法学习这种技能。',
         '你的潜能不够学习这么多次了。', '你现在没有必要再单独学习某某了。',
-        '你不散了某某，怎么学习这门内功？'];
+        '你不散了某某，怎么学习这门内功？',
+        '你要吃什么东西？', '你要喝什么东西？', '你要使用什么东西？',
+        '你翻遍了身上带的东西，也没找到想要的。', '你身上没有这样容具，附近也没有。', '你要抢劫啊？',
+        '某某里面什么都没有啊。', '你身上没有这样东西，附近也没有。', '某某已经用完了。', '怎么用某某？'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -190,6 +202,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['弄醒', '你得先把'], ['找别人学', '必须找别人学了。'], ['不输你师父', '已经不输你师父了。'],
         ['叛师', '叛师经历。'], ['没有办法学习', '依你目前的能力'], ['潜能不够学习', '你的潜能不够学习这么多次了。'],
         ['没有必要再单独学习', '你现在没有必要再单独学习'], ['怎么学习', '你不散了某某，怎么学习这门内功？'],
+        ['吃什么东西', '你要吃什么东西？'], ['喝什么东西', '你要喝什么东西？'], ['使用什么东西', '你要使用什么东西？'],
+        ['翻遍了身上', '你翻遍了身上带的东西'], ['抢劫', '你要抢劫啊？'], ['里面什么都没有', '某某里面什么都没有啊。'],
+        ['附近也没有', '你身上没有这样东西，附近也没有。'], ['已经用完了', '某某已经用完了。'], ['怎么用', '怎么用某某？'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
