@@ -8705,7 +8705,7 @@ function changesPage() {
       '<tr><td><code>whisper &lt;id&gt; 内容</code></td><td><b>同一间屋</b>，人和 NPC 都行</td><td>旁人只看到「某某在某某耳边小声地说了些话」</td></tr>' +
       '<tr><td><code>say 内容</code>（输入 <code>&#39;</code> 或单引号也行）</td><td>同一间屋</td><td>不写内容就是「你自言自语不知道在说些什么」</td></tr>' +
       '</tbody></table></div>' +
-      '<p class="muted">tell 还有两个软钉子：同一对象 <b>' + C.tellBurst + '</b> 条以上且间隔不到 <b>' + C.tellBurstWin + ' 秒</b>会给自己打上 <code>chblk_tell</code>；对方发呆超过 <b>' + C.tellIdleWarn + ' 秒</b>会提醒「恐怕不会马上回答你」。对方正在编辑器里则会提示「对方好像正在编辑档案」。</p>');
+      '<p class="muted">tell 源码里留了一段防刷屏：非巫师每发一条就把 <code>tell_msg_cnt</code> 加 1，超过 5 条时检查「距 <code>tell_time</code> 不到 2 秒」就给自己打 <code>chblk_tell</code>（禁 tell 300 秒）。但 <code>tell_time</code> 在全库<b>没有任何地方赋值</b>，这个判断永远为假，计数每到第 6 条就被清零，所以 <code>chblk_tell</code> 实际上永远设不上，「喉咙嘶哑」是死代码。另外对方发呆超过 <b>' + C.tellIdleWarn + ' 秒</b>会提醒「恐怕不会马上回答你」，对方正在编辑器里则直接回「对方好像正在编辑档案」。</p>');
 
     h += section('表情动作：`chat* hi`', '<ul class="plainlist">' +
       '<li>频道里带动作：<code>chat* hi</code>；房间里：<code>emote hi</code> / <code>hi</code>。<code>semote</code> 列动作表。</li>' +

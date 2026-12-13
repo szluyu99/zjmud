@@ -2253,7 +2253,7 @@ async function zjmudExtras(page, ctx) {
       cOk && cRows >= 10 && /【闲聊】/.test(cTxt) && /tune chat/.test(cTxt) && /一句话说这么长/.test(cTxt) &&
       /300\+random\(200\)/.test(cTxt) && /help\/channels/.test(cTxt) && /chat\* hi/.test(cTxt) && !cErr.length, 'rows=' + cRows);
     check('zjmud: wiki 聊天页写清私聊三种与封闭设置',
-      /whisper/.test(cTxt) && /jam_talk/.test(cTxt) && /chblk_tell/.test(cTxt) && /no_emote/.test(cTxt) && /couple\/id/.test(cTxt), '');
+      /whisper/.test(cTxt) && /jam_talk/.test(cTxt) && /chblk_tell/.test(cTxt) && /没有任何地方赋值/.test(cTxt) && /死代码/.test(cTxt) && /no_emote/.test(cTxt) && /couple\/id/.test(cTxt), '');
     check('zjmud: wiki 聊天页写清 who 与 finger 的真实行为',
       /谁在线：who 与 finger/.test(cTxt) && /从低到高/.test(cTxt) && /都不生效/.test(cTxt) && /50 精神/.test(cTxt) &&
       /15 精神/.test(cTxt) && /finger -m/.test(cTxt) && /fingerd\.c/.test(cTxt), '');
