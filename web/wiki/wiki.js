@@ -8581,6 +8581,16 @@ function changesPage() {
     const q = $('#' + qId), body = $('#' + bodyId), cnt = $('#' + cntId);
     if (!q || !body) return;
     const rows = [...body.querySelectorAll('tr[data-s]')];
+    const table = body.closest('table'), box = (table && table.closest('.tw')) || table || body;
+    let empty = q._wikiEmpty;
+    if (!empty) {
+      empty = document.createElement('p');
+      empty.className = 'muted noresult';
+      empty.textContent = '没有匹配的条目，换个关键词试试。';
+      empty.hidden = true;
+      box.insertAdjacentElement('afterend', empty);
+      q._wikiEmpty = empty;
+    }
     const run = () => {
       const s = q.value.trim().toLowerCase();
       let n = 0;
@@ -8590,6 +8600,7 @@ function changesPage() {
         if (on) n++;
       }
       if (cnt) cnt.textContent = String(n);
+      empty.hidden = n !== 0;
     };
     q.addEventListener('input', run);
     run();

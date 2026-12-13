@@ -57,8 +57,19 @@ export async function wikiErrorsChecks(browser, base, check) {
         check('wiki: every visible row contains 「' + q + '」 at ' + width,
           rows.every((r) => r.includes(q)), rows);
       }
+      await page.fill('#errors-q', '不存在的词xyz');
+      await page.waitForTimeout(120);
+      const emptyState = await page.evaluate(() => ({
+        count: document.querySelector('#errors-count')?.textContent,
+        visible: [...document.querySelectorAll('#errors-body tr[data-s]')].filter((tr) => !tr.hidden).length,
+        note: [...document.querySelectorAll('main p.noresult')].filter((p) => !p.hidden).map((p) => p.textContent).join('|'),
+      }));
+      check('wiki: a search with no match explains the empty result at ' + width,
+        emptyState.count === '0' && emptyState.visible === 0 && /没有匹配的条目/.test(emptyState.note), emptyState);
       await page.fill('#errors-q', '');
       await page.waitForTimeout(120);
+      check('wiki: clearing the search hides the empty-result note at ' + width,
+        await page.evaluate(() => [...document.querySelectorAll('main p.noresult')].every((p) => p.hidden)));
       check('wiki: clearing the search restores every row at ' + width,
         Number(await page.locator('#errors-count').innerText()) === total);
       check('wiki: errors page has no page errors or horizontal overflow at ' + width,
