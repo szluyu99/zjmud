@@ -2978,8 +2978,8 @@
         '<li>付钱后输入 <code>choose</code>，按提示依次输入：类型（21 选 1：' + types + '）、性别（1 雄／0 雌）、英文 id、中文名、描述。</li></ul>') +
       section('取名和 id 的规矩', '<ul class="plainlist">' +
         '<li>英文 id：3–20 位小写英文字母（源码允许空格，随后会换成下划线），不能和在线玩家 id、<code>guest</code>／<code>new</code> 或已有存档同名。</li>' +
-        '<li>中文名：2–6 个中文字（最多 12 字节），可以带 <code>$YEL$</code> 这类颜色码；判定前会先把颜色码去掉再查重名。</li>' +
-        '<li>描述最长 60 字节；名字和描述都过 <code>NAME_D->invalid_new_name()</code> 的违规词检查。</li></ul>') +
+        '<li>中文名：<b>2–8 个字符</b>（这个构建 <code>strlen</code> 按字符算，汉字算 1 个；颜色码先去掉再算）。本段 <code>check_legal_name(arg,12)</code> 放到 12，但随后 <code>NAME_D->invalid_new_name()</code> 又以 8 为上限把更长的名字打回；报错文案写的「1 到 6 个中文字」是旧字节算法，不要按字面理解。</li>' +
+        '<li>描述：<b>2–60 个字符</b>；名字和描述都过 <code>NAME_D->invalid_new_name()</code> 的违规词检查。</li></ul>') +
       section('生成什么、笛子的问题', '<ul class="plainlist">' +
         '<li>商人以 <code>clone/npc/magic-beast.c</code> 为模板，替换名字、id、性别、单位、描述和主人，写成 <code>/data/beast/&lt;你的id&gt;-beast.c</code>，并记下 <code>can_whistle/&lt;id&gt;</code>。</li>' +
         '<li><b>源码 bug</b>：之后 <code>new("/clone/misc/huanshou_di")</code>——这个文件不存在，目录里只有 <code>/clone/misc/huanshou_shao.c</code>（幻兽之哨）。驱动会记一条运行错误（玩家端看不到），自动发道具和「可以使用幻兽笛」那句提示都不会执行；但 <code>can_whistle</code> 和兽的存档在这之前已经写好，召唤不受影响。</li>' +
@@ -4782,7 +4782,7 @@
     h += section('四个世家：改姓、改落点，但不自动入门', '<div class="tw"><table class="verify"><thead><tr><th>投胎写什么</th><th>落点</th><th>姓氏</th><th>备注</th></tr></thead><tbody>' +
       fams.map(([name, room, area, surname, note]) => '<tr><td><code>' + name + '</code></td><td>' + area + '·' + roomLink(room) + ' ' + goBtn(room, '去') + '</td><td><b>' + surname + '</b></td><td>' + note + '</td></tr>').join('') +
       '</tbody></table></div>' +
-      '<p class="muted">选世家会把你的姓改成对应姓氏，并可能改名：<code>born 欧阳世家 名字</code> 可指定新名字，名字按源码长度要 <b>4–8</b>（<code>strlen</code> 字节，中文大约 2–4 个字）、必须是中文，重名会被拒。世家只给落点、姓氏和 <code>born_family</code> 标记，<b>不会自动把你收进门派</b>，入门仍要正常拜师。</p>');
+      '<p class="muted">选世家会把你的姓改成对应姓氏，并可能改名：<code>born 欧阳世家 名字</code> 可指定新名字。名字长度实际是 <b>2–4 个汉字</b>：<code>logind.c</code> 调 <code>check_legal_name(name, 8)</code>，里面用 <code>strlen(name) &gt; maxlen/2</code>，而这个构建的 <code>strlen</code> 按字符算（一个汉字算 1 个）。必须是中文，重名会被拒。世家只给落点、姓氏和 <code>born_family</code> 标记，<b>不会自动把你收进门派</b>，入门仍要正常拜师。</p>');
 
     h += section('投胎时抽的天赋技能', '<p><code>born</code> 最后会调用 <code>UPDATE_D->born_player()</code>，从 <code>/kungfu/special/</code> 里随机抽一项天赋技能：</p>' +
       '<ul class="plainlist">' +
@@ -8620,7 +8620,7 @@ function changesPage() {
       '</tbody></table>');
 
     h += section('绰号、展示与发呆', '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>规则</th></tr></thead><tbody>' +
-      '<tr><td><code>nick 内容</code></td><td>给自己起绰号，可见部分最多 <b>' + S.nickMax + '</b> 字节（约 ' + Math.floor(S.nickMax/2) + ' 个汉字）；支持 <code>$RED$</code> 这类颜色宏（源码里至少 ' + S.nickColorMacros + ' 种）；<code>nick none</code> 取消</td></tr>' +
+      '<tr><td><code>nick 内容</code></td><td>给自己起绰号，可见部分最多 <b>' + S.nickMax + '</b> 个字（一个汉字算 1 个；本机实测 10 个汉字通过、11 个被拒）；支持 <code>$RED$</code> 这类颜色宏（源码里至少 ' + S.nickColorMacros + ' 种）；<code>nick none</code> 取消</td></tr>' +
       '<tr><td><code>showitem</code></td><td>向全服展示一件东西，需要 <b>' + (S.showExp / 10000) + ' 万经验</b>，两次之间隔 ' + S.showCd + ' 秒</td></tr>' +
       '<tr><td><code>idle &lt;玩家&gt; [次数]</code></td><td>发呆神功：要学过 <code>idle-force</code> 且至少 <b>' + S.idleSkillMin + '</b> 级；不到 <b>' + S.idleFarMin + '</b> 级只能对同一间屋的人用；每次扣 <b>' + S.idleJing + '×次数</b> 精神与同等潜能，冷却 ' + S.idleCd + ' 秒。对方会先经过一轮判定（经验与 idle-force 等级），没通过就「没有任何效果」。发呆 1,200 秒被系统踢下线的规则见<a href="#/logout">退出、断线与发呆</a></td></tr>' +
       '</tbody></table></div>');
@@ -9991,12 +9991,12 @@ function changesPage() {
       section('江湖称号：花钱自己设', '<table class="verify"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +
         '<tr><td>手续费</td><td>' + gold + ' 两黄金（' + Number(W.fee).toLocaleString('en-US') + ' 文，直接从<b>钱庄存款</b>扣）</td></tr>' +
         '<tr><td>确认</td><td>第一次只提示要收钱，<b>再打一次同样的命令</b>才真的扣</td></tr>' +
-        '<tr><td>能写多长</td><td>可见部分最多 <b>' + W.titleMax + ' 字节</b>（`strlen` 按字节算，一个汉字 2 字节，约 ' + Math.floor(W.titleMax/2) + ' 个汉字）；颜色代码换成控制符后不计入这 ' + W.titleMax + ' 字节，但替换后的整串不能超过 <b>100 字节</b></td></tr>' +
+        '<tr><td>能写多长</td><td>可见部分最多 <b>' + W.titleMax + ' 个字</b>（这个构建的 <code>strlen</code> 按字符算，一个汉字算 1 个；见绰号那条的实测）；颜色代码换成控制符后不计入这 ' + W.titleMax + ' 个字，但替换后的整串不能超过 <b>100 个字符</b></td></tr>' +
         '<tr><td>改一次能管多久</td><td>交一次钱，之后 ' + W.freeMinutes + ' 分钟内随便改不再收费</td></tr>' +
         '<tr><td>命令</td><td><code>title &lt;称号&gt;</code>；不打参数就显示现在的称号</td></tr>' +
         '</tbody></table><p class="muted">称号可以用颜色代码（见下表）。存款不够时提示「你钱庄的存款不够」。</p>') +
       section('绰号：免费，但要短', '<table class="verify"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +
-        '<tr><td>能写多长</td><td>可见部分最多 <b>' + W.nickMax + ' 字节</b>（约 ' + Math.floor(W.nickMax/2) + ' 个汉字；颜色代码换成控制符后不计入这 ' + W.nickMax + ' 字节），原始输入整串不能超过 <b>80 字节</b></td></tr>' +
+        '<tr><td>能写多长</td><td>可见部分最多 <b>' + W.nickMax + ' 个字</b>（<code>strlen</code> 按字符算，一个汉字算 1 个：本机实测 10 个汉字通过、11 个被拒；颜色代码换成控制符后不计入这 ' + W.nickMax + ' 个字），原始输入整串不能超过 <b>80 个字符</b></td></tr>' +
         '<tr><td>费用</td><td>不要钱</td></tr>' +
         '<tr><td>命令</td><td><code>nick &lt;绰号&gt;</code>；<code>nick none</code> 取消</td></tr>' +
         '</tbody></table>') +

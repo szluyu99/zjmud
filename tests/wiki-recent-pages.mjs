@@ -319,7 +319,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /出生与投胎/.test(birthTxt) && /世外桃源/.test(birthTxt) && /光明磊落/.test(birthTxt) && /韦小宝/.test(birthTxt) &&
       /washto 臂力 悟性 根骨 身法/.test(birthTxt) && /13–30/.test(birthTxt) && /和必须 80/.test(birthTxt) &&
       /十四处普通出生地/.test(birthTxt) && /两广人氏/.test(birthTxt) && /欧阳世家/.test(birthTxt) && /慕容世家/.test(birthTxt) &&
-      /4–8/.test(birthTxt) && /born_player/.test(birthTxt) && /youth/.test(birthTxt) && /ghost/.test(birthTxt),
+      /2–4 个汉字/.test(birthTxt) && /born_player/.test(birthTxt) && /youth/.test(birthTxt) && /ghost/.test(birthTxt),
     birthTxt.slice(0, 340));
   const startBirth = await open('/start');
   check('zjmud: 新手指引不再假定出生在扬州，链到出生投胎页',
@@ -533,7 +533,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const bstTxt = await open('/beast');
   check('zjmud: 魔幻兽页写清定制、成长与半成品',
     /魔幻兽/.test(bstTxt) && /100 两黄金/.test(bstTxt) && /1,000,000 文/.test(bstTxt) && /驭兽术 ≥30/.test(bstTxt) && /21 选 1/.test(bstTxt) &&
-      /can_whistle/.test(bstTxt) && /\/data\/beast/.test(bstTxt) && /huanshou_di/.test(bstTxt) && /huanshou_shao/.test(bstTxt) && /其实不需要任何哨子/.test(bstTxt) && /whistle testma/.test(bstTxt) &&
+      /can_whistle/.test(bstTxt) && /\/data\/beast/.test(bstTxt) && /huanshou_di/.test(bstTxt) && /huanshou_shao/.test(bstTxt) && /其实不需要任何哨子/.test(bstTxt) && /whistle testma/.test(bstTxt) && /2–8 个字符/.test(bstTxt) && /2–60 个字符/.test(bstTxt) &&
       /36,000/.test(bstTxt) && /396,000/.test(bstTxt) && /432,000/.test(bstTxt) && /upgrade/.test(bstTxt) && /−100/.test(bstTxt) && /8,000/.test(bstTxt) &&
       /teach/.test(bstTxt) && /whistle/.test(bstTxt) && /shape/.test(bstTxt) && /modify/.test(bstTxt) && /一个都没有定义/.test(bstTxt) && /完全(?:不校验|被跳过)/.test(bstTxt) && /receive_change/.test(bstTxt) && /rideto/.test(bstTxt) && /8 倍/.test(bstTxt) &&
       /#\/mount/.test(await pg.content()),
