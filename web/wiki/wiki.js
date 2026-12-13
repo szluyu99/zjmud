@@ -6489,10 +6489,10 @@ function changesPage() {
     h += section('一句话版',
       '<table class="verify"><tbody>' +
       '<tr><td class="n">坐车</td><td>进任意<b>马厩</b>，看牌子（<code>paizi</code>）知道能去哪、多少钱，然后 <code>goto 地点id</code>，比如 <code>goto beijing</code></td></tr>' +
-      '<tr><td class="n">骑兽</td><td><code>ride 马</code> / <code>qi 马</code> 骑上，<code>xia</code> 下来；只能骑带 <code>ridable</code> 的活物</td></tr>' +
+      '<tr><td class="n">骑兽</td><td><code>ride 马</code> / <code>qi 马</code> 骑上，<code>xia</code> 下来（<b>有 bug，下来后状态清不掉</b>，见下文）；只能骑带 <code>ridable</code> 的活物</td></tr>' +
       '<tr><td class="n">驯兽</td><td>驭兽术 ≥ 10 级时 <code>train 野兽</code>，成功后它认你当主人，名字里带「马驴骡驼牛象狮虎豹鹿鲨雕」之一的会变成可骑</td></tr>' +
       '<tr><td class="n">带人</td><td>你驯服的跟班（非玩家、由 <code>come</code> 跟着你）会和你一起上车，2 秒后一起到</td></tr>' +
-      '<tr><td class="n">实测</td><td><code>goto /d/city/majiu</code> 进屋就看见白龙马、血色马、青云马和马夫，墙上挂着【牌子】；<code>ride ziliu ma</code> 能直接骑上（<code>ride ma</code> 会先撞上马夫，因为马夫的 id 就是 <code>ma</code>），<code>xia</code> 提示「你从青云马上飞身跳下。」；<code>goto beijing</code> 上车 2 秒后「你到了北京，下了车。」</td></tr>' +
+      '<tr><td class="n">实测</td><td><code>goto /d/city/majiu</code> 进屋就看见白龙马、血色马、青云马和马夫，墙上挂着【牌子】；<code>ride ziliu ma</code> 能直接骑上（<code>ride ma</code> 会先撞上马夫，因为马夫的 id 就是 <code>ma</code>），<code>xia</code> 提示「你从青云马上飞身跳下。」但之后人物仍被当成骑着（源码拼写错误）；<code>goto beijing</code> 上车 2 秒后「你到了北京，下了车。」</td></tr>' +
       '</tbody></table>');
 
     const placeOf = {};
@@ -6536,6 +6536,7 @@ function changesPage() {
       '<tr><td class="n">骑上去</td><td>它的重量被改成 ' + R.weight + '，进你的背包，提示「你飞身跃上<马>，身手很是矫捷。」</td></tr>' +
       '<tr><td class="n">太重了</td><td>你背的东西太多、它进不了背包：「你身上带的东西太重了，无法骑到<马>身上去。」</td></tr>' +
       '<tr><td class="n">只能走八个方向</td><td>骑着的时候 <code>' + G.rideDirs.join('/') + '</code> 之外的方向一律「这个方向没法骑在座骑上过去」——进门、上楼、钻洞这类出口都得先 <code>xia</code></td></tr>' +
+      '<tr><td class="n">下来的 bug</td><td><code>unride</code>（<code>xia</code>）在 <code>ob-&gt;move()</code> 之后调用 <code>ob-&gt;delele_temp("is_rided_by")</code>——把 <code>delete_temp</code> 拼成了 <code>delele_temp</code>，全库没有这个函数。于是会先看到「你从<马>上飞身跳下」、马也回到地上，但后面报错，<code>me-&gt;delete_temp("is_riding")</code> 根本执行不到。<b>结果是人还挂着骑乘状态</b>：不能再骑别的、只能走八个方向、<code>look</code> 还显示「正骑在<马>上」。临时变量存在时只能重连（再登录会重建角色对象）才清掉。</td></tr>' +
       '</tbody></table>');
 
     h += section('驯兽：把野的变成你的',
@@ -6596,7 +6597,7 @@ function changesPage() {
         '<li><code>ansuan</code> 在出手前就检查目标的 <code>guarded</code>：只要附近有守卫，直接回「X附近有帮手，不方便下手暗算」，根本不会扑过去。</li>' +
         '<li><code>touxi</code> 没有这道预检；但偷袭会 <code>kill_ob</code>，开打后守卫仍按守人规则加入。</li>' +
         '<li>所以守人是防隔房间暗算最直接的办法；守物是防人顺手拿走地上东西；守路用来堵逃跑路线或拦路。侠客岛雇来的帮手也是用这套守人规则，见<a href="#/hire">侠客岛雇帮手</a>。</li></ul>' +
-        '<p class="muted">出处：<code>cmds/std/guard.c</code>、<code>feature/attack.c</code>（守卫加入与「不能杀你要保护的人」）、<code>feature/damage.c</code>（守物／守路每跳耗精）、<code>feature/move.c</code>（移动解除）、<code>cmds/std/go.c</code>（守路判定）、<code>cmds/std/get.c</code>／<code>eat.c</code>／<code>drink.c</code>／<code>apply.c</code>／<code>use.c</code>／<code>ride.c</code>、<code>adm/daemons/questd.c</code>（<code>no_guard</code>）。</p>');
+        '<p class="muted">出处：<code>cmds/std/guard.c</code>、<code>feature/attack.c</code>（守卫加入与「不能杀你要保护的人」）、<code>feature/damage.c</code>（守物／守路每跳耗精）、<code>feature/move.c</code>（移动解除）、<code>cmds/std/go.c</code>（守路判定）、<code>cmds/std/get.c</code>／<code>eat.c</code>／<code>drink.c</code>／<code>apply.c</code>／<code>use.c</code>／<code>ride.c</code>／<code>unride.c</code>（<code>delele_temp</code> 拼写错误）、<code>adm/daemons/questd.c</code>（<code>no_guard</code>）。</p>');
   }
 
   function fightPage() {
