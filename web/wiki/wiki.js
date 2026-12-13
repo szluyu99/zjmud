@@ -8632,10 +8632,16 @@ function changesPage() {
       ]],
     ];
     const n = groups.reduce((a, [, rows]) => a + rows.length, 0);
+    const cmdIds = new Set((D.cmd || []).map((c) => c.id));
+    const cmdCell = (c) => {
+      let id = c.split(' ')[0].split('/')[0];
+      if (id === 'i') id = 'inventory';
+      return cmdIds.has(id) ? '<a href="#/cmd/' + encodeURIComponent(id) + '"><code>' + c + '</code></a>' : '<code>' + c + '</code>';
+    };
     return '<h2>常用命令卡</h2>' +
-      '<div class="muted">第一次玩先记这 ' + n + ' 条就够走路、看东西、说话、打架和设置。例子里的 <code>/</code> 表示两种写法任选；完整 ' + ((D.cmd || []).length) + ' 条见<a href="#/cmd">指令手册</a>。点命令名可以看源码里的正式用法。</div>' +
+      '<div class="muted">第一次玩先记这 ' + n + ' 条就够走路、看东西、说话、打架和设置。例子里的 <code>/</code> 表示两种写法任选；完整 ' + ((D.cmd || []).length) + ' 条见<a href="#/cmd">指令手册</a>。有手册条目的命令名可以点进去看源码用法。</div>' +
       groups.map(([g, rows]) => section(g, '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>干什么</th><th>例子</th></tr></thead><tbody>' +
-        rows.map(([c, d, ex]) => '<tr><td><a href="#/cmd/' + encodeURIComponent(c.split(' ')[0].split('/')[0]) + '"><code>' + c + '</code></a></td><td>' + d + '</td><td><code>' + ex + '</code></td></tr>').join('') +
+        rows.map(([c, d, ex]) => '<tr><td>' + cmdCell(c) + '</td><td>' + d + '</td><td><code>' + ex + '</code></td></tr>').join('') +
         '</tbody></table></div>')).join('') +
       section('记不住怎么办', '<p><code>help</code> 看帮助目录；<a href="#/errors">常见提示对照</a>按报错原文查下一步；<a href="#/faq">常见问题</a>搜症状。</p>');
   }
