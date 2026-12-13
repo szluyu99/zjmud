@@ -25,6 +25,7 @@ export async function wikiErrorsChecks(browser, base, check) {
   const shennpc = read('kungfu/class/generate/shennpc.c');
   const wproom = read('d/city/wproom.c');
   const practice = read('cmds/skill/practice.c');
+  const learnc = read('cmds/skill/learn.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
   const getc = read('cmds/std/get.c');
@@ -86,6 +87,18 @@ export async function wikiErrorsChecks(browser, base, check) {
   check('wiki: practice refuses no_learn/no_fight rooms and auto-continues remaining uses',
     /query\("no_learn"\) \|\| environment\(me\)->query\("no_fight"\)[\s\S]{0,60}你无法在这个地方安心练习/.test(practice) &&
     /pending\/auto_lian/.test(practice) && /call_out\("auto_lian",1/.test(practice));
+  check('wiki: learn checks the teacher, skill level and betrayer penalty with distinct prompts',
+    /t == me->query_temp\("time\/learn"\)[\s\S]{0,80}你刚刚才学习过/.test(learnc) &&
+    /is_fighting\(\)[\s\S]{0,60}临阵磨枪/.test(learnc) &&
+    /present\(teacher, environment\(me\)\)[\s\S]{0,80}你要向谁求教/.test(learnc) &&
+    /! living\(ob\)[\s\S]{0,60}弄醒/.test(learnc) &&
+    /! master_skill = ob->query_skill\(skill, 1\)[\s\S]{0,60}必须找别人学了/.test(learnc) &&
+    /my_skill >= master_skill[\s\S]{0,60}已经不输你师父了/.test(learnc) &&
+    /betrayer\/times"\) \* 2[\s\S]{0,80}叛师经历/.test(learnc));
+  check('wiki: learn gates on potential, sub-skills and force compatibility',
+    /learned_points"\)\) < times[\s\S]{0,60}潜能不够学习这么多次/.test(learnc) &&
+    /没有必要再单独学习" \+ to_chinese/.test(learnc) &&
+    /你不散了" \+ to_chinese\(skill_name\)/.test(learnc));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -139,7 +152,13 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你只能练习用 enable 指定的特殊技能。', '你好像还没有学过这项技能吧？最好先去请教别人。',
         '你对这方面的技能还是一窍不通，最好从先从基本学起。',
         '你的基本功夫火候不够，难以继续提升这门特殊武功。',
-        '也许是缺乏实战经验，你的练习总没法进步。'];
+        '也许是缺乏实战经验，你的练习总没法进步。',
+        '你刚刚才学习过（如果你要连续学习，可以指明学习的次数）。', '学习次数最少一次，最多也不能超过一万次。',
+        '临阵磨枪？来不及啦。', '你要向谁求教？', '嗯....你得先把某某弄醒再说。',
+        '这项技能你恐怕必须找别人学了。', '这项技能你的程度已经不输你师父了。',
+        '某某皱了皱眉头，不禁想起你过去的叛师经历。', '依你目前的能力，没有办法学习这种技能。',
+        '你的潜能不够学习这么多次了。', '你现在没有必要再单独学习某某了。',
+        '你不散了某某，怎么学习这门内功？'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -167,6 +186,10 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['练习次数', '练习次数必须大于1次'], ['enable 指定', '你只能练习用 enable 指定的特殊技能。'],
         ['一窍不通', '你对这方面的技能还是一窍不通'], ['练习总没法进步', '你的练习总没法进步。'],
         ['练习过', '你刚刚才练习过'], ['安心练习', '你无法在这个地方安心练习。'],
+        ['学习次数', '学习次数最少一次'], ['临阵磨枪', '临阵磨枪？来不及啦。'], ['向谁求教', '你要向谁求教？'],
+        ['弄醒', '你得先把'], ['找别人学', '必须找别人学了。'], ['不输你师父', '已经不输你师父了。'],
+        ['叛师', '叛师经历。'], ['没有办法学习', '依你目前的能力'], ['潜能不够学习', '你的潜能不够学习这么多次了。'],
+        ['没有必要再单独学习', '你现在没有必要再单独学习'], ['怎么学习', '你不散了某某，怎么学习这门内功？'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
