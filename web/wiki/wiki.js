@@ -6899,6 +6899,12 @@ function changesPage() {
   // 源码里写了、但世界里接不上的功能。每条都在本机 grep 过，没有入口才写进来。
   const DEAD = [
     {
+      t: '少林寒潭的辟水灵珠',
+      f: 'd/shaolin/bagua.c、hantan1.c',
+      w: '八卦阵阵心 <code>enter tan</code> 要求身上有 id 为 <code>pishui zhu</code> 的辟水灵珠，但全库没有任何物品定义这个 id；寒潭和 hantan1–3 这条线没有玩家入口。',
+      go: ['secret', '隐藏入口'],
+    },
+    {
       t: '张天师的开光',
       f: 'd/item/npc/zhang.c',
       w: '铸造出来的装备想「保存并召唤」必须找他开光，但全库没有任何房间 clone 这个 NPC，也没人写他的坐标。',

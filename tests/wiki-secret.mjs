@@ -49,6 +49,11 @@ export async function wikiSecretChecks(browser, base, check) {
         text.includes('掉进少林僧监之后') && text.includes('约 2 分钟') && text.includes('少林广场'));
       check('wiki: secret page has no page errors or horizontal overflow at ' + width,
         errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
+      await page.goto(base + 'wiki/?g=zjmud#/dead');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const deadText = await page.locator('main').innerText();
+      check('wiki: the dead-features page lists the unreachable cold pool at ' + width,
+        deadText.includes('少林寒潭的辟水灵珠') && deadText.includes('pishui zhu'));
     } finally { await ctx.close(); }
   }
 }
