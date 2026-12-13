@@ -6878,6 +6878,12 @@ function changesPage() {
       go: ['forge', '铸造页'],
     },
     {
+      t: '普通宠物系统',
+      f: 'clone/npc/pet.c、clone/npc/pet.h',
+      w: '模板写了认主、召唤和死亡处理，但全库没有任何房间、命令或 NPC 加载它；正常游戏里能养的只有<a href="#/beast">魔幻兽</a>。',
+      go: ['beast', '魔幻兽'],
+    },
+    {
       t: '玩家自己盖房子',
       f: 'cmds/usr/crroom.c、edroom.c、delroom.c、closeroom.c',
       w: '这四条指令只对带 <code>price_build</code> 或 <code>owner_build</code> 的房间生效，而全库没有任何一间房设过这两个键，所以建出来的 <code>data/home/…</code> 目录永远用不上。',
