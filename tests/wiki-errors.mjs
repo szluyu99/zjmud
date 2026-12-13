@@ -25,6 +25,7 @@ export async function wikiErrorsChecks(browser, base, check) {
   const shennpc = read('kungfu/class/generate/shennpc.c');
   const wproom = read('d/city/wproom.c');
   const practice = read('cmds/skill/practice.c');
+  const mask = read('clone/misc/mask.c');
   check('wiki: weapon practice requires the matching weapon type',
     /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
   check('wiki: unarmed practice refuses a held weapon',
@@ -69,6 +70,9 @@ export async function wikiErrorsChecks(browser, base, check) {
     /accept_ansuan[\s\S]{0,120}那人警惕性好高/.test(shennpc) && /accept_touxi[\s\S]{0,120}那人警惕性好高/.test(shennpc));
   check('wiki: the pig rooms set pigging and practice refuses there',
     /set\("pigging", 1\)/.test(wproom) && /query\("pigging"\)[\s\S]{0,80}你还是专心拱猪吧/.test(practice));
+  check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
+    /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
+    /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -82,7 +86,7 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你的体力太低了。', '你的真气不够。', '你已经在运功中了。', '你的内功火候太浅。',
         '在这里不能攻击他人。', '你正在战斗中,无法专心干活!', '你要打开什么？', '你太累了，还是休息一会儿吧。',
         '你想攻击谁？', '这里没有这个人。', '你现在不需要用金创药。', '你必须先找一把剑才能练剑法。',
-        '没有这个玩家。', '你必须跟馆主领了这工作才能在这里干!', '那人警惕性好高，你难以下手。', '你还是专心拱猪吧！'];
+        '没有这个玩家。', '你必须跟馆主领了这工作才能在这里干!', '那人警惕性好高，你难以下手。', '你还是专心拱猪吧！', '你想假装谁？'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -96,6 +100,7 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['找一把剑', '你必须先找一把剑才能练剑法。'], ['没有这个玩家', '没有这个玩家。'],
         ['领了这工作', '你必须跟馆主领了这工作才能在这里干!'], ['警惕性', '那人警惕性好高，你难以下手。'],
         ['拱猪', '你还是专心拱猪吧！'], ['修为不够', '你的内功火候太浅。'], ['内力不够了', '你的内力不够。'],
+        ['假装', '你想假装谁？'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
