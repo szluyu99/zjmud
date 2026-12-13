@@ -168,6 +168,9 @@ export async function wikiErrorsChecks(browser, base, check) {
   check('wiki: sleep refuses wrong rooms, combat, near-coma and conditions that break rest',
     /这里不是你能睡的地方/.test(sleepc) && /战斗中不能睡觉/.test(sleepc) &&
     /你现在接近昏迷，睡不着觉/.test(sleepc) && /min_qi_needed/.test(sleepc) && /辗转难眠/.test(sleepc));
+  check('wiki: get refuses own body, other bodies and bad counts with distinct prompts',
+    /你要搜自己的身/.test(getc) && /你不能搜身/.test(getc) &&
+    /东西的个数至少是一个/.test(getc) && /这里没有那麽多的/.test(getc) && /你找不到 " \+ from/.test(getc));
   check('wiki: special refuses busy, unknown ids and missing skill files with distinct prompts',
     /不能使用特技/.test(special) && /你不会这种特技啊/.test(special) &&
     /好像没有这种特技/.test(special) && /什么特技都不会哦/.test(special) && /还没有出生呐/.test(special));
@@ -261,7 +264,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         '这里不是你能睡的地方！', '战斗中不能睡觉！', '你现在接近昏迷，睡不着觉。',
         '你想合上眼睛好好睡上一觉，可是',
         '你现在忙着呢，不能使用特技。', '你不会这种特技啊！', '好像没有这种特技...',
-        '某某现在好像什么特技都不会哦。', '某某还没有出生呐，会什么特技？'];
+        '某某现在好像什么特技都不会哦。', '某某还没有出生呐，会什么特技？',
+        '你找不到某某这样东西。', '毛病！你要搜自己的身？', '你不能搜身。',
+        '东西的个数至少是一个。', '这里没有那麽多的某某。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -330,6 +335,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['不会这种特技', '你不会这种特技啊！'], ['没有这种特技', '好像没有这种特技...'],
         ['什么特技都不会', '某某现在好像什么特技都不会哦。'], ['会什么特技', '某某还没有出生呐，会什么特技？'],
         ['不能使用特技', '你现在忙着呢，不能使用特技。'],
+        ['你找不到', '你找不到某某这样东西。'], ['搜自己的身', '你要搜自己的身？'],
+        ['你不能搜身', '你不能搜身。'], ['个数至少是一个', '东西的个数至少是一个。'],
+        ['没有那麽多', '这里没有那麽多的某某。'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
