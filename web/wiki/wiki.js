@@ -8667,19 +8667,25 @@ function changesPage() {
       ['你身上没有这样东西。', '要交／要吃／要拿的东西不在背包，或 id 写错。', '先 <code>i</code> 看背包、<code>id 东西</code> 确认 id，见' + A('gear', '装备') + '。'],
       ['你钱庄的存款不够。', '称号、名号等要扣钱庄存款，身上现金不算。', '先存钱或攒够再试，见' + A('money', '赚钱') + '、' + A('title', '称号') + '。'],
       ['你的潜能不够。', '请教、练功、部分绝招要花潜能。', '做任务或打怪攒潜能，见' + A('train', '修炼') + '、' + A('exp', '武功升级') + '。'],
+      ['你使用的武器不对。', '<code>practice</code> 或某个绝招要求对应类型的兵器，你空着手或拿错了。', '先 <code>wield</code> 对应兵器（剑法拿剑、刀法拿刀）；武功页写着它要什么类型，见' + A('gear', '装备') + '、' + A('train', '修炼') + '。'],
+      ['你必须空手练习！', '这门拳脚／掌法／指法只能空手练，手上还拿着兵器。', '<code>unwield &lt;兵器&gt;</code> 收起来再 <code>practice</code>，见' + A('gear', '装备') + '。'],
+      ['你的体力太低了。', '练习要扣气血，当前气血低于这门武功的门槛（各门不同，常见 60–120）。', '先 <code>exert recover</code>、睡觉或吃药把气血补上来，见' + A('heal', '恢复') + '、' + A('food', '食物饮水') + '。'],
       ['你的内力不够。', '绝招、加力或某些持续技能要的内力不够。', '打坐／吃药恢复，见' + A('heal', '恢复') + '、' + A('neili', '内力上限') + '。'],
+      ['你的真气不够。', '有些绝招把内力写成「真气」，这里卡的是同一项：当前内力不够。', '按该绝招的内力要求补满，见' + A('pfm', '绝招') + '、' + A('heal', '恢复') + '。'],
+      ['你已经在运功中了。', '同类内功加成（<code>exert powerup</code>／护体等）还在生效，不能重复开。', '等它自己结束；多数持续「基本内功」等级秒，见' + A('effects', '绝招效果') + '、' + A('neili', '内力上限') + '。'],
       ['没有这个城市。', '<code>fly</code> 后面的城市名不在映射表里。', '按' + A('fly', '飞行') + '里的落脚点拼写输入。'],
       ['你还没有住房呢！', '<code>fly home</code> 要私宅坐标，但住房系统在本版没有入口。', '这是死入口，见' + A('dead', '没接上的功能') + '。'],
       ['你下什么下！根本就没座骑！', '没骑着坐骑就 <code>xia</code>。', '先 <code>ride</code> 再下，见' + A('mount', '车马坐骑') + '。'],
       ['你的驭兽术（training）太低了…', '驭兽术不到 30 级，商人拒收或魔幻兽会跑。', '先跟幻兽商人学到 30 级，见' + A('beast', '魔幻兽') + '。'],
       ['这里不能战斗。', '房间带 <code>no_fight</code>，或这个绝招不许在安全区用。', '换个地方或改用非伤害技能，见' + A('fight', '打斗') + '。'],
+      ['对方都已经这样了，用不着这么费力吧？', '绝招选中的目标已经不是活人（倒地、死亡或不是活物），不再吃这一招。', '换一个还站着的对手；对方复活后才能再打，见' + A('fight', '打斗') + '。'],
       ['没有这个人。', '查的人 id 不对，或对方不在线且没有离线记录。', '确认 id；好友/邮件见' + A('chat', '聊天') + '、' + A('mail', '驿站') + '。'],
       ['你正在做牢呢，你想干什么？！', '在监狱里，移动、飞行、召唤等动作都会受限。', '等刑期结束，规则见' + A('penalty', '通缉悬赏') + '。'],
       ['你身上没有这个容具。', '<code>eat</code>／<code>drink</code> 后面跟了容器，但身上没有它，或 id 写错。', '先 <code>i</code> 看背包，见' + A('food', '食物饮水') + '。'],
     ];
     return '<h2>常见提示对照</h2>' +
-      '<div class="muted">游戏里最常见的十几句提示，按原文列出来：它到底在拦什么、下一步该做什么。和旧攻略冲突时，以这里的链接页为准。</div>' +
-      section('按提示查', '<form class="routeform" id="errors-form"><label>搜提示或关键词 <input id="errors-q" type="search" placeholder="例如：什么、内力、城市、座骑"></label></form>' +
+      '<div class="muted">游戏里最常见的 ' + rows.length + ' 句提示，按原文列出来：它到底在拦什么、下一步该做什么。和旧攻略冲突时，以这里的链接页为准。</div>' +
+      section('按提示查', '<form class="routeform" id="errors-form"><label>搜提示或关键词 <input id="errors-q" type="search" placeholder="例如：什么、武器、气血、内力"></label></form>' +
         '<p class="pline">显示 <b id="errors-count">' + rows.length + '</b> 条</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>提示原文</th><th>它在说什么</th><th>怎么办</th></tr></thead><tbody id="errors-body">' +
         rows.map(([m, why, todo]) => '<tr data-s="' + esc((m + ' ' + why + ' ' + todo).replace(/<[^>]*>/g, '').toLowerCase()) + '"><td><code>' + m + '</code></td><td>' + why + '</td><td>' + todo + '</td></tr>').join('') +
@@ -9622,7 +9628,7 @@ function changesPage() {
         '<tr><td>地方</td><td>必须同时是 <code>no_fight</code>（安全）和 <code>sleep_room</code>（能休息），拱猪房不行</td></tr>' +
         '<tr><td>状态</td><td>不能正忙着（<code>is_busy</code>）</td></tr>' +
         '</tbody></table></div>' +
-        '<p class="muted">武器规则：拳脚/指法/掌法要<b>空手</b>；剑法/刀法这类要<b>拿着对应武器</b>，拿错武器会回「你所使用的武器不对」。</p>') +
+        '<p class="muted">武器规则：拳脚/指法/掌法要<b>空手</b>；剑法/刀法这类要<b>拿着对应武器</b>，拿错武器会回「你使用的武器不对」。</p>') +
       section('能自创的 ' + I.types.length + ' 种', '<div class="tw"><table class="verify"><thead><tr><th>种类</th><th>英文键</th><th>中文名后缀</th><th>武器</th></tr></thead><tbody>' + typeRows + '</tbody></table></div>') +
       section('闭关里发生什么', '<ul class="plainlist">' +
         '<li>每跳一次（1 秒）扣 <b>' + I.learnPerTick[0] + '–' + I.learnPerTick[1] + ' 点潜能</b>（扣到 0 就「潜能耗尽，一无所获」收场）。</li>' +

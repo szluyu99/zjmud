@@ -1,0 +1,57 @@
+// 「常见提示」页要按游戏里的提示原文给出原因和下一步；这里同时核对源码出处。
+import fs from 'node:fs';
+
+export async function wikiErrorsChecks(browser, base, check) {
+  const read = (file) => fs.readFileSync(new URL('../games/zjmud/mudlib/' + file, import.meta.url), 'utf8');
+  const whip = read('kungfu/skill/feifeng-whip.c');
+  const claw = read('kungfu/skill/yingzhua-gong.c');
+  const sanyin = read('kungfu/skill/sanyin-wugongzhao.c');
+  const powerup = read('kungfu/skill/shenghuo-xinfa/powerup.c');
+  const luan = read('kungfu/skill/xuantie-jian/luan.c');
+  const qing = read('kungfu/skill/tianyu-qijian/qing.c');
+  check('wiki: weapon practice requires the matching weapon type',
+    /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
+  check('wiki: unarmed practice refuses a held weapon',
+    /query_temp\("weapon"\)[\s\S]{0,120}你必须空手练习！/.test(claw));
+  check('wiki: low stamina practice is gated on qi, not food or water',
+    /query\("qi"\) < 40\)[\s\S]{0,80}你的体力太低了/.test(sanyin));
+  check('wiki: an active powerup buff blocks a second exert powerup',
+    /query_temp\("powerup"\)[\s\S]{0,60}你已经在运功中了/.test(powerup));
+  check('wiki: some performs call the neili check 真气 while spending neili',
+    /query\("neili"\) < 500\)[\s\S]{0,80}你的真气不够/.test(luan) && /add\("neili", -100\)/.test(luan));
+  check('wiki: performs refuse a target that is no longer living',
+    /! living\(target\)[\s\S]{0,80}对方都已经这样了，用不着这么费力吧/.test(qing));
+
+  for (const width of [390, 1280]) {
+    const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
+    const page = await ctx.newPage(), errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    try {
+      await page.goto(base + 'wiki/?g=zjmud#/errors');
+      await page.waitForSelector('#errors-body tr[data-s]', {timeout: 15000});
+      const text = await page.locator('#errors-body').innerText();
+      const wanted = ['对方都已经这样了，用不着这么费力吧？', '你使用的武器不对。', '你必须空手练习！',
+        '你的体力太低了。', '你的真气不够。', '你已经在运功中了。'];
+      check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
+        wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
+      const total = await page.locator('#errors-body tr[data-s]').count();
+      check('wiki: errors page count matches its rows at ' + width,
+        Number(await page.locator('#errors-count').innerText()) === total, total);
+      for (const [q, expect] of [['体力', '你的体力太低了。'], ['真气', '你的真气不够。'], ['武器', '你使用的武器不对。']]) {
+        await page.fill('#errors-q', q);
+        await page.waitForTimeout(120);
+        const rows = await page.evaluate(() => [...document.querySelectorAll('#errors-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
+        check('wiki: searching 「' + q + '」 finds the matching prompt at ' + width,
+          rows.some((r) => r.includes(expect)), rows.length);
+        check('wiki: every visible row contains 「' + q + '」 at ' + width,
+          rows.every((r) => r.includes(q)), rows);
+      }
+      await page.fill('#errors-q', '');
+      await page.waitForTimeout(120);
+      check('wiki: clearing the search restores every row at ' + width,
+        Number(await page.locator('#errors-count').innerText()) === total);
+      check('wiki: errors page has no page errors or horizontal overflow at ' + width,
+        errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
+    } finally { await ctx.close(); }
+  }
+}
