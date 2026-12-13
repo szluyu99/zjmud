@@ -4821,7 +4821,15 @@
         shops.slice(0, 6).map(([k, n]) => '<tr><td>' + npcLink(k) + '</td><td class="muted">' + esc(n.sell.slice(0, 3).map((g) => itemName(g)).join('、')) + '</td><td>' + (n.at[0] ? goBtn(n.at[0], '去') : '') + '</td></tr>').join('') + '</table>' +
         (rcv.length ? '<p>跑腿任务要送的东西和收货人见 <a href="#/quest">任务</a>（' + rcv.length + ' 个收货人）。</p>' : '')) +
       step('五', '想好练什么', '<p>先看 <a href="#/pfm">绝招索引</a> 挑一门想练的绝招，再看 <a href="#/skills">武功</a> 页里它的学习顺序；每门功夫页都写着谁教得最高、哪本书能读上去。') +
-      step('六', '别白跑', '<p>出门前看一眼房间页标题下的「这一带」小条：<a href="#/gates">哪些地方在拦人</a>、<a href="#/check">哪些房间资料里走不通</a>。</p>');
+      step('六', '别白跑', '<p>出门前看一眼房间页标题下的「这一带」小条：<a href="#/gates">哪些地方在拦人</a>、<a href="#/check">哪些房间资料里走不通</a>。</p>') +
+      step('七', '照着打第一遍', '<p>把上面几步压成一条能照抄的命令链。经验超过 10,000 就先跳过武馆，直接拜师：</p><ol class="plainlist">' +
+        '<li><code>look</code> 看房间，<code>i</code> 看背包；不认路就点 <a href="#/route">路线规划</a>。</li>' +
+        '<li>走到武馆大厅（<code>go north</code> 之类按当前房间出口），对大师兄输入 <code>ask lu kun about 工作</code> 接杂活。</li>' +
+        '<li><code>ask wu kan about 工具</code> 领工具，再 <code>wield &lt;工具 id&gt;</code> 拿在手上。</li>' +
+        '<li>去派给你的房间，反复做那一个动作（<code>pi 柴</code>、<code>tiao 水</code>…），直到说可以去覆命。</li>' +
+        '<li><code>give wu kan &lt;工具&gt;</code> 还工具，再 <code>ask lu kun about 覆命</code> 结算。</li>' +
+        '<li><code>score</code> 看经验和钱，<code>skills</code> 看武功；下一步按 <a href="#/roadmap">成长路线</a> 走。</li>' +
+        '</ol><p class="muted">命令忘了就翻<a href="#/quick">常用命令卡</a>；被什么提示拦住就查<a href="#/errors">常见提示对照</a>；其它为什么看<a href="#/faq">常见问题</a>。</p>');
   }
 
   // ---------- 限时活动 ----------

@@ -323,7 +323,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     birthTxt.slice(0, 340));
   const startBirth = await open('/start');
   check('zjmud: 新手指引不再假定出生在扬州，链到出生投胎页',
-    /出生地是投胎时自己选的/.test(startBirth) && /#\/birth/.test(await pg.content()),
+    /出生地是投胎时自己选的/.test(startBirth) && /#\/birth/.test(await pg.content()) && /照着打第一遍/.test(startBirth) && /ask lu kun about 工作/.test(startBirth) && /#\/quick/.test(await pg.content()) && /#\/errors/.test(await pg.content()),
     startBirth.slice(0, 180));
   const faqTxt = await open('/faq');
   check('zjmud: 常见问题页把易误会的行为说清并链到详细页',
