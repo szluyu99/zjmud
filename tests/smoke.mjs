@@ -1154,9 +1154,9 @@ async function zjmudExtras(page, ctx) {
     const tiOk = await until(pgt, () => /称号与外号/.test(document.querySelector('main')?.innerText || ''), 12000);
     const tiTxt = await pgt.evaluate(() => document.querySelector('main')?.innerText || '');
     check('zjmud: wiki 称号页写清价格、字数与确认两次',
-      tiOk && /300 两黄金/.test(tiTxt) && /3,000,000 文/.test(tiTxt) && /60 分钟/.test(tiTxt) && /30 个可见字/.test(tiTxt) && /再打一次同样的命令/.test(tiTxt) && !tiErr.length, tiErr[0] || '');
+      tiOk && /300 两黄金/.test(tiTxt) && /3,000,000 文/.test(tiTxt) && /60 分钟/.test(tiTxt) && /30 字节/.test(tiTxt) && /约 15 个汉字/.test(tiTxt) && /再打一次同样的命令/.test(tiTxt) && !tiErr.length, tiErr[0] || '');
     check('zjmud: wiki 称号页写清绰号与颜色代码',
-      /nick none/.test(tiTxt) && /10 个可见字/.test(tiTxt) && /\$HIY\$/.test(tiTxt) && /不显示绰号/.test(tiTxt), '');
+      /nick none/.test(tiTxt) && /10 字节/.test(tiTxt) && /约 5 个汉字/.test(tiTxt) && /\$HIY\$/.test(tiTxt) && /不显示绰号/.test(tiTxt), '');
     await ctxTi.close();
   }
 

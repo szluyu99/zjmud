@@ -8618,7 +8618,7 @@ function changesPage() {
       '</tbody></table>');
 
     h += section('绰号、展示与发呆', '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>规则</th></tr></thead><tbody>' +
-      '<tr><td><code>nick 内容</code></td><td>给自己起绰号，最多 <b>' + S.nickMax + '</b> 字节；支持 <code>$RED$</code> 这类颜色宏（源码里至少 ' + S.nickColorMacros + ' 种）；<code>nick none</code> 取消</td></tr>' +
+      '<tr><td><code>nick 内容</code></td><td>给自己起绰号，可见部分最多 <b>' + S.nickMax + '</b> 字节（约 ' + Math.floor(S.nickMax/2) + ' 个汉字）；支持 <code>$RED$</code> 这类颜色宏（源码里至少 ' + S.nickColorMacros + ' 种）；<code>nick none</code> 取消</td></tr>' +
       '<tr><td><code>showitem</code></td><td>向全服展示一件东西，需要 <b>' + (S.showExp / 10000) + ' 万经验</b>，两次之间隔 ' + S.showCd + ' 秒</td></tr>' +
       '<tr><td><code>idle &lt;玩家&gt; [次数]</code></td><td>发呆神功：要学过 <code>idle-force</code> 且至少 <b>' + S.idleSkillMin + '</b> 级；不到 <b>' + S.idleFarMin + '</b> 级只能对同一间屋的人用；每次扣 <b>' + S.idleJing + '×次数</b> 精神与同等潜能，冷却 ' + S.idleCd + ' 秒。对方会先经过一轮判定（经验与 idle-force 等级），没通过就「没有任何效果」。发呆 1,200 秒被系统踢下线的规则见<a href="#/logout">退出、断线与发呆</a></td></tr>' +
       '</tbody></table></div>');
@@ -9989,12 +9989,12 @@ function changesPage() {
       section('江湖称号：花钱自己设', '<table class="verify"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +
         '<tr><td>手续费</td><td>' + gold + ' 两黄金（' + Number(W.fee).toLocaleString('en-US') + ' 文，直接从<b>钱庄存款</b>扣）</td></tr>' +
         '<tr><td>确认</td><td>第一次只提示要收钱，<b>再打一次同样的命令</b>才真的扣</td></tr>' +
-        '<tr><td>能写多长</td><td>' + W.titleMax + ' 个可见字（颜色代码也算在 100 字节里）</td></tr>' +
+        '<tr><td>能写多长</td><td>可见部分最多 <b>' + W.titleMax + ' 字节</b>（`strlen` 按字节算，一个汉字 2 字节，约 ' + Math.floor(W.titleMax/2) + ' 个汉字）；颜色代码换成控制符后不计入这 ' + W.titleMax + ' 字节，但替换后的整串不能超过 <b>100 字节</b></td></tr>' +
         '<tr><td>改一次能管多久</td><td>交一次钱，之后 ' + W.freeMinutes + ' 分钟内随便改不再收费</td></tr>' +
         '<tr><td>命令</td><td><code>title &lt;称号&gt;</code>；不打参数就显示现在的称号</td></tr>' +
         '</tbody></table><p class="muted">称号可以用颜色代码（见下表）。存款不够时提示「你钱庄的存款不够」。</p>') +
       section('绰号：免费，但要短', '<table class="verify"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +
-        '<tr><td>能写多长</td><td>' + W.nickMax + ' 个可见字（颜色代码不算长度，但整串最多 80 字节）</td></tr>' +
+        '<tr><td>能写多长</td><td>可见部分最多 <b>' + W.nickMax + ' 字节</b>（约 ' + Math.floor(W.nickMax/2) + ' 个汉字；颜色代码换成控制符后不计入这 ' + W.nickMax + ' 字节），原始输入整串不能超过 <b>80 字节</b></td></tr>' +
         '<tr><td>费用</td><td>不要钱</td></tr>' +
         '<tr><td>命令</td><td><code>nick &lt;绰号&gt;</code>；<code>nick none</code> 取消</td></tr>' +
         '</tbody></table>') +
