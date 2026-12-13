@@ -25,6 +25,9 @@ export async function wikiQuickChecks(browser, base, check) {
   const aliasSrc = fs.readFileSync(path.join(LIB, 'adm/daemons/aliasd.c'), 'utf8');
   const aliases = new Set([...aliasSrc.matchAll(/"([a-z][a-z0-9_]*)"\s*:\s*"/g)].map((m) => m[1]));
   const all = new Set([...known, ...verbs, ...aliases]);
+  const lookmore = fs.readFileSync(path.join(LIB, 'cmds/usr/lookmore.c'), 'utf8');
+  check('wiki: lookmore only reads carried objects and prints poison and crafted-gear fields',
+    /present\(arg,me\)/.test(lookmore) && /poison_type/.test(lookmore) && /magic\/imbue_ok/.test(lookmore) && /weapon_prop\/damage/.test(lookmore));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -45,6 +48,8 @@ export async function wikiQuickChecks(browser, base, check) {
       const text = await page.locator('main').innerText();
       check('wiki: the quick card says fleeing is walking a direction, not a flee command at ' + width,
         text.includes('战斗中朝方向走就是逃跑') && !cells.some((c) => /\bflee\b/.test(c)), cells.filter((c) => /\bflee\b/.test(c)));
+      check('wiki: the quick card says lookmore works on carried items and shows extra fields at ' + width,
+        text.includes('身上') && text.includes('浸透') && text.includes('毒物'));
       check('wiki: the quick card warns that multi-player commands have no target in this build at ' + width,
         text.includes('浏览器单机版') && /需要第二个玩家/.test(text) && await page.locator('main a[href="#/web"]').count() > 0);
       check('wiki: quick card has no page errors or horizontal overflow at ' + width,

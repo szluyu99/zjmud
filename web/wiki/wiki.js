@@ -8620,7 +8620,7 @@ function changesPage() {
         ['id', '看物品或人物的 id 与描述', 'id jian'],
         ['hp / score', '气血精神；经验、属性、身份', 'hp / score'],
         ['skills', '已学武功和等级', 'skills'],
-        ['lookmore', '看装备的详细字段（开光、浸透等）', 'lookmore jian'],
+        ['lookmore', '看<b>身上</b>物品的完整描述和附加字段（毒物、自制装备的开光／浸透等）', 'lookmore jian'],
       ]],
       ['说话与交互', [
         ['say', '在当前房间说话', 'say 你好'],
