@@ -6884,6 +6884,12 @@ function changesPage() {
       go: ['beast', '魔幻兽'],
     },
     {
+      t: '圣诞贺卡的拆卡链',
+      f: 'clone/misc/card.c、giftbox.c、newcard.c',
+      w: '<code>card.c</code> 自己没有任何入口，全库没有房间、命令或活动 new 它；它能拆出的礼品盒和抽奖卡只存在于这条断链里。现行圣诞活动在中央广场摇树，发的是 <code>gift_shengdan</code> 和 <code>tianxiang1</code>。',
+      go: ['gift', '节日礼包'],
+    },
+    {
       t: '玩家自己盖房子',
       f: 'cmds/usr/crroom.c、edroom.c、delroom.c、closeroom.c',
       w: '这四条指令只对带 <code>price_build</code> 或 <code>owner_build</code> 的房间生效，而全库没有任何一间房设过这两个键，所以建出来的 <code>data/home/…</code> 目录永远用不上。',
