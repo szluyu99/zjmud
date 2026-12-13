@@ -4414,10 +4414,17 @@
       '<li>细看用 <code>lookmore &lt;物品&gt;</code>：自制兵器给经验／该级升级上限／当前几级、圣化状态（未圣化／需某种东西浸透／已完全圣化）、浸透度、血腥值（<code>combat/MKS</code> 与 <code>combat/PKS</code> 之和）、魔力；自制护甲给等级。普通物品给攻击力、破坏力、精确度、防御力、保暖度、部位；非自制的还列材质和价值。毒物另给类别、级别、持续度、制作者。</li>' +
       '<li>同一块面板里有一行「开光」：有 <code>can_summon/&lt;id&gt;</code> 标记的显示「已开光」，否则提示「未开光 &lt; 寻找张天师开光 &gt;」。随身 <code>summon</code> 和这行开光资格都挂在张天师身上，而他目前没摆进任何房间，见<a href="#/forge">铸造</a>。</li>' +
       '<li><code>showitem &lt;物品&gt;</code> 把东西发到展示频道，带可点的查看链接；要战斗经验 ≥ 300,000，频道 30 秒冷却。</li></ul>') : '';
+    const wearHint = !f && !page ? section('穿脱与换装：wear / wield / remove / unwield', '<ul class="plainlist">' +
+      '<li><code>wear</code> 穿防具、<code>wield</code> 拿兵器；<b>忙的时候两样都被拒绝</b>（「你正忙着呢」）。<code>remove</code>／<code>unwield</code> 没有这个检查，但战斗中 <code>unwield</code> 成功后要忙 1 秒。</li>' +
+      '<li><code>wear all</code>／<code>wield all</code> 会跳过已经装备着的，也<b>跳过别人打造的自制装备</b>（<code>is_item_make()</code> 且 <code>item_owner()</code> 不是你）；单独指定名字时这条检查在源码里被注释掉了，所以拿别人的自制兵器照样能 <code>wield</code>。</li>' +
+      '<li>换同类装备会自动先脱旧的：<code>wear</code> 先对同 <code>armor_type</code> 的旧件发 <code>remove</code>，<code>wield</code> 先 <code>unwield</code> 当前兵器。</li>' +
+      '<li>被临时标记 <code>no_wear</code> 的东西穿不上；<code>female_only</code> 的衣服男性穿会被告知「这是女人的衣衫」。</li>' +
+      '<li><code>remove</code> 只认 <code>equipped == "worn"</code>、<code>unwield</code> 只认 <code>"wielded"</code>；<b>没有 <code>unwield all</code></b>；<code>remove all</code> 则会把身上能脱的防具都脱一遍。</li>' +
+      '</ul><p class="muted">出处：<code>cmds/std/wear.c</code>、<code>wield.c</code>、<code>remove.c</code>、<code>unwield.c</code>。</p>') : '';
     return '<h2>装备</h2>' + chips(kinds, f, '#/gear') +
       '<div class="muted">' + W.length + ' 件兵器、' + A.length + ' 件有防御值的防具' + (zeroArm ? '（另有 ' + zeroArm + ' 件防御为 0 的装备，只在<a href="#/slot">按部位对比</a>里列出）' : '') + '。伤害最高的兵器：' + (bestW ? itemLink(bestW.k) + '（' + bestW.v + '）' : '—') +
       '；防御最高的防具：' + (bestA ? itemLink(bestA.k) + '（' + bestA.v + '）' : '—') + '。<a href="#/slot/cloth">按部位对比 →</a>　<a href="#/weapon">按兵器类别看武功与出处 →</a></div>' +
-      stages + armHint + bagHint +
+      stages + armHint + bagHint + wearHint +
       listPage(es, '#/gear' + (f ? '?f=' + f : ''), page, (e) => {
         const i = e.i;
         const from = sourceBrief(i) || '没写来源';

@@ -614,6 +614,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
       /负重百分比/.test(gearTxt) && /id here/.test(gearTxt) && /combat\/MKS/.test(gearTxt) &&
       /寻找张天师开光/.test(gearTxt) && /战斗经验 ≥ 300,000/.test(gearTxt),
     gearTxt.slice(0, 260));
+  check('zjmud: 装备页写清穿脱与换装规则',
+    /穿脱与换装：wear \/ wield \/ remove \/ unwield/.test(gearTxt) && /wear all/.test(gearTxt) && /item_owner\(\)/.test(gearTxt) &&
+      /armor_type/.test(gearTxt) && /no_wear/.test(gearTxt) && /female_only/.test(gearTxt) && /没有 unwield all/.test(gearTxt),
+    gearTxt.slice(0, 260));
   const panelTxt = await open('/panel');
   check('zjmud: 状态面板页写清 hp 与 score 的口径',
     /状态面板：hp 与 score/.test(panelTxt) && /query_gain_qi\(\)/.test(panelTxt) && /eff_qi/.test(panelTxt) &&
