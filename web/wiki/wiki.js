@@ -9909,7 +9909,11 @@ function changesPage() {
         '<tr><td>一轮多长</td><td>连续天数到 <b>' + S.maxDays + '</b> 时会先压回 ' + S.maxDays + '、再 <code>+1</code>，所以<b>第 ' + (S.maxDays + 1) + ' 天起停在 ' + (S.maxDays + 1) + ' 天</b>：既不清零重算，也不会继续变高</td></tr>' +
         '<tr><td>断签</td><td>昨天没签，连续天数直接归零（「连续记录从今天开始」）</td></tr>' +
         '<tr><td>换日时间</td><td>用 <code>time()/86400</code> 判断是不是同一天，按 UTC 零点换日，也就是<b>北京时间早上 8 点</b></td></tr>' +
-        '<tr><td>额外掉落</td><td>天书、葡萄各 <code>(' + S.giftBase + ' + 连续天数 × ' + S.giftBase + ')%</code>：第 1 天 ' + (S.giftBase * 2) + '%，第 ' + S.maxDays + ' 天 ' + (S.giftBase + S.maxDays * S.giftBase) + '%，第 ' + (S.maxDays + 1) + ' 天起固定 ' + (S.giftBase + (S.maxDays + 1) * S.giftBase) + '%</td></tr>' +
+        '<tr><td>额外掉落</td><td>' + itemLink('/clone/shizhe/book_tianfu', '天赋技能书') + '、' + itemLink('/clone/shizhe/putao', '葡萄') + '各 <code>(' + S.giftBase + ' + 连续天数 × ' + S.giftBase + ')%</code>：第 1 天 ' + (S.giftBase * 2) + '%，第 ' + S.maxDays + ' 天 ' + (S.giftBase + S.maxDays * S.giftBase) + '%，第 ' + (S.maxDays + 1) + ' 天起固定 ' + (S.giftBase + (S.maxDays + 1) * S.giftBase) + '%</td></tr>' +
+        '</tbody></table>') +
+      section('签到礼包里那两件东西', '<table class="verify"><thead><tr><th>道具</th><th><code>use</code> 之后</th></tr></thead><tbody>' +
+        '<tr><td>天赋技能书</td><td>要求实战经验 ≥2。<code>use</code> 会清空现有 <code>special_skill</code>，重新随机一项天赋技能（容貌 &lt;20 抽不到驻颜，女性抽不到鬼脉）；约 <b>1/30</b> 再出第二项，出了第二项后约 <b>1/10</b> 再出第三项。相当于把出生天赋重抽一遍。</td></tr>' +
+        '<tr><td>葡萄</td><td>潜能 <b>+2,000</b>；忙或战斗中不能用。另有 <b>1/1000</b> 概率先天容貌 <code>per</code> +1。绑定物品：不能给、不能丢、不能捡，也不能卖。</td></tr>' +
         '</tbody></table>') +
       section('在线时长换经验', '<p>在线时间按心跳记：每 ' + beatS + ' 秒 +' + O.per + ' 点（约每秒 ' + rate + ' 点），不是每秒都加。攒到 ' + f2(O.gate) + ' 点就能打 <code>getreward -online</code> 领：</p>' +
         '<table class="verify"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +

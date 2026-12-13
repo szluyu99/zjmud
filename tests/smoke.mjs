@@ -1187,7 +1187,7 @@ async function zjmudExtras(page, ctx) {
     const dyTxt = await pgd.evaluate(() => document.querySelector('main')?.innerText || '');
     const dyRows = await pgd.evaluate(() => document.querySelectorAll('main table tbody tr').length);
     check('zjmud: wiki 每日页写清两套签到与掉落机率',
-      dyOk && dyRows >= 16 && /day_sign/.test(dyTxt) && /5,000/.test(dyTxt) && /冲脉丹/.test(dyTxt) && /第 1 天 20%/.test(dyTxt) && /第 7 天起固定 80%/.test(dyTxt) && /北京时间早上 8 点/.test(dyTxt) && !dyErr.length, dyErr[0] || 'rows=' + dyRows);
+      dyOk && dyRows >= 16 && /day_sign/.test(dyTxt) && /5,000/.test(dyTxt) && /冲脉丹/.test(dyTxt) && /第 1 天 20%/.test(dyTxt) && /第 7 天起固定 80%/.test(dyTxt) && /北京时间早上 8 点/.test(dyTxt) && /天赋技能书/.test(dyTxt) && /1\/30/.test(dyTxt) && /2,000/.test(dyTxt) && /驻颜/.test(dyTxt) && !dyErr.length, dyErr[0] || 'rows=' + dyRows);
     check('zjmud: wiki 每日页写明两处签到共用 last_day_sign',
       /共用一个 <code>last_day_sign<\/code>|共用一个 last_day_sign/.test(dyTxt) && /当月几号/.test(dyTxt) && /跨月的同一个号/.test(dyTxt) &&
       /每月 1 号第一次签到/.test(dyTxt) && /今天已签过到了/.test(dyTxt), '');
