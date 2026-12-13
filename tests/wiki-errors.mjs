@@ -14,6 +14,8 @@ export async function wikiErrorsChecks(browser, base, check) {
   const caidi = read('d/city/wuguan/caidi.c');
   const open = read('cmds/std/open.c');
   const wall = read('d/xiangyang/walln1.c');
+  const qingxin = read('kungfu/skill/qingxin-pushan.c');
+  const imbue = read('cmds/skill/imbue.c');
   check('wiki: weapon practice requires the matching weapon type',
     /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
   check('wiki: unarmed practice refuses a held weapon',
@@ -36,6 +38,10 @@ export async function wikiErrorsChecks(browser, base, check) {
     /!arg \) return notify_fail\("你要打开什么？/.test(open));
   check('wiki: climbing the Xiangyang wall drains qi to zero when it is too low',
     /query\("qi"\) > 40\)[\s\S]{0,400}你太累了，还是休息一会儿吧/.test(wall) && /me->set\("qi", 0\);/.test(wall));
+  check('wiki: some practices also gate on jing, not only qi',
+    /query\("jing"\) < 80\)[\s\S]{0,80}你的精神不够好，没法练习了/.test(qingxin));
+  check('wiki: imbue and enhance refuse to run while fighting',
+    /is_fighting\(\)[\s\S]{0,80}你现在正在打架，没时间做这些事情/.test(imbue));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -55,7 +61,8 @@ export async function wikiErrorsChecks(browser, base, check) {
         Number(await page.locator('#errors-count').innerText()) === total, total);
       for (const [q, expect] of [['体力', '你的体力太低了。'], ['真气', '你的真气不够。'], ['武器', '你使用的武器不对。'],
         ['内功火候', '你的内功火候太浅。'], ['攻击他人', '在这里不能攻击他人。'], ['专心', '你正在战斗中,无法专心干活!'],
-        ['敲', '你要打开什么？'], ['太累', '你太累了，还是休息一会儿吧。']]) {
+        ['敲', '你要打开什么？'], ['太累', '你太累了，还是休息一会儿吧。'],
+        ['精神', '你的体力太低了。'], ['打架', '你正在战斗中,无法专心干活!']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
         const rows = await page.evaluate(() => [...document.querySelectorAll('#errors-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
