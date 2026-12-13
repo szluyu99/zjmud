@@ -330,6 +330,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /常见问题/.test(faqTxt) && /set auto_say NO/.test(faqTxt) && /称号 30 个字/.test(faqTxt) && /拼写错误/.test(faqTxt) &&
       /1 月 1–3 日/.test(faqTxt) && /第 7 天起固定 80%/.test(faqTxt) && /#\/verify/.test(await pg.content()) && /#\/xiakedao/.test(await pg.content()),
     faqTxt.slice(0, 180));
+  await pg.fill('#faq-q', '折扣');
+  const faqShown = await pg.evaluate(() => document.querySelectorAll('#faq-body tr:not([hidden])').length);
+  check('zjmud: 常见问题可以按症状筛选', faqShown >= 1 && faqShown < 13, 'shown=' + faqShown);
   const wgTxt = await open('/wuguan');
   check('zjmud: 武馆打杂页写清六种杂活、工具、工钱与断掉的支线',
     /武馆打杂（新手工作）/.test(wgTxt) && /鲁坤/.test(wgTxt) && /吴坎/.test(wgTxt) && /clean 马房/.test(wgTxt) && /pi 柴/.test(wgTxt) &&

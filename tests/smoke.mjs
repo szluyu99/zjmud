@@ -1604,7 +1604,7 @@ async function zjmudExtras(page, ctx) {
     const gTxt = await open('/glossary');
     const gRows = await pg.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
     check('zjmud: 名词速查每条都链到详细页',
-      /名词速查/.test(gTxt) && gRows >= 15 && /实战体会/.test(gTxt) && /门派贡献/.test(gTxt) && /鬼门关/.test(gTxt),
+      /名词速查/.test(gTxt) && gRows >= 24 && /实战体会/.test(gTxt) && /门派贡献/.test(gTxt) && /鬼门关/.test(gTxt) && /激发 \/ enable/.test(gTxt) && /驭兽术 \/ training/.test(gTxt) && /加力 \/ jiali/.test(gTxt),
       'rows=' + gRows);
     const wTxt = await open('/web');
     const wOut = await pg.evaluate(() => [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href')));

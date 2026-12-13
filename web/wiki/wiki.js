@@ -7400,6 +7400,16 @@ function changesPage() {
       ['食物 / 饮水', '<code>food</code>／<code>water</code>，见底后不再回内力和精力，并进入饥饿掉血状态。', 'heal'],
       ['实战经验', '<code>combat_exp</code>，打斗涨；决定等级压制、师门任务分段和很多门槛。', 'exp'],
       ['潜能', '<code>potential</code>，练功、请教要花；有上限，满了就不再涨。', 'train'],
+      ['激发 / enable', '把会的内功、轻功、招架或兵器武功挂到某个用途上；没激发只有「会」，判定时不算有效等级。', 'train'],
+      ['加力 / jiali', '出招时额外耗内力换伤害；设得越高每招越贵，上限受内力和武功限制。', 'jiali'],
+      ['打坐 / dazuo', '把当前内力练到上限的 2 倍转成内力上限 +1；中断会浪费这一轮。', 'train'],
+      ['请教 / learn', '站在师父面前花潜能换技能等级，能教到几级由师父决定。', 'learn'],
+      ['读书 / study', '读秘籍涨识字或武功；受识字等级、悟性和经验门槛限制。', 'books'],
+      ['绝招 / perform', '技能、内力、兵器都满足时发一次大伤害；每门绝招的门槛不同。', 'pfm'],
+      ['空手 / unarmed', '不拿兵器时的武功类型；空手才能用某些拳脚和点穴绝招。', 'weapon'],
+      ['内力上限', '<code>max_neili</code>，打坐、内功系数和丹药都能推高；当前内力另算。', 'neili'],
+      ['驭兽术 / training', '养魔幻兽要 ≥30 级，卖兽的商人能教到 400；不是战斗技能。', 'beast'],
+      ['开光', '自制装备想保存／召唤要找张天师，但全库没有他的入口，见没接上的功能。', 'forge'],
       ['实战体会', '<code>experience</code>，打斗时先攒着，推演后才变成实战经验；死亡会清空未推演部分。', 'derive'],
       ['江湖阅历', '<code>score</code>，做任务和打斗涨；影响护镖、比赛和部分判定。', 'quest'],
       ['威望', '<code>weiwang</code>，师门任务和打斗涨；部分门派收徒会看。', 'shimen'],
@@ -8581,8 +8591,10 @@ function changesPage() {
     ];
     return '<h2>常见问题</h2>' +
       '<div class="muted">把最容易误会、最常被问到的几件事压成一句话，并指到详细页。答案都以源码和本机实测为准；和旧攻略冲突时，以这里的链接页为准。</div>' +
-      section('先看这几条', '<div class="tw"><table class="verify"><thead><tr><th>问题</th><th>一句话答案</th></tr></thead><tbody>' +
-        rows.map(([q, a]) => '<tr><td><b>' + q + '</b></td><td>' + a + '</td></tr>').join('') +
+      section('先看这几条', '<form class="routeform" id="faq-form"><label>搜症状或关键词 <input id="faq-q" type="search" placeholder="例如：门、字数、折扣、内力"></label></form>' +
+        '<p class="pline">显示 <b id="faq-count">' + rows.length + '</b> 条</p>' +
+        '<div class="tw"><table class="verify"><thead><tr><th>问题</th><th>一句话答案</th></tr></thead><tbody id="faq-body">' +
+        rows.map(([q, a]) => '<tr data-s="' + esc((q + ' ' + a).replace(/<[^>]*>/g, '').toLowerCase()) + '"><td><b>' + q + '</b></td><td>' + a + '</td></tr>').join('') +
         '</tbody></table></div>') +
       section('还没解决？', '<ul class="plainlist">' +
         '<li>按用途找东西、找人、找卖货：' + A('find', '寻物') + '。</li>' +
@@ -13956,6 +13968,7 @@ function changesPage() {
     if (kind === 'slot') bindEquipmentSort();
     if (kind === 'calc') bindCalc();
     if (kind === 'topics') bindTopics();
+    if (kind === 'faq') bindFilter('faq-q', 'faq-body', 'faq-count');
     if (kind === 'gossip') bindFilter('gossip-q', 'gossip-body', 'gossip-count');
     if (kind === 'looks') bindFilter('looks-q', 'looks-body', 'looks-count');
     if (kind === 'medicine') bindFilter('med-q', 'med-body', 'med-count');
