@@ -333,6 +333,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   await pg.fill('#faq-q', '折扣');
   const faqShown = await pg.evaluate(() => document.querySelectorAll('#faq-body tr:not([hidden])').length);
   check('zjmud: 常见问题可以按症状筛选', faqShown >= 1 && faqShown < 16, 'shown=' + faqShown);
+  const errTxt = await open('/errors');
+  check('zjmud: 常见提示页按原文给出原因和下一步',
+    /常见提示对照/.test(errTxt) && /你还没有出生/.test(errTxt) && /驭兽术（training）太低了/.test(errTxt) && /没有这个城市/.test(errTxt) && /你下什么下/.test(errTxt) &&
+      /#\/beast/.test(await pg.content()) && /#\/dead/.test(await pg.content()),
+    errTxt.slice(0, 180));
   const wgTxt = await open('/wuguan');
   check('zjmud: 武馆打杂页写清六种杂活、工具、工钱与断掉的支线',
     /武馆打杂（新手工作）/.test(wgTxt) && /鲁坤/.test(wgTxt) && /吴坎/.test(wgTxt) && /clean 马房/.test(wgTxt) && /pi 柴/.test(wgTxt) &&
