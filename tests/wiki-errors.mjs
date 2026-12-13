@@ -27,6 +27,8 @@ export async function wikiErrorsChecks(browser, base, check) {
   const practice = read('cmds/skill/practice.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
+  const getc = read('cmds/std/get.c');
+  const mudcfg = read('include/config.h');
   check('wiki: weapon practice requires the matching weapon type',
     /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
   check('wiki: unarmed practice refuses a held weapon',
@@ -91,6 +93,11 @@ export async function wikiErrorsChecks(browser, base, check) {
     /skill\/min_skill"\)\)[\s\S]{0,120}理解还太浅/.test(study));
   check('wiki: book study is capped by combat experience for martial skills',
     /can_improve_skill\(sname\)[\s\S]{0,120}总是无法领会/.test(study));
+  check('wiki: get all is wizard-only and non-equipped items are capped at 20',
+    /wiz_level\(me\) < 3\)[\s\S]{0,60}每次只能拿一样东西/.test(getc) &&
+    /sizeof\(obs\) >= MAX_ITEM_CARRIED[\s\S]{0,120}你身上的东西实在是太多了/.test(getc) &&
+    /#define MAX_ITEM_CARRIED\s+20/.test(mudcfg) &&
+    /present\(arg, env\)\)\s*\|\| living\(obj\)[\s\S]{0,60}你附近没有这样东西/.test(getc));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -112,7 +119,8 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你研读了一会儿，但是发现上面所说的对你而言都太浅了，没有学到任何东西。',
         '你研读了一会儿，但是却发现你对这门技能的理解还太浅，结果毫无收获。',
         '也许是缺乏实战经验，总是无法领会。', '你是个文盲，先学点文化(literate)吧。',
-        '你现在太累了，结果一行也没有看下去。'];
+        '你现在太累了，结果一行也没有看下去。', '你要捡起什麽东西？', '你附近没有这样东西。',
+        '这里没有这样东西。', '每次只能拿一样东西。', '你身上的东西实在是太多了，没法再拿东西了。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -134,6 +142,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['一万次', '读书次数最少一次'], ['太浅了', '上面所说的对你而言都太浅了'],
         ['理解还太浅', '理解还太浅'], ['无法领会', '总是无法领会'], ['文盲', '你是个文盲'],
         ['一行也没有看下去', '你现在太累了，结果一行也没有看下去。'],
+        ['捡起', '你要捡起什麽东西？'], ['附近没有', '你附近没有这样东西。'],
+        ['每次只能拿一样', '每次只能拿一样东西。'], ['东西实在是太多', '你身上的东西实在是太多了'],
+        ['这里没有这样东西', '这里没有这样东西。'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
@@ -165,6 +176,11 @@ export async function wikiErrorsChecks(browser, base, check) {
       const booksText = await page.locator('main').innerText();
       check('wiki: books page warns about no_learn rooms and corrects the help wording at ' + width,
         booksText.includes('no_learn') && booksText.includes('剁人场') && booksText.includes('与源码相反'));
+      await page.goto(base + 'wiki/?g=zjmud#/weight');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const weightText = await page.locator('main').innerText();
+      check('wiki: weight page explains the 20-item cap and wizard-only get all at ' + width,
+        weightText.includes('20 件') && weightText.includes('MAX_ITEM_CARRIED') && weightText.includes('get all'));
     } finally { await ctx.close(); }
   }
 }
