@@ -33,6 +33,7 @@ export async function wikiErrorsChecks(browser, base, check) {
   const goc = read('cmds/std/go.c');
   const drive = read('cmds/std/drive.c');
   const follow = read('cmds/std/follow.c');
+  const roomc = read('inherit/room/room.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
   const getc = read('cmds/std/get.c');
@@ -119,6 +120,9 @@ export async function wikiErrorsChecks(browser, base, check) {
     /没空赶车/.test(drive) && /先等等吧/.test(drive));
   check('wiki: follow requires a character, someone else and a teammate for players',
     /跟随自己/.test(follow) && /只有同一个队伍的玩家才可以跟随/.test(follow) && /什么？跟随/.test(follow));
+  check('wiki: doors refuse missing directions and already open/closed states with distinct wording',
+    /这个方向没有门/.test(roomc) && /已经是开着的了/.test(roomc) && /已经是关着的了/.test(roomc) &&
+    /你要关闭什么/.test(read('cmds/std/close.c')) && /你要打开什么/.test(read('cmds/std/open.c')));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -186,7 +190,8 @@ export async function wikiErrorsChecks(browser, base, check) {
         '这个方向没有出路。', '这个方向没法骑在座骑上过去。', '你要赶什么？', '你要往哪个方向赶？',
         '你看清楚了，这不是能驱使的车辆！', '你不能往这个方向赶车。', '你现在正在和人家动手，没空赶车。',
         '你上一个动作还没有完成，先等等吧。', '什么？跟随某某。', '跟随自己？',
-        '只有同一个队伍的玩家才可以跟随。'];
+        '只有同一个队伍的玩家才可以跟随。', '你要关闭什么？', '这个方向没有门。',
+        '大门已经是开着的了。', '大门已经是关着的了。', '你要敲什么？'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -226,6 +231,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['座骑上过去', '这个方向没法骑在座骑上过去。'], ['赶什么', '你要赶什么？'],
         ['赶车', '你不能往这个方向赶车。'], ['跟随自己', '跟随自己？'],
         ['同一个队伍', '只有同一个队伍的玩家才可以跟随。'],
+        ['关闭什么', '你要关闭什么？'], ['没有门', '这个方向没有门。'],
+        ['已经是开着的了', '大门已经是开着的了。'], ['已经是关着的了', '大门已经是关着的了。'],
+        ['敲什么', '你要敲什么？'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
