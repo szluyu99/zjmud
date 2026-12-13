@@ -35,6 +35,8 @@ export async function wikiErrorsChecks(browser, base, check) {
   const follow = read('cmds/std/follow.c');
   const roomc = read('inherit/room/room.c');
   const lookc = read('cmds/std/look.c');
+  const touxi = read('cmds/std/touxi.c');
+  const ansuan = read('cmds/std/ansuan.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
   const getc = read('cmds/std/get.c');
@@ -128,6 +130,11 @@ export async function wikiErrorsChecks(browser, base, check) {
     /sscanf\(arg, "%s of %s", objid, where\)/.test(lookc) && /where == "here"/.test(lookc) &&
     /where == "me"/.test(lookc) && /query\("equipped"\)[\s\S]{0,100}handing/.test(lookc) &&
     /这人好像并没有漏出来你想看的东西啊/.test(lookc));
+  check('wiki: touxi and ansuan refuse combat, busy, non-living and guarded targets with distinct prompts',
+    /你已经在战斗中了，还想偷袭/.test(touxi) && /那并不是生物/.test(touxi) &&
+    /得着偷袭吗/.test(touxi) && /比武你要偷袭/.test(touxi) &&
+    /指令格式：ansuan <人物> at <方向>/.test(ansuan) && /那里禁止暗算/.test(ansuan) &&
+    /暗算不了别人/.test(ansuan) && /附近有帮手，不方便下手暗算/.test(ansuan));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -198,7 +205,12 @@ export async function wikiErrorsChecks(browser, base, check) {
         '只有同一个队伍的玩家才可以跟随。', '你要关闭什么？', '这个方向没有门。',
         '大门已经是开着的了。', '大门已经是关着的了。', '你要敲什么？',
         '你要看什么？', '你要看哪里的东西？', '这人好像并没有漏出来你想看的东西啊。',
-        '那里没有这样东西。', '这里只有灰蒙蒙地一片，什么也没有。'];
+        '那里没有这样东西。', '这里只有灰蒙蒙地一片，什么也没有。',
+        '你想偷袭谁？', '你已经在战斗中了，还想偷袭？', '你的动作还没有完成，不能偷袭。',
+        '看清楚一点，那并不是生物。', '某某都已经这样了，你还用得着偷袭吗？',
+        '人家比武你要偷袭？真是太不要脸了。', '指令格式：ansuan <人物> at <方向>',
+        '这个方向没有此人。', '那里禁止暗算。', '你无法集中精力，暗算不了别人。',
+        '某某附近有帮手，不方便下手暗算。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -242,6 +254,12 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['已经是开着的了', '大门已经是开着的了。'], ['已经是关着的了', '大门已经是关着的了。'],
         ['敲什么', '你要敲什么？'], ['看哪里的东西', '你要看哪里的东西？'],
         ['漏出来', '这人好像并没有漏出来'], ['灰蒙蒙', '这里只有灰蒙蒙地一片'], ['看什么', '你要看什么？'],
+        ['偷袭谁', '你想偷袭谁？'], ['还想偷袭', '你已经在战斗中了，还想偷袭？'],
+        ['不能偷袭', '你的动作还没有完成，不能偷袭。'], ['并不是生物', '看清楚一点，那并不是生物。'],
+        ['用得着偷袭', '某某都已经这样了，你还用得着偷袭吗？'], ['比武你要偷袭', '人家比武你要偷袭？'],
+        ['ansuan', '指令格式：ansuan <人物> at <方向>'], ['这个方向没有此人', '这个方向没有此人。'],
+        ['禁止暗算', '那里禁止暗算。'], ['暗算不了别人', '你无法集中精力，暗算不了别人。'],
+        ['附近有帮手', '某某附近有帮手，不方便下手暗算。'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
