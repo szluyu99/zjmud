@@ -26,6 +26,7 @@ export async function wikiErrorsChecks(browser, base, check) {
   const wproom = read('d/city/wproom.c');
   const practice = read('cmds/skill/practice.c');
   const mask = read('clone/misc/mask.c');
+  const study = read('cmds/skill/study.c');
   check('wiki: weapon practice requires the matching weapon type',
     /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
   check('wiki: unarmed practice refuses a held weapon',
@@ -79,6 +80,17 @@ export async function wikiErrorsChecks(browser, base, check) {
     /! query_temp\("owner"\)\)[\s\S]{0,60}你现在并没有使用面具/.test(mask) &&
     /wizardp\(who\)\)[\s\S]{0,60}你无法假扮巫师/.test(mask) &&
     /! who->query\("can_speak"\)\)[\s\S]{0,60}好像太难了点/.test(mask));
+  check('wiki: study refuses while fighting and in no_learn/no_study rooms, but not in no_fight rooms',
+    /is_fighting\(\)[\s\S]{0,80}你无法在战斗中专心下来研读新知/.test(study) &&
+    /environment\(me\)->query\("no_learn"\) \|\| environment\(me\)->query\("no_study"\)[\s\S]{0,60}你无法在这个地方安心读书/.test(study) &&
+    /times < 1 \|\| times > 9999[\s\S]{0,60}读书次数最少一次/.test(study));
+  check('wiki: study checks inventory, literacy and the skill range with distinct prompts',
+    /present\(book_name, me\)[\s\S]{0,60}没这本书可读啊/.test(study) &&
+    /query_skill\("literate", 1\)[\s\S]{0,60}你是个文盲/.test(study) &&
+    /skill\/max_skill"\)\)[\s\S]{0,120}太浅了/.test(study) &&
+    /skill\/min_skill"\)\)[\s\S]{0,120}理解还太浅/.test(study));
+  check('wiki: book study is capped by combat experience for martial skills',
+    /can_improve_skill\(sname\)[\s\S]{0,120}总是无法领会/.test(study));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -94,7 +106,13 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你想攻击谁？', '这里没有这个人。', '你现在不需要用金创药。', '你必须先找一把剑才能练剑法。',
         '没有这个玩家。', '你必须跟馆主领了这工作才能在这里干!', '那人警惕性好高，你难以下手。', '你还是专心拱猪吧！', '你想假装谁？',
         '你拿着面具摸来摸去，就是不会使用。', '你太老了，难以扮得像。', '你现在并没有使用面具。', '你无法假扮巫师。',
-        '假扮「某人」？好像太难了点。'];
+        '假扮「某人」？好像太难了点。', '你要读什么？', '没这本书可读啊？', '你无法从这样东西学到任何东西。',
+        '你无法在战斗中专心下来研读新知！', '你无法在这个地方安心读书。',
+        '你刚刚才读过书（如果你要连续读书，可以指明读书的次数）。', '读书次数最少一次，最多也不能超过一万次。',
+        '你研读了一会儿，但是发现上面所说的对你而言都太浅了，没有学到任何东西。',
+        '你研读了一会儿，但是却发现你对这门技能的理解还太浅，结果毫无收获。',
+        '也许是缺乏实战经验，总是无法领会。', '你是个文盲，先学点文化(literate)吧。',
+        '你现在太累了，结果一行也没有看下去。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -111,6 +129,11 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['假装', '你想假装谁？'], ['摸来摸去', '你拿着面具摸来摸去'],
         ['太老', '你太老了，难以扮得像。'], ['并没有使用面具', '你现在并没有使用面具。'],
         ['假扮巫师', '你无法假扮巫师。'], ['太难了点', '好像太难了点。'],
+        ['读什么', '你要读什么？'], ['没这本书', '没这本书可读啊？'], ['学到任何东西', '你无法从这样东西学到任何东西。'],
+        ['安心读书', '你无法在这个地方安心读书。'], ['刚刚才读过书', '你刚刚才读过书'],
+        ['一万次', '读书次数最少一次'], ['太浅了', '上面所说的对你而言都太浅了'],
+        ['理解还太浅', '理解还太浅'], ['无法领会', '总是无法领会'], ['文盲', '你是个文盲'],
+        ['一行也没有看下去', '你现在太累了，结果一行也没有看下去。'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
@@ -137,6 +160,11 @@ export async function wikiErrorsChecks(browser, base, check) {
         Number(await page.locator('#errors-count').innerText()) === total);
       check('wiki: errors page has no page errors or horizontal overflow at ' + width,
         errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
+      await page.goto(base + 'wiki/?g=zjmud#/books');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const booksText = await page.locator('main').innerText();
+      check('wiki: books page warns about no_learn rooms and corrects the help wording at ' + width,
+        booksText.includes('no_learn') && booksText.includes('剁人场') && booksText.includes('与源码相反'));
     } finally { await ctx.close(); }
   }
 }
