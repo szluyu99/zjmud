@@ -43,6 +43,8 @@ export async function wikiErrorsChecks(browser, base, check) {
   const hand = read('cmds/std/hand.c');
   const removec = read('cmds/std/remove.c');
   const unwield = read('cmds/std/unwield.c');
+  const give = read('cmds/std/give.c');
+  const drop = read('cmds/std/drop.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
   const getc = read('cmds/std/get.c');
@@ -154,6 +156,13 @@ export async function wikiErrorsChecks(browser, base, check) {
     /你不是正拿着它吗/.test(hand) && /你双手都拿着武器/.test(hand) && /你正装备着它呢/.test(hand) &&
     /你要脱掉什么/.test(removec) && /你并没有装备这样东西。/.test(removec) &&
     /你要放下什么/.test(unwield) && /你并没有装备这样东西作为武器/.test(unwield));
+  check('wiki: give offers an item menu and refuses self, sleepers and no_accept targets',
+    /present\(arg,environment\(me\)\)/.test(give) && /请选择你要给予/.test(give) &&
+    /你自己给自己东西干吗/.test(give) && /等人家醒了再说/.test(give) && /人家现在不想要什么东西/.test(give) &&
+    /你正骑着它呢/.test(give) && /不能被分开给人/.test(give));
+  check('wiki: drop refuses no_drop items, split items and zero/over-counts',
+    /你要丢下什么东西/.test(drop) && /不能被丢弃/.test(drop) && /不能被分开丢弃/.test(drop) &&
+    /东西的数量至少是一个/.test(drop) && /你没有那么多的/.test(drop));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -236,7 +245,11 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你已经装备著了。', '你已经装备着了。', '你并没有装备这样东西。',
         '你并没有装备这样东西作为武器。', '你本来就什么都没有拿啊？', '你不是正拿着它吗？',
         '你双手都拿着武器，没有办法再拿着某某了。', '你正装备着它呢！',
-        '这是女人的衣衫，你一个大男人也想穿，羞也不羞？'];
+        '这是女人的衣衫，你一个大男人也想穿，羞也不羞？',
+        '你要给谁什么东西？', '毛病！你自己给自己东西干吗？', '你还是得等人家醒了再说吧。',
+        '人家现在不想要什么东西。', '你正骑着它呢。', '你要丢下什么东西？',
+        '某某不能被丢弃。', '某某不能被分开丢弃。', '某某不能被分开给人。',
+        '东西的数量至少是一个。', '你没有那么多的某某。'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -295,6 +308,11 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['作为武器', '你并没有装备这样东西作为武器。'], ['什么都没有拿', '你本来就什么都没有拿'],
         ['正拿着它', '你不是正拿着它吗？'], ['双手都拿着武器', '你双手都拿着武器'],
         ['正装备着它', '你正装备着它呢！'], ['女人的衣衫', '这是女人的衣衫'],
+        ['给谁什么东西', '你要给谁什么东西？'], ['给自己东西', '你自己给自己东西干吗？'],
+        ['等人家醒了', '你还是得等人家醒了再说吧。'], ['不想要什么东西', '人家现在不想要什么东西。'],
+        ['骑着它', '你正骑着它呢。'], ['丢下什么', '你要丢下什么东西？'], ['不能被丢弃', '某某不能被丢弃。'],
+        ['分开丢弃', '某某不能被分开丢弃。'], ['分开给人', '某某不能被分开给人。'],
+        ['数量至少是一个', '东西的数量至少是一个。'], ['没有那么多的', '你没有那么多的'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
