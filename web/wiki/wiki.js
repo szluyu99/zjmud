@@ -4969,6 +4969,15 @@
         '<li>明教弟子 <code>total_steps</code> 直接改成 <b>1</b>，走一步就到位；其它门派要老老实实走 10 步。</li>' +
         '</ul>' +
         '<p class="muted">明教山门还有一个写反的判断：条件写成「不是明教 <b>或</b> 不是武当」，对任何人都恒真，所以外客持兵器上山会被大汉拦，本门弟子持兵器也一样会被拦——想上山先放下兵器。</p>') +
+      section('少林八卦阵：按判定表走 18 步到阵心', '<p>入口在少林暗道 ' + roomLink('/d/shaolin/andao3') + '，<code>enter</code> 进 ' + roomLink('/d/shaolin/bagua0') + '。八间房都叫「八卦阵」，出口全是八个卦名：乾、坤、离、艮、兑、坎、震、巽。</p>' +
+        '<ul class="plainlist">' +
+        '<li><b>同一个卦名方向累计超过 13 次</b>（第 14 次）会被机关扔进' + roomLink('/d/shaolin/jianyu') + '，提示「你踩动了机关，掉进僧监。」。这个计数按方向分开记，只有走「坤」会清空。</li>' +
+        '<li>另有一个总步数 <code>bagua/count</code>：只有踩中判定表里这一格的卦名才会 +1，走错任何一步都会清零。所以路线必须一位不差。</li>' +
+        '<li>按判定表推出来的一条路线：<code>坎 离 震 艮 艮 兑 巽 震 乾 震 兑 巽 离 坎 兑 艮 兑 坎</code>。走完正好 18 步；第 18 步（坎）要在 ' + roomLink('/d/shaolin/bagua3') + ' 起步，才会在移动前被拦下送进阵心。</li>' +
+        '<li>这条路线本身带代价：坎扣 50 精神、离扣 50 内力、乾扣 50 气血、艮扣 50 实战经验、巽造成 50 气血创伤、兑造成 50 精神创伤；<b>震会直接晕倒</b>（第 3、8、10 步）。坤会清零重来。</li>' +
+        '<li>阵心 ' + roomLink('/d/shaolin/bagua') + ' 有一口深潭，<code>enter tan</code> 要求身上有 id 为 <code>pishui zhu</code> 的辟水灵珠；全库没有定义这件物品，所以现在只会提示你爬出来，寒潭进不去。</li>' +
+        '</ul>' +
+        '<p class="muted">出处：<code>d/shaolin/bagua.h</code>（判定表、代价与僧监条件）、<code>bagua0</code>–<code>bagua7.c</code>（出口与 <code>valid_leave</code>）、<code>bagua.c</code>（阵心与寒潭）、<code>andao3.c</code>（入口）。</p>') +
       section('福州向阳老宅：破门、枯井与密码密室', '<ul class="plainlist">' +
         '<li>从福州城西向阳巷往北进 ' + roomLink('/d/fuzhou/laozhai') + ' 向阳老宅。后门被砖瓦堵着，<code>break men</code> 要求<b>当前内力 ≥ 500</b>，成功后打开往北的后院，只扣 200 内力（不是 500），<b>5 秒</b>后重新堵上；内力不够会被清零。</li>' +
         '<li>后院往南的 ' + roomLink('/d/fuzhou/houyuan') + ' 那扇门反过来只要<b>当前内力 ≥ 200</b>，同样只扣 200、5 秒后关闭；后院里 <code>down</code> 可以下到枯井。</li>' +
