@@ -7449,6 +7449,7 @@ function changesPage() {
       '<p class="muted">身上的东西有重量，背太多就走不动。这一页讲清楚上限怎么算、超了会怎样、哪些操作会被拦。</p>' +
       section('上限怎么算', '<p>上限 = <b>' + n(L.base) + ' 克</b> + 臂力 × <b>' + n(L.perStr) + '</b> + 有效臂力 × <b>' + n(L.perEffStr) + '</b>。前一个臂力是面板上的 <code>str</code>，后一个是 <code>query_str()</code> 算出来的有效值：拳脚、拳法、指法、掌法、手法、爪法每 30 级各 +1，龙象般若功每 30 级 +1（最多 +15），再加套装与临时臂力加成。</p>' +
         '<p class="muted">所以练空手功夫也会让你更能背东西；装备上加臂力的属性同样算进上限。下表只按「有效臂力 = 面板臂力」估算：</p>' +
+        '<p class="muted">注意上限<b>不是每次查询都重算</b>：<code>adm/daemons/chard.c</code> 只在 <code>query_max_encumbrance()</code> 还是 0 时按当时的 <code>str</code> 与 <code>query_str()</code> 算这一次，之后臂力再变不会自动更新；靠装备临时堆出来的臂力、套装的 <code>suit_eff</code> 也因此未必反映到上限里。</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th class="n">臂力</th><th class="n">上限</th><th class="n">约合</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
       section('超重会怎样', '<ul class="plainlist">' +
         '<li><code>i</code> 会显示「负重 N%」，就是当前重量占上限的比例。</li>' +

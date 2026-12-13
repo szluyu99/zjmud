@@ -1619,6 +1619,9 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 负重页按源码算上限并说清超重后果',
       /负重与携带上限/.test(weTxt) && /20,000 克/.test(weTxt) && /2,000/.test(weTxt) && /66,000/.test(weTxt) && /负荷过重/.test(weTxt) && /负重 N%/.test(weTxt),
       weTxt.slice(0, 100));
+    check('zjmud: 负重页写明上限只在初始化时算一次',
+      /不是每次查询都重算/.test(weTxt) && /query_max_encumbrance/.test(weTxt) && /suit_eff/.test(weTxt) && /chard\.c/.test(weTxt),
+      weTxt.slice(0, 100));
     const agTxt = await open('/age');
     check('zjmud: 年龄页写清一岁多久、老了扣什么',
       /年龄与岁月/.test(agTxt) && /259,200/.test(agTxt) && /14 岁/.test(agTxt) && /18 岁/.test(agTxt) && /art-cognize/.test(agTxt) && /−2/.test(agTxt),
