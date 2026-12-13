@@ -19,6 +19,9 @@ export async function wikiErrorsChecks(browser, base, check) {
   const hit = read('cmds/std/hit.c');
   const kill = read('cmds/std/kill.c');
   const jinchuang = read('clone/misc/jinchuang.c');
+  const lonely = read('kungfu/skill/lonely-sword.c');
+  const rank = read('cmds/usr/rank.c');
+  const wash = read('cmds/std/wash.c');
   check('wiki: weapon practice requires the matching weapon type',
     /query_temp\("weapon"\)[\s\S]{0,120}skill_type"\) != "whip"[\s\S]{0,80}你使用的武器不对/.test(whip));
   check('wiki: unarmed practice refuses a held weapon',
@@ -51,6 +54,14 @@ export async function wikiErrorsChecks(browser, base, check) {
     /你想杀谁/.test(kill) && /这里没有这个人/.test(kill));
   check('wiki: jinchuang refuses to heal when effective qi is already full',
     /eff_qi"\) == \(int\)me->query\("max_qi"\)\)[\s\S]{0,80}你现在不需要用金创药/.test(jinchuang));
+  check('wiki: sword skills that require a sword check the wielded skill_type',
+    /query_temp\("weapon"\)[\s\S]{0,100}skill_type"\) != "sword"[\s\S]{0,80}你必须先找一把剑才能练剑法/.test(lonely));
+  check('wiki: player-lookup commands refuse unknown ids with 没有这个玩家',
+    /没有这个玩家/.test(rank));
+  check('wiki: wuguan chores require taking the job from the hall first',
+    /query_temp\("job_name"\)\s*!=\s*"锄草"[\s\S]{0,80}你必须跟馆主领了这工作才能在这里干/.test(caidi));
+  check('wiki: commands that search both inventory and room say 这里没有这样东西 when both miss',
+    /present\(target, me\)[\s\S]{0,120}present\(target, environment\(me\)\)[\s\S]{0,80}这里没有这样东西/.test(wash));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -63,7 +74,8 @@ export async function wikiErrorsChecks(browser, base, check) {
       const wanted = ['对方都已经这样了，用不着这么费力吧？', '你使用的武器不对。', '你必须空手练习！',
         '你的体力太低了。', '你的真气不够。', '你已经在运功中了。', '你的内功火候太浅。',
         '在这里不能攻击他人。', '你正在战斗中,无法专心干活!', '你要打开什么？', '你太累了，还是休息一会儿吧。',
-        '你想攻击谁？', '这里没有这个人。', '你现在不需要用金创药。'];
+        '你想攻击谁？', '这里没有这个人。', '你现在不需要用金创药。', '你必须先找一把剑才能练剑法。',
+        '没有这个玩家。', '你必须跟馆主领了这工作才能在这里干!'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -73,7 +85,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['内功火候', '你的内功火候太浅。'], ['攻击他人', '在这里不能攻击他人。'], ['专心', '你正在战斗中,无法专心干活!'],
         ['敲', '你要打开什么？'], ['太累', '你太累了，还是休息一会儿吧。'],
         ['精神', '你的体力太低了。'], ['打架', '你正在战斗中,无法专心干活!'],
-        ['攻击谁', '你想攻击谁？'], ['没有这个人', '这里没有这个人。'], ['金创药', '你现在不需要用金创药。']]) {
+        ['攻击谁', '你想攻击谁？'], ['没有这个人', '这里没有这个人。'], ['金创药', '你现在不需要用金创药。'],
+        ['找一把剑', '你必须先找一把剑才能练剑法。'], ['没有这个玩家', '没有这个玩家。'],
+        ['领了这工作', '你必须跟馆主领了这工作才能在这里干!']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
         const rows = await page.evaluate(() => [...document.querySelectorAll('#errors-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
