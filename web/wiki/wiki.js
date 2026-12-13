@@ -7488,10 +7488,11 @@ function changesPage() {
         '<div class="tw"><table class="verify"><thead><tr><th class="n">年龄</th><th class="n">容貌</th></tr></thead><tbody>' + perRows + '</tbody></table></div>') +
       section('年龄和别的系统', '<ul class="plainlist">' +
         '<li>14 岁登录时会把食物和水补满；14 岁之后的登录不会。</li>' +
-        '<li>年龄不影响臂力、根骨这些先天属性，也不直接加伤害；它只通过容貌、称呼和少数门槛起作用。</li>' +
+        '<li><b>每长一岁会重掷福源</b>：<code>update_age</code> 发现年龄变了就执行 <code>set("kar", 10 + random(21))</code>，福源在 <b>10–30</b> 之间重新随机，并提示「今年的运气不知道怎么样」。福源唯一被读的地方是劝架（<code>persuade</code>）：判定值 = <code>persuading</code> 等级 + 福源×5，见<a href="#/persuade">渡世济人</a>。</li>' +
+        '<li>年龄不会改臂力、根骨这些先天属性，也不直接加伤害；它只通过容貌、称呼、福源重掷和少数门槛起作用。</li>' +
         '<li>转世重修会把 <code>mud_age</code> 写回 18 岁对应的值（1,036,800 秒），见<a href="#/reborn">转世</a>。</li>' +
         '</ul>') +
-      section('出处', '<p class="muted">' + L.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '：<code>user.c</code> 算年龄与月份、限制每次结算上限，<code>attribute.c</code> 按年龄扣容貌，<code>channeld.c</code> 卡 18 岁频道，<code>mask.c</code> 卡 60 岁面具，<code>rankd.c</code> 按年龄给称呼。</p>');
+      section('出处', '<p class="muted">' + L.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '：<code>user.c</code> 算年龄与月份、限制每次结算上限并重掷福源，<code>attribute.c</code> 按年龄扣容貌，<code>channeld.c</code> 卡 18 岁频道，<code>mask.c</code> 卡 60 岁面具，<code>rankd.c</code> 按年龄给称呼，<code>cmds/skill/persuade.c</code> 用福源×5 参与劝架判定。</p>');
   }
 
   // ---------- 谁会先动手 ----------

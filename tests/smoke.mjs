@@ -1624,7 +1624,7 @@ async function zjmudExtras(page, ctx) {
       weTxt.slice(0, 100));
     const agTxt = await open('/age');
     check('zjmud: 年龄页写清一岁多久、老了扣什么',
-      /年龄与岁月/.test(agTxt) && /259,200/.test(agTxt) && /14 岁/.test(agTxt) && /18 岁/.test(agTxt) && /art-cognize/.test(agTxt) && /−2/.test(agTxt),
+      /年龄与岁月/.test(agTxt) && /259,200/.test(agTxt) && /14 岁/.test(agTxt) && /18 岁/.test(agTxt) && /art-cognize/.test(agTxt) && /−2/.test(agTxt) && /每长一岁会重掷福源/.test(agTxt) && /10–30/.test(agTxt) && /福源×5/.test(agTxt),
       agTxt.slice(0, 100));
     const aoTxt = await open('/aggro');
     check('zjmud: 先动手页只列源码里的三条自动开打并讲通缉',
