@@ -7425,8 +7425,20 @@ function changesPage() {
         '<tr><td><b>给 NPC 擦鞋</b> <code>swab</code></td><td>刷子 200 文、鞋油 90 文（10 次）</td><td>每人 30–59 文；经验 &lt;10 万时另给 10–14 经验</td><td>同一个 NPC 240 秒一次，掉 10 威望；判定见<a href="#/oddjobs">冷门手艺</a></td></tr>' +
         '<tr><td><b>护镖</b></td><td>' + n((E.perPlayer && E.perPlayer.expMin) || 500000) + ' 经验、存款 ' + n((E.perPlayer && E.perPlayer.balanceMin) || 1000000) + ' 文、' + ((E.team && E.team.min) || 2) + '–' + ((E.team && E.team.max) || 4) + ' 人</td><td>押金 ' + (E.depositGold || 50) + ' 两黄金，成功退押金再补 ' + ((E.reward && E.reward.bonusGold) || 5) + ' 两（约 <b>' + n(((E.reward && E.reward.bonusGold) || 5) * 10000) + ' 文</b>）；经验 ' + n((E.reward && E.reward.expMin) || 2000) + '+random(' + n((E.reward && E.reward.expRand) || 1001) + ')，潜能是经验的 1/9</td><td>一天 ' + (E.dailyJobs || 5) + ' 次；失败押金赔掉</td></tr>' +
         '<tr><td><b>钓鱼卖店</b></td><td>钓竿、鱼饵</td><td>' + (fish.length ? fish.map(([f, i]) => itemLink(f) + ' ' + i.value + ' 文').join('、') : '看鱼的价值') + '</td><td>卖店只给半价；钓鱼流程见<a href="#/life">生活技能</a></td></tr>' +
+        '<tr><td><b>野外搜索</b> <code>search</code></td><td>人在户外；每轮扣 25 气血 + 25 精神</td><td>低阅历常翻到铜钱、银子、金创药，高阅历只剩兵器材料；一次最多 7 轮，单轮命中约 <b>7%–28%</b></td><td>搜过的房间会越来越难；阅历过 1 万后搜不到钱了，见下面</td></tr>' +
         '<tr><td><b>矿山运货</b> <code>ask 监工 about 运货</code></td><td>阅历 1,000；经验 5 万（关外 3 万）；矿场库存 ≥300／≥800</td><td>一车最多 1,000 斤铜矿石／3,000 斤石料；交货按 <b>数量 × 10 文</b>，另给 20–34 经验、10–16 潜能和 3–7 阅历</td><td>车要自己用 <code>drive</code> 赶到长安工部；丢货要赔黄金／白银，详见<a href="#/mine">矿山与运货</a></td></tr>' +
         '</tbody></table></div>') +
+      section('野外搜索：search 怎么翻、能翻到什么', '<p><code>search</code> 只在<b>户外</b>房间生效：不在户外时源码直接返回空表，房间写 <code>no_search</code> 为 <code>"all"</code> 会回「这地方看来找不出什么东西...」。每轮扣 <b>25 气血 + 25 精神</b>，任一项低于 30 就自动停；一次命令最多跑 <b>7 轮</b>（心跳 2 秒，理论最长约 14 秒）。</p>' +
+        '<p>单轮是否命中：<code>sum = 江湖阅历 ÷ 128</code>（向下取整，封顶 30），房间每被搜出一样东西，<code>sum</code> 再减 15。判定是 <code>random(sum + 100) &lt; 93</code> 就失败，也就是成功率 <b>(sum + 7) ÷ (sum + 100)</b>：0 阅历约 7%，30 约 28.5%；同一房间搜到两次后基本只剩几个百分点。找到一样东西会 +1 江湖阅历；带 <code>base_unit</code> 的物品数量是 1–5（铜钱 1–5 文、银子 1–5 两），太重拿不动会掉回地上，但阅历照加。</p>' +
+        '<table class="verify"><thead><tr><th>江湖阅历</th><th>默认掉落权重（源码）</th></tr></thead><tbody>' +
+        '<tr><td class="n">0–99</td><td>铜钱 100000、银子 20000、金创药 20000、匕首 20000、酒袋 10000；短剑 6000，长剑／单刀／钢杖各 4000，铁甲 3500，蝉翼／精铁各 1000。铜钱约占一半，是最容易翻到的一档</td></tr>' +
+        '<tr><td class="n">100–399</td><td>铜钱降到 10000，银子、金创药各 15000，匕首 8000，酒袋 8000；其余同上</td></tr>' +
+        '<tr><td class="n">400–1999</td><td>金创药 25000 最高，匕首 20000，银子 10000，铜钱 5000，酒袋 10000；其余同上</td></tr>' +
+        '<tr><td class="n">2000–9999</td><td>没有铜钱：金创药 20000、银子 10000、匕首 10000、酒袋 5000；其余同上</td></tr>' +
+        '<tr><td class="n">10000+</td><td>钱和药全部撤掉：长剑／单刀／钢杖各 8000、铁甲 2500、蝉翼／精铁各 1000</td></tr>' +
+        '</tbody></table>' +
+        '<p class="muted">房间还可以用 <code>search_objects</code> 追加掉落表，用 <code>no_search</code> 按门槛删掉某些物品（门槛和 <code>江湖阅历 ÷ 128</code> 比，写成 0 表示彻底不出现）。探索任务就是这么做的：临时把房间的铜钱和银子删掉、塞进任务物品，还把房间的「已搜次数」设成 −150，让这个房间短时间内好搜很多。</p>' +
+        '<p class="muted">源码：<code>cmds/std/search.c</code>、<code>clone/quest/explore.c</code>。</p>') +
       section('不算收入、但值得知道的', '<ul class="plainlist">' +
         '<li><b>屠人赛</b>给的是积分，能换' + (ex.length ? ex.map((x) => esc(x.name)).join('、') : '丹药') + '，不直接给钱；见<a href="#/pk">屠人赛</a>。</li>' +
         '<li><b>师门任务</b>给经验、潜能和门派贡献，不给钱；见<a href="#/shimen">师门任务</a>。</li>' +
@@ -8750,6 +8762,10 @@ function changesPage() {
       ['这里没有这样东西。', '<code>get &lt;东西&gt; from &lt;容器&gt;</code> 时容器里没有这件东西，或容器 id 写错。', '先 <code>look &lt;容器&gt;</code>／<code>open</code> 看看里面，见' + A('gear', '装备') + '。'],
       ['每次只能拿一样东西。', '<code>get all</code> 只对巫师开放：等级不到三级会被这句挡回。', '老老实实一件件 <code>get &lt;id&gt;</code>，见' + A('weight', '负重与携带上限') + '。'],
       ['你身上的东西实在是太多了，没法再拿东西了。', '装备以外的东西已经有 20 件（<code>MAX_ITEM_CARRIED</code>）；成叠的钱也各算一件。', '存钱庄、丢掉或合并同类物品，见' + A('weight', '负重与携带上限') + '、' + A('money', '赚钱') + '。'],
+      ['这地方看来找不出什么东西...', '房间写了 <code>no_search</code> 为 <code>"all"</code>；<code>search</code> 也只在户外房间生效，屋里搜不到。', '去野外再试，见' + A('money', '赚钱') + '。'],
+      ['一边打架一边找东西？只有你才想得出来！', '战斗状态不能 <code>search</code>。', '先摆脱对手，见' + A('fight', '打斗') + '。'],
+      ['找了半天，你还是一无所获，只好先放弃了。', '一次 <code>search</code> 最多跑 7 轮，没翻到就结束；同一房间被搜出过东西后，<code>sum</code> 会减 15，越搜越难。', '换一间没搜过的户外房间，见' + A('money', '赚钱') + '。'],
+      ['你实在太疲倦了，只好放弃了寻找。', '每轮扣 25 气血和 25 精神，任一项低于 30 就会停。', '先恢复气血精神，见' + A('heal', '恢复') + '。'],
       ['没有这个玩家。', '查的人不在线或没有记录；本站单机版只有你一个玩家，查别人、同盟或门派排行都会回这句。', '别把好友、邮件和排行当成联机功能，见' + A('chat', '聊天') + '、' + A('mail', '驿站') + '。'],
       ['你必须跟馆主领了这工作才能在这里干!', '武馆杂活要先 <code>ask lu kun about 工作</code> 领到这一项，才能在对应房间动手。', '先去大厅领活、领工具，见' + A('wuguan', '武馆打杂') + '。'],
       ['你要打开什么？', '<code>open</code>／<code>knock</code> 没带目标，或这里没有能开的门／容器；同一类提示还可能写成「你要开什么？」「你要敲什么？」。', '先 <code>look</code> 看门名或方向，再 <code>open &lt;方向/名字&gt;</code>；特殊出入口见' + A('secret', '隐藏入口') + '。'],
