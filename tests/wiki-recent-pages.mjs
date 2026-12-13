@@ -325,6 +325,11 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 新手指引不再假定出生在扬州，链到出生投胎页',
     /出生地是投胎时自己选的/.test(startBirth) && /#\/birth/.test(await pg.content()),
     startBirth.slice(0, 180));
+  const faqTxt = await open('/faq');
+  check('zjmud: 常见问题页把易误会的行为说清并链到详细页',
+    /常见问题/.test(faqTxt) && /set auto_say NO/.test(faqTxt) && /称号 30 个字/.test(faqTxt) && /拼写错误/.test(faqTxt) &&
+      /1 月 1–3 日/.test(faqTxt) && /第 7 天起固定 80%/.test(faqTxt) && /#\/verify/.test(await pg.content()) && /#\/xiakedao/.test(await pg.content()),
+    faqTxt.slice(0, 180));
   const wgTxt = await open('/wuguan');
   check('zjmud: 武馆打杂页写清六种杂活、工具、工钱与断掉的支线',
     /武馆打杂（新手工作）/.test(wgTxt) && /鲁坤/.test(wgTxt) && /吴坎/.test(wgTxt) && /clean 马房/.test(wgTxt) && /pi 柴/.test(wgTxt) &&

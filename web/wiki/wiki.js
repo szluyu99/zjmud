@@ -8562,6 +8562,35 @@ function changesPage() {
     run();
   }
 
+  function faqPage() {
+    const A = (k, t) => '<a href="#/' + k + '">' + (t || k) + '</a>';
+    const rows = [
+      ['第一次进游戏该干什么？', '先去武馆打杂攒第一笔钱和经验，再按' + A('roadmap', '成长路线') + '换阶段；见' + A('start', '新手指引') + '、' + A('wuguan', '武馆打杂') + '。'],
+      ['称号、绰号能写多长？', '称号 30 个字、绰号 10 个字，都按<b>字符</b>算（一个汉字算 1 个），不是字节；见' + A('title', '称号与绰号') + '。'],
+      ['为什么 <code>set auto_say NO</code> 没关掉？', '开关类只看这个值存不存在／非零，字符串 <code>"NO"</code> 仍算开。要用 <code>unset auto_say</code>；见' + A('settings', '设置') + '。'],
+      ['门推不开、路走不过去？', '很多门要 <code>knock</code>、<code>enter</code>、<code>jump</code>、<code>push</code> 这类动作，不是普通方向；见' + A('secret', '隐藏入口') + '和' + A('check', '地图纠错') + '。'],
+      ['侠客岛推开屏风怎么没扣内力？', '<code>deletet</code> 是拼写错误，100 点内力确实没扣；但后面的 5 秒自动关门照常执行，门会合上；见' + A('xiakedao', '侠客岛') + '。'],
+      ['下马源码有拼写错误，还能下吗？', '能。<code>delele_temp</code> 不存在，但缺失函数调用不中断，后面的 <code>delete_temp("is_riding")</code> 照常执行；见' + A('mount', '车马坐骑') + '。'],
+      ['魔幻兽 <code>modify</code> 会报错吗？', '不会。四个 <code>check_*</code> 函数不存在，等于完全不校验，<code>desc</code>／绰号／称号照样保存；见' + A('beast', '魔幻兽') + '。'],
+      ['拍卖行到底能不能用？', '能。源码里 <code>canpaimai</code> 的检查被注释掉了，拍卖是开着的；见' + A('trade', '买卖') + '。'],
+      ['商城什么时候打折？', '每年 <b>1 月 1–3 日</b>，不是每月；分类列表本身不套折扣；见' + A('mall', '元宝商城') + '。'],
+      ['每日签到为什么第 7 天起只有 80%？', '连签天数到 6 就压回 6，再 +1 后停在第 7 天，所以第 7 天起固定 80%；见' + A('daily', '每日') + '。'],
+      ['潜能怎么变成武功？', '三条路：请教师父、读秘籍、自己练；各自的上限和消耗见' + A('train', '修炼') + '、' + A('exp', '武功升级') + '。'],
+      ['打不过怎么办？', '先看' + A('fight', '打斗') + '里的命中和加力，再按' + A('heal', '恢复') + '补气血内力；不想被先动手看' + A('aggro', '先动手') + '。'],
+      ['百科的结论可信吗？', '条目从源码扫出来，关键行为再用本机 wasm 抽样实测；逐条证据看' + A('verify', '实测记录') + '，静态查不到出处的看' + A('gap', '缺口说明') + '。'],
+    ];
+    return '<h2>常见问题</h2>' +
+      '<div class="muted">把最容易误会、最常被问到的几件事压成一句话，并指到详细页。答案都以源码和本机实测为准；和旧攻略冲突时，以这里的链接页为准。</div>' +
+      section('先看这几条', '<div class="tw"><table class="verify"><thead><tr><th>问题</th><th>一句话答案</th></tr></thead><tbody>' +
+        rows.map(([q, a]) => '<tr><td><b>' + q + '</b></td><td>' + a + '</td></tr>').join('') +
+        '</tbody></table></div>') +
+      section('还没解决？', '<ul class="plainlist">' +
+        '<li>按用途找东西、找人、找卖货：' + A('find', '寻物') + '。</li>' +
+        '<li>按条件筛武功：' + A('combo', '组合筛') + '；查问话线索：' + A('topics', '问话总表') + '。</li>' +
+        '<li>想知道某个结论是怎么来的：' + A('verify', '实测记录') + '；想知道哪些东西源码里确实没有入口：' + A('dead', '没接上的功能') + '。</li>' +
+        '</ul>');
+  }
+
   function settingsPage() {
     const S = D.settings;
     if (!S) return notFound();
@@ -12156,6 +12185,7 @@ function changesPage() {
     ['combo', '组合筛', '组合筛 门派 伤害 兵器 筛', '门派 + 伤害 + 兵器一起筛武功'],
     ['me', '我的角色', '我的角色 角色 数据 读取', '把游戏里的角色数据读过来'],
     ['start', '新手指引', '新手 入门 第一次 怎么玩', '第一次进游戏先做什么'],
+    ['faq', '常见问题', '常见问题 FAQ 为什么 没反应 打不开 字数 折扣 内力 下马 可信', '把最容易误会的行为一句话讲清，并指到详细页'],
     ['birth', '出生与投胎', '出生 投胎 洗点 世外桃源 阎罗殿 wash washto pianshu born 性格 出生地 世家 姓氏', '四方向选性格、忘忧池洗点、十四处出生地与四个世家'],
     ['wuguan', '武馆打杂', '武馆 打杂 新手工作 鲁坤 吴坎 劈柴 锯木头 挑水 锄草 灌溉 打扫马房 job_name', '六种杂活、工具、工钱，以及没接上的新手支线'],
     ['flower', '小花园种花', '种花 花种 花农 小花园 zhonghua peiyu jiaoshui 翡翠兰 无名花 玫瑰', '花种、培育、二次浇水概率与翡翠兰'],
@@ -12387,7 +12417,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao', 'faq' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -13297,6 +13327,7 @@ function changesPage() {
     ]],
     ['进度与维护', [
       ['start', '新手指引', '第一次进游戏先做什么'],
+      ['faq', '常见问题', '最容易误会的行为，一句话答案'],
       ['birth', '出生与投胎', '四方向选性格、洗点与出生地'],
       ['wuguan', '武馆打杂', '六种新手杂活、工具与工钱'],
       ['flower', '小花园种花', '花种、培育与二次浇水概率'],
@@ -13535,7 +13566,7 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
+  const TABS = { '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -13545,7 +13576,7 @@ function changesPage() {
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['beast', '魔幻兽'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['cheat', '金手指'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['faq', '常见问题'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['cheat', '金手指'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
   let NAV_APPLY = null;
@@ -13852,6 +13883,7 @@ function changesPage() {
       case 'audit': html = auditPage(); break;
       case 'calc': html = calcPage(); break;
       case 'topics': html = topicsPage(); break;
+      case 'faq': html = faqPage(); break;
       case 'moves': html = key ? movesDetail(key) : movesPage(); break;
       case 'effects': html = effectsPage(); break;
       case 'npcvalue': html = npcValuePage(page, prm.get('f') || '', prm.get('s') || ''); break;
