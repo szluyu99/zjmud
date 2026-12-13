@@ -46,6 +46,7 @@ export async function wikiErrorsChecks(browser, base, check) {
   const give = read('cmds/std/give.c');
   const drop = read('cmds/std/drop.c');
   const sleepc = read('cmds/std/sleep.c');
+  const special = read('cmds/std/special.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
   const getc = read('cmds/std/get.c');
@@ -167,6 +168,9 @@ export async function wikiErrorsChecks(browser, base, check) {
   check('wiki: sleep refuses wrong rooms, combat, near-coma and conditions that break rest',
     /这里不是你能睡的地方/.test(sleepc) && /战斗中不能睡觉/.test(sleepc) &&
     /你现在接近昏迷，睡不着觉/.test(sleepc) && /min_qi_needed/.test(sleepc) && /辗转难眠/.test(sleepc));
+  check('wiki: special refuses busy, unknown ids and missing skill files with distinct prompts',
+    /不能使用特技/.test(special) && /你不会这种特技啊/.test(special) &&
+    /好像没有这种特技/.test(special) && /什么特技都不会哦/.test(special) && /还没有出生呐/.test(special));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -255,7 +259,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         '某某不能被丢弃。', '某某不能被分开丢弃。', '某某不能被分开给人。',
         '东西的数量至少是一个。', '你没有那么多的某某。',
         '这里不是你能睡的地方！', '战斗中不能睡觉！', '你现在接近昏迷，睡不着觉。',
-        '你想合上眼睛好好睡上一觉，可是'];
+        '你想合上眼睛好好睡上一觉，可是',
+        '你现在忙着呢，不能使用特技。', '你不会这种特技啊！', '好像没有这种特技...',
+        '某某现在好像什么特技都不会哦。', '某某还没有出生呐，会什么特技？'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -321,6 +327,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['数量至少是一个', '东西的数量至少是一个。'], ['没有那么多的', '你没有那么多的'],
         ['不是你能睡', '这里不是你能睡的地方！'], ['不能睡觉', '战斗中不能睡觉！'],
         ['接近昏迷', '你现在接近昏迷，睡不着觉。'], ['辗转难眠', '你想合上眼睛好好睡上一觉，可是'],
+        ['不会这种特技', '你不会这种特技啊！'], ['没有这种特技', '好像没有这种特技...'],
+        ['什么特技都不会', '某某现在好像什么特技都不会哦。'], ['会什么特技', '某某还没有出生呐，会什么特技？'],
+        ['不能使用特技', '你现在忙着呢，不能使用特技。'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
