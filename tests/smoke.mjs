@@ -2288,7 +2288,7 @@ async function zjmudExtras(page, ctx) {
     const fRows = await pgf.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
     check('zjmud: wiki 门派声望页写清公式、仇人上限与好友未开放',
       fOk && fRows >= 10 && /top family/.test(fTxt) && /100,000/.test(fTxt) && /MAX_FAMILY_FAME/.test(fTxt) &&
-      /luoyun/.test(fTxt) && /friends -sms/.test(fTxt) && !fErr.length, 'rows=' + fRows);
+      /luoyun/.test(fTxt) && /friends -sms/.test(fTxt) && /上限是 60/.test(fTxt) && !fErr.length, 'rows=' + fRows);
     const ctxDd = await phone(), pgdd = await ctxDd.newPage();
     await pgdd.goto(BASE + 'wiki/?g=zjmud#/dead', { waitUntil: 'domcontentloaded' });
     await until(pgdd, () => document.querySelectorAll('main table.verify tbody tr').length >= 15, 12000);
@@ -2325,7 +2325,7 @@ async function zjmudExtras(page, ctx) {
     const lRows = await pgl.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
     check('zjmud: wiki 结义同盟页写清建盟条件、声望公式与仇人上限',
       lOk && lRows >= 10 && /10,000/.test(lTxt) && /100,000/.test(lTxt) && /100 个仇人/.test(lTxt) &&
-      /inter/.test(lTxt) && /league out/.test(lTxt) && !lErr.length, 'rows=' + lRows);
+      /inter/.test(lTxt) && /league out/.test(lTxt) && /汉字算 1 个/.test(lTxt) && !lErr.length, 'rows=' + lRows);
     await ctxL.close();
   }
 

@@ -7148,7 +7148,7 @@ function changesPage() {
         '<p>队伍里有人敲 <code>team swear &lt;中文名字&gt;</code> 发起。发起后源码会直接替每个队友调用同意回调，台词出现即视为同意，不需要队友再手动 <code>accept</code>。</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>条件</th><th>要求</th></tr></thead><tbody>' +
         '<tr><td>发起人经验</td><td class="n">≥ ' + n(L.expNeed) + '</td></tr>' +
-        '<tr><td>名字长度</td><td>' + L.nameMin + '–' + L.nameMax + ' 字节的<b>中文</b></td></tr>' +
+        '<tr><td>名字长度</td><td>' + L.nameMin + '–' + L.nameMax + ' 个字（源码 <code>strlen</code> 按字符算，汉字算 1 个）的<b>中文</b></td></tr>' +
         '<tr><td>重名</td><td>不能和已有同盟或门派同名</td></tr>' +
         '<tr><td>队伍</td><td>所有人同一房间、都醒着、没人正在打架</td></tr>' +
         '<tr><td>已有组织</td><td>队里没人已经加入别的同盟</td></tr>' +
@@ -7223,7 +7223,7 @@ function changesPage() {
         '</ul>') +
       section('顺带：好友系统还没开放', '<p><code>friends</code> 是整套好友＋离线留言＋好友申请，写得挺完整，但入口第一句就是：</p>' +
         '<p><code>if (!wizardp(me) &amp;&amp; me->query("id") != "' + esc(fr.onlyId || 'luoyun') + '")</code> → 「' + esc((fr.lockMsg || '').replace(/\\n$/, '')) + '」</p>' +
-        '<p>也就是只有巫师和 id 为 <code>' + esc(fr.onlyId || 'luoyun') + '</code> 的账号能用。设计里的参数：好友上限 <b>' + fr.limit + '</b> 人、单条消息 ' + '1–' + fr.msgMin + ' 字节、每人最多留 <b>' + fr.smsCap + '</b> 条聊天记录。命令表：</p>' +
+        '<p>也就是只有巫师和 id 为 <code>' + esc(fr.onlyId || 'luoyun') + '</code> 的账号能用。设计里的参数：好友上限 <b>' + fr.limit + '</b> 人、单条消息 ' + '1–' + fr.msgMin + ' 个字（源码提示写「1-30 个汉字」，实际 <code>sizeof</code> 按字符算，上限是 60）、每人最多留 <b>' + fr.smsCap + '</b> 条聊天记录。命令表：</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>输入</th><th>作用</th></tr></thead><tbody>' + cmdRows + '</tbody></table></div>' +
         '<p class="muted">这条也收在 <a href="#/dead">写了但没接上的功能</a> 里。</p>') +
       section('出处', '<p class="muted"><code>' + esc(F.files.daemon) + '</code>（<code>MAX_FAMILY_FAME ' + n(F.fameCap) + '</code>、<code>MAX_HATRED_PERSON ' + F.hatredMax + '</code>、<code>HATREDP_REMOVED ' + F.hatredRemoved + '</code>、声望与仇恨公式、心跳）、<code>' +
@@ -9468,7 +9468,7 @@ function changesPage() {
       section('闭关里发生什么', '<ul class="plainlist">' +
         '<li>每跳一次（1 秒）扣 <b>' + I.learnPerTick[0] + '–' + I.learnPerTick[1] + ' 点潜能</b>（扣到 0 就「潜能耗尽，一无所获」收场）。</li>' +
         '<li>每次只有 <b>' + I.moveChance + '</b> 的概率真的悟出东西：把你会的同类武功（都得到 ' + I.need + ' 级以上）合成一招，或者悟出一整套新武功。</li>' +
-        '<li>悟出整套时让你起名：格式 <code>&lt;英文名&gt; &lt;中文名&gt;</code>，英文名 <b>3–10 个小写字母</b>，中文名 ≤ 20 字节，最后自动接上种类后缀（剑/刀/拳…）。</li>' +
+        '<li>悟出整套时让你起名：格式 <code>&lt;英文名&gt; &lt;中文名&gt;</code>，英文名 <b>3–10 个小写字母</b>，中文名 ≤ 20 个字符（<code>strlen</code> 按字符算），最后自动接上种类后缀（剑/刀/拳…）。</li>' +
         '<li>名字重复、中文名里带 <code>' + esc(I.banned.join('')) + '</code> 这些字都会被拒。</li>' +
         '<li>一套武功最多 <b>' + I.maxMoves + ' 招</b>（第 10 招起「招式已经到了极限」）。</li>' +
         '</ul>') +
