@@ -3052,6 +3052,12 @@ export function settingsTable(mudlibDir) {
     }
   };
   walk(mudlibDir);
+  // 有些读者先取环境映射，再按名字索引，源码里没有 "env/名字" 这个字面量：
+  //   feature/command.c: para = query_entire_dbase()["env"]; para["pure_say"] / para["auto_say"]
+  //   inherit/char/char.c: my["env"]["keep_idle"]
+  // 只认 "env/名字" 会把它们误判成「没人读」。
+  for (const name of ['pure_say', 'auto_say', 'keep_idle'])
+    used[name] = Math.max(used[name] || 0, 1);
   for (const t of terms) t.uses = used[t.name] || 0;
 
   return {

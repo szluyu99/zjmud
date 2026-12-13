@@ -2229,6 +2229,7 @@ async function zjmudExtras(page, ctx) {
     const s2Rows = await pgs2.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
     check('zjmud: wiki 设置页列出 43 个开关与没人读的几项',
       s2Ok && s2Rows >= 40 && /wimpy/.test(s2Txt) && /源码里没人读/.test(s2Txt) && /MAX_ENV_VARS/.test(s2Txt) &&
+      /set auto_say NO/.test(s2Txt) && /unset auto_say/.test(s2Txt) && /打错的命令/.test(s2Txt) &&
       /help settings/.test(s2Txt) && !s2Err.length, 'rows=' + s2Rows);
     check('zjmud: wiki 设置页写清 sign5 的前置条件与 alias 规则',
       /sign5/.test(s2Txt) && /auto_cmd/.test(s2Txt) && /env\/sign1/.test(s2Txt) && /最多执行前 5 条/.test(s2Txt) &&

@@ -7255,10 +7255,10 @@ function changesPage() {
     auto_invite: '进聊天室时自动邀请名单里的人',
     auto_drinkout: '把喝空的水壶顺手扔到地上',
     auto_regenerate: '研究（research）之后自动 regenerate',
-    auto_say: '进聊天室自动打招呼（<b>源码里没人读</b>）',
+    auto_say: '打错的命令不报「什么？」，而是原样当说话发出去（<code>feature/command.c</code> 的兜底；本机实测）',
     can_snoop: '允许谁 snoop 你（<b>源码里没人读</b>）',
-    keep_idle: '保持发呆状态（<b>源码里没人读</b>）',
-    pure_say: '纯净说话模式（<b>源码里没人读</b>）',
+    keep_idle: '发呆超过踢线时限也不被踢下线（<code>char.c</code> 空闲检查放行）',
+    pure_say: '所有非直接输入都当说话（<code>feature/command.c</code> 一开头就改道 <code>say</code>）',
     halt_age: '在聊天室里不长年龄',
     public: 'finger 里是否公开自己的资料',
     default_sign: '默认用第几个签名（<code>news post … with N</code> 也认这个）',
@@ -8587,7 +8587,7 @@ function changesPage() {
       '<tr><td class="n">列表类</td><td>只能填字符串，逗号分隔；<code>set no_tell -a 某人</code> 追加、<code>-d</code> 删除，删空就自动取消这项</td></tr>' +
       '<tr><td class="n">上限</td><td>最多 <b>' + S.maxVars + '</b> 项；单项取值最长 <b>' + S.maxValLen + '</b> 字符；值不能为空</td></tr>' +
       '<tr><td class="n">白名单</td><td>只能设表里这些名字，其它一律「你只能设定规定的参数，请参见 help settings」；巫师专属项对普通玩家会回「只有巫师能用这个设定」</td></tr>' +
-      '<tr><td class="n">取消</td><td><code>unset 名字</code></td></tr>' +
+      '<tr><td class="n">取消</td><td><code>unset 名字</code>。注意<b>开关类</b>别用 <code>set 名字 NO</code> 来关：代码只判断这个值存不存在／非零，字符串 <code>"NO"</code> 仍算开。本机实测 <code>set auto_say NO</code> 后打错命令照样被当说话发出去，只有 <code>unset auto_say</code> 才恢复「什么？」</td></tr>' +
       '</tbody></table>');
 
     h += section('三个能选档位的开关', '<div class="tw"><table class="verify"><thead><tr><th>名字</th><th>可选值</th><th>作用</th></tr></thead><tbody>' +
