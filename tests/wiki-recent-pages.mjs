@@ -344,7 +344,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const quickTxt = await open('/quick');
   const quickRows = await pg.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
   check('zjmud: 常用命令卡列出动作、查看、交互、战斗与系统命令',
-    /常用命令卡/.test(quickTxt) && quickRows >= 25 && /lookmore/.test(quickTxt) && /perform/.test(quickTxt) && /unset auto_say/.test(quickTxt) && /#\/cmd\/inventory/.test(await pg.content()) && !/#\/cmd\/(enter|out|climb|jump|swim|flee)/.test(await pg.content()),
+    /常用命令卡/.test(quickTxt) && quickRows >= 25 && /lookmore/.test(quickTxt) && /perform/.test(quickTxt) && /unset auto_say/.test(quickTxt) && /go north/.test(quickTxt) && /team talk/.test(quickTxt) && /aliasd\.c/.test(quickTxt) && /#\/cmd\/inventory/.test(await pg.content()) && !/#\/cmd\/(enter|out|climb|jump|swim|flee)/.test(await pg.content()),
     'rows=' + quickRows);
   const wgTxt = await open('/wuguan');
   check('zjmud: 武馆打杂页写清六种杂活、工具、工钱与断掉的支线',

@@ -8643,6 +8643,14 @@ function changesPage() {
       groups.map(([g, rows]) => section(g, '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>干什么</th><th>例子</th></tr></thead><tbody>' +
         rows.map(([c, d, ex]) => '<tr><td>' + cmdCell(c) + '</td><td>' + d + '</td><td><code>' + ex + '</code></td></tr>').join('') +
         '</tbody></table></div>')).join('') +
+      section('系统自带简写', '<p>这些不用自己设，游戏里直接输入就生效（出处 <code>adm/daemons/aliasd.c</code>）：</p>' +
+        '<div class="tw"><table class="verify"><thead><tr><th>输入</th><th>实际执行</th><th>输入</th><th>实际执行</th></tr></thead><tbody>' +
+        [['l', 'look', 'i', 'inventory'],
+         ['n / s / e / w', 'go north / south / east / west', 'u / d', 'go up / go down'],
+         ['nu / su / eu / wu', 'go northup / southup / eastup / westup', 'nd / sd / ed / wd', 'go northdown / southdown / eastdown / westdown'],
+         ['ne / nw / se / sw', 'go northeast / northwest / southeast / southwest', 'tt / tt*', 'team talk / team emote'],
+         ['\'文字', 'say 文字', '.文字', 'skip 文字']].map(([a, b, c, d]) => '<tr><td><code>' + a + '</code></td><td><code>' + b + '</code></td><td><code>' + c + '</code></td><td><code>' + d + '</code></td></tr>').join('') +
+        '</tbody></table></div>') +
       section('记不住怎么办', '<p><code>help</code> 看帮助目录；<a href="#/errors">常见提示对照</a>按报错原文查下一步；<a href="#/faq">常见问题</a>搜症状。</p>');
   }
 
