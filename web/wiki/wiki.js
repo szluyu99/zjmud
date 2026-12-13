@@ -8653,7 +8653,7 @@ function changesPage() {
       return cmdIds.has(id) ? '<a href="#/cmd/' + encodeURIComponent(id) + '"><code>' + c + '</code></a>' : '<code>' + c + '</code>';
     };
     return '<h2>常用命令卡</h2>' +
-      '<div class="muted">第一次玩先记这 ' + n + ' 条就够走路、看东西、说话、打架和设置。例子里的 <code>/</code> 表示两种写法任选；完整 ' + ((D.cmd || []).length) + ' 条见<a href="#/cmd">指令手册</a>。有手册条目的命令名可以点进去看源码用法。</div>' +
+      '<div class="muted">第一次玩先记这 ' + n + ' 条就够走路、看东西、说话、打架和设置。例子里的 <code>/</code> 表示两种写法任选；完整 ' + ((D.cmd || []).length) + ' 条见<a href="#/cmd">指令手册</a>。有手册条目的命令名可以点进去看源码用法。本站是浏览器单机版：组队、结义、婚配、寄售这些需要第二个玩家的玩法没有对象，详见<a href="#/web">浏览器版说明</a>。</div>' +
       groups.map(([g, rows]) => section(g, '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>干什么</th><th>例子</th></tr></thead><tbody>' +
         rows.map(([c, d, ex]) => '<tr><td>' + cmdCell(c) + '</td><td>' + d + '</td><td><code>' + ex + '</code></td></tr>').join('') +
         '</tbody></table></div>')).join('') +

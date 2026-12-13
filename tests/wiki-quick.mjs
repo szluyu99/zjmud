@@ -45,6 +45,8 @@ export async function wikiQuickChecks(browser, base, check) {
       const text = await page.locator('main').innerText();
       check('wiki: the quick card says fleeing is walking a direction, not a flee command at ' + width,
         text.includes('战斗中朝方向走就是逃跑') && !cells.some((c) => /\bflee\b/.test(c)), cells.filter((c) => /\bflee\b/.test(c)));
+      check('wiki: the quick card warns that multi-player commands have no target in this build at ' + width,
+        text.includes('浏览器单机版') && /需要第二个玩家/.test(text) && await page.locator('main a[href="#/web"]').count() > 0);
       check('wiki: quick card has no page errors or horizontal overflow at ' + width,
         errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
     } finally { await ctx.close(); }
