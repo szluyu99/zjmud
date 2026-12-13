@@ -8718,6 +8718,8 @@ function changesPage() {
 
   function faqPage() {
     const A = (k, t) => '<a href="#/' + k + '">' + (t || k) + '</a>';
+    const F = D.fight || {};
+    const n = (x) => Number(x || 0).toLocaleString('en-US');
     const rows = [
       ['第一次进游戏该干什么？', '先去武馆打杂攒第一笔钱和经验，再按' + A('roadmap', '成长路线') + '换阶段；见' + A('start', '新手指引') + '、' + A('wuguan', '武馆打杂') + '。'],
       ['称号、绰号能写多长？', '称号 30 个字、绰号 10 个字，都按<b>字符</b>算（一个汉字算 1 个），不是字节；见' + A('title', '称号与绰号') + '。'],
@@ -8735,6 +8737,10 @@ function changesPage() {
       ['普通宠物能养吗？', '不能。源码有 <code>pet.c</code>／<code>pet.h</code> 模板，但没有任何房间、命令或 NPC 加载它；能养的只有' + A('beast', '魔幻兽') + '，见' + A('dead', '没接上的功能') + '。'],
       ['圣诞贺卡怎么拿？', '拿不到。<code>card.c</code> 没有任何入口；现行圣诞活动是在中央广场摇树，发 <code>gift_shengdan</code> 和 <code>tianxiang1</code>，见' + A('gift', '节日礼包') + '和' + A('dead', '没接上的功能') + '。'],
       ['为什么提示「你还没有出生」？', '出生流程（选性格、洗点、<code>born</code>）没走完，部分命令不许用；先按' + A('start', '新手指引') + '走完。'],
+      ['怎么拜师、入门派？', '站到能收徒的师父面前输入 <code>apprentice &lt;id&gt;</code>（也可以写 <code>bai &lt;id&gt;</code>）；师父不收会在话里说明条件，见' + A('school', '师徒') + '、' + A('fams', '门派') + '。'],
+      ['钱怎么存、怎么取？', '到城里钱庄找老板：存钱用 <code>cun &lt;金额&gt;</code>、取钱用 <code>qu &lt;金额&gt;</code>，另有 <code>check</code> 查余额、<code>duihuan</code> 换零钱；身上现金不算存款，见' + A('services', '进城办事') + '。'],
+      ['死了会掉什么？', '实战经验 −' + (F.deathExpPct ?? '—') + '%；正神、威望、江湖阅历各掉一份；经验超过 ' + n(F.deathPotentialExp) + ' 时没学掉的潜能清零、武功熟练度也扣。替身傀儡可以全部免掉，见' + A('death', '死亡与鬼魂') + '。'],
+      ['去别的城市怎么最快？', '在室外输入 <code>fly &lt;城市名&gt;</code> 招白雕，6 秒落地，VIP 2 秒；45 个落脚点与限制见' + A('fly', '飞行与白雕') + '。'],
     ];
     return '<h2>常见问题</h2>' +
       '<div class="muted">把最容易误会、最常被问到的几件事压成一句话，并指到详细页。答案都以源码和本机实测为准；和旧攻略冲突时，以这里的链接页为准。</div>' +
