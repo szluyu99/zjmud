@@ -2997,13 +2997,14 @@
         '<tr><td data-l="命令"><code>teach &lt;unarmed|literate|dodge&gt;</code></td><td data-l="规则">只能教基本拳脚、读书写字、轻功；你的这门技能必须高于它。花 1 点潜能、精神 <code>100 ÷ 你的悟性</code>；成功时它涨 <code>你的悟性 × 它的悟性</code>。有 <code>random(100) &lt; obedience</code>（默认 2%）概率它不学，但潜能和精神照扣。</td></tr>' +
         '<tr><td data-l="命令"><code>whistle &lt;id&gt;</code></td><td data-l="规则">魔幻兽在别处：化作光芒飞来你身边；已经在同一房间：它「一闪就不见了」并保存离开；正在战斗中召唤会顺手清掉敌人。help 说「要有一定精力」，源码<b>没有检查精神或精力</b>。</td></tr>' +
         '<tr><td data-l="命令"><code>shape &lt;id&gt;</code></td><td data-l="规则">查看它的气血、精神、食物、饮水、攻击、防御、主人和杀气。</td></tr>' +
-        '<tr><td data-l="命令"><code>modify &lt;项&gt; &lt;内容&gt;</code></td><td data-l="规则">可改 <code>flee</code>（逃跑百分比）、<code>desc</code>（≤100）、<code>nickname</code>／<code>title</code>（≤20）、<code>arrive_msg</code>／<code>leave_msg</code>（≤60）；名字类可带颜色码，内容不能有空格、回车或控制符。</td></tr>' +
+        '<tr><td data-l="命令"><code>modify &lt;项&gt; &lt;内容&gt;</code></td><td data-l="规则">源码里<b>只有 <code>flee</code></b>（逃跑百分比）能改。其余 <code>desc</code>／<code>nickname</code>／<code>title</code>／<code>arrive_msg</code>／<code>leave_msg</code> 会先调 <code>CHINESE_D-&gt;check_control()</code>、<code>check_space()</code>、<code>check_return()</code>、<code>check_length()</code>，而 <code>/adm/daemons/chinesed.c</code> 里<b>这四个函数一个都没有定义</b>，所以一用就报错；表里常见的 100／20／60 字节上限只是写代码时的意图，实际走不到。</td></tr>' +
         '</tbody></table></div>') +
       section('没接上的部分', '<ul class="plainlist">' +
         '<li><b>铠化</b>：源码写了 <code>receive_change()</code>（变成护甲、加 <code>apply/armor = magic/armor</code>）和 <code>receive_recover()</code>（解除铠化），但全库<b>没有任何命令调用它们</b>，成熟期的「拥有铠化功能」只是一句提示。</li>' +
         '<li><b>rideto</b>：魔幻兽的描述里写「玩家可以骑上它去指定的地方（rideto）」，但 <code>rideto</code> 没有任何实现或命令入口；能骑是因为成长期会设 <code>ridable 1</code>，仍然走普通 <code>ride</code>，见<a href="#/mount">车马坐骑</a>。</li>' +
         '<li><b>能量石</b>：' + itemLink('/clone/misc/shi') + '只有 <code>is_magic_beast()</code> 的对象能吃，吃下把食物和饮水都设成上限的 8 倍；商人 <code>list</code> 有卖。魔幻兽背包里有能量石时，每次 <code>heal_up()</code> 会自己 <code>eat</code> 一块。</li>' +
-        '<li><b>死亡复活</b>：<code>whistle.c</code> 里「魔幻兽已经死亡，请用 recall reborn 复活」那段被注释掉了，复活命令没有接上。</li></ul>' +
+        '<li><b>死亡复活</b>：<code>whistle.c</code> 里「魔幻兽已经死亡，请用 recall reborn 复活」那段被注释掉了，复活命令没有接上。</li>' +
+        '<li><b>modify 的自定义文案</b>：一条命令里只有 <code>flee</code> 分支不经过 <code>CHINESE_D</code> 的检查函数；改外观、绰号、称号和进出消息都会因为函数不存在而报错。想让魔幻兽换描述，目前只能改源码生成的档案。</li></ul>' +
         '<p class="muted">出处：<code>adm/npc/beastseller.c</code>（价格、定制流程、id／名字校验、写文件、<code>can_whistle</code>、错误笛子路径）、<code>clone/npc/magic-beast.c</code>／<code>magic-beast.h</code>（阶段、认主、<code>upgrade</code>、<code>teach</code>、<code>whistle</code>、<code>shape</code>、<code>modify</code>、铠化接口）、<code>cmds/std/whistle.c</code>、<code>clone/misc/shi.c</code>（能量石）、<code>clone/misc/huanshou_shao.c</code>（幻兽之哨）。</p>');
   }
 
