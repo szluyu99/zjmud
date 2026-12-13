@@ -37,6 +37,7 @@ export async function wikiErrorsChecks(browser, base, check) {
   const lookc = read('cmds/std/look.c');
   const touxi = read('cmds/std/touxi.c');
   const ansuan = read('cmds/std/ansuan.c');
+  const gbeg = read('cmds/std/gbeg.c');
   const mask = read('clone/misc/mask.c');
   const study = read('cmds/skill/study.c');
   const getc = read('cmds/std/get.c');
@@ -135,6 +136,12 @@ export async function wikiErrorsChecks(browser, base, check) {
     /得着偷袭吗/.test(touxi) && /比武你要偷袭/.test(touxi) &&
     /指令格式：ansuan <人物> at <方向>/.test(ansuan) && /那里禁止暗算/.test(ansuan) &&
     /暗算不了别人/.test(ansuan) && /附近有帮手，不方便下手暗算/.test(ansuan));
+  check('wiki: begging is gang-only and refuses safe rooms, teammates and combat',
+    /family_name"\) != "丐帮"[\s\S]{0,60}只有乞丐才能乞讨/.test(gbeg) &&
+    /no_beg"\)[\s\S]{0,80}叫化子能来讨饭/.test(gbeg) &&
+    /begging"\)[\s\S]{0,60}已经在向人家乞讨/.test(gbeg) &&
+    /family_name"\) == "丐帮"[\s\S]{0,60}不能向乞丐乞讨/.test(gbeg) &&
+    /is_fighting\(\)[\s\S]{0,60}一边打架一边要饭/.test(gbeg));
   check('wiki: pretend without an argument or with an absent target asks 你想假装谁',
     /if \(! arg\)\s*return notify_fail\("你想假装谁？/.test(mask) &&
     /present\(arg, environment\(me\)\)[\s\S]{0,120}! living\(who\)[\s\S]{0,80}你想假装谁？/.test(mask));
@@ -210,7 +217,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         '看清楚一点，那并不是生物。', '某某都已经这样了，你还用得着偷袭吗？',
         '人家比武你要偷袭？真是太不要脸了。', '指令格式：ansuan <人物> at <方向>',
         '这个方向没有此人。', '那里禁止暗算。', '你无法集中精力，暗算不了别人。',
-        '某某附近有帮手，不方便下手暗算。'];
+        '某某附近有帮手，不方便下手暗算。',
+        '只有乞丐才能乞讨！', '这里不是你叫化子能来讨饭的地方！', '你已经在向人家乞讨了！',
+        '你想乞讨的对象不在这里。', '你不能向乞丐乞讨！', '一边打架一边要饭？你真是活腻了！'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -260,6 +269,9 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['ansuan', '指令格式：ansuan <人物> at <方向>'], ['这个方向没有此人', '这个方向没有此人。'],
         ['禁止暗算', '那里禁止暗算。'], ['暗算不了别人', '你无法集中精力，暗算不了别人。'],
         ['附近有帮手', '某某附近有帮手，不方便下手暗算。'],
+        ['只有乞丐', '只有乞丐才能乞讨！'], ['叫化子', '这里不是你叫化子能来讨饭的地方！'],
+        ['已经在向人家乞讨', '你已经在向人家乞讨了！'], ['乞讨的对象', '你想乞讨的对象不在这里。'],
+        ['向乞丐乞讨', '你不能向乞丐乞讨！'], ['一边打架一边要饭', '一边打架一边要饭？'],
         ['正忙', '你正忙着呢！'], ['体力不够了', '你的体力太低了。']]) {
         await page.fill('#errors-q', q);
         await page.waitForTimeout(120);
