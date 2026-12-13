@@ -4978,6 +4978,13 @@
         '<li>阵心 ' + roomLink('/d/shaolin/bagua') + ' 有一口深潭，<code>enter tan</code> 要求身上有 id 为 <code>pishui zhu</code> 的辟水灵珠；全库没有定义这件物品，所以现在只会提示你爬出来，寒潭进不去。</li>' +
         '</ul>' +
         '<p class="muted">出处：<code>d/shaolin/bagua.h</code>（判定表、代价与僧监条件）、<code>bagua0</code>–<code>bagua7.c</code>（出口与 <code>valid_leave</code>）、<code>bagua.c</code>（阵心与寒潭）、<code>andao3.c</code>（入口）。</p>') +
+      section('掉进少林僧监之后', '<p>被八卦阵机关扔进' + roomLink('/d/shaolin/jianyu') + ' 时，房间会把你的 <code>startroom</code> 改到监狱，并挂上 <code>bonze_jail</code> 状态。监狱只有南北两间（南边是' + roomLink('/d/shaolin/jianyu1') + '，有狱卒），没有通向外面的出口。</p>' +
+        '<ul class="plainlist">' +
+        '<li><code>bonze_jail</code> 持续 <b>60</b> 个心跳；本版心跳是 2 秒，所以约 <b>2 分钟</b>。</li>' +
+        '<li>时间到会把你扔到' + roomLink('/d/shaolin/guangchang1') + '（少林广场），并把 <code>startroom</code> 恢复成默认出生点。</li>' +
+        '<li>这期间不能靠走出口离开；想提前出来只能等状态结束，或者由巫师处理。</li>' +
+        '</ul>' +
+        '<p class="muted">出处：<code>d/shaolin/jianyu.c</code>（进监时设置 <code>startroom</code> 与 60 心跳）、<code>kungfu/condition/bonze_jail.c</code>（倒计时与放出地点）、<code>config.zj</code>（心跳 2000 毫秒）。</p>') +
       section('福州向阳老宅：破门、枯井与密码密室', '<ul class="plainlist">' +
         '<li>从福州城西向阳巷往北进 ' + roomLink('/d/fuzhou/laozhai') + ' 向阳老宅。后门被砖瓦堵着，<code>break men</code> 要求<b>当前内力 ≥ 500</b>，成功后打开往北的后院，只扣 200 内力（不是 500），<b>5 秒</b>后重新堵上；内力不够会被清零。</li>' +
         '<li>后院往南的 ' + roomLink('/d/fuzhou/houyuan') + ' 那扇门反过来只要<b>当前内力 ≥ 200</b>，同样只扣 200、5 秒后关闭；后院里 <code>down</code> 可以下到枯井。</li>' +

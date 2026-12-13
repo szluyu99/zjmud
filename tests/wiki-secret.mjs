@@ -9,6 +9,9 @@ export async function wikiSecretChecks(browser, base, check) {
   const h = read('d/shaolin/bagua.h');
   const b3 = read('d/shaolin/bagua3.c');
   const center = read('d/shaolin/bagua.c');
+  const jail = read('d/shaolin/jianyu.c');
+  const jailCond = read('kungfu/condition/bonze_jail.c');
+  const config = read('config.zj');
   const walk = (dir, out = []) => {
     for (const e of fs.readdirSync(dir, {withFileTypes: true})) {
       const p = path.join(dir, e.name);
@@ -25,6 +28,9 @@ export async function wikiSecretChecks(browser, base, check) {
     /query_temp\("\/bagua\/count"\) == 18\)[\s\S]{0,120}move\(__DIR__"bagua"\)/.test(b3));
   check('wiki: entering the cold pool needs pishui zhu and no item defines that id',
     /present\("pishui zhu", me\)/.test(center) && pearlUsers.length === 1 && pearlUsers[0].endsWith('/bagua.c'), pearlUsers.map((f) => path.relative(LIB, f)));
+  check('wiki: the Shaolin jail applies a 60-tick condition and releases to the square',
+    /apply_condition\("bonze_jail", 60\)/.test(jail) && /duration < 1\)[\s\S]{0,160}move\("\/d\/shaolin\/guangchang1"\)/.test(jailCond) &&
+    /heartbeat interval msec\s*:\s*2000/.test(config));
 
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
@@ -39,6 +45,8 @@ export async function wikiSecretChecks(browser, base, check) {
         text.includes('第 14 次') && text.includes('震会直接晕倒'));
       check('wiki: secret page says the cold pool is unreachable without pishui zhu at ' + width,
         text.includes('pishui zhu') && text.includes('寒潭进不去'));
+      check('wiki: secret page explains the Shaolin jail stay at ' + width,
+        text.includes('掉进少林僧监之后') && text.includes('约 2 分钟') && text.includes('少林广场'));
       check('wiki: secret page has no page errors or horizontal overflow at ' + width,
         errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
     } finally { await ctx.close(); }
