@@ -338,6 +338,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /常见提示对照/.test(errTxt) && /你还没有出生/.test(errTxt) && /驭兽术（training）太低了/.test(errTxt) && /没有这个城市/.test(errTxt) && /你下什么下/.test(errTxt) &&
       /#\/beast/.test(await pg.content()) && /#\/dead/.test(await pg.content()),
     errTxt.slice(0, 180));
+  await pg.fill('#errors-q', '内力');
+  const errShown = await pg.evaluate(() => document.querySelectorAll('#errors-body tr:not([hidden])').length);
+  check('zjmud: 常见提示可以按原文筛选', errShown >= 1 && errShown < 16, 'shown=' + errShown);
   const quickTxt = await open('/quick');
   const quickRows = await pg.evaluate(() => document.querySelectorAll('main table.verify tbody tr').length);
   check('zjmud: 常用命令卡列出动作、查看、交互、战斗与系统命令',

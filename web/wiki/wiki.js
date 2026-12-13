@@ -8649,11 +8649,15 @@ function changesPage() {
       ['你的驭兽术（training）太低了…', '驭兽术不到 30 级，商人拒收或魔幻兽会跑。', '先跟幻兽商人学到 30 级，见' + A('beast', '魔幻兽') + '。'],
       ['这里不能战斗。', '房间带 <code>no_fight</code>，或这个绝招不许在安全区用。', '换个地方或改用非伤害技能，见' + A('fight', '打斗') + '。'],
       ['没有这个人。', '查的人 id 不对，或对方不在线且没有离线记录。', '确认 id；好友/邮件见' + A('chat', '聊天') + '、' + A('mail', '驿站') + '。'],
+      ['你正在做牢呢，你想干什么？！', '在监狱里，移动、飞行、召唤等动作都会受限。', '等刑期结束，规则见' + A('penalty', '通缉悬赏') + '。'],
+      ['你身上没有这个容具。', '<code>eat</code>／<code>drink</code> 后面跟了容器，但身上没有它，或 id 写错。', '先 <code>i</code> 看背包，见' + A('food', '食物饮水') + '。'],
     ];
     return '<h2>常见提示对照</h2>' +
       '<div class="muted">游戏里最常见的十几句提示，按原文列出来：它到底在拦什么、下一步该做什么。和旧攻略冲突时，以这里的链接页为准。</div>' +
-      section('按提示查', '<div class="tw"><table class="verify"><thead><tr><th>提示原文</th><th>它在说什么</th><th>怎么办</th></tr></thead><tbody>' +
-        rows.map(([m, why, todo]) => '<tr><td><code>' + m + '</code></td><td>' + why + '</td><td>' + todo + '</td></tr>').join('') +
+      section('按提示查', '<form class="routeform" id="errors-form"><label>搜提示或关键词 <input id="errors-q" type="search" placeholder="例如：什么、内力、城市、座骑"></label></form>' +
+        '<p class="pline">显示 <b id="errors-count">' + rows.length + '</b> 条</p>' +
+        '<div class="tw"><table class="verify"><thead><tr><th>提示原文</th><th>它在说什么</th><th>怎么办</th></tr></thead><tbody id="errors-body">' +
+        rows.map(([m, why, todo]) => '<tr data-s="' + esc((m + ' ' + why + ' ' + todo).replace(/<[^>]*>/g, '').toLowerCase()) + '"><td><code>' + m + '</code></td><td>' + why + '</td><td>' + todo + '</td></tr>').join('') +
         '</tbody></table></div>') +
       section('还是没解决？', '<p>先到' + A('faq', '常见问题') + '按症状搜一遍；再不行就按用途去' + A('find', '寻物') + '、' + A('cmd', '指令') + '或' + A('topics', '问话总表') + '里找对应条目。</p>');
   }
@@ -14064,6 +14068,7 @@ function changesPage() {
     if (kind === 'calc') bindCalc();
     if (kind === 'topics') bindTopics();
     if (kind === 'faq') bindFilter('faq-q', 'faq-body', 'faq-count');
+    if (kind === 'errors') bindFilter('errors-q', 'errors-body', 'errors-count');
     if (kind === 'gossip') bindFilter('gossip-q', 'gossip-body', 'gossip-count');
     if (kind === 'looks') bindFilter('looks-q', 'looks-body', 'looks-count');
     if (kind === 'medicine') bindFilter('med-q', 'med-body', 'med-count');
