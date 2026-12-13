@@ -533,7 +533,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   const bstTxt = await open('/beast');
   check('zjmud: 魔幻兽页写清定制、成长与半成品',
     /魔幻兽/.test(bstTxt) && /100 两黄金/.test(bstTxt) && /1,000,000 文/.test(bstTxt) && /驭兽术 ≥30/.test(bstTxt) && /21 选 1/.test(bstTxt) &&
-      /can_whistle/.test(bstTxt) && /\/data\/beast/.test(bstTxt) && /huanshou_di/.test(bstTxt) && /huanshou_shao/.test(bstTxt) &&
+      /can_whistle/.test(bstTxt) && /\/data\/beast/.test(bstTxt) && /huanshou_di/.test(bstTxt) && /huanshou_shao/.test(bstTxt) && /其实不需要任何哨子/.test(bstTxt) && /whistle testma/.test(bstTxt) &&
       /36,000/.test(bstTxt) && /396,000/.test(bstTxt) && /432,000/.test(bstTxt) && /upgrade/.test(bstTxt) && /−100/.test(bstTxt) && /8,000/.test(bstTxt) &&
       /teach/.test(bstTxt) && /whistle/.test(bstTxt) && /shape/.test(bstTxt) && /modify/.test(bstTxt) && /一个都没有定义/.test(bstTxt) && /完全(?:不校验|被跳过)/.test(bstTxt) && /receive_change/.test(bstTxt) && /rideto/.test(bstTxt) && /8 倍/.test(bstTxt) &&
       /#\/mount/.test(await pg.content()),

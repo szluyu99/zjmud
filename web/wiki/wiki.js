@@ -2982,8 +2982,8 @@
         '<li>描述最长 60 字节；名字和描述都过 <code>NAME_D->invalid_new_name()</code> 的违规词检查。</li></ul>') +
       section('生成什么、笛子的问题', '<ul class="plainlist">' +
         '<li>商人以 <code>clone/npc/magic-beast.c</code> 为模板，替换名字、id、性别、单位、描述和主人，写成 <code>/data/beast/&lt;你的id&gt;-beast.c</code>，并记下 <code>can_whistle/&lt;id&gt;</code>。</li>' +
-        '<li><b>源码 bug</b>：之后 <code>new("/clone/misc/huanshou_di")</code>——这个文件不存在，目录里只有 <code>/clone/misc/huanshou_shao.c</code>（幻兽之哨）。所以走到这一步会报错，自动给笛子的提示也不会执行。</li>' +
-        '<li>补救办法是再 <code>ask 商人 about 幻兽之哨</code>：只要 <code>can_whistle</code> 已经写好，他会给你一根' + itemLink('/clone/misc/huanshou_shao') + '。</li>' +
+        '<li><b>源码 bug</b>：之后 <code>new("/clone/misc/huanshou_di")</code>——这个文件不存在，目录里只有 <code>/clone/misc/huanshou_shao.c</code>（幻兽之哨）。驱动会记一条运行错误（玩家端看不到），自动发道具和「可以使用幻兽笛」那句提示都不会执行；但 <code>can_whistle</code> 和兽的存档在这之前已经写好，召唤不受影响。</li>' +
+        '<li><b>其实不需要任何哨子</b>：<code>whistle</code> 是全局命令（<code>cmds/std/whistle.c</code>），只查 <code>can_whistle/&lt;id&gt;</code> 映射，不检查身上有没有道具。本机实测：没去要哨子，<code>whistle testma</code> 照样把兽叫来。想要一根留纪念，可以 <code>ask 商人 about 幻兽之哨</code>，他会给你一根' + itemLink('/clone/misc/huanshou_shao') + '。</li>' +
         '<li>刚生成的魔幻兽是 <code>race</code> 野兽：气血 300、精神 100、内力 100、经验 50,000、攻击 +50、护甲 +50、<code>obedience 2</code>，态度和平，不能卖。</li></ul>') +
       section('长大：四个阶段', '<div class="tw"><table class="cardtbl"><thead><tr><th>mud_age</th><th>阶段</th><th>变化</th></tr></thead><tbody>' + stageRows + '</tbody></table></div>' +
         '<p class="muted">源码按 <code>mud_age</code>（现实秒，聊天室里不涨）判阶段，年龄显示是 <code>mud_age ÷ 43,200</code>。到 36,000 秒认主时随机抽五行之一：金／木／水／火／土，只影响提示文字和展示的「魔力属性」，本页没找到它参与伤害的门槛。</p>') +
