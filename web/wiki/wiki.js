@@ -8694,6 +8694,14 @@ function changesPage() {
       groups.map(([g, rows]) => section(g, '<div class="tw"><table class="verify"><thead><tr><th>命令</th><th>干什么</th><th>例子</th></tr></thead><tbody>' +
         rows.map(([c, d, ex]) => '<tr><td>' + cmdCell(c) + '</td><td>' + d + '</td><td><code>' + ex + '</code></td></tr>').join('') +
         '</tbody></table></div>')).join('') +
+      section('look 的完整写法', '<ul class="plainlist">' +
+        '<li>不带参数：看整个房间——出口、地上物品、人物和房间自己的描述（牌子、木床之类）。</li>' +
+        '<li><code>look &lt;东西&gt;</code>：先找<b>身上</b>，再找<b>当前房间</b>；两处同名时用 <code>look &lt;id&gt; of me</code>（身上）或 <code>look &lt;id&gt; of here</code>（房间）指定。</li>' +
+        '<li><code>look &lt;id&gt; of &lt;某人&gt;</code>：看对方<b>装备着</b>或<b>拿在手里亮出来</b>的东西；对方没穿没拿就会回「这人好像并没有漏出来你想看的东西啊」。</li>' +
+        '<li><code>look &lt;方向&gt;</code>：看这个出口连着的房间；方向不存在、也不是房间描述里的东西时回「你要看什么？」。</li>' +
+        '<li>人不在场、又是找在线玩家时，源码会先 <code>find_player</code>；所以 <code>look</code> 一个在别处的玩家 id 也可能有结果。</li>' +
+        '<li>看自己身上物品的完整描述和附加字段用 <code>lookmore &lt;物品&gt;</code>，见上一组。</li>' +
+        '</ul>') +
       section('系统自带简写', '<p>这些不用自己设，游戏里直接输入就生效（出处 <code>adm/daemons/aliasd.c</code>）：</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>输入</th><th>实际执行</th><th>输入</th><th>实际执行</th></tr></thead><tbody>' +
         [['l', 'look', 'i', 'inventory'],
@@ -8808,6 +8816,11 @@ function changesPage() {
       ['大门已经是开着的了。', '<code>open</code> 的门本来就开着；房间自己的敲门动作可能写成「大门已经是开着了。」。', '直接 <code>go</code> 过去；关门用 <code>close</code>，见' + A('secret', '隐藏入口') + '。'],
       ['大门已经是关着的了。', '<code>close</code> 的门本来就关着；有的门只能从另一边打开。', '不用再关；要过去先 <code>open</code>，见' + A('secret', '隐藏入口') + '。'],
       ['你要敲什么？', '<code>knock</code> 没带门名或方向，或这里没有能敲的门。', '先 <code>look</code> 看大门或方向，见' + A('secret', '隐藏入口') + '。'],
+      ['你要看什么？', '<code>look</code> 后面的名字既不是在场的人／物，也不是出口或房间描述里的东西。', '先 <code>look</code> 看房间；身上和房间同名时用 <code>look &lt;id&gt; of me/here</code>，见' + A('quick', '命令卡') + '。'],
+      ['你要看哪里的东西？', '<code>look &lt;东西&gt; of &lt;某人&gt;</code> 里的某人不在当前房间。', '先 <code>look</code> 看清同屋的人，见' + A('quick', '命令卡') + '。'],
+      ['这人好像并没有漏出来你想看的东西啊。', '<code>look &lt;东西&gt; of &lt;某人&gt;</code> 只能看对方装备着或手里亮出来的东西。', '等对方 <code>wield</code>／<code>hand</code>，见' + A('gear', '装备') + '。'],
+      ['那里没有这样东西。', '<code>of me</code>／<code>of here</code> 指定的地方没有这件东西。', '先分别 <code>look ... of me</code> 和 <code>of here</code> 确认，见' + A('quick', '命令卡') + '。'],
+      ['这里只有灰蒙蒙地一片，什么也没有。', '人物不在正常房间里（虚空或环境没加载）。', '回到正常房间或重新连线，见' + A('logout', '退出与断线') + '。'],
       ['你要捡起什麽东西？', '<code>get</code> 后面没写东西；原文用的是「麽」，有些显示会写成「什么」。', '先 <code>look</code> 看地上有什么，再 <code>get &lt;id&gt;</code>，见' + A('weight', '负重与携带上限') + '。'],
       ['你附近没有这样东西。', '<code>get</code> 要捡的东西不在当前房间（活人也算「拿不起来」）。', '先 <code>look</code> 看清 id，或走到东西所在的房间，见' + A('find', '寻物') + '。'],
       ['这里没有这样东西。', '<code>get &lt;东西&gt; from &lt;容器&gt;</code> 时容器里没有这件东西，或容器 id 写错。', '先 <code>look &lt;容器&gt;</code>／<code>open</code> 看看里面，见' + A('gear', '装备') + '。'],
