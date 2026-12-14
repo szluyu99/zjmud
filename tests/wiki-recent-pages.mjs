@@ -636,6 +636,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /以六脉神剑为例/.test(trainTxt) && /悟性 ≥ 32/.test(trainTxt) && /3,000/.test(trainTxt) &&
       /70% 失败/.test(trainTxt) && /取平均/.test(trainTxt) && /六门子剑法都保留/.test(trainTxt),
     trainTxt.slice(0, 260));
+  const tdTxt = await open('/item//d/tulong/obj/tulongdao');
+  check('zjmud: 18:00 清理名单里的物品页有定时清理提示',
+    /定时清理/.test(tdTxt) && /18:00/.test(tdTxt) && /背包第一层/.test(tdTxt) && /奇遇与传说/.test(tdTxt),
+    tdTxt.slice(0, 260));
   const gearTxt = await open('/gear');
   check('zjmud: 装备页补上 arm 的装备位与攻防口径',
     /指令 arm/.test(gearTxt) && /十个防具位/.test(gearTxt) && /真气附加伤害/.test(gearTxt) && /十分之一/.test(gearTxt) && /couple\/child/.test(gearTxt),
