@@ -4909,7 +4909,9 @@
         '<tr><td>停留</td><td>' + esc(T.life || '') + '</td></tr>' +
         '<tr><td>掉什么</td><td>' + esc(T.drop || '') + '</td></tr>' +
         '<tr><td>出处</td><td><code>' + esc(T.source || '') + '</code></td></tr></tbody></table>') : '') +
-      (CL.when ? section('顺带：' + esc(CL.when), '<p>' + esc(CL.text) + '。出处：<code>' + esc(CL.source || '') + '</code>。</p>') : '') +
+      (CL.when ? section('每天 ' + esc(CL.when) + '：清掉背包里的特殊物品', '<p>' + esc(CL.text) + '——<b>' + esc(CL.scope || '只清玩家身上的') + '</b>。被清时提示「' + esc(CL.message || '系统特殊物品刷新，你身上的某物消失了！') + '」。</p>' +
+        ((CL.items || []).length ? '<div class="tags">' + CL.items.map((f) => itemLink(f).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
+        '<p class="muted">出处：<code>' + esc(CL.source || '') + '</code>（<code>special_list</code> 与 <code>clear_special</code>）。这是每天一次的定时清理，不是被人偷走；想留着就当天早点用掉或先放箱子里。</p>') : '') +
       '<p class="muted">这些事件大多只对当时在线的玩家生效；具体触发还受游戏内时间、房间加载状态和在线人数影响。更多按钟点的事见<a href="#/events">限时</a>页。</p>';
   }
 

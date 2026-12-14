@@ -648,7 +648,17 @@ function mythTable(mudlibDir, npcSet) {
       drop: '倒下时 95% 掉一张黑风寨藏宝图（在尸体里）',
       source: '/adm/daemons/autonpc.c、/clone/npc/feizei.c',
     },
-    clear: { when: '每天 18:00', text: '清掉玩家身上的特殊物品（源码 clear_special）', source: '/adm/daemons/autonpc.c' },
+    clear: (() => {
+      const an = (() => { try { return fs.readFileSync(path.join(mudlibDir, 'adm/daemons/autonpc.c'), 'utf8'); } catch (e) { return ''; } })();
+      const sl = (/string\s*\*special_list\s*=\s*\(\{([\s\S]*?)\}\);/.exec(an) || [])[1] || '';
+      const items = [...sl.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+      return {
+        when: '每天 18:00', text: '清掉玩家身上的特殊物品（源码 clear_special）',
+        message: '系统特殊物品刷新，你身上的X消失了！',
+        scope: '只清玩家背包第一层的物品；放在地上、箱子里、别人身上或 NPC 身上的都不动',
+        items, source: '/adm/daemons/autonpc.c',
+      };
+    })(),
   };
 }
 

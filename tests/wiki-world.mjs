@@ -15,6 +15,7 @@ export async function wikiWorldChecks(browser, base, check) {
     check('wiki: myth page lists all five timed events', /定时奇遇（5 处）/.test(myth) && /峨嵋金顶/.test(myth) && /长白山天池/.test(myth) && /无量山玉壁/.test(myth) && /钱塘江潮信/.test(myth), myth.slice(0, 260));
     check('wiki: myth page lists the 23 stories and their gifts', /神话传说（23 段）/.test(myth) && /九阳真经/.test(myth) && /穹外飞星/.test(myth) && /玄铁令/.test(myth), myth.slice(0, 360));
     check('wiki: myth page explains the challenge and thief schedules', /整点挑战者/.test(myth) && /每天 8:00–23:59/.test(myth) && /飞贼/.test(myth) && /95%/.test(myth), myth.slice(-500));
+    check('wiki: myth page lists the 18 special items wiped at 18:00', /清掉背包里的特殊物品/.test(myth) && /六脉神剑谱/.test(myth) && /屠龙刀/.test(myth) && /倚天剑/.test(myth) && /易筋经/.test(myth) && /背包第一层/.test(myth) && /系统特殊物品刷新/.test(myth), myth.slice(-700));
     check('wiki: money gifts are text, not broken item paths', !/\/clone\/money\/?(\s|$)/.test(myth) && /铜板/.test(myth) && /银票/.test(myth), myth.slice(0, 360));
     check('wiki: myth page has no errors or phone overflow', errors.length === 0 && await noOverflow(), errors);
 
