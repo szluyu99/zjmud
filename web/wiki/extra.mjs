@@ -3986,13 +3986,53 @@ export function pfmEffectTable(mudlibDir, D) {
 
 // 源码里所有 notify_fail 的中文原文：玩家见过的报错、绝招和任务里写死的拒绝语都在这里。
 // 只抽字符串常量，不判断可达性；拼接句（"假扮" + name + "？…"）会被拆成几段，按原文搜仍能用。
+// 每条附上所在函数和最近一层、缩进更浅的 if 守卫，点出处能直接落到 GitHub 的那一行。
 export function promptTable(mudlibDir) {
   const dirs = ['cmds/std', 'cmds/skill', 'cmds/usr', 'clone', 'd', 'inherit', 'feature', 'kungfu', 'adm', 'u'];
   const seen = new Map();
+  // 源码里空格和 Tab 混用，按显示宽度算缩进（Tab 记 4 列）。
+  const indentOf = (s) => {
+    let n = 0;
+    for (const ch of s) { if (ch === '\t') n += 4; else if (ch === ' ') n += 1; else break; }
+    return n;
+  };
+  // 只认「条件写完就换行」的守卫：if (x) return 1; 这种同行语句不能当成提示所在的 if。
+  const bareGuard = (line) => /^(?:else\s+)?if\s*\([\s\S]*\)\s*\{?\s*$/.test(line.replace(/\/\/.*$/, '').trim());
+  // 取 if (...) 括号里的条件原文；条件跨行写时把后面两行拼上看能不能配平。
+  const condOf = (line, next = []) => {
+    const s = (line + ' ' + next.join(' ')).replace(/\/\/.*$/, '');
+    const m = /(?:^|\s)(?:else\s+)?if\s*\(/.exec(s);
+    if (!m) return '';
+    const open = m.index + m[0].length - 1;
+    let depth = 0;
+    for (let i = open; i < s.length; i++) {
+      if (s[i] === '(') depth++;
+      else if (s[i] === ')' && !--depth) return s.slice(open + 1, i).replace(/\s+/g, ' ').trim().slice(0, 80);
+    }
+    return '';
+  };
   for (const d of dirs) {
     for (const f of walkC(path.join(mudlibDir, d))) {
       const src = rd(f);
       const re = /notify_fail\s*\(\s*"((?:[^"\\]|\\.){2,120})"/g;
+      if (!re.test(src)) continue;
+      re.lastIndex = 0;
+      const lines = src.split('\n');
+      const starts = [0];
+      for (let i = 0; i < src.length; i++) if (src.charCodeAt(i) === 10) starts.push(i + 1);
+      // 文件里所有顶层函数定义，回溯时用来收住条件搜索的范围。
+      const fns = [];
+      for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].trim();
+        if (!t || t.length > 160 || t.endsWith(';') || t.endsWith('}')) continue;
+        const fm = /^(?:(?:public|private|protected|static|nomask|varargs|inline|nosave)\s+)*(?:int|void|string|object|mapping|mixed|float|buffer|class(?:\s+[A-Za-z_]\w*)?)\s*\*?\s+([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\{?$/.exec(t);
+        if (fm) fns.push({ line: i, name: fm[1] });
+      }
+      const lineNo = (idx) => {
+        let lo = 0, hi = starts.length - 1;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= idx) lo = mid; else hi = mid - 1; }
+        return lo;
+      };
       let m;
       while ((m = re.exec(src))) {
         let t = m[1].replace(/\\n/g, '').replace(/\\"/g, '"').trim();
@@ -4000,13 +4040,48 @@ export function promptTable(mudlibDir) {
         if (t.length < 4 || !/[一-鿿]/.test(t)) continue;
         if (t.length > 90) t = t.slice(0, 90);
         const rel = '/' + path.relative(mudlibDir, f).split(path.sep).join('/').replace(/\.c$/, '');
-        if (!seen.has(t)) seen.set(t, { n: 0, f: [] });
+        if (!seen.has(t)) seen.set(t, { n: 0, f: [], l: [], g: '' });
         const e = seen.get(t);
         e.n++;
-        if (e.f.length < 2 && !e.f.includes(rel)) e.f.push(rel);
+        if (e.f.length < 2 && !e.f.includes(rel)) {
+          const ln = lineNo(m.index);
+          e.f.push(rel);
+          e.l.push(ln + 1);
+          if (!e.g) {
+            const raw = lines[ln] || '';
+            let fnName = '', fnLine = 0;
+            for (let k = fns.length - 1; k >= 0; k--) if (fns[k].line <= ln) { fnLine = fns[k].line; fnName = fns[k].name; break; }
+            // 同一行的 if (x) return notify_fail(...)；否则向上找缩进更浅的守卫。
+            const nfAt = raw.indexOf('notify_fail');
+            let cond = '';
+            const ifAt = raw.search(/(?:^|\s)(?:else\s+)?if\s*\(/);
+            if (ifAt >= 0 && ifAt < nfAt) cond = condOf(raw);
+            if (!cond) {
+              const ind = indentOf(raw);
+              for (let i = ln - 1; i > fnLine && i >= ln - 20; i--) {
+                if (!lines[i].trim()) continue;
+                const c = condOf(lines[i], [lines[i + 1] || '', lines[i + 2] || '']);
+                if (!c) continue;
+                const gi = indentOf(lines[i]);
+                if (gi > ind || (gi === ind && !bareGuard(lines[i]))) continue;
+                // 守卫和提示之间如果已经出现同层或更浅的右花括号，说明那个块早关了，条件不算数。
+                let closed = false;
+                for (let j = i + 1; j < ln; j++) {
+                  if (/^\s*}/.test(lines[j]) && indentOf(lines[j]) <= indentOf(lines[i])) { closed = true; break; }
+                }
+                if (!closed) { cond = c; break; }
+              }
+            }
+            e.g = (fnName + (cond ? '|' + cond : '')).slice(0, 140);
+          }
+        }
       }
     }
   }
-  return [...seen.entries()].map(([t, e]) => ({ t, f: e.f, n: e.n }))
-    .sort((a, b) => b.n - a.n || a.t.localeCompare(b.t, 'zh'));
+  return [...seen.entries()].map(([t, e]) => {
+    const o = { t, f: e.f, n: e.n };
+    if (e.l.some((x) => x > 0)) o.l = e.l;
+    if (e.g) o.g = e.g;
+    return o;
+  }).sort((a, b) => b.n - a.n || a.t.localeCompare(b.t, 'zh'));
 }

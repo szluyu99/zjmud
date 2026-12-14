@@ -52,6 +52,17 @@ export async function wikiPromptsChecks(browser, base, check) {
         });
         check('wiki: prompt source links to its wiki entry for 「' + q + '」 at ' + width, html.includes(q) && html.includes(href), href);
       }
+      // 出处要能直达源码行，并标出所在函数和 if 守卫。
+      await page.fill('#prompts-q', '你想假装谁');
+      await page.waitForTimeout(150);
+      const masked = await page.evaluate(() => {
+        const tr = [...document.querySelectorAll('#prompts-body tr[data-s]')].find((x) => !x.hidden);
+        return tr ? {html: tr.innerHTML, text: tr.innerText} : null;
+      });
+      check('wiki: prompt source deep-links to the exact source line at ' + width,
+        !!masked && /\/clone\/misc\/mask\.c#L33/.test(masked.html), masked && masked.html.slice(0, 220));
+      check('wiki: prompt row names the enclosing function and if guard at ' + width,
+        !!masked && masked.text.includes('do_pretend') && masked.text.includes('! arg'), masked && masked.text);
       await page.fill('#prompts-q', '');
       await page.waitForTimeout(150);
       check('wiki: prompt index has no page errors or horizontal overflow at ' + width,

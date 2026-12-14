@@ -1055,7 +1055,11 @@ main h2, .colmain h2 { padding-right: 32px; }
   .navrow { display: block; }
   html.hasdrawer nav:not(.open) { display: none; }
 }
-/* 招式表：招式名和伤害类型别被挤成一字一行 */
+/* 提示索引：出处下面那行函数名和 if 守卫，弱化但不能小到看不见 */
+.pctx { margin: 1px 0 3px; font-size: 12px; line-height: 1.5; color: var(--fg-dim); overflow-wrap: anywhere; }
+.pctx code { font-size: 11.5px; background: none; padding: 0; color: var(--fg-dim); }
+.pctx .muted { font-size: 12px; }
+/* 招式的表格：招式名和伤害类型别被挤成一字一行 */
 table.moves th:nth-child(2), table.moves td:nth-child(2) { min-width: 4.6em; }
 table.moves th:last-child, table.moves td:last-child { white-space: nowrap; }
 html[data-theme="light"] header { background: var(--bg-head); }

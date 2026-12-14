@@ -21,11 +21,12 @@
   const link = (kind, key, text) => '<a href="#/' + kind + '/' + enc(key) + '">' + esc(text) + '</a>';
   // 详情页的出处直接链回仓库里的 mudlib，读者能自己核对，不用照着路径去翻。
   const SRC_ROOT = 'https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib';
-  const srcHref = (f) => {
+  const srcHref = (f, line) => {
     let p = String(f || '').trim().replace(/^\/+/, '');
     if (!p) return '';
     if (!/\.(c|h)$/.test(p)) p += '.c';
-    return SRC_ROOT + '/' + p.split('/').map(enc).join('/');
+    const n = Number(line) || 0;
+    return SRC_ROOT + '/' + p.split('/').map(enc).join('/') + (n > 0 ? '#L' + n : '');
   };
   const srcLink = (f, label) => { const u = srcHref(f); return u ? '<a class="srclink" href="' + u + '" target="_blank" rel="noopener">' + esc(label || '源码') + '</a>' : ''; };
 
@@ -8795,16 +8796,24 @@ function changesPage() {
       return '';
     };
     const rows = P.map((x) => {
-      const files = (x.f || []).map((f) => {
+      const files = (x.f || []).map((f, i) => {
         const page = filePage(f);
-        return '<a class="srclink" href="' + srcHref(f) + '" target="_blank" rel="noopener"><code>' + esc(f) + '</code></a>' + (page ? ' ' + page : '');
+        const line = (x.l || [])[i] || 0;
+        const anchor = '<a class="srclink" href="' + srcHref(f, line) + '" target="_blank" rel="noopener"' + (line ? ' title="在源码第 ' + line + ' 行"' : '') + '><code>' + esc(f) + '</code></a>' + (page ? ' ' + page : '');
+        // 只在第一条出处下面写函数和 if 守卫，避免同一句提示出现两遍上下文。
+        if (i || !x.g) return anchor;
+        const cut = x.g.indexOf('|');
+        const fn = cut < 0 ? x.g : x.g.slice(0, cut);
+        const cond = cut < 0 ? '' : x.g.slice(cut + 1);
+        return anchor + '<div class="pctx">' + (fn ? '<code>' + esc(fn) + '</code>' : '') +
+          (cond ? (fn ? ' · ' : '') + '<span class="muted">if</span> <code>' + esc(cond) + '</code>' : '') + '</div>';
       }).join('<br>');
       return '<tr data-s="' + esc((x.t + ' ' + (x.f || []).join(' ')).toLowerCase()) + '"><td>' + esc(x.t) + '</td><td>' + files + '</td><td class="n">' + num(x.n || 1) + '</td></tr>';
     }).join('');
     const areaN = (pre) => pre ? P.filter((x) => (x.f || []).some((f) => f.startsWith(pre))).length : P.length;
     const chips = [['', '全部'], ['/cmds/', '指令'], ['/kungfu/', '武功'], ['/clone/', '物品'], ['/d/', '地点／人物'], ['/adm/', '系统守护']]
       .map(([q, t]) => '<a class="' + (q ? '' : 'on') + '"' + (q ? '' : ' aria-current="true"') + ' data-q="' + esc(q) + '">' + esc(t) + ' ' + num(areaN(q)) + '</a>').join('');
-    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
+    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码对应的那一行，下面还写着它所在的函数和最近的 <code>if</code> 条件；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
       section('按原文或文件搜', '<form class="searchbar" id="prompts-form"><input id="prompts-q" type="search" placeholder="例如：没有这个人、忙着、降龙十八掌、/cmds/std"><button type="submit">筛选</button></form>' +
         '<div class="chips" id="prompts-chips">' + chips + '</div>' +
         '<p class="muted">分类按出处路径前缀统计；一句提示可能同时出自两类文件，所以各项相加会大于总数。</p>' +
