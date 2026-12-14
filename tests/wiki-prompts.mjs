@@ -37,6 +37,11 @@ export async function wikiPromptsChecks(browser, base, check) {
         check('wiki: ' + h + ' links to the full prompt index at ' + width,
           await page.evaluate(() => !!document.querySelector('main a[href="#/prompts"]')));
       }
+      await page.goto(base + 'wiki/?g=zjmud#/cmd/put');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const putText = await page.locator('main').innerText();
+      check('wiki: command detail lists prompts from its own source at ' + width,
+        putText.includes('这个命令的提示原文') && putText.includes('命令已被屏蔽') && putText.includes('你要将什么东西放进哪里'));
     } finally { await ctx.close(); }
   }
 }

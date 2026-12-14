@@ -10921,6 +10921,12 @@ function changesPage() {
     const relScore = (x) => (x.id.includes(c.id) ? 2 : 0) + ((x.usage || '').split(/\s+/)[0].split('|')[0] === c.id ? 1 : 0);
     const same = C.filter((x) => x.label === c.label && x.id !== c.id).sort((a, b) => relScore(b) - relScore(a));
     const near = same.slice(0, 16).map((x) => '<a class="tag" href="#/cmd/' + enc(x.id) + '">' + esc(x.id) + '</a>').join(' ');
+    // 这个命令文件里的 notify_fail 原文：索引里每条最多记两个出处，极少数共享提示可能落在别的文件下。
+    const pbase = String(c.file || '').replace(/^\/+/, '').replace(/\.c$/, '');
+    const plist = pbase && D.prompts ? D.prompts.filter((x) => (x.f || []).includes('/' + pbase)) : [];
+    const ptbl = plist.length ? section('这个命令的提示原文（' + plist.length + ' 条）', '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' +
+      plist.slice(0, 60).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
+      '</tbody></table></div>' + (plist.length > 60 ? '<p class="muted">另有 ' + (plist.length - 60) + ' 条，去<a href="#/prompts">提示原文索引</a>搜文件路径。</p>' : '')) : '';
     return '<h2>指令：' + esc(c.id) + '</h2><div class="muted">' + esc(c.label) + (c.wiz ? ' · 巫师专用' : '') + '</div>' +
       section('用法', (prose
         ? '<p>源码帮助的开头是一句说明：' + esc(c.usage) + '</p>'
@@ -10929,6 +10935,7 @@ function changesPage() {
         (c.wiz ? '<p class="muted">这条只对巫师／管理员开放：普通玩家执行会被源码里的权限判断直接拒绝。</p>' : '')) +
       section(bodyTitle, body + (HELPSET.has(c.id) ? '<p><a class="btn" href="#/help/' + enc(c.id) + '">看游戏里的 help 原文 →</a></p>' : '')) +
       (near ? section('同类的其他指令（' + same.length + '）', '<div class="tags">' + near + (same.length > 16 ? ' …' : '') + '</div>') : '') +
+      ptbl +
       section('出处', '<p class="muted"><code>' + esc(c.file || '') + '</code></p>') +
       '<p><a class="backlink" href="#/cmd">← 回指令手册</a></p>';
   }
