@@ -6899,6 +6899,7 @@ function changesPage() {
     for (const e of ((D.myth && D.myth.events) || [])) pull(e.when, esc(e.name), roomLink(e.room), '到点人在房间里才结算', 'myth', '奇遇');
     if (D.myth && D.myth.challenge) pull(D.myth.challenge.when, '整点挑战者 <code>accept</code>', (D.myth.challenge.where || []).map(roomLink).join('、'), '打赢按伤害分经验、威望和阅历', 'myth', '奇遇');
     if (D.myth && D.myth.thief) pull(D.myth.thief.when, '飞贼', '随机户外房间', '出现 120 秒；95% 掉藏宝图', 'myth', '奇遇');
+    if (D.myth && D.myth.clear) pull(D.myth.clear.when, '特殊物品清理 <code>autonpc</code>', '任意地点（背包第一层）', '六脉神剑谱、九阴真经、屠龙刀等 ' + ((D.myth.clear.items || []).length || '十几') + ' 件会被清走，提前读掉或存箱', 'myth', '奇遇');
     if (JJ.day !== undefined) {
       const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
       pull('每周' + WD[JJ.day].slice(1) + ' ' + JJ.hour + ':00', '门派竞技报名', '自己门派的竞技场（见下）', '18 岁以上、经验 ≥200,000、' + p2(JJ.hour, JJ.pre || 9) + ' 前报名，' + p2(JJ.hour, 10) + ' 自动开赛', 'jj', '门派竞技');

@@ -27,6 +27,7 @@ export async function wikiDailyOnlineChecks(browser, base, check) {
       await page.waitForSelector('main h2');
       const today = await page.locator('main').innerText();
       check('wiki: today page states the real online reward cadence at ' + width, /每 30 分钟/.test(today) && /最多攒 12 小时/.test(today) && /每 2 秒心跳 \+2 点/.test(today) && /约每秒 1 点/.test(today) && !/最多攒 6 小时/.test(today) && !/每秒记 2 点/.test(today));
+      check('wiki: today page warns about the 18:00 special item wipe at ' + width, /特殊物品清理/.test(today) && /每天 18:00/.test(today) && /背包第一层/.test(today) && /18 件/.test(today));
       check('wiki: daily and today pages stay within viewport at ' + width, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
       check('wiki: daily and today pages have no page errors at ' + width, !errors.length, errors);
     } finally {await ctx.close();}
