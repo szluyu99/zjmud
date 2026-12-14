@@ -5888,6 +5888,13 @@
           (e.r && e.r.length ? '<div class="lreq">需要 ' + esc(e.r.join('、')) + '</div>' : '');
       }).join('<br>') + '</div>' : '') +
       section('特殊出入', (r.x || []).filter((x) => !goutOf(f).some((e) => e.to === x.t && e.d === x.d)).length ? '<div class="exits">' + r.x.filter((x) => !goutOf(f).some((e) => e.to === x.t && e.d === x.d)).map((x) => '<code>' + esc(x.c) + '</code>' + (x.d ? ' 后往' + esc(DIRS[x.d] || x.d) : '') + ' → ' + roomLink(x.t)).join('<br>') + '</div>' : '') +
+      (() => {
+        const rp = D.prompts ? D.prompts.filter((x) => (x.f || []).includes(f)) : [];
+        if (!rp.length) return '';
+        return section('这间房的提示原文（' + rp.length + ' 条）', '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' +
+          rp.slice(0, 30).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
+          '</tbody></table></div><p class="muted">只列署名到本文件的提示；同一句也可能写在别的房里。更多见<a href="#/prompts">提示原文索引</a>。</p>');
+      })() +
       ((ae.length || ao.length) ? section('资料里对不上的地方', '<div class="exits">' +
         ae.map((x) => '往' + esc(DIRS[x.d] || x.d) + ' → <code>' + esc(x.to) + '</code>：' + (x.src ? '源码文件在，但房间表里没有（可能是运行时生成）' : '源码里也没有这个房间文件') + brokenWhy(x.to)).join('<br>') +
         (ae.length && ao.length ? '<br>' : '') +

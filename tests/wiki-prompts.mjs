@@ -47,6 +47,11 @@ export async function wikiPromptsChecks(browser, base, check) {
       const skText = await page.locator('main').innerText();
       check('wiki: skill page lists prompts from its own source files at ' + width,
         skText.includes('这门功夫的提示原文') && skText.includes('独孤九剑只能对战斗中的对手使用'));
+      await page.goto(base + 'wiki/?g=zjmud#/room//d/city/kedian');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const roomText = await page.locator('main').innerText();
+      check('wiki: room page lists prompts from its own source file at ' + width,
+        roomText.includes('这间房的提示原文') && roomText.includes('想白住啊'));
     } finally { await ctx.close(); }
   }
 }
