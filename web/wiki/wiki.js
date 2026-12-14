@@ -13118,7 +13118,7 @@ function changesPage() {
       '<div class="cards2">' + nearHits.map((e) => '<a class="c2" href="#/' + e[0] + '/' + enc(e[1]) + '"><b>' + esc(e[2]) + '</b><span>' + esc(KIND[e[0]] || '') + ' · ' + esc(e[3] || '') + '</span></a>').join('') + '</div>' +
       '<p class="muted">差一个字或两个字打颠倒时，这里会猜你想找什么。</p>') : '';
     if (!res.length) {
-      const none = (hits.length || helpHits.length || promptAll.length || ph.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以试试<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
+      const none = (hits.length || helpHits.length || promptAll.length || ph.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 <a href="#/help">help 里的原文</a>，或<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
       return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + promptBox + nearBox + none + comp + recentBox + eg;
     }
     return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + promptBox + comp + recentBox + eg;
