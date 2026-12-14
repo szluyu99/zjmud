@@ -8710,7 +8710,7 @@ function changesPage() {
          ['ne / nw / se / sw', 'go northeast / northwest / southeast / southwest', 'tt / tt*', 'team talk / team emote'],
          ['\'文字', 'say 文字', '.文字', 'skip 文字']].map(([a, b, c, d]) => '<tr><td><code>' + a + '</code></td><td><code>' + b + '</code></td><td><code>' + c + '</code></td><td><code>' + d + '</code></td></tr>').join('') +
         '</tbody></table></div>') +
-      section('记不住怎么办', '<p><code>help</code> 看帮助目录；<a href="#/errors">常见提示对照</a>按报错原文查下一步；<a href="#/faq">常见问题</a>搜症状。</p>');
+      section('记不住怎么办', '<p><code>help</code> 看帮助目录；<a href="#/errors">常见提示对照</a>按报错原文查下一步；<a href="#/prompts">提示原文索引</a>搜源码里的全部原文；<a href="#/faq">常见问题</a>搜症状。</p>');
   }
 
   // 源码提示原文索引：构建时从 notify_fail 抽出的全部中文原文，按原文或文件搜。
@@ -8907,7 +8907,7 @@ function changesPage() {
       ['你太累了，还是休息一会儿吧。', '襄阳城墙爬上爬下要求气血 >40；不够时源码会先把气血清零再拒绝。', '先 <code>exert recover</code>、睡觉或吃药回气，见' + A('heal', '恢复') + '。'],
     ];
     return '<h2>常见提示对照</h2>' +
-      '<div class="muted">游戏里最常见的 ' + rows.length + ' 句提示，按原文列出来：它到底在拦什么、下一步该做什么。和旧攻略冲突时，以这里的链接页为准。</div>' +
+      '<div class="muted">游戏里最常见的 ' + rows.length + ' 句提示，按原文列出来：它到底在拦什么、下一步该做什么。和旧攻略冲突时，以这里的链接页为准。想看源码里全部 4500 多句原文（包括冷门和没接上的），去<a href="#/prompts">提示原文索引</a>。</div>' +
       section('按提示查', '<form class="routeform" id="errors-form"><label>搜提示或关键词 <input id="errors-q" type="search" placeholder="例如：什么、武器、气血、内力"></label></form>' +
         '<p class="pline">显示 <b id="errors-count">' + rows.length + '</b> 条</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>提示原文</th><th>它在说什么</th><th>怎么办</th></tr></thead><tbody id="errors-body">' +

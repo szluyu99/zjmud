@@ -31,6 +31,12 @@ export async function wikiPromptsChecks(browser, base, check) {
         Number(await page.locator('#prompts-count').innerText()) === total);
       check('wiki: prompt index has no page errors or horizontal overflow at ' + width,
         errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
+      for (const h of ['#/errors', '#/quick']) {
+        await page.goto(base + 'wiki/?g=zjmud' + h);
+        await page.waitForSelector('main h2', {timeout: 15000});
+        check('wiki: ' + h + ' links to the full prompt index at ' + width,
+          await page.evaluate(() => !!document.querySelector('main a[href="#/prompts"]')));
+      }
     } finally { await ctx.close(); }
   }
 }
