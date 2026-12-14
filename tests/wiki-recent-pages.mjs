@@ -621,7 +621,7 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     lit: /literate/.test(bookTxt), src: /study\.c/.test(bookTxt), rows: bookRows >= 140,
     special: /自己写读书命令的三本书/.test(bookTxt) && /自宫/.test(bookTxt) && /武穆遗书/.test(bookTxt),
     srcmore: /问话给/.test(bookTxt) && /标价/.test(bookTxt) && /十八泥偶可以捏成木偶/.test(bookTxt) && /大悲老人/.test(bookTxt),
-    jiuyin: /九阴真经/.test(bookTxt) && /不是侠客岛真经/.test(bookTxt) && /不受梵文门槛限制/.test(bookTxt),
+    jiuyin: /九阴真经/.test(bookTxt) && /不是侠客岛真经/.test(bookTxt) && /不受梵文门槛限制/.test(bookTxt) && /同样在每天 18:00/.test(bookTxt),
     eighteen: /每天 18:00 会被系统收走的秘籍/.test(bookTxt) && /六脉神剑谱/.test(bookTxt) && /圣火令/.test(bookTxt) && /背包第一层/.test(bookTxt),
   };
   check('zjmud: 秘籍页按武功列出可读等级、门槛和每行耗神',

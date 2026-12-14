@@ -3537,7 +3537,7 @@
         '<li>每行涨的熟练度 = <code>识字等级 ÷ 10 + 1</code>。识字越高，读同一本书涨得越快。</li>' +
         '<li>还要过武功自己的 <code>valid_learn</code> 和 <code>can_learn</code> 判定（门派、身份、等级上限等），不是所有书对所有人都能读。</li></ul>' +
         '<p class="muted">源码：<a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/cmds/skill/study.c">cmds/skill/study.c</a></p>') +
-      section('特例：九阴真经不用梵文', '<p class="muted"><code>/d/tulong/obj/zhenjing</code> 是<b>九阴真经</b>，不是侠客岛真经。源码里「梵文 ≥199 且太玄功 ≥199 才能读」的判断被整段注释掉了，所以它<b>不受梵文门槛限制</b>；用 <code>research &lt;技能&gt; from zhenjing</code> 研究易筋锻骨、幻阴步、催心掌、九阴白骨爪，规则见<a href="#/tulong">屠龙与倚天</a>。</p>') +
+      section('特例：九阴真经不用梵文', '<p class="muted"><code>/d/tulong/obj/zhenjing</code> 是<b>九阴真经</b>，不是侠客岛真经。源码里「梵文 ≥199 且太玄功 ≥199 才能读」的判断被整段注释掉了，所以它<b>不受梵文门槛限制</b>；用 <code>research &lt;技能&gt; from zhenjing</code> 研究易筋锻骨、幻阴步、催心掌、九阴白骨爪，规则见<a href="#/tulong">屠龙与倚天</a>。这本同样在每天 <b>18:00</b> 的特殊物品清理名单里，研究前算好时间。</p>') +
       section('每天 18:00 会被系统收走的秘籍', (() => {
         const CL = (D.myth && D.myth.clear) || {};
         const books18 = (CL.items || []).filter((f) => D.items[f] && D.items[f].book);
@@ -8805,6 +8805,7 @@ function changesPage() {
     return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
       section('按原文或文件搜', '<form class="searchbar" id="prompts-form"><input id="prompts-q" type="search" placeholder="例如：没有这个人、忙着、降龙十八掌、/cmds/std"><button type="submit">筛选</button></form>' +
         '<div class="chips" id="prompts-chips">' + chips + '</div>' +
+        '<p class="muted">分类按出处路径前缀统计；一句提示可能同时出自两类文件，所以各项相加会大于总数。</p>' +
         '<p class="pline">显示 <b id="prompts-count">' + P.length + '</b> 条</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th>出处</th><th>次数</th></tr></thead><tbody id="prompts-body">' + rows + '</tbody></table></div>');
   }

@@ -40,6 +40,8 @@ export async function wikiPromptsChecks(browser, base, check) {
       await page.waitForTimeout(150);
       check('wiki: prompt index 全部 chip restores every row at ' + width,
         Number(await page.locator('#prompts-count').innerText()) === total);
+      check('wiki: prompt index explains that source-chip counts overlap at ' + width,
+        (await page.locator('main').innerText()).includes('各项相加会大于总数'));
       // 出处文件能对上百科条目时，后面要附页面链接。
       for (const [q, href] of [['练降龙十八掌必须空手', '#/skill/'], ['你要将什么东西放进哪里', '#/cmd/put'], ['你想假装谁', '#/item/']]) {
         await page.fill('#prompts-q', q);
