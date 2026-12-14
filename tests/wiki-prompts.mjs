@@ -52,6 +52,11 @@ export async function wikiPromptsChecks(browser, base, check) {
       const roomText = await page.locator('main').innerText();
       check('wiki: room page lists prompts from its own source file at ' + width,
         roomText.includes('这间房的提示原文') && roomText.includes('想白住啊'));
+      await page.goto(base + 'wiki/?g=zjmud#/item//clone/misc/mask');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const itemText = await page.locator('main').innerText();
+      check('wiki: item page lists prompts from its own source file at ' + width,
+        itemText.includes('这件东西的提示原文') && itemText.includes('你想假装谁'));
     } finally { await ctx.close(); }
   }
 }

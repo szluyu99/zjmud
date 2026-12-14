@@ -2182,6 +2182,13 @@
       (i.med ? section('药效（源码）', '<ul class="plainlist">' + medBits(i.med).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><p class="muted">按 <code>do_effect()</code> 里的字面值整理；完整丹药表见<a href="#/medicine">丹药与药效</a>。</p>') : '') +
       (itemCmds.length ? section('能打什么命令', '<p class="muted">这些是物品自己注册的动作和通用的使用命令；具体条件、消耗和结果看源码或对应指令页。</p><div class="tags">' +
         itemCmds.map((a) => '<code>' + esc(a) + '</code>').join('') + '</div>') : '') +
+      (() => {
+        const ip = D.prompts ? D.prompts.filter((x) => (x.f || []).includes(f)) : [];
+        if (!ip.length) return '';
+        return section('这件东西的提示原文（' + ip.length + ' 条）', '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' +
+          ip.slice(0, 30).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
+          '</tbody></table></div><p class="muted">只列署名到本文件的提示；同一句也可能写在别的物品里。更多见<a href="#/prompts">提示原文索引</a>。</p>');
+      })() +
       ((i.flags || []).length ? section('不能做的事', '<div class="tw"><table class="cardtbl"><thead><tr><th>限制</th><th>源码说明</th></tr></thead><tbody>' + i.flags.map((x) => '<tr><td data-l="限制"><b>' + esc(FLAG_K[x.k] || x.k) + '</b></td><td data-l="源码说明" class="muted">' + (x.why ? esc(x.why) : '源码只标了 <code>' + esc(x.k) + '</code>，没有写原因') + '</td></tr>').join('') + '</tbody></table></div>') : '') +
       (i.wRange ? '<p class="muted">重量每次生成在 ' + i.wRange[0] + '–' + i.wRange[1] + ' 之间随机，价值按重量 ÷ ' + i.valueDiv + ' 取整；页面其他地方显示的数值是本次抓到的这一次。</p>' : '') +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(i.name) + '">按步骤看怎么拿 →</a></p>' +
