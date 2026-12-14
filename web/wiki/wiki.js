@@ -3560,7 +3560,7 @@
           '<td data-l="每次涨">兵法 +1+random(悟性÷2)</td></tr>' +
         '</tbody></table></div>' +
         '<p class="muted">葵花宝典还有走火风险：辟邪剑法 >10 时，根骨判定不过再判 1/100，最大内力会掉 10+random(10)；鬼脉有 2/3 机会避开。精神低于 60 时它会自动让你吃护心丹、等 20 秒再继续。降龙十八掌秘笈源码里有一段「降龙十八掌 &lt;80 读不懂」，但整段被注释掉了，实际不检查。</p>') +
-      section('六脉神剑谱：一本会随机挑子剑法的书', '<p class="muted">' + (D.items['/clone/book/six_book'] ? itemLink('/clone/book/six_book') : '六脉神剑谱') + '（<code>/clone/book/six_book.c</code>）用的是标准 <code>set("skill", ...)</code>，但 <code>name</code> 写成了一个函数 <code>skl_name()</code>：每次读都从六脉神剑的六门子剑法里随机挑一门来涨，所以它没进上面的自动表。</p>' +
+      section('六脉神剑谱：一本会随机挑子剑法的书', '<p class="muted">' + (D.items['/clone/book/six_book'] ? itemLink('/clone/book/six_book') : '六脉神剑谱') + '（<code>/clone/book/six_book.c</code>）用的是标准 <code>set("skill", ...)</code>，所以它也出现在下面的「全部秘籍」里；但表里只能按 <code>book.s</code> 显示成某一门子剑法（少商剑），源码里 <code>name</code> 其实是函数 <code>skl_name()</code>，每次读都从六脉神剑的六门子剑法里随机挑一门来涨。</p>' +
         '<ul class="plainlist">' +
         '<li><b>从哪来</b>：天龙寺牟尼堂的枯荣大师倒下时，如果这本书当前不在任何环境里（不在别人身上、也不在地上），就放进他的尸体，并全服传闻「闯入天龙寺，力战众僧，夺走六脉神剑谱」。书已经现世了，再杀他不会再掉。</li>' +
         '<li><b>读的条件</b>：识字；实战经验 ≥ <b>500,000</b>；基本内功（<code>force</code>）≥ <b>240</b>；子剑法最高读到 <b>120 级</b>。每行精神按通用公式扣（<code>jing_cost</code> 100、难度 45），至少 10 点。</li>' +
