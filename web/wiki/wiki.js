@@ -1896,6 +1896,7 @@
       (n.dyn ? '<div class="note">动态出现：' + esc(n.dyn.how) + '（源码 <code>' + esc(n.dyn.f) + '</code>）。它不是固定放在某间房里，也不是零引用模板。</div>' : '') +
       (n.tpl ? '<div class="note">生成人物：这份源码是模板，名字、描述、门派和外貌会在运行时按任务或场景拼出来，资料里抓到的是其中一次。</div>' : '') +
       (f === '/d/beijing/npc/liandan_yaochun' || f === '/d/beijing/npc/liandan_tongzi' ? '<p class="muted">采药、加工、炼丹、复命的整条流程和消耗见<a href="#/life">生活技能 · 炼丹线</a>。</p>' : '') +
+      (f === '/kungfu/class/tianlongsi/kurong' ? '<p class="muted">打倒他会掉' + (D.items['/clone/book/six_book'] ? itemLink('/clone/book/six_book') : '六脉神剑谱') + '：只有这本书当前不在任何环境里时才掉，并全服传闻；读法和六门子剑法怎么合成见<a href="#/books">秘籍与读书</a>。书每天 18:00 会被系统清出背包，见<a href="#/myth">奇遇与传说</a>。</p>' : '') +
       (() => {
         const sibs = Object.entries(D.npcs).filter(([f2, n2]) => f2 !== f && n2.name === n.name);
         if (!sibs.length) return '';
@@ -2179,7 +2180,7 @@
     return '<h2>' + esc(i.name) + '</h2><div class="muted">' + esc(itemKindText(i)) + (i.skt ? ' · ' + esc(skName(i.skt)) : '') + (i.at ? ' · ' + esc(i.at) : '') +
       (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
       (i.dyn ? '<div class="note">动态产出：' + esc(i.dyn.how) + '（源码 <code>' + esc(i.dyn.f) + '</code>）。它不是固定货架，也不是零引用模板。</div>' : '') +
-      ((D.myth && D.myth.clear && (D.myth.clear.items || []).includes(f)) ? '<div class="note">定时清理：每天 <b>18:00</b>，守护进程 <code>autonpc</code> 会把直接放在玩家背包第一层的这件东西删掉，提示「' + esc(D.myth.clear.message || '系统特殊物品刷新，你身上的X消失了！') + '」；放地上、箱子里或别人身上不受影响。见<a href="#/myth">奇遇与传说</a>。</div>' : '') +
+      ((D.myth && D.myth.clear && (D.myth.clear.items || []).includes(f)) ? '<div class="note">定时清理：每天 <b>18:00</b>，守护进程 <code>autonpc</code> 会把直接放在玩家背包第一层的这件东西删掉，提示「' + esc(D.myth.clear.message || '系统特殊物品刷新，你身上的X消失了！') + '」；放进箱子等容器、放地上或 NPC 身上不受影响。见<a href="#/myth">奇遇与传说</a>。</div>' : '') +
       (extraNote ? '<p class="muted">' + extraNote + '</p>' : '') +
       (sameItems.length ? section('同名的其他几件（' + sameItems.length + '）', '<p class="muted">源码里还有 ' + sameItems.length + ' 个同名但不同文件的物品，价格和来源可能不同；这里不逐条展开。</p><p><a class="btn" href="#/sameitems">看同名物品对照 →</a></p>') : '') +
       kv([['单位', i.unit ? (i.unit === 'Щ' ? 'Щ（源码把单位写成了这个乱码字符，游戏里也这样显示）' : i.unit) : ''], ['材质', i.material ? (MAT_K[i.material] || i.material) : ''], ['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '源码没标价（不是 0 文）')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '源码没写重量')],
@@ -3541,7 +3542,7 @@
         const CL = (D.myth && D.myth.clear) || {};
         const books18 = (CL.items || []).filter((f) => D.items[f] && D.items[f].book);
         if (!books18.length) return '';
-        return '<p class="muted">守护进程 <code>autonpc</code> 每天 <b>18:00</b> 把下面这些书从玩家背包第一层删掉，提示「' + esc(CL.message || '系统特殊物品刷新，你身上的X消失了！') + '」。放在地上、箱子里或别人身上的不动；不想被收就先读掉或存进箱子。完整名单和另几件兵器见<a href="#/myth">奇遇与传说</a>。</p>' +
+        return '<p class="muted">守护进程 <code>autonpc</code> 每天 <b>18:00</b> 把下面这些书从玩家背包第一层删掉，提示「' + esc(CL.message || '系统特殊物品刷新，你身上的X消失了！') + '」。放进箱子等容器、放在地上或 NPC 身上的不动；不想被收就先读掉或存进箱子。完整名单和另几件兵器见<a href="#/myth">奇遇与传说</a>。</p>' +
           '<div class="tags">' + books18.map((f) => itemLink(f).replace('<a ', '<a class="tag" ')).join('') + '</div>';
       })()) +
       section('自己写读书命令的三本书', '<p class="muted">这三本没有走通用的 <code>skill</code> 字段，而是自己在物品里注册 <code>study</code>／<code>du</code>，门槛、消耗和涨幅都写死在各自文件里，和上面 154 本不一样。</p>' +
@@ -8828,6 +8829,7 @@ function changesPage() {
       ['你已经在运功中了。', '同类内功加成（<code>exert powerup</code>／护体等）还在生效，不能重复开。', '等它自己结束；多数持续「基本内功」等级秒，见' + A('effects', '绝招效果') + '、' + A('neili', '内力上限') + '。'],
       ['没有这个城市。', '<code>fly</code> 后面的城市名不在映射表里。', '按' + A('fly', '飞行') + '里的落脚点拼写输入。'],
       ['你还没有住房呢！', '<code>fly home</code> 要私宅坐标，但住房系统在本版没有入口。', '这是死入口，见' + A('dead', '没接上的功能') + '。'],
+      ['系统特殊物品刷新，你身上的…消失了！', '不是报错，也不是被偷：守护进程 <code>autonpc</code> 每天 <b>18:00</b> 把特殊物品从<b>玩家背包第一层</b>删掉（六脉神剑谱、九阴真经、易筋经、屠龙刀、倚天剑等，共 ' + ((((D.myth || {}).clear || {}).items || []).length) + ' 件）；放进箱子等容器、放地上或 NPC 身上的不受影响（放进别的玩家背包也照样会被清）。', '提前读掉／用掉，或放进箱子等容器；完整名单见' + A('myth', '奇遇与传说') + '，秘籍清单见' + A('books', '秘籍与读书') + '。'],
       ['你下什么下！根本就没座骑！', '没骑着坐骑就 <code>xia</code>。', '先 <code>ride</code> 再下，见' + A('mount', '车马坐骑') + '。'],
       ['你的驭兽术（training）太低了…', '驭兽术不到 30 级，商人拒收或魔幻兽会跑。', '先跟幻兽商人学到 30 级，见' + A('beast', '魔幻兽') + '。'],
       ['这里不能战斗。', '房间带 <code>no_fight</code>，或这个绝招不许在安全区用；原文也可能写成「这里禁止战斗。」。', '换个地方或改用非伤害技能，见' + A('fight', '打斗') + '。'],
@@ -9003,6 +9005,7 @@ function changesPage() {
     const n = (x) => Number(x || 0).toLocaleString('en-US');
     const rows = [
       ['第一次进游戏该干什么？', '先去武馆打杂攒第一笔钱和经验，再按' + A('roadmap', '成长路线') + '换阶段；见' + A('start', '新手指引') + '、' + A('wuguan', '武馆打杂') + '。'],
+      ['背包里的六脉神剑谱、九阴真经怎么突然没了？', '守护进程 <code>autonpc</code> 每天 <b>18:00</b> 清理特殊物品：直接放在背包第一层的 ' + ((((D.myth || {}).clear || {}).items || []).length) + ' 件秘籍和神兵（六脉神剑谱、九阴真经、易筋经、屠龙刀、倚天剑等）会被删掉并提示「系统特殊物品刷新…」；放进箱子等容器、放在地上或 NPC 身上的不动（放进别的玩家背包也照样会被清）。见' + A('myth', '奇遇与传说') + '、' + A('books', '秘籍与读书') + '。'],
       ['称号、绰号能写多长？', '称号 30 个字、绰号 10 个字，都按<b>字符</b>算（一个汉字算 1 个），不是字节；见' + A('title', '称号与绰号') + '。'],
       ['为什么 <code>set auto_say NO</code> 没关掉？', '开关类只看这个值存不存在／非零，字符串 <code>"NO"</code> 仍算开。要用 <code>unset auto_say</code>；见' + A('settings', '设置') + '。'],
       ['门推不开、路走不过去？', '很多门要 <code>knock</code>、<code>enter</code>、<code>jump</code>、<code>push</code> 这类动作，不是普通方向；见' + A('secret', '隐藏入口') + '和' + A('check', '地图纠错') + '。'],
@@ -12625,7 +12628,7 @@ function changesPage() {
     ['special', '天赋特技', '特技 special 天赋 杀气 驻颜 鬼脉 鸿运', '出生随机获得的特技与效果'],
     ['food', '食物与饮水', '食物 饮水 饥饿 口数 酒袋 菜', '每口回复多少、能吃几口、哪里有卖'],
     ['fishing', '钓鱼', '钓鱼 fish draw 钓竿 鱼饵 鲤鱼 鲫鱼 青鱼 草鱼 龙虾 烤鱼', '钓点、鱼种、拉杆时机、经验窗口和鱼会烂'],
-    ['books', '秘籍与读书', '秘籍 读书 study literate 识字 经验门槛 等级区间 耗神 悟性', '154 本书能读到几级、要什么门槛、每行耗多少精神和在哪拿'],
+    ['books', '秘籍与读书', '秘籍 读书 study literate 识字 经验门槛 等级区间 耗神 悟性 六脉神剑谱 随机子剑法 18:00 清理', '154 本书能读到几级、要什么门槛、每行耗多少精神和在哪拿'],
     ['muding', '毒虫与木鼎', '毒虫 木鼎 神木王鼎 香料 冰蚕 练毒 制毒 毒丸 liandu make du', '点香抓虫的权重、冰蚕条件、练毒与制毒的公式'],
     ['idclash', '同名 id', 'id 别名 冲突 重名 cloth sword dan book 命令 拿错', '同一个 id 被多件物品或人物共用时的对照'],
     ['mail', '驿站与信箱', '信箱 邮件 寄信 收信 mail from read forward discard 杜宽 驿站', '怎么拿信箱、五个寄信命令和信件存在哪'],
@@ -12671,7 +12674,7 @@ function changesPage() {
     ['about', '关于', '关于 数据来源 怎么做', '这个百科是什么、数据怎么来的'],
     ['events', '限时', '限时 活动 节日 时间', '按钟点、星期、节日触发的事'],
     ['tulong', '屠龙与倚天', '屠龙刀 倚天剑 王盘山 万安寺 东海之滨 黑木崖 20:30 21:30 张翠山 赵敏 阿大', '两场整点事件的开门、路线、四关与奖励'],
-    ['myth', '奇遇与传说', '奇遇 传说 世界事件 天池 无量 黄果树 钱塘 挑战者 飞贼', '定时奇遇、神话传说、挑战者和飞贼'],
+    ['myth', '奇遇与传说', '奇遇 传说 世界事件 天池 无量 黄果树 钱塘 挑战者 飞贼 18:00 特殊物品清理 六脉神剑谱 九阴真经 屠龙刀', '定时奇遇、神话传说、挑战者、飞贼和 18:00 特殊物品清理'],
     ['news', '新闻', '新闻 公告 未读', '登录时念的未读新闻与公告'],
     ['chat', '聊天', '聊天 频道 私聊 tell 表情', '频道、私聊、表情与刷屏限制'],
     ['gossip', '江湖闲话', '闲话 台词 NPC 念叨 闲聊', '源码里会自己念叨台词的 NPC，按地方汇总'],

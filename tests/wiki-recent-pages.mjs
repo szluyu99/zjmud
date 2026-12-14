@@ -640,6 +640,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 18:00 清理名单里的物品页有定时清理提示',
     /定时清理/.test(tdTxt) && /18:00/.test(tdTxt) && /背包第一层/.test(tdTxt) && /奇遇与传说/.test(tdTxt),
     tdTxt.slice(0, 260));
+  const krTxt = await open('/npc//kungfu/class/tianlongsi/kurong');
+  check('zjmud: 枯荣页写明六脉神剑谱的掉落条件',
+    /掉六脉神剑谱/.test(krTxt) && /不在任何环境里/.test(krTxt) && /18:00/.test(krTxt),
+    krTxt.slice(0, 260));
   const gearTxt = await open('/gear');
   check('zjmud: 装备页补上 arm 的装备位与攻防口径',
     /指令 arm/.test(gearTxt) && /十个防具位/.test(gearTxt) && /真气附加伤害/.test(gearTxt) && /十分之一/.test(gearTxt) && /couple\/child/.test(gearTxt),

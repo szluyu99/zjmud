@@ -19,12 +19,14 @@ export async function wikiFaqChecks(browser, base, check) {
       await page.waitForSelector('#faq-body tr[data-s]', {timeout: 15000});
       const text = await page.locator('main').innerText();
       const wanted = ['怎么拜师、入门派？', '钱怎么存、怎么取？', '死了会掉什么？', '去别的城市怎么最快？',
-        '怎么涨内力上限？', '读书前要先会什么？', '新手怎么赚钱？', '被通缉了怎么办？'];
+        '怎么涨内力上限？', '读书前要先会什么？', '新手怎么赚钱？', '被通缉了怎么办？',
+        '六脉神剑谱、九阴真经怎么突然没了？'];
       check('wiki: FAQ carries the how-to entries at ' + width, wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       check('wiki: FAQ how-to entries link to their topic pages at ' + width,
-        await page.evaluate(() => ['#/school', '#/services', '#/death', '#/fly', '#/train', '#/books', '#/money', '#/penalty'].every((h) => !!document.querySelector('main a[href="' + h + '"]'))));
+        await page.evaluate(() => ['#/school', '#/services', '#/death', '#/fly', '#/train', '#/books', '#/money', '#/penalty', '#/myth'].every((h) => !!document.querySelector('main a[href="' + h + '"]'))));
       for (const [q, expect] of [['拜师', '怎么拜师'], ['存钱', '钱怎么存'], ['掉什么', '死了会掉什么'], ['城市', '去别的城市'],
-        ['内力上限', '怎么涨内力上限'], ['识字', '读书前要先会'], ['赚钱', '新手怎么赚钱'], ['通缉', '被通缉了怎么办']]) {
+        ['内力上限', '怎么涨内力上限'], ['识字', '读书前要先会'], ['赚钱', '新手怎么赚钱'], ['通缉', '被通缉了怎么办'],
+        ['突然没了', '怎么突然没了'], ['18:00', '每天 18:00']]) {
         await page.fill('#faq-q', q);
         await page.waitForTimeout(120);
         const rows = await page.evaluate(() => [...document.querySelectorAll('#faq-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));

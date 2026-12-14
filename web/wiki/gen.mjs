@@ -655,7 +655,7 @@ function mythTable(mudlibDir, npcSet) {
       return {
         when: '每天 18:00', text: '清掉玩家身上的特殊物品（源码 clear_special）',
         message: '系统特殊物品刷新，你身上的X消失了！',
-        scope: '只清玩家背包第一层的物品；放在地上、箱子里、别人身上或 NPC 身上的都不动',
+        scope: '只清直接放在某个玩家背包第一层的；放进箱子等容器、放在地上或 NPC 身上的都不动（放进别的玩家背包里也照样会被清）',
         items, source: '/adm/daemons/autonpc.c',
       };
     })(),

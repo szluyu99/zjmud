@@ -266,7 +266,7 @@ export async function wikiErrorsChecks(browser, base, check) {
         '你现在忙着呢，不能使用特技。', '你不会这种特技啊！', '好像没有这种特技...',
         '某某现在好像什么特技都不会哦。', '某某还没有出生呐，会什么特技？',
         '你找不到某某这样东西。', '毛病！你要搜自己的身？', '你不能搜身。',
-        '东西的个数至少是一个。', '这里没有那麽多的某某。'];
+        '东西的个数至少是一个。', '这里没有那麽多的某某。', '系统特殊物品刷新，你身上的…消失了！'];
       check('wiki: errors page carries the high-frequency practice and combat prompts at ' + width,
         wanted.every((s) => text.includes(s)), wanted.filter((s) => !text.includes(s)));
       const total = await page.locator('#errors-body tr[data-s]').count();
@@ -277,6 +277,7 @@ export async function wikiErrorsChecks(browser, base, check) {
         ['敲', '你要打开什么？'], ['太累', '你太累了，还是休息一会儿吧。'],
         ['精神', '你的体力太低了。'], ['打架', '你正在战斗中,无法专心干活!'],
         ['不能使用', '正在战斗中，不能使用'], ['弄坏了胃', '你边打架边吃东西也不怕弄坏了胃！'],
+        ['特殊物品刷新', '系统特殊物品刷新，你身上的…消失了！'],
         ['攻击谁', '你想攻击谁？'], ['没有这个人', '这里没有这个人。'], ['金创药', '你现在不需要用金创药。'],
         ['找一把剑', '你必须先找一把剑才能练剑法。'], ['没有这个玩家', '没有这个玩家。'],
         ['领了这工作', '你必须跟馆主领了这工作才能在这里干!'], ['警惕性', '那人警惕性好高，你难以下手。'],
