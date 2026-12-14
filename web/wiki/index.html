@@ -16,7 +16,7 @@
 <meta name="twitter:title" content="书剑江湖 · 百科">
 <meta name="twitter:description" content="{{rooms}} 个房间、{{npcs}} 个 NPC、{{items}} 件物品、{{skills}} 门武功的完整资料库。">
 <meta name="twitter:image" content="og.png">
-<meta name="theme-color" id="themecolor" content="#111111">
+<meta name="theme-color" id="themecolor" content="#121411">
 <script>
 // 首屏前应用保存的配色，避免先闪一下默认墨色；没有保存过时跟随系统深浅。
 (function () {
@@ -25,13 +25,17 @@
   if (t === 'light') t = 'paper';
   if (t === 'dark') t = 'ink';
   if (t === 'auto') t = null;
-  if (t !== 'ink' && t !== 'paper' && t !== 'bamboo' && t !== 'night') {
+  if (t !== 'ink' && t !== 'paper' && t !== 'bamboo' && t !== 'sakura' && t !== 'night' && t !== 'ocean') {
     t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'paper' : 'ink';
   }
-  var mode = t === 'paper' || t === 'bamboo' ? 'light' : t === 'night' ? 'dark' : '';
+  var mode = t === 'paper' || t === 'bamboo' || t === 'sakura' ? 'light' : t === 'night' || t === 'ocean' ? 'dark' : '';
   if (mode) document.documentElement.dataset.theme = mode;
   if (t !== 'ink') document.documentElement.dataset.palette = t;
   document.documentElement.dataset.themeChoice = t;
+  // 浏览器地址栏的颜色也先跟上，别等主脚本加载后才变
+  var C = {ink:'#121411', paper:'#f2ead9', bamboo:'#eff3e7', sakura:'#f9eef1', night:'#0a0c0a', ocean:'#0a1420'};
+  var mc = document.getElementById('themecolor');
+  if (mc && C[t]) mc.content = C[t];
 })();
 </script>
 <link rel="stylesheet" href="wiki.css">
@@ -51,7 +55,9 @@
       <option value="ink">墨玉</option>
       <option value="paper">宣纸</option>
       <option value="bamboo">青竹</option>
+      <option value="sakura">樱白</option>
       <option value="night">夜行</option>
+      <option value="ocean">海蓝</option>
     </select>
   </div>
   <nav id="nav"></nav>

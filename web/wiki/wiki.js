@@ -12229,10 +12229,15 @@ function changesPage() {
     }
     ACV.cv = cv; ACV.ctx = c; ACV.data = A;
     const v = ACV.view;
+    // 画布颜色跟着配色走：从 CSS 变量取底/字/线，浅色主题不再出现一块黑底
+    const cs = getComputedStyle(document.documentElement);
+    const cssv = (n, fb) => (cs.getPropertyValue(n).trim() || fb);
+    const light = document.documentElement.dataset.theme === 'light';
     // 底板
     c.clearRect(0, 0, W, H);
     const bg = c.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#0d1117'); bg.addColorStop(1, '#0a0d12');
+    bg.addColorStop(0, cssv('--bg-card2', light ? '#f5f2ec' : '#0d1117'));
+    bg.addColorStop(1, cssv('--bg', light ? '#eef1f4' : '#0a0d12'));
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     const at = new Map(cells.map((q) => [q.f, q]));
     const px = (x) => v.x + x * v.s, py = (y) => v.y + y * v.s;
@@ -12249,7 +12254,7 @@ function changesPage() {
         c.beginPath();
         c.moveTo(px(q.x + 0.5), py(q.y + 0.5));
         c.lineTo(px(o.x + 0.5), py(o.y + 0.5));
-        c.strokeStyle = adj ? 'rgba(120,170,220,0.55)' : 'rgba(120,140,170,0.16)';
+        c.strokeStyle = adj ? (light ? 'rgba(70,105,140,0.55)' : 'rgba(120,170,220,0.55)') : (light ? 'rgba(120,140,170,0.22)' : 'rgba(120,140,170,0.16)');
         c.lineWidth = adj ? Math.max(1, v.s * 0.08) : 1;
         if (!adj) c.setLineDash([3, 4]);
         c.stroke();
@@ -12268,8 +12273,8 @@ function changesPage() {
       const lost = !rr.go && !sel && !isHere;
       c.globalAlpha = dimmed ? 0.22 : lost ? 0.45 : 1;
       const sz = Math.max(3, v.s * 0.72);
-      c.fillStyle = isHere ? '#ffd479' : sel ? '#79e0c0' : lost ? '#1a1f25' : rr.nf ? '#3b3324' : rr.o ? '#1b3a2c' : '#1d2836';
-      c.strokeStyle = isHere ? '#ffe9b0' : sel ? '#a8ffe4' : lost ? 'rgba(120,135,150,0.55)' : rr.nf ? 'rgba(220,190,120,0.5)' : rr.o ? 'rgba(120,210,160,0.45)' : 'rgba(140,180,220,0.45)';
+      c.fillStyle = isHere ? (light ? '#d8a52a' : '#ffd479') : sel ? (light ? '#2f9d7e' : '#79e0c0') : lost ? cssv('--bg-head', '#1a1f25') : rr.nf ? (light ? '#efe3c4' : '#3b3324') : rr.o ? (light ? '#d8ecdc' : '#1b3a2c') : cssv('--bg-card2', '#1d2836');
+      c.strokeStyle = isHere ? (light ? '#a87a10' : '#ffe9b0') : sel ? (light ? '#1f7a5f' : '#a8ffe4') : lost ? cssv('--line2', 'rgba(120,135,150,0.55)') : rr.nf ? (light ? '#b99b5e' : 'rgba(220,190,120,0.5)') : rr.o ? (light ? '#7fb08b' : 'rgba(120,210,160,0.45)') : cssv('--line3', 'rgba(140,180,220,0.45)');
       c.lineWidth = 1;
       if (lost) c.setLineDash([2, 2]);
       roundRect(c, px(q.x + 0.5) - sz / 2, py(q.y + 0.5) - sz / 2, sz, sz, Math.min(4, sz * 0.25));
@@ -12303,9 +12308,9 @@ function changesPage() {
         if (!m) continue;
         const cx = px(q.x + 0.5), cy = py(q.y + 0.5);
         const on = [];
-        if (ACL.layers.teach && m.teach) on.push('#6ee7a8');
-        if (ACL.layers.shop && m.shop) on.push('#ffc46b');
-        if (ACL.layers.npc && m.npc && !(ACL.layers.teach && m.teach) && !(ACL.layers.shop && m.shop)) on.push('#8fd3ff');
+        if (ACL.layers.teach && m.teach) on.push(light ? '#2f8a5a' : '#6ee7a8');
+        if (ACL.layers.shop && m.shop) on.push(light ? '#b06d00' : '#ffc46b');
+        if (ACL.layers.npc && m.npc && !(ACL.layers.teach && m.teach) && !(ACL.layers.shop && m.shop)) on.push(light ? '#1f6f9e' : '#8fd3ff');
         if (!on.length) continue;
         const r2 = Math.max(1.6, v.s * 0.13);
         on.forEach((col, i) => {
@@ -12322,11 +12327,11 @@ function changesPage() {
         const m1 = mkAll.get(q.f);
         if (ACL.onlyShop && !(m1 && m1.shop)) continue;
         const s = (D.rooms[q.f] || {}).s || '';
-        c.fillStyle = 'rgba(210,225,240,0.85)';
+        c.fillStyle = cssv('--fg', light ? 'rgba(43,40,35,0.85)' : 'rgba(210,225,240,0.85)');
         c.fillText(s.length > 5 ? s.slice(0, 5) : s, px(q.x + 0.5), py(q.y + 1.25) + 8);
       }
     }
-    c.fillStyle = 'rgba(200,215,230,0.5)';
+    c.fillStyle = cssv('--fg-dim', light ? 'rgba(60,70,80,0.6)' : 'rgba(200,215,230,0.5)');
     c.font = '12px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
     c.fillText(A.a.n + ' · ' + A.a.r + ' 处', 10, 8);
   }
@@ -14582,13 +14587,15 @@ function changesPage() {
     addEventListener('hashchange', () => setNav(false));
     const play = $('#play');
     if (play) play.href = '../' + enc(game) + '/';
-    // 配色主题：墨玉（默认暗）/ 宣纸（暖白）/ 青竹（竹青白）/ 夜行（高对比暗）
+    // 配色主题：墨玉（默认暗）/ 宣纸（暖白）/ 青竹（竹青白）/ 樱白（淡粉白）/ 夜行（高对比暗）/ 海蓝（深蓝暗）
     const root = document.documentElement;
     const THEMES = {
       ink:    { mode: 'dark',  color: '#121411' },
       paper:  { mode: 'light', color: '#f2ead9' },
       bamboo: { mode: 'light', color: '#eff3e7' },
+      sakura: { mode: 'light', color: '#f9eef1' },
       night:  { mode: 'dark',  color: '#0a0c0a' },
+      ocean:  { mode: 'dark',  color: '#0a1420' },
     };
     const readTheme = () => {
       try {
