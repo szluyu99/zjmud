@@ -2031,7 +2031,7 @@
       : /\/npc\//.test(r) ? 'npc' : 'other';
   };
   function items(f, page, sort) {
-    const opts = [['', '全部'], ['秘籍', '秘籍'], ['武器', '武器'], ['防具', '防具'], ['食物', '食物'], ['材料', '药材'], ['quest', '师门奖励'], ['questspawn', '任务生成'], ['planbuy', '计划购买'], ['marry', '婚礼赠送'], ['killgive', '打倒交出'], ['recipe', '按药方配'], ['fuben', '副本掉落'], ['acts', '能打命令'], ['locked', '有限制'], ['sold', '有卖'], ['nosrc', '无直接来源'], ['traced', '反查到出处'], ['orphan', '未反查到出处'], ['dead', '残留模板']];
+    const opts = [['', '全部'], ['秘籍', '秘籍'], ['武器', '武器'], ['防具', '防具'], ['食物', '食物'], ['材料', '药材'], ['quest', '师门奖励'], ['questspawn', '任务生成'], ['planbuy', '计划购买'], ['marry', '婚礼赠送'], ['killgive', '打倒交出'], ['recipe', '按药方配'], ['fuben', '副本掉落'], ['clear', '18:00 清理'], ['acts', '能打命令'], ['locked', '有限制'], ['sold', '有卖'], ['nosrc', '无直接来源'], ['traced', '反查到出处'], ['orphan', '未反查到出处'], ['dead', '残留模板']];
     const sel = (ff) => {
       let r = Object.entries(D.items);
       if (ff === 'questspawn') r = r.filter(([, i]) => i.questSpawn);
@@ -2040,6 +2040,7 @@
       else if (ff === 'killgive') r = r.filter(([, i]) => !!i.killGive);
       else if (ff === 'recipe') r = r.filter(([, i]) => !!i.recipe);
       else if (ff === 'fuben') r = r.filter(([, i]) => (i.fuben || []).length);
+      else if (ff === 'clear') { const set = new Set((D.myth && D.myth.clear && D.myth.clear.items) || []); r = r.filter(([k]) => set.has(k)); }
       else if (ff === 'acts') r = r.filter(([, i]) => (i.acts || []).length);
       else if (ff === 'locked') r = r.filter(([, i]) => (i.flags || []).length);
       else if (ff === 'sold') r = r.filter(([, i]) => (i.sold || []).length);
@@ -2074,6 +2075,7 @@
       fuben: '这些是副本 NPC 或宝箱源码名单里的掉落；概率按 switch 分支折算，完整名单和黄金数量见副本页。',
       acts: '这些物品在源码里用 add_action 注册了自己的命令（openbox、apply、read 等）；点物品看具体命令和条件。',
       locked: '这些物品带不能捡、不能丢、不能卖、不能给、不能放或偷不走的限制；点物品看具体是哪一条和源码写的原因。',
+      clear: '这些物品每天 18:00 会被守护进程 <code>autonpc</code> 从玩家背包第一层清掉，提示「系统特殊物品刷新…」；放进箱子等容器、放地上或 NPC 身上不受影响（放进别的玩家背包也照样会被清）。完整说明见<a href="#/myth">奇遇与传说</a>。',
     };
     const note = SRC_NOTE[f] ? '<p class="muted">' + SRC_NOTE[f] + '</p>'
       : f === 'nosrc'

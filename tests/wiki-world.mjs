@@ -19,6 +19,12 @@ export async function wikiWorldChecks(browser, base, check) {
     check('wiki: money gifts are text, not broken item paths', !/\/clone\/money\/?(\s|$)/.test(myth) && /铜板/.test(myth) && /银票/.test(myth), myth.slice(0, 360));
     check('wiki: myth page has no errors or phone overflow', errors.length === 0 && await noOverflow(), errors);
 
+    await page.goto(base + 'wiki/?g=zjmud#/items?f=clear', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => (document.querySelector('main h2')?.textContent || '').includes('物品'), null, { timeout: 15000 });
+    const clearItems = await page.locator('main .row').count();
+    const clearTxt = await page.locator('main').innerText();
+    check('wiki: items page filters the 18 items wiped at 18:00', clearItems === 18 && /六脉神剑谱/.test(clearTxt) && /屠龙刀/.test(clearTxt) && /18:00/.test(clearTxt), {clearItems});
+
     const refresh = await open('#/refresh', '刷新与产出');
     check('wiki: refresh page shows the configured reset interval', /time to reset: 1800/.test(refresh) && /约 30 分钟/.test(refresh), refresh.slice(0, 240));
     check('wiki: refresh page lists fixed spawns, random lists and fishing spots', /固定刷新点/.test(refresh) && /随机刷新名单/.test(refresh) && /钓鱼点/.test(refresh) && /生活技能 · 钓鱼/.test(refresh), refresh.slice(0, 300));
