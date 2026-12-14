@@ -3830,6 +3830,108 @@
       '<div class="gens">' + rows + '</div>';
   }
 
+  // ---------- 门派师承图：谁会教什么，画成可以拖动的二分图 ----------
+  function graphStats() {
+    return Object.keys(D.fams || {}).map((k) => {
+      const ns = (D.fams[k] || []).map((f) => D.npcs[f]).filter(Boolean);
+      const ts = ns.filter((n) => n.map && Object.keys(n.map).length);
+      const sk = new Set();
+      for (const n of ts) for (const s of Object.keys(n.map)) if (D.skills[s]) sk.add(s);
+      return {k, n: ns.length, t: ts.length, s: sk.size};
+    }).sort((a, b) => b.t - a.t || b.n - a.n);
+  }
+  function graphPage(k) {
+    if (!k) {
+      const rows = graphStats();
+      return '<h2>门派师承图</h2><div class="muted">把一个门派里「谁会教什么」画成一张图：左边是师父，右边是武功，连线就是他能教到那一级。点名字看详情，拖动节点可以自己排版。</div>' +
+        section('按门派看', '<div class="tw"><table class="verify"><thead><tr><th>门派</th><th>门人</th><th>会教</th><th>武功</th></tr></thead><tbody>' +
+          rows.map((x) => '<tr><td><a href="#/graph/' + enc(x.k) + '">' + esc(x.k) + '</a></td><td class="n">' + x.n + '</td><td class="n">' + x.t + '</td><td class="n">' + x.s + '</td></tr>').join('') +
+          '</tbody></table></div><p class="muted">只画源码里写着会教（<code>map</code> 有等级）的人；不收徒的 NPC 去<a href="#/tree">代数师承</a>看。人数多的门派只取教得最高的 30 位。</p>');
+    }
+    const l = D.fams[k];
+    if (!l) return notFound();
+    const teachers = l.map((f) => [f, D.npcs[f]]).filter((x) => x[1] && x[1].map && Object.keys(x[1].map).length)
+      .map(([f, n]) => ({f, n, max: Math.max(0, ...Object.values(n.map).map((v) => +v || 0)), sk: Object.entries(n.map).filter(([s]) => D.skills[s])}))
+      .sort((a, b) => b.max - a.max || (b.n.exp || 0) - (a.n.exp || 0));
+    const shown = teachers.slice(0, 30);
+    const skills = new Map();
+    for (const t of shown) for (const [s, lv] of t.sk) {
+      if (!skills.has(s)) skills.set(s, {s, lv: 0, n: 0});
+      const e = skills.get(s); e.lv = Math.max(e.lv, +lv || 0); e.n++;
+    }
+    const sk = [...skills.values()].sort((a, b) => b.lv - a.lv || a.s.localeCompare(b.s)).slice(0, 40);
+    if (!shown.length) return '<h2>' + esc(k) + ' · 师承图</h2><div class="note">源码里没有这个门派会教武功的人。</div><p><a class="btn" href="#/graph">← 全部门派</a></p>';
+    const rows = Math.max(shown.length, sk.length);
+    const ty = (i) => 34 + i * 30 + (rows - shown.length) * 15;
+    const sy = (j) => 34 + j * 30 + (rows - sk.length) * 15;
+    const H = 60 + rows * 30;
+    const skIndex = new Map(sk.map((x, j) => [x.s, j]));
+    const edges = [];
+    shown.forEach((t, i) => t.sk.forEach(([s]) => { const j = skIndex.get(s); if (j != null) edges.push('<line class="gedge" data-a="t' + i + '" data-b="s' + j + '"/>'); }));
+    const nodes = shown.map((t, i) => {
+      const nm = t.n.name || t.f.split('/').pop();
+      return '<g class="gnode npc" data-k="t' + i + '" data-x="40" data-y="' + ty(i) + '" transform="translate(40 ' + ty(i) + ')" data-href="#/npc/' + enc(t.f) + '">' +
+        '<title>' + esc(nm) + '：教 ' + t.sk.length + ' 门，最高 ' + t.max + ' 级；拖动可移开</title>' +
+        '<rect x="0" y="-12" width="170" height="24" rx="4"/><text x="8" y="4">' + esc(nm.length > 9 ? nm.slice(0, 9) + '…' : nm) + '</text></g>';
+    }).join('') + sk.map((x, j) => {
+      const nm = D.skills[x.s] ? D.skills[x.s].name : x.s;
+      return '<g class="gnode skill" data-k="s' + j + '" data-x="390" data-y="' + sy(j) + '" transform="translate(390 ' + sy(j) + ')" data-href="#/skill/' + enc(x.s) + '">' +
+        '<title>' + esc(nm) + '：' + x.n + ' 位师父，最高 ' + x.lv + ' 级</title>' +
+        '<rect x="0" y="-12" width="190" height="24" rx="12"/><text x="10" y="4">' + esc(nm.length > 10 ? nm.slice(0, 10) + '…' : nm) + '</text></g>';
+    }).join('');
+    return '<h2>' + esc(k) + ' · 师承图</h2><div class="muted">左列是会教的师父（按最高等级排），右列是能教的武功；拖节点可以挪开重叠，点节点打开详情。图比较宽，手机上左右滑动查看。门派共 ' + l.length + ' 人，这里画教得最高的 ' + shown.length + ' 位。</div>' +
+      '<p><a class="btn" href="#/graph">← 全部门派</a> <a class="btn" href="#/tree/' + enc(k) + '">代数师承 →</a> <a class="btn" href="#/fam/' + enc(k) + '">门派页 →</a></p>' +
+      '<div class="graphbox"><svg id="sgraph" class="sgraph" viewBox="0 0 620 ' + H + '" style="height:' + H + 'px" role="img" aria-label="' + esc(k) + ' 师承关系图">' + edges.join('') + nodes + '</svg></div>' +
+      '<p class="muted">连线只表示「这位师父能教这门武功」，不表示唯一师承；同门里可能有多位会教。</p>';
+  }
+  function bindGraph() {
+    const svg = $('#sgraph');
+    if (!svg) return;
+    const nodes = [...svg.querySelectorAll('.gnode')];
+    const pos = new Map(nodes.map((el) => [el.dataset.k, {x: +el.dataset.x, y: +el.dataset.y, el}]));
+    const edges = [...svg.querySelectorAll('.gedge')].map((el) => ({el, a: el.dataset.a, b: el.dataset.b}));
+    const wOf = (k) => (pos.get(k).el.classList.contains('skill') ? 190 : 170);
+    const paint = () => {
+      for (const e of edges) {
+        const A = pos.get(e.a), B = pos.get(e.b);
+        if (!A || !B) continue;
+        e.el.setAttribute('x1', A.x + wOf(e.a)); e.el.setAttribute('y1', A.y);
+        e.el.setAttribute('x2', B.x); e.el.setAttribute('y2', B.y);
+      }
+    };
+    paint();
+    let drag = null;
+    svg.addEventListener('pointerdown', (ev) => {
+      const g = ev.target.closest('.gnode');
+      if (!g) return;
+      const p = pos.get(g.dataset.k);
+      if (!p) return;
+      drag = {g, id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, ox: p.x, oy: p.y, moved: 0};
+      g.classList.add('drag');
+      try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* 老浏览器 */ }
+    });
+    svg.addEventListener('pointermove', (ev) => {
+      if (!drag || ev.pointerId !== drag.id) return;
+      const box = svg.getBoundingClientRect();
+      const scale = box.width ? svg.viewBox.baseVal.width / box.width : 1;
+      const dx = (ev.clientX - drag.sx) * scale, dy = (ev.clientY - drag.sy) * scale;
+      drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
+      const p = pos.get(drag.g.dataset.k);
+      p.x = drag.ox + dx; p.y = drag.oy + dy;
+      drag.g.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')');
+      paint();
+    });
+    const end = (ev) => {
+      if (!drag || ev.pointerId !== drag.id) return;
+      const g = drag.g, moved = drag.moved;
+      g.classList.remove('drag');
+      drag = null;
+      if (moved < 4 && g.dataset.href) location.hash = g.dataset.href;
+    };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', () => { if (drag) { drag.g.classList.remove('drag'); drag = null; } });
+  }
+
   // ---------- 地图纠错：把走不通、没画全、费劲的地方列出来（数据体检） ----------
   function statsPage() {
     const R = D.rooms, N = D.npcs, I = D.items, S = D.skills;
@@ -12802,6 +12904,8 @@ function changesPage() {
     ['scholar', '识字、算术与梵文', '识字 读书写字 literate 算术 mathematics 梵文 sanscrit 阴阳八卦 九章算术 鬼谷神算 易筋经 乾坤大挪移 圣火令', '三门知识技能卡住的书、武功和学习门槛'],
     ['learn', '收徒', '收徒 拜师 请教 教到几级', '谁收徒、教到几级、不拜师能不能请教'],
     ['tree', '师承', '师承 谁教谁 祖师 传承', '谁教谁，一路追到祖师'],
+    ['graph', '师承图', '师承图 关系图 谁教什么 会教 武功'],
+
     ['story', '情节', '情节 剧情 触发 奇遇', '源码里改状态、给东西的触发点'],
     ['line', '剧情线', '剧情线 线索 串起来', '把触发点连成线'],
     ['net', '线索网', '线索网 牵连 关系网', '一件事牵到哪些人、哪些房间'],
@@ -13068,7 +13172,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao', 'faq', 'errors', 'quick', 'prompts' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'graph', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao', 'faq', 'errors', 'quick', 'prompts' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -13873,6 +13977,7 @@ function changesPage() {
       ['fams', '门派', '各家的收徒师父、本门武功、专属称号'],
       ['rank', '名号', '头顶称号按正气和实战怎么算'],
       ['tree', '师承', '谁教谁，一路追到祖师'],
+      ['graph', '师承图', '谁教什么，一屏可拖动的二分图'],
       ['help', '帮助', '游戏里 help 这一套，按主题重排'],
       ['story', '情节', '源码里改状态、给东西的那些触发点'],
       ['net', '线索网', '一件事牵到哪些人、哪些房间'],
@@ -14300,12 +14405,12 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
+  const TABS = { prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', graph: '师承图', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['fly', '飞行'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
-    { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['shen', '正神侠义'], ['weiwang', '威望'], ['hire', '雇帮手'], ['school', '师徒'], ['tree', '师承'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
+    { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['shen', '正神侠义'], ['weiwang', '威望'], ['hire', '雇帮手'], ['school', '师徒'], ['tree', '师承'], ['graph', '师承图'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['beast', '魔幻兽'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
@@ -14644,6 +14749,7 @@ function changesPage() {
       case 'jj': html = jjPage(); break;
       case 'arena': html = arenaPage(); break;
       case 'tree': html = key ? treePage(key) : treeIndex(); break;
+      case 'graph': html = graphPage(key); break;
       case 'quest': html = questPage(); break;
       case 'questmap': html = questMapPage(); break;
       case 'region': html = region(key, page); break;
@@ -14692,6 +14798,7 @@ function changesPage() {
     if (kind === 'atlas' && key) atlasBind();
     if (kind === 'net' && !key) bindNetGraph();
     if (kind === 'about') bindAbout();
+    if (kind === 'graph') bindGraph();
     if (kind === 'slot') bindEquipmentSort();
     if (kind === 'calc') bindCalc();
     if (kind === 'topics') bindTopics();
