@@ -626,6 +626,15 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
   check('zjmud: 秘籍页按武功列出可读等级、门槛和每行耗神',
     bookBool.h && bookBool.wood && bookBool.lvl && bookBool.lit && bookBool.src && bookBool.rows && bookBool.special && bookBool.srcmore && bookBool.jiuyin,
     JSON.stringify(bookBool) + ' ' + bookTxt.slice(0, 160));
+  check('zjmud: 秘籍页写清六脉神剑谱随机喂子剑法与掉落条件',
+    /六脉神剑谱：一本会随机挑子剑法的书/.test(bookTxt) && /500,000/.test(bookTxt) && /≥ 240/.test(bookTxt) &&
+      /枯荣大师/.test(bookTxt) && /少冲剑/.test(bookTxt) && /不在任何环境里/.test(bookTxt),
+    bookTxt.slice(0, 260));
+  const trainTxt = await open('/deep');
+  check('zjmud: 练功之外页写清六脉神剑合成的条件与成功率',
+    /以六脉神剑为例/.test(trainTxt) && /悟性 ≥ 32/.test(trainTxt) && /3,000/.test(trainTxt) &&
+      /70% 失败/.test(trainTxt) && /取平均/.test(trainTxt) && /六门子剑法都保留/.test(trainTxt),
+    trainTxt.slice(0, 260));
   const gearTxt = await open('/gear');
   check('zjmud: 装备页补上 arm 的装备位与攻防口径',
     /指令 arm/.test(gearTxt) && /十个防具位/.test(gearTxt) && /真气附加伤害/.test(gearTxt) && /十分之一/.test(gearTxt) && /couple\/child/.test(gearTxt),

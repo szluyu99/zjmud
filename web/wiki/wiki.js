@@ -3523,7 +3523,7 @@
         '<td data-l="每行">' + (bk.jing != null ? '耗神 ' + bk.jing + '、难度 ' + bk.diff : '耗神 ' + (bk.diff != null ? '—、难度 ' + bk.diff : '—')) + '</td>' +
         '<td data-l="出处">' + srcOf(f, i) + '</td></tr>';
     }).join('');
-    return '<h2>秘籍与读书</h2><div class="muted">全库 <b>' + books.length + '</b> 本带标准 <code>skill</code> 字段的书、对应 <b>' + new Set(books.map(([, i]) => i.book.s)).size + '</b> 门武功；另有 3 本自己写读书命令的（葵花宝典、降龙十八掌秘笈、武穆遗书），见下文。书不是读了就涨：要先识字，实战经验够门槛，当前这门武功落在书里写的等级区间内，每一行还要扣精神。</div>' +
+    return '<h2>秘籍与读书</h2><div class="muted">全库 <b>' + books.length + '</b> 本带标准 <code>skill</code> 字段的书、对应 <b>' + new Set(books.map(([, i]) => i.book.s)).size + '</b> 门武功；另有 3 本自己写读书命令的（葵花宝典、降龙十八掌秘笈、武穆遗书）和一本随机挑子剑法的六脉神剑谱，见下文。书不是读了就涨：要先识字，实战经验够门槛，当前这门武功落在书里写的等级区间内，每一行还要扣精神。</div>' +
       section('读书的硬条件', '<ul class="plainlist">' +
         '<li>先会 <code>literate</code>（识字）：<code>study</code> 会先检查，没学过直接提示「先学点文化」。</li>' +
         '<li>战斗中不能读；房间写了 <code>no_learn</code>／<code>no_study</code>（PK 区的剁人场等）也会回「你无法在这个地方安心读书」。<code>study</code> 的 help 写成「不能在不能战斗的地方读书」，与源码相反——禁战斗（<code>no_fight</code>）的房间反而能读。</li>' +
@@ -3552,6 +3552,14 @@
           '<td data-l="每次涨">兵法 +1+random(悟性÷2)</td></tr>' +
         '</tbody></table></div>' +
         '<p class="muted">葵花宝典还有走火风险：辟邪剑法 >10 时，根骨判定不过再判 1/100，最大内力会掉 10+random(10)；鬼脉有 2/3 机会避开。精神低于 60 时它会自动让你吃护心丹、等 20 秒再继续。降龙十八掌秘笈源码里有一段「降龙十八掌 &lt;80 读不懂」，但整段被注释掉了，实际不检查。</p>') +
+      section('六脉神剑谱：一本会随机挑子剑法的书', '<p class="muted">' + (D.items['/clone/book/six_book'] ? itemLink('/clone/book/six_book') : '六脉神剑谱') + '（<code>/clone/book/six_book.c</code>）用的是标准 <code>set("skill", ...)</code>，但 <code>name</code> 写成了一个函数 <code>skl_name()</code>：每次读都从六脉神剑的六门子剑法里随机挑一门来涨，所以它没进上面的自动表。</p>' +
+        '<ul class="plainlist">' +
+        '<li><b>从哪来</b>：天龙寺牟尼堂的枯荣大师倒下时，如果这本书当前不在任何环境里（不在别人身上、也不在地上），就放进他的尸体，并全服传闻「闯入天龙寺，力战众僧，夺走六脉神剑谱」。书已经现世了，再杀他不会再掉。</li>' +
+        '<li><b>读的条件</b>：识字；实战经验 ≥ <b>500,000</b>；基本内功（<code>force</code>）≥ <b>240</b>；子剑法最高读到 <b>120 级</b>。每行精神按通用公式扣（<code>jing_cost</code> 100、难度 45），至少 10 点。</li>' +
+        '<li><b>六门子剑法</b>：少商剑、商阳剑、中冲剑、关冲剑、少泽剑、少冲剑，各读到 120 级后去<a href="#/deep">演练</a>合成六脉神剑。</li>' +
+        '<li><b>别囤着</b>：它和九阴真经、屠龙刀等一起列在每天 18:00 的背包清理名单里，见<a href="#/myth">奇遇与传说</a>。</li>' +
+        '</ul>' +
+        '<p class="muted">出处：<code>clone/book/six_book.c</code>（书与随机子剑法）、<code>kungfu/class/tianlongsi/kurong.c</code>（掉落条件）、<code>cmds/skill/study.c</code>（通用读书判定）。</p>') +
       section('十八泥偶可以捏成木偶', '<p>' + (D.items['/clone/book/18niou'] ? itemLink('/clone/book/18niou') : '十八泥偶') + '（' + npcLink('/d/guiyun/npc/dabei') + ' 身上）本身能读到基本内功 30–59 级；拿在手里输入 <code>nie niou</code>，会把外层泥粉剥掉、变成' + (D.items['/clone/book/18muou'] ? itemLink('/clone/book/18muou') : '十八木偶') + '，后者能接着读到 60–99 级。捏开是不可逆的，先读完再捏。</p>') +
       section('全部秘籍', '<form class="searchbar" id="book-form"><input id="book-q" type="search" placeholder="按书名、武功或文件筛，例如：木偶、force、/clone/book"><button type="submit">筛选</button></form>' +
         '<p class="muted">当前 <b id="book-count">' + books.length + '</b> 本。出处写「资料里没有直接来源」的，可能是运行时生成、问话或还没识别到的路径，不代表游戏里拿不到，见<a href="#/gap">缺口说明</a>。</p>' +
@@ -3963,6 +3971,7 @@
   };
   const SPECIAL_SKILL_ROW = {
     'feed-power': '拱猪房可获得',
+    'six-finger': '六脉神剑谱随机学六门子剑法，再演练合成',
     'sword-cognize': 'derive 参悟',
     axe: '自创斧法基础',
     'shedao-neigong': '神龙心法配套',
@@ -9873,6 +9882,14 @@ function changesPage() {
         '<li>全部演完 <code>get_finish</code>：把各子招等级<b>平均</b>后设成新武功的等级，并删掉那些子招。</li>' +
         '</ul>' +
         '<p class="muted">演练是「一次性合成」，不是日常修炼；子招没学全就别去。</p>') +
+      section('以六脉神剑为例：合的是什么', '<p>六脉神剑的六门子剑法（少商、商阳、中冲、关冲、少泽、少冲）各自要 <b>120 级</b>，一本六脉神剑谱只能随机喂其中一门，见<a href="#/books">秘籍与读书</a>。六门都到 120 后再输入 <code>yanlian six-finger</code>：</p>' +
+        '<div class="tw"><table class="verify"><tbody>' +
+        '<tr><td class="n">自身条件</td><td>悟性 ≥ <b>32</b>、根骨 ≥ <b>26</b>、识字 ≥ <b>200</b>、禅宗心法（<code>buddhism</code>）≥ <b>200</b>、密宗心法（<code>lamaism</code>）≥ <b>200</b>、最大内力 ≥ <b>3,000</b></td></tr>' +
+        '<tr><td class="n">房间</td><td>不能是 <code>no_fight</code>；你已经会六脉神剑时会被「不必再演练了」挡回</td></tr>' +
+        '<tr><td class="n">每招消耗</td><td>按这一招的 <code>force</code>（330–490）折算：内力 <code>force×8÷6</code>、气血 <code>force÷10</code>、精神 <code>force×8÷悟性÷6</code>；不够就当场停下</td></tr>' +
+        '<tr><td class="n">成功率</td><td>六招演完才判定：<b>70% 失败</b>（<code>random(10) &lt; 7</code>），只提示「或许再演练一次就能融会贯通」，六门子剑法都保留；<b>30% 成功</b>，把六门等级取平均设成六脉神剑，并删掉六门子剑法</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="muted">所以别拿低等级的子剑法去合：六门平均下来就是成品等级。出处：<code>kungfu/skill/six-finger.c</code>（<code>get_finish</code>、<code>sub_skills</code>）、<code>cmds/skill/yanlian.c</code>（逐招消耗与判定）。</p>') +
       section('吐纳：把「精」炼成「精力」', '<p><code>respirate|tuna [消耗精的量]</code>。不带参数时默认消耗 <code>精力上限×' + T.defaultMul + '÷' + T.defaultDiv + '</code>（最少 ' + T.defaultMin + '）。</p>' +
         '<ul class="plainlist">' +
         '<li>门槛：年龄 ≥ ' + T.ageMin + ' 岁、内功 ≥ ' + T.forceMin + ' 级、气血 ≥ ' + T.qiPct + '%、精神 ≥ 消耗量、房间不是 <code>no_dazuo</code>、非 busy/非战斗。</li>' +

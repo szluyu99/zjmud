@@ -6,7 +6,7 @@ export async function wikiGapChecks(browser, base, check) {
   const missing = Object.entries(skills).filter(([,s]) => !s.dead && s.orig?.why !== 'move' && !(s.teach || []).length && !(s.books || []).length && !(s.learn || []).length && !(s.kt || []).length);
   const learnOnly = Object.entries(skills).filter(([,s]) => !(s.teach || []).length && !(s.books || []).length && (s.learn || []).length);
   // 这几门已在武功页写过获取方式或边界说明，缺口页单独归到「已有核对说明」。
-  const EXPLAINED = new Set(['feed-power', 'sword-cognize', 'axe', 'shedao-neigong', 'xinfa', 'magic']);
+  const EXPLAINED = new Set(['feed-power', 'six-finger', 'sword-cognize', 'axe', 'shedao-neigong', 'xinfa', 'magic']);
   const group = (id, s) => EXPLAINED.has(id) ? 'explained' : ['story', 'item', 'gift'].includes(s.orig?.why) ? 'source' : ['part', 'base'].includes(s.orig?.why) ? 'reference' : s.orig?.why === 'npc' ? 'npc' : 'unknown';
   const ctx = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}), page = await ctx.newPage();
   const errors = [];
