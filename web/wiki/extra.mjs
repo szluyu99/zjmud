@@ -3983,3 +3983,30 @@ export function pfmEffectTable(mudlibDir, D) {
   }
   return out;
 }
+
+// 源码里所有 notify_fail 的中文原文：玩家见过的报错、绝招和任务里写死的拒绝语都在这里。
+// 只抽字符串常量，不判断可达性；拼接句（"假扮" + name + "？…"）会被拆成几段，按原文搜仍能用。
+export function promptTable(mudlibDir) {
+  const dirs = ['cmds/std', 'cmds/skill', 'cmds/usr', 'clone', 'd', 'inherit', 'feature', 'kungfu'];
+  const seen = new Map();
+  for (const d of dirs) {
+    for (const f of walkC(path.join(mudlibDir, d))) {
+      const src = rd(f);
+      const re = /notify_fail\s*\(\s*"((?:[^"\\]|\\.){2,120})"/g;
+      let m;
+      while ((m = re.exec(src))) {
+        let t = m[1].replace(/\\n/g, '').replace(/\\"/g, '"').trim();
+        t = t.replace(/^[，。！？、；：…\s]+/, '').trim();
+        if (t.length < 4 || !/[一-鿿]/.test(t)) continue;
+        if (t.length > 90) t = t.slice(0, 90);
+        const rel = '/' + path.relative(mudlibDir, f).split(path.sep).join('/').replace(/\.c$/, '');
+        if (!seen.has(t)) seen.set(t, { n: 0, f: [] });
+        const e = seen.get(t);
+        e.n++;
+        if (e.f.length < 2 && !e.f.includes(rel)) e.f.push(rel);
+      }
+    }
+  }
+  return [...seen.entries()].map(([t, e]) => ({ t, f: e.f, n: e.n }))
+    .sort((a, b) => b.n - a.n || a.t.localeCompare(b.t, 'zh'));
+}

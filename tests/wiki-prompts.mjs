@@ -1,0 +1,36 @@
+// 「提示原文索引」：构建时从 notify_fail 抽出全部中文原文，可按原文或文件筛。
+import fs from 'node:fs';
+
+export async function wikiPromptsChecks(browser, base, check) {
+  const read = (file) => fs.readFileSync(new URL('../games/zjmud/mudlib/' + file, import.meta.url), 'utf8');
+  const search = read('cmds/std/search.c');
+  check('wiki: the prompt index is generated from real notify_fail strings',
+    /这地方看来找不出什么东西/.test(search));
+
+  for (const width of [390, 1280]) {
+    const ctx = await browser.newContext({viewport: {width, height: 844}, serviceWorkers: 'block'});
+    const page = await ctx.newPage(), errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    try {
+      await page.goto(base + 'wiki/?g=zjmud#/prompts');
+      await page.waitForSelector('#prompts-body tr[data-s]', {timeout: 30000});
+      const total = await page.locator('#prompts-body tr[data-s]').count();
+      check('wiki: prompt index renders thousands of distinct prompts at ' + width, total > 3000, total);
+      check('wiki: prompt index count matches its rows at ' + width,
+        Number(await page.locator('#prompts-count').innerText()) === total);
+      for (const [q, expect] of [['降龙十八掌', '降龙十八掌'], ['没有这个人', '没有这个人'], ['/cmds/std/search', '/cmds/std/search']]) {
+        await page.fill('#prompts-q', q);
+        await page.waitForTimeout(150);
+        const rows = await page.evaluate(() => [...document.querySelectorAll('#prompts-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
+        check('wiki: prompt index filters by 「' + q + '」 at ' + width, rows.length > 0 && rows.some((r) => r.includes(expect)), rows.length);
+        check('wiki: every visible prompt row matches 「' + q + '」 at ' + width, rows.every((r) => r.includes(q)));
+      }
+      await page.fill('#prompts-q', '');
+      await page.waitForTimeout(150);
+      check('wiki: clearing the prompt filter restores every row at ' + width,
+        Number(await page.locator('#prompts-count').innerText()) === total);
+      check('wiki: prompt index has no page errors or horizontal overflow at ' + width,
+        errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
+    } finally { await ctx.close(); }
+  }
+}

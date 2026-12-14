@@ -38,6 +38,7 @@ import { wikiSocialChecks } from './wiki-social.mjs';
 import { wikiFaqChecks } from './wiki-faq.mjs';
 import { wikiSecretChecks } from './wiki-secret.mjs';
 import { wikiSearchChecks } from './wiki-search.mjs';
+import { wikiPromptsChecks } from './wiki-prompts.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -176,6 +177,7 @@ if (GAMES.includes('zjmud')) {
   await wikiFaqChecks(browser, BASE, check);
   await wikiSecretChecks(browser, BASE, check);
   await wikiSearchChecks(browser, BASE, check);
+  await wikiPromptsChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------
