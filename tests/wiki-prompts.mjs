@@ -69,6 +69,11 @@ export async function wikiPromptsChecks(browser, base, check) {
       const itemText = await page.locator('main').innerText();
       check('wiki: item page lists prompts from its own source file at ' + width,
         itemText.includes('这件东西的提示原文') && itemText.includes('你想假装谁'));
+      await page.goto(base + 'wiki/?g=zjmud#/npc//adm/npc/ganjiang');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const npcText = await page.locator('main').innerText();
+      check('wiki: npc page lists prompts from its own source file at ' + width,
+        npcText.includes('这个人的提示原文') && npcText.includes('你还没武器胚子呢'));
     } finally { await ctx.close(); }
   }
 }

@@ -1918,6 +1918,13 @@
         ((st.gifts || []).length ? (st.kind === 'give' && st.ob ? '给' : '　给') + st.gifts.map((g) => (D.items[g] ? itemLink(g) : esc(g))).join('、') : '') +
         ((st.learn || []).length ? '　' + st.learn.join('、') : '') + '</td></tr>').join('') + '</table>' : '') +
       section('他会念叨的话', (n.chat || []).length ? '<div class="chats">' + n.chat.map((c) => '<div>「' + esc(c) + '」</div>').join('') + '</div>' : '') +
+      (() => {
+        const npl = D.prompts ? D.prompts.filter((x) => (x.f || []).includes(f)) : [];
+        if (!npl.length) return '';
+        return section('这个人的提示原文（' + npl.length + ' 条）', '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' +
+          npl.slice(0, 30).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
+          '</tbody></table></div><p class="muted">只列署名到本文件的提示；同一句也可能写在别的文件里。更多见<a href="#/prompts">提示原文索引</a>。</p>');
+      })() +
       section('他常待的地方', npcWhereNote(n, npcSpawnNote(f), npcNoEntryNote(f)) + showWhere(n.at) + atlasHint(n.at[0]) +
         ((n.randAt || []).length ? '<h4>可能随机刷新的房间</h4><p class="muted">这些房间每次加载从一份名单里随机刷，不能当成固定位置。</p><table>' +
           n.randAt.map((r) => '<tr><td>' + roomLink(r) + '</td><td>' + goBtn(r, '去') + '</td></tr>').join('') + '</table>' : '') +
