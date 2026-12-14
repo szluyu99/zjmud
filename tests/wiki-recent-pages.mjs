@@ -663,6 +663,9 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     /隐藏彩蛋：touch 满级自制装备/.test(forgeTxt) && /wizardp\(me\)/.test(forgeTxt) && /25,010/.test(forgeTxt) &&
       /receive_damage\("qi", 50 \+ random\(50\)\)/.test(forgeTxt) && /1\/1000/.test(forgeTxt) && /nopoison/.test(forgeTxt),
     forgeTxt.slice(0, 260));
+  check('zjmud: 铸造页补上描述、装备描述共用的字面检查',
+    /描述的规矩/.test(forgeTxt) && /不能以「你」字打头/.test(forgeTxt) && /描述必须使用汉字/.test(forgeTxt) && /\$N/.test(forgeTxt),
+    forgeTxt.slice(0, 260));
   const fishTxt = await open('/fishing');
   check('zjmud: 钓鱼页列出钓点、鱼种、拉杆时机和经验窗口',
     /钓鱼/.test(fishTxt) && /钓点与鱼/.test(fishTxt) && /龙虾/.test(fishTxt) && /25%/.test(fishTxt) && /30000–100000/.test(fishTxt) && /draw diao gan/.test(fishTxt) && /烤鱼/.test(fishTxt),

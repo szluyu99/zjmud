@@ -6291,6 +6291,7 @@
       '<table class="verify"><tbody>' +
       '<tr><td class="n">必须做</td><td><code>name &lt;中文名&gt; &lt;英文id&gt;</code>：中文名最长 14 字（可以带颜色），英文 id 最长 8 位（不能带颜色）</td></tr>' +
       '<tr><td class="n">不行的名字</td><td>英文 id 不能和你自己的 id 一样，也不能和已经打过的重名；中文会过滤 <code>你/我/他/她/它/爸/妈/爷/屎/尿/粪</code> 这些词</td></tr>' +
+      '<tr><td class="n">描述的规矩</td><td><code>desc</code>、<code>wieldmsg</code>、<code>unwieldmsg</code> 共用一套检查：滤掉颜色后<b>不能以「你」字打头</b>，换行后紧跟的「你」也不行（「对不起，描述不能以“你”字打头。」）；再去掉空格、换行和 <code>$n</code>／<code>$N</code>，剩下的必须是汉字和系统允许的符号，否则「对不起，描述必须使用汉字和系统规定可以使用的代表符号。」</td></tr>' +
       '<tr><td class="n">可选的</td><td><code>desc</code> 描述、<code>wieldmsg</code> 装上的话、<code>unwieldmsg</code> 收起的话；不写就套默认的（「$N一声清啸，抖出一柄$n」）</td></tr>' +
       '<tr><td class="n">收工</td><td><code>finish</code>／<code>完成</code>，再 <code>y</code> 确认，干将把东西交给你。名字会刻在柄上：<code>某某(玩家id)</code></td></tr>' +
       '<tr><td class="n">成品长什么样</td><td>一句话描述是「这是由&lt;原料名&gt;炼制而成的一&lt;单位&gt;&lt;类型&gt;。」，下面接你写的描述，末行刻名字</td></tr>' +
