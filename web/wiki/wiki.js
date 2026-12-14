@@ -8757,7 +8757,7 @@ function changesPage() {
       }).join('<br>');
       return '<tr data-s="' + esc((x.t + ' ' + (x.f || []).join(' ')).toLowerCase()) + '"><td>' + esc(x.t) + '</td><td>' + files + '</td><td class="n">' + num(x.n || 1) + '</td></tr>';
     }).join('');
-    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
+    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
       section('按原文或文件搜', '<form class="searchbar" id="prompts-form"><input id="prompts-q" type="search" placeholder="例如：没有这个人、忙着、降龙十八掌、/cmds/std"><button type="submit">筛选</button></form>' +
         '<p class="pline">显示 <b id="prompts-count">' + P.length + '</b> 条</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th>出处</th><th>次数</th></tr></thead><tbody id="prompts-body">' + rows + '</tbody></table></div>');

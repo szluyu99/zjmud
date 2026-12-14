@@ -3987,7 +3987,7 @@ export function pfmEffectTable(mudlibDir, D) {
 // 源码里所有 notify_fail 的中文原文：玩家见过的报错、绝招和任务里写死的拒绝语都在这里。
 // 只抽字符串常量，不判断可达性；拼接句（"假扮" + name + "？…"）会被拆成几段，按原文搜仍能用。
 export function promptTable(mudlibDir) {
-  const dirs = ['cmds/std', 'cmds/skill', 'cmds/usr', 'clone', 'd', 'inherit', 'feature', 'kungfu'];
+  const dirs = ['cmds/std', 'cmds/skill', 'cmds/usr', 'clone', 'd', 'inherit', 'feature', 'kungfu', 'adm', 'u'];
   const seen = new Map();
   for (const d of dirs) {
     for (const f of walkC(path.join(mudlibDir, d))) {

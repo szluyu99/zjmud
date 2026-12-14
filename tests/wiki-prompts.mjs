@@ -15,10 +15,10 @@ export async function wikiPromptsChecks(browser, base, check) {
       await page.goto(base + 'wiki/?g=zjmud#/prompts');
       await page.waitForSelector('#prompts-body tr[data-s]', {timeout: 30000});
       const total = await page.locator('#prompts-body tr[data-s]').count();
-      check('wiki: prompt index renders thousands of distinct prompts at ' + width, total > 3000, total);
+      check('wiki: prompt index renders thousands of distinct prompts at ' + width, total > 4000, total);
       check('wiki: prompt index count matches its rows at ' + width,
         Number(await page.locator('#prompts-count').innerText()) === total);
-      for (const [q, expect] of [['降龙十八掌', '降龙十八掌'], ['没有这个人', '没有这个人'], ['/cmds/std/search', '/cmds/std/search']]) {
+      for (const [q, expect] of [['降龙十八掌', '降龙十八掌'], ['没有这个人', '没有这个人'], ['/cmds/std/search', '/cmds/std/search'], ['你必须在注册以后', '你必须在注册以后'], ['你还没武器胚子呢', '你还没武器胚子呢']]) {
         await page.fill('#prompts-q', q);
         await page.waitForTimeout(150);
         const rows = await page.evaluate(() => [...document.querySelectorAll('#prompts-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
