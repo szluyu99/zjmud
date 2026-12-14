@@ -95,9 +95,9 @@ function writeManifest(dir, id, name, shortName, iconBase) {
     icons: [192, 512].map((n) => ({ src: `${iconBase}icons/${id}-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable' })),
   }, null, 2));
 }
-const pwaHead = (id, title, iconBase) =>
-  `<link rel="manifest" href="manifest.webmanifest">\n` +
-  `<meta name="theme-color" content="#000000">\n` +
+const pwaHead = (id, title, iconBase, opts = {}) =>
+  `<link rel="manifest" href="${opts.manifest || 'manifest.webmanifest'}">\n` +
+  (opts.theme === false ? '' : `<meta name="theme-color" content="${opts.theme || '#000000'}">\n`) +
   `<meta name="apple-mobile-web-app-capable" content="yes">\n` +
   `<meta name="mobile-web-app-capable" content="yes">\n` +
   `<meta name="apple-mobile-web-app-status-bar-style" content="black">\n` +
@@ -297,8 +297,112 @@ for (const g of GAMES) {
     if (g.wikiPage !== false) list.push({ id: g.id, title: g.title });
     console.log(`wiki ${g.id}: ${Object.keys(data.skills).length} skills, ${Object.keys(data.npcs).length} npcs, ${Object.keys(data.items).length} items, ${Object.keys(data.rooms).length} rooms (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }
+  // ---------- 开放数据：机器可读的稳定说明，页面 #/data 直接读这份 ----------
+  const first = list[0] && list[0].id;
+  const roleOf = (suffix, what) => {
+    const rel = suffix ? first + '.' + suffix + '.json' : first + '.json';
+    let bytes = 0;
+    try { bytes = fs.statSync(path.join(wdir, rel)).size; } catch {}
+    return { path: suffix ? '{game}.' + suffix + '.json' : '{game}.json', example: rel, bytes, what };
+  };
+  const wikiSchema = {
+    name: 'zjmud-wiki',
+    version: 1,
+    updated: new Date().toISOString().slice(0, 10),
+    description: '书剑江湖百科的数据文件、字段和页面深链。字段只增不改：以后可能加新字段，但不会给已有字段改名或换类型。',
+    games: list.map((g) => ({ id: g.id, title: g.title, counts: wikiMeta[g.id] || null })),
+    files: {
+      dump: roleOf('', '整份数据，所有字段都在这一个文件里'),
+      index: roleOf('index', '版本日期和各类条目数量'),
+      catalog: roleOf('catalog', '首屏名字目录：武功、人物、物品只含名字'),
+      meta: roleOf('meta', '其余索引：规则、任务、配方、提示原文、差异等'),
+      rooms: roleOf('rooms', '房间、出口、固定人物物品和带路指令'),
+      skills: roleOf('skills', '武功详情包，字段见下'),
+      npcs: roleOf('npcs', '人物详情包，字段见下'),
+      items: roleOf('items', '物品详情包，字段见下'),
+      help: roleOf('help', '帮助目录：篇名和编号'),
+      'help-text': roleOf('help-text', '帮助正文'),
+      atlas: roleOf('atlas', '全景图布局，页面直接拿来画图'),
+    },
+    deepLinks: {
+      page: 'wiki/?g={game}#/{kind}/{key}',
+      skill: { example: 'wiki/?g=zjmud#/skill/huashan-sword', key: 'skills 的键（武功 id）' },
+      npc: { example: 'wiki/?g=zjmud#/npc/' + encodeURIComponent('/kungfu/class/wudang/zhang'), key: 'npcs 的键（源码路径），整段做 URL 编码' },
+      item: { example: 'wiki/?g=zjmud#/item/' + encodeURIComponent('/clone/weapon/changjian'), key: 'items 的键（源码路径），整段做 URL 编码' },
+      room: { example: 'wiki/?g=zjmud#/room/' + encodeURIComponent('/d/city/kedian'), key: 'rooms 的键（源码路径），整段做 URL 编码' },
+      fam: { example: 'wiki/?g=zjmud#/fam/华山派', key: '门派中文名' },
+      region: { example: 'wiki/?g=zjmud#/region/huashan', key: '区域 id（fams/regions 里的键）' },
+      search: { example: 'wiki/?g=zjmud#/search/独孤九剑', key: '搜索词，做 URL 编码' },
+    },
+    entities: {
+      skills: {
+        what: '武功。对象键是武功 id（小写拼音，如 huashan-sword）。',
+        fields: {
+          name: '中文名', type: '类型（martial 武学 / knowledge 知识，原值照抄）',
+          enable: '可激发的栏位（sword、force 等）', pfm: '绝招 id 列表',
+          teach: '会教的师父：[[人物文件, 最高等级], …]',
+          learn: '不收徒但能用 learn 请教的师父，格式同上',
+          kt: '做完任务后才教的师父，格式同上',
+          books: '能读到的秘籍：物品文件列表',
+          st: '练习／演练的门槛和消耗（源码推导）',
+        },
+      },
+      npcs: {
+        what: '人物。对象键是源码文件路径。',
+        fields: {
+          name: '中文名', id: '游戏里用于命令的 id', nick: '外号', title: '头衔',
+          gender: '性别', age: '年龄', exp: '经验', qi: '气血', jing: '精神', neili: '内力',
+          attr: '先天属性', tmp: '临时攻防', fam: '门派信息', sk: '武功等级', map: '可教武功与等级',
+          teach: '是否收徒', sell: '卖的东西', ask: '能问的话题', chat: '说的话',
+          at: '固定所在地点', randAt: '随机出没地点', drop: '掉落物品', dropCond: '掉落条件原文',
+        },
+      },
+      items: {
+        what: '物品。对象键是源码文件路径。',
+        fields: {
+          name: '中文名', ids: '可用的 id', unit: '单位', value: '价值', w: '重量', long: '描述',
+          book: '读书记录（等级区间、经验要求、前置武功）', wp: '兵器原始数据', ap: '防具原始数据',
+          dmg: '武器伤害区间', arm: '防具防御', food: '食物', water: '是否可装水',
+          sold: '哪里卖', found: '固定产出', randFound: '随机产出', drop: '谁掉', orig: '来源／合成',
+        },
+      },
+      rooms: {
+        what: '房间。对象键是源码文件路径。',
+        fields: {
+          s: '房间名', e: '出口：方向 → 目标文件', n: '固定人物和物品', nf: '是否禁止战斗（1/0）',
+          o: '是否户外（1/0）', lg: '长描述', d: '可看的东西', al: '房间动作',
+          rand: '随机产出物品', rn: '随机刷新的人物或物品', go: '带路指令：fly 代号、逐条方向',
+        },
+      },
+      prompts: {
+        what: '源码 notify_fail 原文，是一个数组而不是对象。',
+        fields: {
+          t: '提示原文', f: '出现的源码文件（最多两个）', l: '与 f 一一对应的行号',
+          g: '第一条出处的「函数名|最近一层 if 条件」', n: '出现次数',
+        },
+      },
+    },
+  };
+  fs.writeFileSync(path.join(wdir, 'schema.json'), JSON.stringify(wikiSchema, null, 2));
+
+  // 百科有单独的 manifest：从百科页「添加到主屏幕」直接打开百科，而不是站点选择页。
+  // theme_color 交给页面里的动态 meta，换配色时地址栏颜色才跟得上。
+  fs.writeFileSync(path.join(wdir, 'manifest.webmanifest'), JSON.stringify({
+    id: './',
+    name: (list[0] ? list[0].title : '游戏') + ' · 百科',
+    short_name: '江湖百科',
+    description: '房间、人物、物品、武功和源码提示的离线资料库。',
+    lang: 'zh-CN',
+    start_url: './' + (list[0] ? '?g=' + list[0].id : ''),
+    scope: './',
+    display: 'standalone',
+    orientation: 'any',
+    background_color: '#121411',
+    theme_color: '#121411',
+    icons: [192, 512].map((n) => ({ src: `../icons/index-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable' })),
+  }, null, 2));
   let html = fs.readFileSync(path.join(root, 'web/wiki/index.html'), 'utf8')
-    .replace('<!--__HEAD__-->', pwaHead('index', '游戏百科', '../').replace('href="manifest.webmanifest"', 'href="../manifest.webmanifest"'))
+    .replace('<!--__HEAD__-->', pwaHead('index', '江湖百科', '../', {manifest: 'manifest.webmanifest', theme: false}))
     .replace('<!--__GAMES__-->', `<script>window.WIKI_GAMES = ${JSON.stringify(list)};</script>`)
     .replace('<!--__HEAD__-->', '<!--head-->');   // 万一模板里还留着老的占位，清掉免得把注释露出页面
   // 静态描述里的数量跟着这次构建走（默认第一个百科游戏），别让搜索摘要停在旧数字

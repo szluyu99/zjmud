@@ -38,6 +38,8 @@
   if (mc && C[t]) mc.content = C[t];
 })();
 </script>
+<link rel="alternate" type="application/json" href="schema.json" title="开放数据说明">
+<link rel="alternate" type="application/json" href="zjmud.json" title="整份数据">
 <link rel="stylesheet" href="wiki.css">
 <!--__HEAD__-->
 </head>
@@ -81,7 +83,15 @@ if ('serviceWorker' in navigator) {
   });
   navigator.serviceWorker.register('../sw.js').then(function () {
     return navigator.serviceWorker.ready;
-  }).then(function (r) { if (r.active) r.active.postMessage({ type: 'cache-game', game: 'wiki', files: ['wiki/index.html', 'wiki/wiki.js', 'wiki/wiki.css', 'wiki/og.png'].concat(['index','catalog','meta','rooms','skills','npcs','items','help-text'].map(function (k) { return 'wiki/' + WIKI_GAMES[0].id + '.' + k + '.json'; })) }); }).catch(function () {});
+  }).then(function (r) {
+    if (!r.active) return;
+    // 缓存当前正在看的那个游戏；以前固定取第一个，从 zjrogue 进来会缓存错游戏。
+    var ids = (window.WIKI_GAMES || []).map(function (g) { return g.id; });
+    var gid = new URLSearchParams(location.search).get('g') || '';
+    if (ids.indexOf(gid) < 0) gid = ids[0];
+    if (!gid) return;
+    r.active.postMessage({ type: 'cache-game', game: gid, files: ['wiki/index.html', 'wiki/wiki.js', 'wiki/wiki.css', 'wiki/og.png', 'wiki/schema.json'].concat(['index','catalog','meta','rooms','skills','npcs','items','help','help-text','atlas'].map(function (k) { return 'wiki/' + gid + '.' + k + '.json'; })) });
+  }).catch(function () {});
 }
 </script>
 </body>
