@@ -555,6 +555,18 @@
   };
   // 输入法常带出的句末标点不该让整条查询落空：「少林？」按「少林」搜
   const cleanQuery = (q) => q.replace(/[?？!！。．,，、;；:：…～~]+$/g, '').trim();
+  // 最近搜过什么：只存词，不存页面；隐私模式下读写失败就当没有。
+  const RECENT_KEY = 'wiki-recent';
+  const recentList = () => {
+    try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') || []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 8); } catch (e) { return []; }
+  };
+  const rememberSearch = (q) => {
+    q = String(q || '').trim();
+    if (!q || q.length > 80) return;
+    const list = recentList().filter((x) => x !== q);
+    list.unshift(q);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) { /* 隐私模式 */ }
+  };
 
   function search(q) {
     q = stripHelpPrefix(cleanQuery(t2s(q).trim().toLowerCase()));
@@ -8781,10 +8793,28 @@ function changesPage() {
   }
 
   // 源码提示原文索引：构建时从 notify_fail 抽出的全部中文原文，按原文或文件搜。
-  function promptsPage() {
+  // 行数很多，先渲染前 120 条，往下滚再续；筛选时只渲染命中的前几批。
+  const PROMPT_CHUNK = 120;
+  function promptsPage(q0) {
     const P = D.prompts || [];
     if (!P.length) return notFound();
     const num = (x) => Number(x).toLocaleString('en-US');
+    const areaN = (pre) => pre ? P.filter((x) => (x.f || []).some((f) => f.startsWith(pre))).length : P.length;
+    const chips = [['', '全部'], ['/cmds/', '指令'], ['/kungfu/', '武功'], ['/clone/', '物品'], ['/d/', '地点／人物'], ['/adm/', '系统守护']]
+      .map(([q, t]) => '<a class="' + (q ? '' : 'on') + '"' + (q ? '' : ' aria-current="true"') + ' data-q="' + esc(q) + '">' + esc(t) + ' ' + num(areaN(q)) + '</a>').join('');
+    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码对应的那一行，下面还写着它所在的函数和最近的 <code>if</code> 条件；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
+      section('按原文或文件搜', '<form class="searchbar" id="prompts-form"><input id="prompts-q" type="search" value="' + esc(q0 || '') + '" placeholder="例如：没有这个人、忙着、降龙十八掌、/cmds/std"><button type="submit">筛选</button></form>' +
+        '<div class="chips" id="prompts-chips">' + chips + '</div>' +
+        '<p class="muted">分类按出处路径前缀统计；一句提示可能同时出自两类文件，所以各项相加会大于总数。</p>' +
+        '<p class="pline">显示 <b id="prompts-count">' + P.length + '</b> 条<span class="muted">（先渲染 ' + PROMPT_CHUNK + ' 条，往下滚自动续）</span></p>' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th>出处</th><th>次数</th></tr></thead><tbody id="prompts-body"></tbody></table></div>' +
+        '<div class="pmore" id="prompts-more-wrap"></div>');
+  }
+  function bindPrompts(q0) {
+    const P = D.prompts || [];
+    const q = $('#prompts-q'), body = $('#prompts-body'), cnt = $('#prompts-count'), chips = $('#prompts-chips'), wrap = $('#prompts-more-wrap');
+    if (!q || !body) return;
+    const HAY = P.map((x) => t2s(x.t + ' ' + (x.f || []).join(' ')).toLowerCase());
     // 提示所在文件能对上百科条目的，附一个页面链接：命令、武功、物品、人物。地点数据是懒加载的大文件，不为此单独拉取。
     const filePage = (f) => {
       const plink = (kind, key, text) => '<a class="tag" href="#/' + kind + '/' + enc(key) + '">' + text + '</a>';
@@ -8795,7 +8825,7 @@ function changesPage() {
       if (D.npcs && D.npcs[f]) return plink('npc', f, '人物页');
       return '';
     };
-    const rows = P.map((x) => {
+    const rowHtml = (x) => {
       const files = (x.f || []).map((f, i) => {
         const page = filePage(f);
         const line = (x.l || [])[i] || 0;
@@ -8808,17 +8838,63 @@ function changesPage() {
         return anchor + '<div class="pctx">' + (fn ? '<code>' + esc(fn) + '</code>' : '') +
           (cond ? (fn ? ' · ' : '') + '<span class="muted">if</span> <code>' + esc(cond) + '</code>' : '') + '</div>';
       }).join('<br>');
-      return '<tr data-s="' + esc((x.t + ' ' + (x.f || []).join(' ')).toLowerCase()) + '"><td>' + esc(x.t) + '</td><td>' + files + '</td><td class="n">' + num(x.n || 1) + '</td></tr>';
-    }).join('');
-    const areaN = (pre) => pre ? P.filter((x) => (x.f || []).some((f) => f.startsWith(pre))).length : P.length;
-    const chips = [['', '全部'], ['/cmds/', '指令'], ['/kungfu/', '武功'], ['/clone/', '物品'], ['/d/', '地点／人物'], ['/adm/', '系统守护']]
-      .map(([q, t]) => '<a class="' + (q ? '' : 'on') + '"' + (q ? '' : ' aria-current="true"') + ' data-q="' + esc(q) + '">' + esc(t) + ' ' + num(areaN(q)) + '</a>').join('');
-    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码对应的那一行，下面还写着它所在的函数和最近的 <code>if</code> 条件；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
-      section('按原文或文件搜', '<form class="searchbar" id="prompts-form"><input id="prompts-q" type="search" placeholder="例如：没有这个人、忙着、降龙十八掌、/cmds/std"><button type="submit">筛选</button></form>' +
-        '<div class="chips" id="prompts-chips">' + chips + '</div>' +
-        '<p class="muted">分类按出处路径前缀统计；一句提示可能同时出自两类文件，所以各项相加会大于总数。</p>' +
-        '<p class="pline">显示 <b id="prompts-count">' + P.length + '</b> 条</p>' +
-        '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th>出处</th><th>次数</th></tr></thead><tbody id="prompts-body">' + rows + '</tbody></table></div>');
+      return '<tr data-s="' + esc((x.t + ' ' + (x.f || []).join(' ')).toLowerCase()) + '"><td>' + esc(x.t) + '</td><td>' + files + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>';
+    };
+    const empty = document.createElement('p');
+    empty.className = 'muted noresult';
+    empty.textContent = '没有匹配的提示，换个关键词试试。';
+    empty.hidden = true;
+    const box = body.closest('.tw') || body;
+    box.insertAdjacentElement('afterend', empty);
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'mini';
+    more.hidden = true;
+    wrap.appendChild(more);
+    let matched = P, shown = 0;
+    const syncMore = () => {
+      const left = matched.length - shown;
+      more.hidden = left <= 0;
+      if (left > 0) more.textContent = '继续显示（还有 ' + Number(left).toLocaleString('en-US') + ' 条）';
+    };
+    const append = () => {
+      const next = matched.slice(shown, shown + PROMPT_CHUNK);
+      if (!next.length) return;
+      body.insertAdjacentHTML('beforeend', next.map(rowHtml).join(''));
+      shown += next.length;
+      syncMore();
+    };
+    const apply = () => {
+      const s = cleanQuery(t2s(q.value)).trim().toLowerCase();
+      const words = s.split(/\s+/).filter(Boolean);
+      matched = !words.length ? P : P.filter((_, i) => words.every((w) => HAY[i].includes(w)));
+      shown = 0;
+      body.innerHTML = '';
+      append();
+      cnt.textContent = String(matched.length);
+      empty.hidden = matched.length > 0;
+      for (const a of chips.querySelectorAll('a[data-q]')) {
+        const on = (a.dataset.q || '') === q.value.trim();
+        a.classList.toggle('on', on);
+        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      }
+    };
+    more.addEventListener('click', append);
+    q.addEventListener('input', apply);
+    chips.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-q]');
+      if (!a) return;
+      e.preventDefault();
+      q.value = a.dataset.q || '';
+      apply();
+    });
+    // 滚到底就续一批；按钮留着给键盘和读屏用户。
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) append(); }, {rootMargin: '700px'});
+      io.observe(more);
+    }
+    if (q0) q.value = q0;
+    apply();
   }
 
   function errorsPage() {
@@ -12822,6 +12898,7 @@ function changesPage() {
   function searchPage(q, page, prm) {
     // 标题仍显示用户原样输入；匹配用去掉句末标点/help 前缀后的词
     const cq = cleanQuery(q);
+    if (cq) rememberSearch(q);
     const cond = condSearch(cq);
     let res = cond || search(cq);
     let looseNote = '';
@@ -12843,6 +12920,25 @@ function changesPage() {
     const helpBox = helpHits.length ? section('帮助原文里提到「' + esc(q) + '」（' + helpHits.length + ' 篇' + (helpHits.length > 8 ? '，只列前 8 篇' : '') + '）',
       helpHits.slice(0, 8).map((h) => '<div class="hit"><h4><a href="#/help/' + enc(h.f) + '">' + esc(h.t) + '</a>' +
         ' <span class="muted">帮助 · help/' + esc(h.f) + '</span></h4><p>' + h.sn + '</p></div>').join('')) : '';
+    // 源码提示原文也进搜索结果；点进去落到提示索引里筛好的那一句。
+    const pw = t2s(cq).trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const promptAll = pw.length && D.prompts ? D.prompts.filter((x) => {
+      const hay = t2s(x.t + ' ' + (x.f || []).join(' ')).toLowerCase();
+      return pw.every((w) => hay.includes(w));
+    }) : [];
+    const promptHits = promptAll.slice(0, 8);
+    const promptBox = promptAll.length ? section('提示原文里提到「' + esc(q) + '」（' + promptAll.length + ' 条' + (promptAll.length > promptHits.length ? '，只列前 ' + promptHits.length + ' 条' : '') + '）',
+      promptHits.map((x) => {
+        const g = x.g || '';
+        const cut = g.indexOf('|');
+        const ctx = g ? (cut < 0 ? g : g.slice(0, cut)) + (cut < 0 ? '' : ' · if ' + g.slice(cut + 1)) : '';
+        return '<div class="hit"><h4><a href="#/prompts?q=' + enc(x.t) + '">' + esc(x.t) + '</a>' +
+          '<span class="muted"> ' + esc((x.f || [])[0] || '') + '</span></h4>' + (ctx ? '<p class="muted">' + esc(ctx) + '</p>' : '') + '</div>';
+      }).join('') +
+      (promptAll.length > promptHits.length ? '<p class="muted"><a href="#/prompts?q=' + enc(cq) + '">在提示原文索引里看全部</a></p>' : '')) : '';
+    const recent = recentList().filter((x) => x !== q).slice(0, 6);
+    const recentBox = recent.length ? '<div class="recent"><span class="muted">最近搜过</span> ' +
+      recent.map((x) => '<a class="tag" href="#/search/' + enc(x) + '">' + esc(x) + '</a>').join(' ') + '</div>' : '';
     const ph = pageHits(cq);
     const pageBox = ph.length ? section('讲这个的页面', '<div class="cards2">' + ph.map((r) => '<a class="c2" href="#/' + r[0] + '"><b>' + esc(r[1]) + '</b><span>' + esc(r[3] || '') + '</span></a>').join('') + '</div>') : '';
     const comp = '<div class="combo"><b>组合筛</b>：<a class="tag" href="#/combo">用下面的下拉框拼条件</a> <span class="muted">（也可以直接在搜索框里写，例如「门派 少林 伤害>=100 剑」）</span></div>';
@@ -12860,10 +12956,10 @@ function changesPage() {
       '<div class="cards2">' + nearHits.map((e) => '<a class="c2" href="#/' + e[0] + '/' + enc(e[1]) + '"><b>' + esc(e[2]) + '</b><span>' + esc(KIND[e[0]] || '') + ' · ' + esc(e[3] || '') + '</span></a>').join('') + '</div>' +
       '<p class="muted">差一个字或两个字打颠倒时，这里会猜你想找什么。</p>') : '';
     if (!res.length) {
-      const none = (hits.length || helpHits.length || ph.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 help 里的原文，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
-      return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + nearBox + none + comp + eg;
+      const none = (hits.length || helpHits.length || promptAll.length || ph.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以试试<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
+      return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + promptBox + nearBox + none + comp + recentBox + eg;
     }
-    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + comp + eg;
+    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + promptBox + comp + recentBox + eg;
   }
 
 
@@ -14421,7 +14517,7 @@ function changesPage() {
       case 'topics': html = topicsPage(); break;
       case 'faq': html = faqPage(); break;
       case 'errors': html = errorsPage(); break;
-      case 'prompts': html = promptsPage(); break;
+      case 'prompts': html = promptsPage(prm.get('q') || ''); break;
       case 'quick': html = quickPage(); break;
       case 'moves': html = key ? movesDetail(key) : movesPage(); break;
       case 'effects': html = effectsPage(); break;
@@ -14497,7 +14593,7 @@ function changesPage() {
     if (kind === 'topics') bindTopics();
     if (kind === 'faq') bindFilter('faq-q', 'faq-body', 'faq-count');
     if (kind === 'errors') bindFilter('errors-q', 'errors-body', 'errors-count');
-    if (kind === 'prompts') bindFilter('prompts-q', 'prompts-body', 'prompts-count', 'prompts-chips');
+    if (kind === 'prompts') bindPrompts(prm.get('q') || '');
     if (kind === 'gossip') bindFilter('gossip-q', 'gossip-body', 'gossip-count');
     if (kind === 'looks') bindFilter('looks-q', 'looks-body', 'looks-count');
     if (kind === 'medicine') bindFilter('med-q', 'med-body', 'med-count');
@@ -14718,6 +14814,20 @@ function changesPage() {
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { e.preventDefault(); $('#q').focus(); }
+    });
+    // 搜索结果用上下键走：在搜索框里按 ↓ 落到第一条，再按 ↓/↑ 换条目。
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      if (!location.hash.startsWith('#/search')) return;
+      const t = e.target;
+      if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && t.id !== 'q'))) return;
+      const links = [...document.querySelectorAll('main a.row, main a.c2')].filter((a) => a.offsetParent !== null);
+      if (!links.length) return;
+      const i = links.indexOf(document.activeElement);
+      if (i < 0 && e.key === 'ArrowUp') return;
+      e.preventDefault();
+      const n = e.key === 'ArrowDown' ? (i < 0 ? 0 : Math.min(links.length - 1, i + 1)) : Math.max(0, i - 1);
+      links[n].focus();
     });
     const q = $('#q');
     // 手机顶栏放不下长提示，别把「人物」截成半个字

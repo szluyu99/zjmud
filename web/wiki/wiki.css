@@ -1061,6 +1061,10 @@ main h2, .colmain h2 { padding-right: 32px; }
 .pctx { margin: 1px 0 3px; font-size: 12px; line-height: 1.5; color: var(--fg-dim); overflow-wrap: anywhere; }
 .pctx code { font-size: 11.5px; background: none; padding: 0; color: var(--fg-dim); }
 .pctx .muted { font-size: 12px; }
+/* 提示索引分页续载；搜索结果下的最近搜索 */
+.pmore { margin: 12px 0 4px; text-align: center; }
+.pmore .mini { min-width: 200px; }
+.recent { margin: 10px 0; line-height: 2; }
 /* 招式的表格：招式名和伤害类型别被挤成一字一行 */
 table.moves th:nth-child(2), table.moves td:nth-child(2) { min-width: 4.6em; }
 table.moves th:last-child, table.moves td:last-child { white-space: nowrap; }

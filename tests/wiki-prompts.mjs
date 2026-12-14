@@ -14,10 +14,26 @@ export async function wikiPromptsChecks(browser, base, check) {
     try {
       await page.goto(base + 'wiki/?g=zjmud#/prompts');
       await page.waitForSelector('#prompts-body tr[data-s]', {timeout: 30000});
-      const total = await page.locator('#prompts-body tr[data-s]').count();
-      check('wiki: prompt index renders thousands of distinct prompts at ' + width, total > 4000, total);
-      check('wiki: prompt index count matches its rows at ' + width,
-        Number(await page.locator('#prompts-count').innerText()) === total);
+      const total = Number(await page.locator('#prompts-count').innerText());
+      const firstRows = await page.locator('#prompts-body tr[data-s]').count();
+      check('wiki: prompt index counts thousands of distinct prompts but renders one chunk at ' + width,
+        total > 4000 && firstRows > 50 && firstRows < 300, {total, firstRows});
+      check('wiki: prompt index count matches its own total at ' + width, total === 4642);
+      const moreBtn = page.locator('#prompts-more-wrap button');
+      if (await moreBtn.isVisible()) {
+        await moreBtn.click();
+        await page.waitForTimeout(150);
+        const grown = await page.locator('#prompts-body tr[data-s]').count();
+        check('wiki: prompt index can load the next chunk on demand at ' + width, grown > firstRows, {firstRows, grown});
+      } else {
+        check('wiki: prompt index can load the next chunk on demand at ' + width, false, 'more button missing');
+      }
+      await page.goto(base + 'wiki/?g=zjmud#/prompts?q=' + encodeURIComponent('你想假装谁'));
+      await page.waitForSelector('#prompts-body tr[data-s]', {timeout: 30000});
+      check('wiki: a prompt deep link pre-fills the filter at ' + width,
+        (await page.inputValue('#prompts-q')) === '你想假装谁' && Number(await page.locator('#prompts-count').innerText()) === 1);
+      await page.goto(base + 'wiki/?g=zjmud#/prompts');
+      await page.waitForSelector('#prompts-body tr[data-s]', {timeout: 30000});
       for (const [q, expect] of [['降龙十八掌', '降龙十八掌'], ['没有这个人', '没有这个人'], ['/cmds/std/search', '/cmds/std/search'], ['你必须在注册以后', '你必须在注册以后'], ['你还没武器胚子呢', '你还没武器胚子呢']]) {
         await page.fill('#prompts-q', q);
         await page.waitForTimeout(150);
@@ -27,13 +43,13 @@ export async function wikiPromptsChecks(browser, base, check) {
       }
       await page.fill('#prompts-q', '');
       await page.waitForTimeout(150);
-      check('wiki: clearing the prompt filter restores every row at ' + width,
+      check('wiki: clearing the prompt filter restores the full count at ' + width,
         Number(await page.locator('#prompts-count').innerText()) === total);
       await page.click('#prompts-chips a[data-q="/kungfu/"]');
       await page.waitForTimeout(150);
       const kungfuRows = await page.evaluate(() => [...document.querySelectorAll('#prompts-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
       check('wiki: prompt index chips narrow to one source area at ' + width,
-        kungfuRows.length > 2000 && kungfuRows.every((r) => r.includes('/kungfu/')), kungfuRows.length);
+        Number(await page.locator('#prompts-count').innerText()) > 2000 && kungfuRows.length > 0 && kungfuRows.every((r) => r.includes('/kungfu/')), {count: await page.locator('#prompts-count').innerText(), rows: kungfuRows.length});
       check('wiki: prompt index marks the active source chip at ' + width,
         await page.evaluate(() => document.querySelector('#prompts-chips a[data-q="/kungfu/"]').classList.contains('on')));
       await page.click('#prompts-chips a[data-q=""]');

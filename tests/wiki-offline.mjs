@@ -64,9 +64,9 @@ export async function wikiOfflineChecks(browser, base, check) {
     check('wiki: offline room pages render from the cached room table', roomPage);
 
     await page.evaluate(() => { location.hash = '#/prompts'; });
-    const prompts = await until(() => document.querySelectorAll('#prompts-body tr[data-s]').length > 4000, 30000);
-    check('wiki: offline prompt index still has its thousands of source strings', prompts,
-      await page.evaluate(() => document.querySelectorAll('#prompts-body tr[data-s]').length));
+    const prompts = await until(() => Number(document.getElementById('prompts-count')?.textContent) === 4642 && document.querySelectorAll('#prompts-body tr[data-s]').length > 50, 30000);
+    check('wiki: offline prompt index still counts its thousands of source strings', prompts,
+      await page.evaluate(() => ({count: document.getElementById('prompts-count')?.textContent, rows: document.querySelectorAll('#prompts-body tr[data-s]').length})));
 
     await page.evaluate(() => { location.hash = '#/atlas/huashan'; });
     const atlas = await until(() => { const cv = document.querySelector('#atlascanvas canvas'); return cv && cv.width > 100; }, 20000);

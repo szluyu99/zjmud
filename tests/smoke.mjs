@@ -42,6 +42,7 @@ import { wikiPromptsChecks } from './wiki-prompts.mjs';
 import { wikiThemeChecks } from './wiki-theme.mjs';
 import { wikiOfflineChecks } from './wiki-offline.mjs';
 import { wikiDataChecks } from './wiki-data.mjs';
+import { wikiSearchBoxChecks } from './wiki-searchbox.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -184,6 +185,7 @@ if (GAMES.includes('zjmud')) {
   await wikiThemeChecks(browser, BASE, check);
   await wikiOfflineChecks(browser, BASE, check);
   await wikiDataChecks(browser, BASE, check);
+  await wikiSearchBoxChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------
