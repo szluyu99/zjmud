@@ -42,6 +42,11 @@ export async function wikiPromptsChecks(browser, base, check) {
       const putText = await page.locator('main').innerText();
       check('wiki: command detail lists prompts from its own source at ' + width,
         putText.includes('这个命令的提示原文') && putText.includes('命令已被屏蔽') && putText.includes('你要将什么东西放进哪里'));
+      await page.goto(base + 'wiki/?g=zjmud#/skill/lonely-sword');
+      await page.waitForSelector('main h2', {timeout: 15000});
+      const skText = await page.locator('main').innerText();
+      check('wiki: skill page lists prompts from its own source files at ' + width,
+        skText.includes('这门功夫的提示原文') && skText.includes('独孤九剑只能对战斗中的对手使用'));
     } finally { await ctx.close(); }
   }
 }

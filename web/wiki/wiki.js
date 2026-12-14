@@ -949,6 +949,14 @@
       section('学和练', skillGates(s)) +
       section('招式数值（静态 action 表）', skillMoves(s)) +
       section('绝招', s.pfm.length ? pfmTable(s) : '') +
+      (() => {
+        const base = '/kungfu/skill/' + id;
+        const pl = D.prompts ? D.prompts.filter((x) => (x.f || []).some((f) => f === base || f.indexOf(base + '/') === 0)) : [];
+        if (!pl.length) return '';
+        return section('这门功夫的提示原文（' + pl.length + ' 条）', '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' +
+          pl.slice(0, 40).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
+          '</tbody></table></div>' + (pl.length > 40 ? '<p class="muted">另有 ' + (pl.length - 40) + ' 条，去<a href="#/prompts">提示原文索引</a>搜文件路径。</p>' : ''));
+      })() +
       section('哪里学（会这门功夫的师父，按远近和等级）', s.teach.length ? (() => {
         const rows = s.teach.map(([f, lv]) => ({ f, lv, n: D.npcs[f], e: D.npcs[f] && D.npcs[f].at[0] ? near(D.npcs[f].at[0]) : null }))
           .sort((a, b) => (a.e ? a.e.n : 9999) - (b.e ? b.e.n : 9999) || b.lv - a.lv);
