@@ -8740,11 +8740,24 @@ function changesPage() {
     const P = D.prompts || [];
     if (!P.length) return notFound();
     const num = (x) => Number(x).toLocaleString('en-US');
+    // 提示所在文件能对上百科条目的，附一个页面链接：命令、武功、物品、人物。地点数据是懒加载的大文件，不为此单独拉取。
+    const filePage = (f) => {
+      const plink = (kind, key, text) => '<a class="tag" href="#/' + kind + '/' + enc(key) + '">' + text + '</a>';
+      let m;
+      if ((m = f.match(/^\/cmds\/[^/]+\/([^/]+)/)) && D.cmd && D.cmd.some((c) => c.id === m[1])) return plink('cmd', m[1], '指令页');
+      if ((m = f.match(/^\/kungfu\/skill\/([^/]+)/)) && D.skills && D.skills[m[1]]) return plink('skill', m[1], '武功页');
+      if (D.items && D.items[f]) return plink('item', f, '物品页');
+      if (D.npcs && D.npcs[f]) return plink('npc', f, '人物页');
+      return '';
+    };
     const rows = P.map((x) => {
-      const files = (x.f || []).map((f) => '<a class="srclink" href="' + srcHref(f) + '" target="_blank" rel="noopener"><code>' + esc(f) + '</code></a>').join('<br>');
+      const files = (x.f || []).map((f) => {
+        const page = filePage(f);
+        return '<a class="srclink" href="' + srcHref(f) + '" target="_blank" rel="noopener"><code>' + esc(f) + '</code></a>' + (page ? ' ' + page : '');
+      }).join('<br>');
       return '<tr data-s="' + esc((x.t + ' ' + (x.f || []).join(' ')).toLowerCase()) + '"><td>' + esc(x.t) + '</td><td>' + files + '</td><td class="n">' + num(x.n || 1) + '</td></tr>';
     }).join('');
-    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。</div>' +
+    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
       section('按原文或文件搜', '<form class="searchbar" id="prompts-form"><input id="prompts-q" type="search" placeholder="例如：没有这个人、忙着、降龙十八掌、/cmds/std"><button type="submit">筛选</button></form>' +
         '<p class="pline">显示 <b id="prompts-count">' + P.length + '</b> 条</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>提示原文</th><th>出处</th><th>次数</th></tr></thead><tbody id="prompts-body">' + rows + '</tbody></table></div>');

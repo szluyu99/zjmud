@@ -29,6 +29,18 @@ export async function wikiPromptsChecks(browser, base, check) {
       await page.waitForTimeout(150);
       check('wiki: clearing the prompt filter restores every row at ' + width,
         Number(await page.locator('#prompts-count').innerText()) === total);
+      // 出处文件能对上百科条目时，后面要附页面链接。
+      for (const [q, href] of [['练降龙十八掌必须空手', '#/skill/'], ['你要将什么东西放进哪里', '#/cmd/put'], ['你想假装谁', '#/item/']]) {
+        await page.fill('#prompts-q', q);
+        await page.waitForTimeout(150);
+        const html = await page.evaluate(() => {
+          const tr = [...document.querySelectorAll('#prompts-body tr[data-s]')].find((x) => !x.hidden);
+          return tr ? tr.innerHTML : '';
+        });
+        check('wiki: prompt source links to its wiki entry for 「' + q + '」 at ' + width, html.includes(q) && html.includes(href), href);
+      }
+      await page.fill('#prompts-q', '');
+      await page.waitForTimeout(150);
       check('wiki: prompt index has no page errors or horizontal overflow at ' + width,
         errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1), errors);
       for (const h of ['#/errors', '#/quick']) {
