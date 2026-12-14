@@ -547,6 +547,51 @@
   function t2s(s) {
     return String(s == null ? '' : s).replace(/[\u4e00-\u9fff]/g, (c) => T2S[c] || c);
   }
+  // \u6b63\u6587\u7b80\u7e41\u5207\u6362\uff1a\u5b57\u8868\u4ece OpenCC \u7684 STPhrases/STCharacters \u91cc\u53ea\u62bd\u5f53\u524d\u8d44\u6599\u51fa\u73b0\u7684\u8bcd\u53e5\uff0c
+  // \u7b2c\u4e00\u6b21\u6253\u5f00\u5f00\u5173\u65f6\u624d\u62c9\uff1b\u673a\u5668\u8f6c\u6362\uff0c\u4e13\u540d\u53ef\u80fd\u6709\u51fa\u5165\u3002
+  let S2T = null, S2T_MAX = 1, HAN_TRAD = false, s2tLoading = null;
+  try { HAN_TRAD = localStorage.getItem('wiki-han') === 'trad'; } catch (e) { /* \u9690\u79c1\u6a21\u5f0f */ }
+  let hanNodes = [];
+  function loadS2T() {
+    if (S2T) return Promise.resolve();
+    if (!s2tLoading) s2tLoading = fetch('s2t.json').then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || !d.map) return;
+      S2T = d.map; S2T_MAX = d.max || 1;
+      if (HAN_TRAD) hanApply();
+    }).catch(() => { s2tLoading = null; });
+    return s2tLoading;
+  }
+  const hanText = (s) => {
+    if (!S2T) return String(s);
+    let i = 0, out = '';
+    while (i < s.length) {
+      let hit = '';
+      for (let l = Math.min(S2T_MAX, s.length - i); l >= 2; l--) {
+        const t = s.slice(i, i + l);
+        if (S2T[t]) { hit = t; break; }
+      }
+      if (hit) { out += S2T[hit]; i += hit.length; }
+      else { const c = s[i]; out += S2T[c] || c; i++; }
+    }
+    return out;
+  };
+  function hanRestore() {
+    for (const [n, o] of hanNodes) { try { n.nodeValue = o; } catch (e) { /* \u8282\u70b9\u5df2\u79fb\u9664 */ } }
+    hanNodes = [];
+  }
+  function hanApply() {
+    hanRestore();
+    if (!HAN_TRAD || !S2T) return;
+    const w = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const p = n.parentNode;
+      if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE') continue;
+      const before = n.nodeValue, after = hanText(before);
+      if (after !== before) { hanNodes.push([n, before]); n.nodeValue = after; }
+    }
+  }
+  if (HAN_TRAD) loadS2T();
 
   // 玩家习惯按游戏里的写法搜「help mapall」，前缀 help 不是要搜的词
   const stripHelpPrefix = (q) => {
@@ -14001,6 +14046,7 @@ function changesPage() {
         '<li>顶上那个框可以直接搜名字，也能按条件搜——试试「门派 少林」「教 独孤九剑」「经验>=500000 教 内功」。</li>' +
         '<li>每个地点、人物、物品页都能「带我去」，复制那串指令进游戏就能自动走过去。</li>' +
         '<li>「全景图」把每个区域铺成小地图，能缩放、能点格子看那间屋。</li>' +
+        '<li>正文默认简体；页脚的「正文用字」可以切成繁体（机器转换，专名可能有出入）。</li>' +
         '<li>装在手机上有离线缓存，断网也能翻（第二次打开之后）。</li>' +
         '<li>想自己拿数据？下面有 json 和两张 csv。</li></ul>') +
       section('数据导出', '<div class="tags">' +
@@ -14276,6 +14322,7 @@ function changesPage() {
     // 窄屏的目录卡片放正文前面，DOM 顺序和看到的顺序一致；桌面侧栏仍走两栏网格。
     const tocFirst = !!side && side.startsWith('<details');
     main.innerHTML = side ? (tocFirst ? side + '<div class="colmain">' + content + '</div>' : '<div class="colmain">' + content + '</div>' + side) : content;
+    hanApply();
     // 每页标题旁留一枚「源」印：内容来自源码，点进源码系统对照表。
     // 放在正文末尾但绝对定位到右上角，既不打断标题的文本顺序，也不会多出一行。
     const host = main.querySelector('.colmain') || main;
@@ -14914,7 +14961,16 @@ function changesPage() {
     f.innerHTML = '<p>资料构建于 <time datetime="' + esc((D && D.made) || '') + '">' + esc((D && D.made) || '未知') + '</time>' +
       (c.rooms ? ' · ' + n(c.rooms) + ' 间房' : '') + (c.npcs ? ' · ' + n(c.npcs) + ' 个 NPC' : '') +
       (c.items ? ' · ' + n(c.items) + ' 件物品' : '') + (c.skills ? ' · ' + n(c.skills) + ' 门武功' : '') +
-      ' · 只写源码能核的事实 · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a></p>';
+      ' · 只写源码能核的事实 · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a>' +
+      ' · 正文用字 <button type="button" class="linklike" id="han-toggle" aria-pressed="' + (HAN_TRAD ? 'true' : 'false') + '" title="把正文切成繁体显示；机器转换，专名可能有出入">' + (HAN_TRAD ? '繁体' : '简体') + '</button></p>';
+    const hb = f.querySelector('#han-toggle');
+    if (hb) hb.addEventListener('click', () => {
+      HAN_TRAD = !HAN_TRAD;
+      try { localStorage.setItem('wiki-han', HAN_TRAD ? 'trad' : 'simp'); } catch (e) { /* 隐私模式 */ }
+      hb.textContent = HAN_TRAD ? '繁体' : '简体';
+      hb.setAttribute('aria-pressed', HAN_TRAD ? 'true' : 'false');
+      if (HAN_TRAD) { loadS2T(); hanApply(); } else hanRestore();
+    });
   };
   fetch(enc(game) + '.index.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((idx) => {
     D = { title: idx.title, made: idx.made, counts: idx.counts, rooms: {} };

@@ -90,7 +90,7 @@ if ('serviceWorker' in navigator) {
     var gid = new URLSearchParams(location.search).get('g') || '';
     if (ids.indexOf(gid) < 0) gid = ids[0];
     if (!gid) return;
-    r.active.postMessage({ type: 'cache-game', game: gid, files: ['wiki/index.html', 'wiki/wiki.js', 'wiki/wiki.css', 'wiki/og.png', 'wiki/schema.json'].concat(['index','catalog','meta','rooms','skills','npcs','items','help','help-text','atlas'].map(function (k) { return 'wiki/' + gid + '.' + k + '.json'; })) });
+    r.active.postMessage({ type: 'cache-game', game: gid, files: ['wiki/index.html', 'wiki/wiki.js', 'wiki/wiki.css', 'wiki/s2t.json', 'wiki/og.png', 'wiki/schema.json'].concat(['index','catalog','meta','rooms','skills','npcs','items','help','help-text','atlas'].map(function (k) { return 'wiki/' + gid + '.' + k + '.json'; })) });
   }).catch(function () {});
 }
 </script>

@@ -28,7 +28,7 @@ export async function wikiOfflineChecks(browser, base, check) {
     check('wiki: the install head leaves the dynamic theme color alone', themeMetas.length === 1 && themeMetas[0] === '#121411', themeMetas);
 
     const wanted = ['index', 'catalog', 'meta', 'rooms', 'skills', 'npcs', 'items', 'help', 'help-text', 'atlas'].map((k) => 'wiki/zjmud.' + k + '.json')
-      .concat(['wiki/index.html', 'wiki/wiki.js', 'wiki/wiki.css', 'wiki/schema.json']);
+      .concat(['wiki/index.html', 'wiki/wiki.js', 'wiki/wiki.css', 'wiki/s2t.json', 'wiki/schema.json']);
     // waitForFunction 在这个运行时会把 async 谓词的 Promise 当成真值，缓存要自己轮询。
     let cached = false;
     for (const end = Date.now() + 90000; Date.now() < end;) {
