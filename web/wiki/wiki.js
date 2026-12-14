@@ -12225,11 +12225,24 @@ function changesPage() {
   // ---------- 江湖全景图 ----------
   // 布局由 web/wiki/atlas.mjs 离线算好（构建时写 <game>.atlas.json，几十 KB）：
   // 每个区域一块「岛」，岛上每块地是一个房间，相邻的格子就是游戏里能直接走过去的两个房间。
-  let AT = null, AT_ERR = null;
+  let AT = null, AT_ERR = null, AT_LOOK = null;
   function loadAtlas(done) {
     if (AT) return done();
-    fetch(enc(game) + '.atlas.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => { AT = d; done(); })
+    fetch(enc(game) + '.atlas.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => { AT = d; AT_LOOK = null; done(); })
       .catch((e) => { AT_ERR = e.message; done(); });
+  }
+  // 房间 → 区域、格坐标；路线页拿它把文字步骤画成图。
+  function atlasLook() {
+    if (AT_LOOK || !AT) return AT_LOOK || {};
+    AT_LOOK = {};
+    for (const [k, a] of Object.entries(AT.regions || {})) {
+      for (const x of (a.m || '').split(';')) {
+        const [f, xy] = x.split('|');
+        const [cx, cy] = (xy || '').split(',').map(Number);
+        if (f && Number.isFinite(cx) && Number.isFinite(cy)) AT_LOOK[f] = { reg: k, x: cx, y: cy };
+      }
+    }
+    return AT_LOOK;
   }
   const TERN = { g: '草原', p: '平原', d: '沙漠', s: '雪地', v: '山谷', c: '城镇街区', i: '室内', o: '水域', x: '野外' };
   const TWHY = {
@@ -13668,7 +13681,50 @@ function changesPage() {
     return roomLink(at) + ' <span class="muted">' + esc(nearText(e)) + '</span> ' + goBtn(at, '去');
   }
   // ---------- 路线规划：在当前房间图上找最短可走路线 ----------
+  // 把路线按区域拆段，画在全景图坐标上；跨区域就一段一张图。
+  function routeMap(path) {
+    const look = atlasLook();
+    if (!Object.keys(look).length) return '';
+    const runs = [];
+    for (const f of path) {
+      const l = look[f];
+      if (!l) { if (runs.length) runs[runs.length - 1].open = false; continue; }
+      const last = runs[runs.length - 1];
+      if (!last || !last.open || last.reg !== l.reg) runs.push({reg: l.reg, pts: [], open: true});
+      runs[runs.length - 1].pts.push({f, x: l.x, y: l.y});
+    }
+    const segs = runs.filter((r) => r.pts.length > 1);
+    if (!segs.length) return '';
+    const idxOf = new Map();
+    path.forEach((f, i) => { if (!idxOf.has(f)) idxOf.set(f, i); });
+    return segs.map((run) => {
+      const xs = run.pts.map((p) => p.x), ys = run.pts.map((p) => p.y);
+      const x0 = Math.min(...xs) - 1, y0 = Math.min(...ys) - 1;
+      const w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1;
+      const a = AT.regions[run.reg] || {};
+      const cells = (a.m || '').split(';').map((x) => {
+        const [f, xy] = x.split('|');
+        const [cx, cy] = (xy || '').split(',').map(Number);
+        return {f, cx, cy};
+      }).filter((c) => Number.isFinite(c.cx) && c.cx >= x0 - 0.5 && c.cx <= x0 + w + 0.5 && c.cy >= y0 - 0.5 && c.cy <= y0 + h + 0.5);
+      const cellSvg = cells.map((c) => '<rect class="cell" x="' + (c.cx + 0.06).toFixed(2) + '" y="' + (c.cy + 0.06).toFixed(2) + '" width="0.88" height="0.88" rx="0.08"/>').join('');
+      const dots = run.pts.map((p, i) => {
+        const step = idxOf.get(p.f);
+        const nm = D.rooms[p.f] ? D.rooms[p.f].s : p.f.split('/').pop();
+        return '<a href="#/room/' + enc(p.f) + '"><circle class="dot" cx="' + p.x + '" cy="' + p.y + '" r="0.17"/><title>' + esc(nm) + '（第 ' + (step == null ? '?' : step) + ' 步）</title></a>' +
+          (i === 0 ? '<text class="lbl" x="' + (p.x + 0.24) + '" y="' + (p.y - 0.2) + '">起</text>' : '') +
+          (i === run.pts.length - 1 ? '<text class="lbl" x="' + (p.x + 0.24) + '" y="' + (p.y - 0.2) + '">终</text>' : '');
+      }).join('');
+      const first = idxOf.get(run.pts[0].f), last = idxOf.get(run.pts[run.pts.length - 1].f);
+      return '<div class="routemap"><div class="routetitle">' + (segs.length > 1 ? '第 ' + (first || 0) + '–' + (last || 0) + ' 步 · ' : '') +
+        '<a href="#/atlas/' + enc(run.reg) + '">' + esc(a.n || run.reg) + '</a> <span class="muted">' + run.pts.length + ' 间</span></div>' +
+        '<svg viewBox="' + x0 + ' ' + y0 + ' ' + w + ' ' + h + '" role="img" aria-label="路线图">' + cellSvg +
+        '<polyline class="path" points="' + run.pts.map((p) => p.x + ',' + p.y).join(' ') + '"/>' + dots + '</svg></div>';
+    }).join('');
+  }
+
   function routePage(from, to) {
+    if (!AT) loadAtlas(() => { if (/^#\/route\b/.test(location.hash)) route(); });
     const R = D.rooms || {};
     const names = Object.entries(R).map(([f, r]) => [f, r.s || f]).sort((a, b) => a[1].localeCompare(b[1], 'zh'));
     const chooser = (id, val, label) => '<label>' + label + ' <input id="route-' + id + '" list="route-rooms" value="' + esc(val || '') + '" placeholder="输入房间名或路径"></label>';
@@ -13692,6 +13748,7 @@ function changesPage() {
           const path = [], cmds = []; for (let x = b; x; x = prev.get(x)) path.push(x); path.reverse();
           for (let i = 1; i < path.length; i++) cmds.push(via.get(path[i]));
           result = '<h3>路线（' + (path.length - 1) + ' 步）</h3><div class="routecmd"><code>' + esc(cmds.join(' ')) + '</code><button class="mini" data-copy="' + esc(cmds.join(' ')) + '">复制指令</button></div>' +
+            routeMap(path) +
             '<ol class="route">' + path.map((f, i) => '<li>' + roomLink(f) + (i ? ' <code>' + esc(cmds[i - 1]) + '</code>' : ' <span class="muted">起点</span>') + '</li>').join('') + '</ol>';
         }
       }

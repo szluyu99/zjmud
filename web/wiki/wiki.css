@@ -821,6 +821,15 @@ table.verify code { white-space: pre-wrap; }
 .routeform input { width:22em; padding:7px 9px; border:1px solid var(--line2); border-radius:4px; background:var(--bg-card); color:var(--fg); }
 .route { line-height:2; padding-left:2em; }
 .routecmd { display:flex; gap:10px; align-items:center; padding:9px 12px; background:var(--bg-card); border:1px solid var(--line2); }
+/* 路线页的示意图：按全景图坐标画折线，跨区域拆成多张 */
+.routemap { margin:10px 0; border:1px solid var(--line2); border-radius:var(--r); background:var(--bg-card); padding:8px 10px; }
+.routetitle { font-size:13px; margin-bottom:4px; }
+.routemap svg { display:block; width:100%; height:auto; max-height:360px; }
+.routemap .cell { fill:var(--bg-card2); stroke:var(--line2); stroke-width:.03; }
+.routemap .path { fill:none; stroke:var(--accent); stroke-width:.14; stroke-linejoin:round; stroke-linecap:round; }
+.routemap .dot { fill:var(--accent); stroke:var(--bg-card); stroke-width:.05; }
+.routemap .lbl { fill:var(--fg-soft); font-size:.42px; }
+.routemap a:hover .dot, .routemap a:focus-visible .dot { fill:var(--link); }
 .decision td { vertical-align:top; line-height:1.65; }
 .decision td:first-child { white-space:nowrap; }
 .sorts { font-size:13px; color:var(--fg-dim); margin:7px 0; }
