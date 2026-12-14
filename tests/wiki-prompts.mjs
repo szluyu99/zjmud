@@ -29,6 +29,17 @@ export async function wikiPromptsChecks(browser, base, check) {
       await page.waitForTimeout(150);
       check('wiki: clearing the prompt filter restores every row at ' + width,
         Number(await page.locator('#prompts-count').innerText()) === total);
+      await page.click('#prompts-chips a[data-q="/kungfu/"]');
+      await page.waitForTimeout(150);
+      const kungfuRows = await page.evaluate(() => [...document.querySelectorAll('#prompts-body tr[data-s]')].filter((tr) => !tr.hidden).map((tr) => tr.innerText));
+      check('wiki: prompt index chips narrow to one source area at ' + width,
+        kungfuRows.length > 2000 && kungfuRows.every((r) => r.includes('/kungfu/')), kungfuRows.length);
+      check('wiki: prompt index marks the active source chip at ' + width,
+        await page.evaluate(() => document.querySelector('#prompts-chips a[data-q="/kungfu/"]').classList.contains('on')));
+      await page.click('#prompts-chips a[data-q=""]');
+      await page.waitForTimeout(150);
+      check('wiki: prompt index 全部 chip restores every row at ' + width,
+        Number(await page.locator('#prompts-count').innerText()) === total);
       // 出处文件能对上百科条目时，后面要附页面链接。
       for (const [q, href] of [['练降龙十八掌必须空手', '#/skill/'], ['你要将什么东西放进哪里', '#/cmd/put'], ['你想假装谁', '#/item/']]) {
         await page.fill('#prompts-q', q);
