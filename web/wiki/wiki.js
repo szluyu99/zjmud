@@ -3536,6 +3536,13 @@
         '<li>还要过武功自己的 <code>valid_learn</code> 和 <code>can_learn</code> 判定（门派、身份、等级上限等），不是所有书对所有人都能读。</li></ul>' +
         '<p class="muted">源码：<a class="srclink" href="https://github.com/szluyu99/zjmud/blob/main/games/zjmud/mudlib/cmds/skill/study.c">cmds/skill/study.c</a></p>') +
       section('特例：九阴真经不用梵文', '<p class="muted"><code>/d/tulong/obj/zhenjing</code> 是<b>九阴真经</b>，不是侠客岛真经。源码里「梵文 ≥199 且太玄功 ≥199 才能读」的判断被整段注释掉了，所以它<b>不受梵文门槛限制</b>；用 <code>research &lt;技能&gt; from zhenjing</code> 研究易筋锻骨、幻阴步、催心掌、九阴白骨爪，规则见<a href="#/tulong">屠龙与倚天</a>。</p>') +
+      section('每天 18:00 会被系统收走的秘籍', (() => {
+        const CL = (D.myth && D.myth.clear) || {};
+        const books18 = (CL.items || []).filter((f) => D.items[f] && D.items[f].book);
+        if (!books18.length) return '';
+        return '<p class="muted">守护进程 <code>autonpc</code> 每天 <b>18:00</b> 把下面这些书从玩家背包第一层删掉，提示「' + esc(CL.message || '系统特殊物品刷新，你身上的X消失了！') + '」。放在地上、箱子里或别人身上的不动；不想被收就先读掉或存进箱子。完整名单和另几件兵器见<a href="#/myth">奇遇与传说</a>。</p>' +
+          '<div class="tags">' + books18.map((f) => itemLink(f).replace('<a ', '<a class="tag" ')).join('') + '</div>';
+      })()) +
       section('自己写读书命令的三本书', '<p class="muted">这三本没有走通用的 <code>skill</code> 字段，而是自己在物品里注册 <code>study</code>／<code>du</code>，门槛、消耗和涨幅都写死在各自文件里，和上面 154 本不一样。</p>' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>书</th><th>前提</th><th>每次付出</th><th>每次涨</th></tr></thead><tbody>' +
         '<tr><td>' + (D.items['/clone/book/kuihua'] ? itemLink('/clone/book/kuihua') : '葵花宝典') + '<br><span class="muted"><code>/clone/book/kuihua.c</code></span></td>' +

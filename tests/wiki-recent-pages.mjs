@@ -622,9 +622,10 @@ export async function wikiRecentPagesChecks(browser, BASE, check) {
     special: /自己写读书命令的三本书/.test(bookTxt) && /自宫/.test(bookTxt) && /武穆遗书/.test(bookTxt),
     srcmore: /问话给/.test(bookTxt) && /标价/.test(bookTxt) && /十八泥偶可以捏成木偶/.test(bookTxt) && /大悲老人/.test(bookTxt),
     jiuyin: /九阴真经/.test(bookTxt) && /不是侠客岛真经/.test(bookTxt) && /不受梵文门槛限制/.test(bookTxt),
+    eighteen: /每天 18:00 会被系统收走的秘籍/.test(bookTxt) && /六脉神剑谱/.test(bookTxt) && /圣火令/.test(bookTxt) && /背包第一层/.test(bookTxt),
   };
   check('zjmud: 秘籍页按武功列出可读等级、门槛和每行耗神',
-    bookBool.h && bookBool.wood && bookBool.lvl && bookBool.lit && bookBool.src && bookBool.rows && bookBool.special && bookBool.srcmore && bookBool.jiuyin,
+    bookBool.h && bookBool.wood && bookBool.lvl && bookBool.lit && bookBool.src && bookBool.rows && bookBool.special && bookBool.srcmore && bookBool.jiuyin && bookBool.eighteen,
     JSON.stringify(bookBool) + ' ' + bookTxt.slice(0, 160));
   check('zjmud: 秘籍页写清六脉神剑谱随机喂子剑法与掉落条件',
     /六脉神剑谱：一本会随机挑子剑法的书/.test(bookTxt) && /500,000/.test(bookTxt) && /≥ 240/.test(bookTxt) &&
