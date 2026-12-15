@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { genWiki } from './wiki/gen.mjs';
 import { buildAtlas, buildFamPins } from './wiki/atlas.mjs';
 import { writeStatic } from './wiki/static.mjs';
+import { writeGuides } from './wiki/guides.mjs';
+import { writeUpdates } from './wiki/updates.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -189,6 +191,8 @@ for (const g of GAMES) {
   const list = [];
   const wikiMeta = {};
   const staticUrls = [];
+  const updatesHistory = JSON.parse(fs.readFileSync(path.join(root, 'web/wiki/updates.json'), 'utf8'));
+  const today = new Date().toISOString().slice(0, 10);
   for (const g of GAMES.filter((x) => x.wiki)) {
     const t0 = Date.now();
     const data = await genWiki({ driverDir, mudlibDir: gameDir(g, 'mudlib'), config: g.config, title: g.title });
@@ -297,7 +301,24 @@ for (const g of GAMES) {
     if (data.helpIdx) fs.writeFileSync(path.join(wdir, g.id + '.help.json'), JSON.stringify(data.helpIdx));
     // 全景图的布局离线算好，页面只当图片画（几 KB，手机上也不卡）
     fs.writeFileSync(path.join(wdir, g.id + '.atlas.json'), JSON.stringify({ ...buildAtlas(data), fam: buildFamPins(data) }));
-    if (g.wikiPage !== false) { list.push({ id: g.id, title: g.title }); staticUrls.push(...writeStatic(data, g.id, out)); }
+    if (g.wikiPage !== false) {
+      list.push({ id: g.id, title: g.title });
+      staticUrls.push(...writeStatic(data, g.id, out));
+      staticUrls.push(...writeGuides(data, g.id, out));
+      let previousUpdates = [];
+      try { previousUpdates = JSON.parse(fs.readFileSync(path.join(wdir, 'updates.json'), 'utf8')); } catch {}
+      if (!Array.isArray(previousUpdates) || !previousUpdates.length) {
+        try {
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), 6000);
+          const res = await fetch(SITE + '/wiki/updates.json', { signal: ctl.signal });
+          clearTimeout(timer);
+          if (res.ok) previousUpdates = await res.json();
+        } catch {}
+        if (!Array.isArray(previousUpdates)) previousUpdates = [];
+      }
+      staticUrls.push(...writeUpdates({ data, gameId: g.id, out, diff, history: updatesHistory, previous: previousUpdates }).urls);
+    }
     console.log(`wiki ${g.id}: ${Object.keys(data.skills).length} skills, ${Object.keys(data.npcs).length} npcs, ${Object.keys(data.items).length} items, ${Object.keys(data.rooms).length} rooms (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }
   // ---------- 开放数据：机器可读的稳定说明，页面 #/data 直接读这份 ----------
@@ -405,7 +426,7 @@ for (const g of GAMES) {
     icons: [192, 512].map((n) => ({ src: `../icons/index-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable' })),
   }, null, 2));
   fs.writeFileSync(path.join(out, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    [SITE + '/', SITE + '/wiki/?g=' + (list[0] && list[0].id || 'zjmud')].concat(staticUrls).map((u) => '<url><loc>' + u.replace(/&/g, '&amp;') + '</loc></url>').join('\n') + '\n</urlset>\n');
+    [...new Set([SITE + '/', SITE + '/wiki/?g=' + (list[0] && list[0].id || 'zjmud')].concat(staticUrls))].map((u) => '<url><loc>' + u.replace(/&/g, '&amp;') + '</loc><lastmod>' + today + '</lastmod></url>').join('\n') + '\n</urlset>\n');
   fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + SITE + '/sitemap.xml\n');
   let html = fs.readFileSync(path.join(root, 'web/wiki/index.html'), 'utf8')
     .replace('<!--__HEAD__-->', pwaHead('index', '江湖百科', '../', {manifest: 'manifest.webmanifest', theme: false}))
@@ -473,7 +494,7 @@ const manifest = {};
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
     if (e.isDirectory()) walk(p, r);
-    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && !r.startsWith('wiki/p/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== 'wiki/updates.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
   }
 })(out, '');
 fs.writeFileSync(path.join(out, 'sw.js'),

@@ -1,0 +1,147 @@
+// 静态内容站（详情页、归档页、攻略页、更新页）共用的外壳与样式。
+// 所有页面的 <link rel="stylesheet"> 指向 /wiki/p/style.css，跨页共享一份缓存。
+export const SITE = 'https://szluyu99.github.io/zjmud';
+export const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const cut = (s, n) => {
+  s = String(s || '').replace(/\s+/g, ' ').trim();
+  return s.length > n ? s.slice(0, n) + '…' : s;
+};
+export const slug = (key) => String(key).replace(/^\/+/, '').replace(/\.c$/, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+export const hashSlug = (key, prefix) => {
+  let h = 5381;
+  for (const ch of String(key)) h = ((h << 5) + h + ch.codePointAt(0)) >>> 0;
+  return (prefix ? prefix + '-' : '') + h.toString(36);
+};
+// 页面在 /wiki/ 下的路径（如 p/zjmud/skill/x.html）→ 回到 /wiki/ 的相对前缀
+export const wikiRel = (pathInWiki) => '../'.repeat(pathInWiki.split('/').length - 1);
+export const absUrl = (pathInWiki) => SITE + '/wiki/' + pathInWiki.replace(/^\/+/, '');
+
+export const KIND = {
+  skill: {dir: 'skill', plural: 'skills', label: '武功'},
+  npc: {dir: 'npc', plural: 'npcs', label: '人物'},
+  item: {dir: 'item', plural: 'items', label: '物品'},
+  room: {dir: 'room', plural: 'rooms', label: '地点'},
+  fam: {dir: 'fam', plural: 'fams', label: '门派'},
+  pfm: {dir: 'pfm', plural: 'pfms', label: '绝招'},
+};
+
+export const STATIC_CSS = `:root{color-scheme:light dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;background:#f6f1e6;color:#2b2418;overflow-wrap:break-word}
+header,main,footer{max-width:820px;margin:0 auto;padding:0 16px}
+header{padding-top:14px;font-size:14px}
+header a,footer a{color:#8a5a20}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;line-height:1.5}
+.crumbs .sep{color:#b4a88f}
+.crumbs [aria-current]{color:#5b5142}
+main{padding-bottom:24px}
+h1{font-size:26px;line-height:1.35;margin:10px 0 6px}
+h2{font-size:18px;margin:26px 0 8px;padding-bottom:4px;border-bottom:1px solid #ded3bf}
+h3{font-size:16px;margin:18px 0 6px}
+.lead{color:#5b5142;margin:0 0 16px}
+.muted{color:#7a6c55;font-size:14px}
+a{color:#315f66}
+a:hover{text-decoration-thickness:2px}
+ul,ol{padding-left:1.4em;margin:6px 0}
+li{margin:3px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:#efe8d8;border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #e4dac7;vertical-align:top}
+th{color:#7a6c55;font-weight:600}
+.kv th{width:6.5em}
+td.n,th.n{text-align:right;white-space:nowrap}
+.go{margin:24px 0}
+.btn{display:inline-block;padding:7px 13px;border:1px solid #b9aa8f;border-radius:6px;text-decoration:none;color:#315f66;background:#fbf7ee}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:14px 0}
+.card{display:block;padding:12px 14px;border:1px solid #ded3bf;border-radius:8px;text-decoration:none;color:inherit;background:#fbf7ee}
+.card b{display:block;color:#315f66;font-size:17px}
+.card span{display:block;color:#7a6c55;font-size:13px;margin-top:2px}
+.linklist{display:flex;flex-wrap:wrap;gap:6px 8px;margin:8px 0;padding:0;list-style:none}
+.linklist li{margin:0}
+.tag{display:inline-block;padding:2px 8px;border:1px solid #d7cbb5;border-radius:12px;font-size:13px;text-decoration:none;color:#315f66;background:#fbf7ee}
+.pill{display:inline-block;padding:1px 7px;border-radius:10px;background:#ece2ce;color:#6d5b3c;font-size:12px;margin-right:4px}
+.article p{margin:8px 0}
+.article h2{scroll-margin-top:12px}
+.toc{border:1px solid #ded3bf;border-radius:8px;padding:8px 14px;margin:14px 0;background:#fbf7ee;font-size:14px}
+.toc b{display:block;margin-bottom:4px;color:#7a6c55}
+.toc ul{margin:0;padding-left:1.2em}
+blockquote{margin:10px 0;padding:6px 12px;border-left:3px solid #c9b690;background:#fbf7ee;color:#5b5142}
+.note{margin:10px 0;padding:8px 12px;border:1px solid #e2d4b4;border-left:3px solid #b58b3a;border-radius:4px;background:#fbf4e2;font-size:14px;color:#5b4631}
+footer{padding:16px 16px 40px;color:#7a6c55;font-size:13px;border-top:1px solid #ded3bf;margin-top:20px}
+footer .footlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
+@media(prefers-color-scheme:dark){
+body{background:#121411;color:#e6dfd0}
+h1{color:#f2ead9}
+.lead{color:#b8ae9b}
+h2{border-color:#333;color:#f2ead9}
+h3{color:#f2ead9}
+h2,th,footer,.muted,.toc b,.crumbs .sep,.crumbs [aria-current]{color:#a99f8c}
+th,td{border-color:#2c2c26}
+a{color:#8fd0ff}
+.btn,.card,.toc,blockquote,.tag{background:#171a16;border-color:#3a3a32;color:#8fd0ff}
+.card b{color:#8fd0ff}.card span{color:#a99f8c}
+code{background:#23261f;color:#e6dfd0}
+.pill{background:#2a2a22;color:#c9b98f}
+.note{background:#211d14;border-color:#5a4a28;border-left-color:#b58b3a;color:#d9c9a8}
+header a,footer a{color:#d8a373}
+}
+@media(max-width:520px){h1{font-size:22px}.kv th{width:5.2em}.cards{grid-template-columns:1fr}.card{padding:10px 12px}}`;
+
+function crumbHtml(crumbs, rel, gameId) {
+  if (!crumbs || !crumbs.length) return '';
+  return '<nav class="crumbs" aria-label="面包屑">' + crumbs.map((c, i) => {
+    const sep = i ? '<span class="sep" aria-hidden="true">/</span>' : '';
+    if (i === crumbs.length - 1 || c.to === undefined) return sep + '<span aria-current="page">' + esc(c.name) + '</span>';
+    const href = c.to === '' ? rel + '?g=' + encodeURIComponent(gameId) : rel + c.to;
+    return sep + '<a href="' + esc(href) + '">' + esc(c.name) + '</a>';
+  }).join('') + '</nav>';
+}
+
+export function breadcrumbLd(crumbs, gameId, canonical) {
+  if (!crumbs || !crumbs.length) return null;
+  return {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => {
+      const item = { '@type': 'ListItem', position: i + 1, name: c.name };
+      if (i === crumbs.length - 1) item.item = canonical;
+      else item.item = c.to === '' ? SITE + '/wiki/?g=' + encodeURIComponent(gameId) : absUrl(c.to);
+      return item;
+    }),
+  };
+}
+
+export function layout(o) {
+  const {path: p, gameId, title, desc, crumbs = [], body, jsonLd = [], head = '', ogType = 'article', published = '', updated = '', made = '' } = o;
+  const rel = wikiRel(p);
+  const canonical = absUrl(p);
+  const fullTitle = title + ' · 书剑江湖百科';
+  const lds = [breadcrumbLd(crumbs, gameId, canonical), ...jsonLd].filter(Boolean);
+  const pubMeta = published ? '<meta property="article:published_time" content="' + esc(published) + '">' : '';
+  const modMeta = updated ? '<meta property="article:modified_time" content="' + esc(updated) + '">' : '';
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + esc(fullTitle) + '</title><meta name="description" content="' + esc(desc) + '">' +
+    '<link rel="canonical" href="' + canonical + '">' +
+    '<meta property="og:type" content="' + ogType + '"><meta property="og:site_name" content="书剑江湖百科">' +
+    '<meta property="og:title" content="' + esc(fullTitle) + '"><meta property="og:description" content="' + esc(desc) + '">' +
+    '<meta property="og:url" content="' + canonical + '"><meta property="og:image" content="' + SITE + '/wiki/og.png">' +
+    '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' +
+    '<meta name="twitter:card" content="summary">' + pubMeta + modMeta +
+    '<link rel="icon" href="' + SITE + '/icons/zjmud-192.png">' +
+    '<link rel="alternate" type="application/rss+xml" title="书剑江湖百科 · 更新" href="' + SITE + '/wiki/updates/feed.xml">' +
+    '<link rel="stylesheet" href="' + rel + 'p/style.css">' + head +
+    lds.map((ld) => '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>').join('') +
+    '</head><body>' +
+    crumbHtml(crumbs, rel, gameId) +
+    '<main>' + body + '</main>' +
+    '<footer><div class="footlinks">' +
+    '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
+    '<a href="' + rel + 'p/' + gameId + '/index.html">资料总目录</a>' +
+    '<a href="' + rel + 'p/' + gameId + '/list/index.html">分类归档</a>' +
+    '<a href="' + rel + 'guide/index.html">攻略</a>' +
+    '<a href="' + rel + 'updates/index.html">更新日志</a>' +
+    '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/data">开放数据</a>' +
+    '</div>数据从游戏源码构建于 ' + esc(made || '') + '，只写源码能核的事实。交互版有地图、搜索和源码出处。</footer>' +
+    '</body></html>';
+}
