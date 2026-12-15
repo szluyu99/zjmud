@@ -5,6 +5,7 @@ export function makeMoreGuides(ctx) {
   const { data, code, table, ul, callout, skillName, npcName, itemName, roomName, regionOf, esc } = ctx;
   const n = (x) => Number(x || 0).toLocaleString('en-US');
   const num = (x) => Number(x || 0).toLocaleString('en-US');
+  const roomEntryTotal = Object.keys(data.roomEntry || {}).length;
   const itemKind = (i) => i.book ? '秘籍' : (i.wp || i.dmg) ? '武器' : (i.ap || i.arm != null) ? '防具' : i.food ? '食物' : i.material ? '材料' : '其他';
   return [
     {
@@ -625,8 +626,8 @@ export function makeMoreGuides(ctx) {
       },
     },
     {
-      slug: 'room-entry', title: '地图路线没覆盖的 571 间房：入口逐条核对',
-      desc: '书剑江湖地图与路线缺口核对：571 间没有 go 路线的房间，按条件门/动作、活动竞技、副本、船渡、特殊入口和无入口旧场景逐类列出进入方法与源码依据。',
+      slug: 'room-entry', title: '地图路线没覆盖的 ' + roomEntryTotal + ' 间房：入口逐条核对',
+      desc: '书剑江湖地图与路线缺口核对：' + roomEntryTotal + ' 间没有 go 路线的房间，按条件门/动作、活动竞技、副本、船渡、特殊入口和无入口旧场景逐类列出进入方法与源码依据。',
       build(C) {
         const E = data.roomEntry || {}, GS = data.roomEntryGroups || [];
         const entries = Object.entries(E);
@@ -655,7 +656,7 @@ export function makeMoreGuides(ctx) {
         }).join('');
         const secs = catOrder.map((k) => [ROOM_ENTRY_CAT[k] + '（' + catCount[k] + ' 间）', groupBlocks(k) || '<p class="muted">没有。</p>']);
         return {
-          intro: '路线规划只按「从飞行点用普通出口和公开动作能走到」推导，所以全库 3354 间里有 <b>' + entries.length + '</b> 间没有 go 路线。这里把这 571 间按源码逐类核对：<b>' + catCount.clue + '</b> 间有源码条件门/暗门或动作线索，<b>' + (catCount.event + catCount.instance + catCount.transport + catCount.special + catCount.system) + '</b> 间有活动、副本、船渡、死亡、出生等特殊入口，<b>' + catCount.none + '</b> 间没有找到静态入口（旧场景残留、入口被注释或占位文件）。点房间名可看房间页的出口、怎么进来的和详细入口说明。',
+          intro: '路线规划只按「从飞行点用普通出口和公开动作能走到」推导，所以全库 3354 间里有 <b>' + entries.length + '</b> 间没有 go 路线。这里把这 ' + entries.length + ' 间按源码逐类核对：<b>' + catCount.clue + '</b> 间有源码条件门/暗门或动作线索，<b>' + (catCount.event + catCount.instance + catCount.transport + catCount.special + catCount.system) + '</b> 间有活动、副本、船渡、死亡、出生等特殊入口，<b>' + catCount.none + '</b> 间没有找到静态入口（旧场景残留、入口被注释或占位文件）。点房间名可看房间页的出口、怎么进来的和详细入口说明。',
           sections: [
             ['汇总', table(['类别', '房间数', '分组'], summaryRows) +
               '<p class="muted">没有 go 路线不等于一定进不去；条件门、定时活动、NPC/道具送入和动态生成都要单独核对。下面每类给出具体做法、条件和源码文件；同组房间共用该组入口时在组标题下统一说明，条件门线索和个别原因不同的房间逐行写明。</p>'],

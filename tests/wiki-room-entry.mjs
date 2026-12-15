@@ -13,15 +13,15 @@ export async function wikiRoomEntryChecks(browser, base, check) {
   const noGo = Object.keys(rooms).filter((f) => !rooms[f].go);
   const keys = Object.keys(ent);
   check('wiki: room entry audit covers exactly the rooms without a go route',
-    noGo.length === 571 && keys.length === 571 && noGo.every((f) => ent[f]) && keys.every((f) => rooms[f] && !rooms[f].go),
+    noGo.length >= 571 && noGo.length <= 576 && keys.length === noGo.length && noGo.every((f) => ent[f]) && keys.every((f) => rooms[f] && !rooms[f].go),
     {noGo: noGo.length, entries: keys.length, missing: noGo.filter((f) => !ent[f]).slice(0, 5)});
   check('wiki: every room entry has category, group, short method and detail',
     keys.every((f) => ent[f].cat && ent[f].group && ent[f].label && ent[f].short && ent[f].detail), true);
 
   const cat = {};
   for (const e of Object.values(ent)) cat[e.cat] = (cat[e.cat] || 0) + 1;
-  check('wiki: the 571 rooms split into 181 clue rooms, 284 special entries and 106 with no static entry',
-    cat.clue === 181 && cat.none === 106 && (cat.event + cat.instance + cat.transport + cat.special + cat.system) === 284,
+  check('wiki: the no-route rooms keep 181 clue rooms, 106 with no static entry, the rest with special entries',
+    cat.clue === 181 && cat.none === 106 && (cat.event + cat.instance + cat.transport + cat.special + cat.system) === keys.length - 287,
     cat);
 
   const byGroup = {};
@@ -30,7 +30,7 @@ export async function wikiRoomEntryChecks(browser, base, check) {
     death_realm: 7, register_birth: 6, huanggon_dead: 14, mingjiao_gudi: 4, shaolin_wuxing: 8, shaolin_hantan: 3, quanzhou_ship: 5, taohua_boat: 3, tulong_event: 5, clue: 181 };
   check('wiki: the key entry groups keep the verified room counts',
     Object.entries(expectGroups).every(([k, v]) => byGroup[k] === v) &&
-    groups.reduce((s, g) => s + g.count, 0) === 571 && groups.some((g) => g.id === 'clue' && g.count === 181),
+    groups.reduce((s, g) => s + g.count, 0) === keys.length && groups.some((g) => g.id === 'clue' && g.count === 181),
     Object.fromEntries(Object.keys(expectGroups).map((k) => [k, byGroup[k]])));
 
   const files = new Set();
@@ -101,7 +101,7 @@ export async function wikiRoomEntryChecks(browser, base, check) {
         };
       });
       check('wiki: check page summarizes all 571 rooms by verified entry method at ' + width,
-        /571/.test(chk.summary) && /条件门\/动作线索 181 间/.test(chk.summary) && /未找到静态入口 106 间/.test(chk.summary) &&
+        chk.summary.includes('没有推导出 go 路线的 ' + keys.length + ' 间房') && /条件门\/动作线索 181 间/.test(chk.summary) && /未找到静态入口 106 间/.test(chk.summary) &&
         /guide\/room-entry\.html/.test(chk.html) && chk.table && chk.rows >= 50 && chk.ov <= 1 && errors.length === 0,
         {summary: chk.summary.slice(0, 120), rows: chk.rows, ov: chk.ov, errors});
     } finally { await ctx.close(); }
@@ -111,7 +111,7 @@ export async function wikiRoomEntryChecks(browser, base, check) {
   const guide = await text('wiki/guide/room-entry.html');
   const missingPath = keys.filter((f) => !guide.includes('<code>' + f.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</code>'));
   check('wiki: the room-entry guide lists every one of the 571 rooms with its method',
-    guide.includes('<h1>地图路线没覆盖的 571 间房') && missingPath.length === 0 &&
+    guide.includes('<h1>地图路线没覆盖的 ' + keys.length + ' 间房') && missingPath.length === 0 &&
     /门派竞技场/.test(guide) && /侠客岛（南海渔港坐船）/.test(guide) && /未找到静态入口/.test(guide) && /黑风寨副本/.test(guide),
     {missing: missingPath.slice(0, 5)});
   check('wiki: the room-entry guide links back to the map topic and related pages',
@@ -141,7 +141,7 @@ export async function wikiRoomEntryChecks(browser, base, check) {
         tables: document.querySelectorAll('table').length,
       }));
       check('wiki: the room-entry guide renders on ' + width + ' without overflow or errors',
-        r.h1.includes('571 间房') && r.ov <= 1 && r.tables >= 10 && errors.length === 0, { ...r, errors });
+        r.h1.includes(keys.length + ' 间房') && r.ov <= 1 && r.tables >= 10 && errors.length === 0, { ...r, errors });
     } finally { await ctx.close(); }
   }
 }

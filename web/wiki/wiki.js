@@ -5621,7 +5621,7 @@
       '<a href="#chk-dark"><b>' + dk.length + '</b><span>走不到</span><i>有出口，但从城里任何一处都走不过去；分布在 ' + regRows.length + ' 片区域，其中 ' + singles.length + ' 间是孤岛</i></a>' +
       '<a href="#chk-norm"><b>' + nd.length + '</b><span>重复出口</span><i>好几个方向通到同一间房，地图上会叠在一起</i></a>' +
       '</div>' +
-      '<p class="muted" id="chk-entry-summary">没有推导出 go 路线的 <b>' + entN + '</b> 间房已按源码入口分类：' + esc(entSummary) + '。全部进入方法与依据见 <a href="guide/room-entry.html">571 间入口逐条核对</a>；点进房间页也会在标题下看到该房的入口说明。</p>' +
+      '<p class="muted" id="chk-entry-summary">没有推导出 go 路线的 <b>' + entN + '</b> 间房已按源码入口分类：' + esc(entSummary) + '。全部进入方法与依据见 <a href="guide/room-entry.html">' + entN + ' 间入口逐条核对</a>；点进房间页也会在标题下看到该房的入口说明。</p>' +
       section('入口核对（没有路线的 ' + entN + ' 间）', '<p class="muted">按源码核对的条件门、活动、副本、船渡、特殊动作和无入口旧场景分组；同组房间共用该组入口方式，特殊房间的差异写在房间页。</p>' + entTable, 'chk-entry') +
       section('单行道', tbl(ow, ''), 'chk-oneway') + section('没出口', deadSection, 'chk-dead') +
       section('走不到：成片的地方', '<p class="muted">这些区域里的房间在资料里一条从飞行点走通的路都没有，多半是副本、海岛、擂台、地宫这类要从 NPC、任务或活动入口进的场景。最后一列是源码里能找到的入口线索，点区域名看全景图。</p>' +
@@ -6093,7 +6093,7 @@
     return '<div class="phead"><h2>' + esc(r.s) + '</h2><div class="muted">' + link('region', rg, regionName(rg)) + (r.nf ? ' · 禁止战斗' : '') +
       (near(f) ? '' : ' · <span title="资料里没有一条能走过来的路">走不到</span>') +
       (inAtlas ? ' · <a href="#/atlas/' + enc(rg) + '?r=' + enc(f) + '">在全景图上看看</a>' : '') + ' · ' + srcLink(f, '源码') + '</div>' + safeRow(f) + '</div>' +
-      (rent ? '<div class="note entrynote" id="room-entry"><b>入口核对（路线图外）：</b>' + esc(rent.label) + ' · ' + esc(rent.short) + '<div>' + rent.detail + '</div>' + ((rent.files || []).length ? '<div class="muted">依据：' + rent.files.map((x) => '<code>' + esc(x) + '</code>').join('、') + '</div>' : '') + '<p class="muted">全部 571 间未推导路线的房间见 <a href="guide/room-entry.html">入口逐条核对</a>。</p></div>' : '') +
+      (rent ? '<div class="note entrynote" id="room-entry"><b>入口核对（路线图外）：</b>' + esc(rent.label) + ' · ' + esc(rent.short) + '<div>' + rent.detail + '</div>' + ((rent.files || []).length ? '<div class="muted">依据：' + rent.files.map((x) => '<code>' + esc(x) + '</code>').join('、') + '</div>' : '') + '<p class="muted">全部 ' + Object.keys(D.roomEntry || {}).length + ' 间未推导路线的房间见 <a href="guide/room-entry.html">入口逐条核对</a>。</p></div>' : '') +
       (sibs.length ? '<p class="muted">资料里还有 ' + sibs.length + ' 间同名地点，区域和出口可能不同：' +
         sibs.slice(0, 6).map((k) => roomLink(k) + ' <code>' + esc(k.split('/').filter(Boolean).pop()) + '</code>').join('、') + (sibs.length > 6 ? ' 等' : '') + '。<a href="#/samerooms">看全部同名地点 →</a></p>' : '') +
       '<div class="roomtop"><div class="rtext">' + left + '</div><div class="rright">' + right + '</div></div>' +

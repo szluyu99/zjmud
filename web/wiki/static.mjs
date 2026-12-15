@@ -316,7 +316,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (ent ? '<h2>入口核对（路线图外）</h2><div class="note"><b>' + esc(ent.label) + '</b>：' + esc(ent.short) +
         '<div>' + ent.detail + '</div>' +
         ((ent.files || []).length ? '<p class="muted">依据：' + ent.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</p>' : '') +
-        '<p class="muted">全部 571 间未推导路线的房间见' + guideLink(p, 'room-entry', '入口核对说明') + '。</p></div>' : '') +
+        '<p class="muted">全部 ' + Object.keys(data.roomEntry || {}).length + ' 间未推导路线的房间见' + guideLink(p, 'room-entry', '入口核对说明') + '。</p></div>' : '') +
       (f.startsWith('/d/xiakedao/') ? '<p class="muted">上岛路线和石室规则见' + guideLink(p, 'xiakedao', '侠客岛与太玄功') + '。</p>' : '') +
       (sib.length ? '<h2>同一区域的其他地点</h2>' + linkList(sib.map((x) => link(p, 'room', x, named('room', x)))) +
         (reg && (reg.rooms || []).length > sib.length + 1 ? '<p class="muted"><a href="' + rel(p, regPage) + '">看' + esc(regLabel || '这一带') + '全部 ' + (reg.rooms || []).length + ' 处 →</a></p>' : '') : '') +
