@@ -1,5 +1,6 @@
 // 第二批攻略专题：任务、副本、整点事件、生活技能、装备、打斗、称号、竞技、死亡、成长、修炼、命令、名词、坐骑、铸造宝石。
 import { SKILL_ACQUIRE, ACQUIRE_CAT } from './skill-acquire.mjs';
+import { ROOM_ENTRY_CAT } from './room-entry.mjs';
 export function makeMoreGuides(ctx) {
   const { data, code, table, ul, callout, skillName, npcName, itemName, roomName, regionOf, esc } = ctx;
   const n = (x) => Number(x || 0).toLocaleString('en-US');
@@ -620,6 +621,47 @@ export function makeMoreGuides(ctx) {
             ['三、无玩家入口（' + cnt.none + ' 门）', tbl('none')],
           ],
           related: [['侠客岛与太玄功', 'xiakedao'], ['秘籍与读书', 'books'], ['屠龙刀与倚天剑', 'tulong'], ['全部武功', 'list:skills.html']],
+        };
+      },
+    },
+    {
+      slug: 'room-entry', title: '地图路线没覆盖的 571 间房：入口逐条核对',
+      desc: '书剑江湖地图与路线缺口核对：571 间没有 go 路线的房间，按条件门/动作、活动竞技、副本、船渡、特殊入口和无入口旧场景逐类列出进入方法与源码依据。',
+      build(C) {
+        const E = data.roomEntry || {}, GS = data.roomEntryGroups || [];
+        const entries = Object.entries(E);
+        const catOrder = ['clue', 'event', 'instance', 'transport', 'special', 'system', 'none'];
+        const catCount = Object.fromEntries(catOrder.map((k) => [k, entries.filter(([, e]) => e.cat === k).length]));
+        const byGroup = new Map();
+        for (const [f, e] of entries) {
+          if (!byGroup.has(e.group)) byGroup.set(e.group, []);
+          byGroup.get(e.group).push([f, e]);
+        }
+        const groupBlocks = (cat) => GS.filter((g) => g.cat === cat && byGroup.has(g.id)).map((g) => {
+          const rs = byGroup.get(g.id).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+          const diff = rs.some(([, e]) => e.detail !== g.detail);
+          const rows = rs.map(([f, e]) => '<tr><td>' + C.aRoom(f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td>' +
+            '<td>' + esc(e.short) + '</td>' + (diff ? '<td>' + e.detail + '</td>' : '') + '</tr>').join('');
+          const files = (g.files || []).map((f) => '<code>' + esc(f) + '</code>').join('、');
+          return '<h3>' + esc(g.label) + '（' + rs.length + ' 间）</h3>' +
+            '<p class="muted">' + esc(g.short) + (files ? ' · 依据：' + files : '') + '</p>' +
+            '<div class="note">' + g.detail + '</div>' +
+            table(diff ? ['房间', '入口方式', '说明'] : ['房间', '入口方式'], rows);
+        }).join('');
+        const summaryRows = catOrder.map((k) => {
+          const gs = GS.filter((g) => g.cat === k);
+          return '<tr><td><b>' + esc(ROOM_ENTRY_CAT[k] || k) + '</b></td><td class="n">' + catCount[k] + '</td><td>' +
+            gs.map((g) => esc(g.label) + ' ' + g.count).join('；') + '</td></tr>';
+        }).join('');
+        const secs = catOrder.map((k) => [ROOM_ENTRY_CAT[k] + '（' + catCount[k] + ' 间）', groupBlocks(k) || '<p class="muted">没有。</p>']);
+        return {
+          intro: '路线规划只按「从飞行点用普通出口和公开动作能走到」推导，所以全库 3354 间里有 <b>' + entries.length + '</b> 间没有 go 路线。这里把这 571 间按源码逐类核对：<b>' + catCount.clue + '</b> 间有源码条件门/暗门或动作线索，<b>' + (catCount.event + catCount.instance + catCount.transport + catCount.special + catCount.system) + '</b> 间有活动、副本、船渡、死亡、出生等特殊入口，<b>' + catCount.none + '</b> 间没有找到静态入口（旧场景残留、入口被注释或占位文件）。点房间名可看房间页的出口、怎么进来的和详细入口说明。',
+          sections: [
+            ['汇总', table(['类别', '房间数', '分组'], summaryRows) +
+              '<p class="muted">没有 go 路线不等于一定进不去；条件门、定时活动、NPC/道具送入和动态生成都要单独核对。下面每类给出具体做法、条件和源码文件；同组房间共用该组入口时在组标题下统一说明，条件门线索和个别原因不同的房间逐行写明。</p>'],
+            ...secs,
+          ],
+          related: [['地图与出行', 'fly'], ['侠客岛与太玄功', 'xiakedao'], ['副本', 'fuben'], ['PK 与竞技', 'pvp'], ['死亡、通缉与惩罚', 'death'], ['全部地点', 'list:rooms.html']],
         };
       },
     },

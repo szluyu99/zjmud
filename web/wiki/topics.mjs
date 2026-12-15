@@ -29,7 +29,7 @@ const TOPICS = [
   {
     slug: 'ditu', title: '地图与出行', desc: '书剑江湖怎么赶路：全景图、fly 飞行、车马坐骑、侠客岛和梅庄路线。',
     intro: '认路、赶路、飞城市、坐马车、骑马，以及侠客岛和梅庄这种要按步骤进的地方。',
-    guides: ['fly', 'mount', 'xiakedao', 'meizhuang'],
+    guides: ['fly', 'mount', 'xiakedao', 'meizhuang', 'room-entry'],
     archives: [['p/zjmud/list/rooms.html', '全部区域']],
     help: ['maps', 'mapall', 'map_jt', 'map_yz', 'map_ws', 'map_xkd', 'map_mz', 'map_nh', 'map_gm', 'map_sl', 'map_wd'],
   },

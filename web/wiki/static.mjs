@@ -303,6 +303,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const regLabel = reg && reg.name ? reg.name : '';
     const regPage = regSlugs[rk] ? listPath('rooms-' + regSlugs[rk] + '.html') : listPath('rooms.html');
     const go = r.go ? 'fly ' + r.go.fly + ' 后走 ' + ((r.go.steps || []).join(' ') || '（已在落脚点）') : '';
+    const ent = data.roomEntry && data.roomEntry[f];
     const desc = cut(r.s + '：书剑江湖' + (regLabel || '场景') + '，' + exits.length + ' 个出口' +
       (r.nf ? '，禁止战斗' : '') + (r.o ? '，户外' : '') + '。', 150);
     const sib = ((reg && reg.rooms) || []).filter((x) => x !== f && data.rooms[x]).slice(0, 36);
@@ -312,6 +313,10 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (exits.length ? '<h2>出口</h2>' + list(exits) : '') +
       (here.length ? '<h2>这里有什么</h2>' + list(here) : '') +
       (go ? '<h2>怎么去</h2><p><code>' + esc(go) + '</code></p>' : '') +
+      (ent ? '<h2>入口核对（路线图外）</h2><div class="note"><b>' + esc(ent.label) + '</b>：' + esc(ent.short) +
+        '<div>' + ent.detail + '</div>' +
+        ((ent.files || []).length ? '<p class="muted">依据：' + ent.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</p>' : '') +
+        '<p class="muted">全部 571 间未推导路线的房间见' + guideLink(p, 'room-entry', '入口核对说明') + '。</p></div>' : '') +
       (f.startsWith('/d/xiakedao/') ? '<p class="muted">上岛路线和石室规则见' + guideLink(p, 'xiakedao', '侠客岛与太玄功') + '。</p>' : '') +
       (sib.length ? '<h2>同一区域的其他地点</h2>' + linkList(sib.map((x) => link(p, 'room', x, named('room', x)))) +
         (reg && (reg.rooms || []).length > sib.length + 1 ? '<p class="muted"><a href="' + rel(p, regPage) + '">看' + esc(regLabel || '这一带') + '全部 ' + (reg.rooms || []).length + ' 处 →</a></p>' : '') : '') +

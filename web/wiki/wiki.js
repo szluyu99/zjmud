@@ -5560,6 +5560,15 @@
       if (Object.values(seen).some((v) => v.length > 1)) norm.push(f);
     }
     const uniq = (a) => [...new Set(a)];
+    const ENT = D.roomEntry || {}, EGR = D.roomEntryGroups || [];
+    const entN = Object.keys(ENT).length;
+    const ENTRY_CAT_LABEL = { clue: '条件门/动作线索', event: '活动/定时', instance: '副本/试炼', transport: '船渡/交通', special: '特殊入口', system: '死亡/出生/处罚', none: '未找到静态入口' };
+    const entByCat = {};
+    for (const e of Object.values(ENT)) entByCat[e.cat] = (entByCat[e.cat] || 0) + 1;
+    const entSummary = Object.entries(entByCat).map(([k, n]) => ENTRY_CAT_LABEL[k] + ' ' + n + ' 间').join('、');
+    const entTable = EGR.length ? '<div class="tw"><table><thead><tr><th>类别</th><th>入口分组</th><th class="n">房间</th><th>入口简述</th></tr></thead><tbody>' +
+      EGR.map((g) => '<tr><td>' + esc(ENTRY_CAT_LABEL[g.cat] || g.cat) + '</td><td><b>' + esc(g.label) + '</b></td><td class="n">' + g.count + '</td><td class="muted">' + esc(g.short) + '</td></tr>').join('') +
+      '</tbody></table></div>' : '';
     const ow = uniq(oneway), dp = uniq(dead), dk = uniq(dark), nd = uniq(norm);
     // 没出口的房间按「有没有人进来」再分：纯孤岛、只进不出、还是副本/阴间这类运行时场景。
     const incoming = {};
@@ -5591,6 +5600,7 @@
       if (!hints.length) for (const f of l) for (const h of arrIn(f)) if (!hints.includes(h) && hints.length < 2) hints.push(h);
       if (!hints.length) for (const f of l) for (const h of gateIn(f)) if (!hints.includes(h) && hints.length < 2) hints.push(h);
       if (!hints.length) for (const f of l) for (const h of arenaIn(f)) if (!hints.includes(h) && hints.length < 2) hints.push(h);
+      if (!hints.length) for (const f of l) { const en = ENT[f]; if (en) { const h2 = en.label + '：' + en.short; if (!hints.includes(h2)) hints.push(h2); if (hints.length >= 2) break; } }
       return { k, l, all, hints };
     }).sort((a, b) => b.l.length - a.l.length);
     // 孤岛：周围没有别的走不到的房间（其余多半整片连在一起）
@@ -5611,6 +5621,8 @@
       '<a href="#chk-dark"><b>' + dk.length + '</b><span>走不到</span><i>有出口，但从城里任何一处都走不过去；分布在 ' + regRows.length + ' 片区域，其中 ' + singles.length + ' 间是孤岛</i></a>' +
       '<a href="#chk-norm"><b>' + nd.length + '</b><span>重复出口</span><i>好几个方向通到同一间房，地图上会叠在一起</i></a>' +
       '</div>' +
+      '<p class="muted" id="chk-entry-summary">没有推导出 go 路线的 <b>' + entN + '</b> 间房已按源码入口分类：' + esc(entSummary) + '。全部进入方法与依据见 <a href="guide/room-entry.html">571 间入口逐条核对</a>；点进房间页也会在标题下看到该房的入口说明。</p>' +
+      section('入口核对（没有路线的 ' + entN + ' 间）', '<p class="muted">按源码核对的条件门、活动、副本、船渡、特殊动作和无入口旧场景分组；同组房间共用该组入口方式，特殊房间的差异写在房间页。</p>' + entTable, 'chk-entry') +
       section('单行道', tbl(ow, ''), 'chk-oneway') + section('没出口', deadSection, 'chk-dead') +
       section('走不到：成片的地方', '<p class="muted">这些区域里的房间在资料里一条从飞行点走通的路都没有，多半是副本、海岛、擂台、地宫这类要从 NPC、任务或活动入口进的场景。最后一列是源码里能找到的入口线索，点区域名看全景图。</p>' +
         (regRows.length ? '<table class="tdark"><tr><th>区域</th><th>走不到</th><th>该区域房间</th><th>里头几间</th><th>资料里的入口</th></tr>' + regRows.slice(0, 40).map((g) => '<tr><td><a href="#/atlas/' + enc(g.k) + '">' + esc(regionName(g.k)) + '</a></td><td class="r">' + g.l.length + '</td><td class="r">' + g.all +
@@ -6062,6 +6074,7 @@
       .filter((e) => !inSrc.has(e.f) && !gt.some((g) => g.f === e.f))
       .map(howOf).concat(arrIn(f)).concat(gateIn(f)).concat(arenaIn(f));
     const gobx = goBox(f);
+    const rent = (D.roomEntry || {})[f];
     const exitHtml = ex.length ? '<div class="exits">' + ex.map(([d, to]) => {
         const gs = (r.lv || []).filter((g) => g.d.indexOf(d) >= 0);
         const note = gs.length ? '<div class="lreq">过去会被拦下：' + gs.map((g) => esc(g.m) + (g.r && g.r.length ? '（需要 ' + esc(g.r.join('、')) + '）' : '')).join('<br>') + '</div>' : '';
@@ -6080,6 +6093,7 @@
     return '<div class="phead"><h2>' + esc(r.s) + '</h2><div class="muted">' + link('region', rg, regionName(rg)) + (r.nf ? ' · 禁止战斗' : '') +
       (near(f) ? '' : ' · <span title="资料里没有一条能走过来的路">走不到</span>') +
       (inAtlas ? ' · <a href="#/atlas/' + enc(rg) + '?r=' + enc(f) + '">在全景图上看看</a>' : '') + ' · ' + srcLink(f, '源码') + '</div>' + safeRow(f) + '</div>' +
+      (rent ? '<div class="note entrynote" id="room-entry"><b>入口核对（路线图外）：</b>' + esc(rent.label) + ' · ' + esc(rent.short) + '<div>' + rent.detail + '</div>' + ((rent.files || []).length ? '<div class="muted">依据：' + rent.files.map((x) => '<code>' + esc(x) + '</code>').join('、') + '</div>' : '') + '<p class="muted">全部 571 间未推导路线的房间见 <a href="guide/room-entry.html">入口逐条核对</a>。</p></div>' : '') +
       (sibs.length ? '<p class="muted">资料里还有 ' + sibs.length + ' 间同名地点，区域和出口可能不同：' +
         sibs.slice(0, 6).map((k) => roomLink(k) + ' <code>' + esc(k.split('/').filter(Boolean).pop()) + '</code>').join('、') + (sibs.length > 6 ? ' 等' : '') + '。<a href="#/samerooms">看全部同名地点 →</a></p>' : '') +
       '<div class="roomtop"><div class="rtext">' + left + '</div><div class="rright">' + right + '</div></div>' +
