@@ -13,6 +13,10 @@ import { buildAtlas, buildFamPins } from './wiki/atlas.mjs';
 import { writeStatic } from './wiki/static.mjs';
 import { writeGuides } from './wiki/guides.mjs';
 import { writeUpdates } from './wiki/updates.mjs';
+import { writeHelpPages } from './wiki/help-pages.mjs';
+import { writeTopics } from './wiki/topics.mjs';
+import { writeSearchPage } from './wiki/search-page.mjs';
+import { writeTrad } from './wiki/trad.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -303,8 +307,13 @@ for (const g of GAMES) {
     fs.writeFileSync(path.join(wdir, g.id + '.atlas.json'), JSON.stringify({ ...buildAtlas(data), fam: buildFamPins(data) }));
     if (g.wikiPage !== false) {
       list.push({ id: g.id, title: g.title });
-      staticUrls.push(...writeStatic(data, g.id, out));
-      staticUrls.push(...writeGuides(data, g.id, out));
+      const helpStatic = writeHelpPages(data, g.id, out);
+      staticUrls.push(...helpStatic.urls);
+      staticUrls.push(...writeStatic(data, g.id, out, { helpByEntity: helpStatic.helpByEntity, helpMap: helpStatic.map }));
+      const guideOut = writeGuides(data, g.id, out);
+      staticUrls.push(...guideOut.urls);
+      staticUrls.push(...writeTopics(data, g.id, out, { guidesMeta: guideOut.meta }).urls);
+      staticUrls.push(...writeSearchPage(data, g.id, out, { guidesMeta: guideOut.meta }).urls);
       let previousUpdates = [];
       try { previousUpdates = JSON.parse(fs.readFileSync(path.join(wdir, 'updates.json'), 'utf8')); } catch {}
       if (!Array.isArray(previousUpdates) || !previousUpdates.length) {
@@ -321,6 +330,8 @@ for (const g of GAMES) {
     }
     console.log(`wiki ${g.id}: ${Object.keys(data.skills).length} skills, ${Object.keys(data.npcs).length} npcs, ${Object.keys(data.items).length} items, ${Object.keys(data.rooms).length} rooms (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }
+  // 静态内容站的繁体版本（攻略/专题/归档/总目录/更新页）
+  staticUrls.push(...writeTrad(out));
   // ---------- 开放数据：机器可读的稳定说明，页面 #/data 直接读这份 ----------
   const first = list[0] && list[0].id;
   const roleOf = (suffix, what) => {
@@ -494,7 +505,7 @@ const manifest = {};
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
     if (e.isDirectory()) walk(p, r);
-    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== 'wiki/updates.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
   }
 })(out, '');
 fs.writeFileSync(path.join(out, 'sw.js'),

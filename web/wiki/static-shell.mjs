@@ -70,6 +70,23 @@ td.n,th.n{text-align:right;white-space:nowrap}
 blockquote{margin:10px 0;padding:6px 12px;border-left:3px solid #c9b690;background:#fbf7ee;color:#5b5142}
 .note{margin:10px 0;padding:8px 12px;border:1px solid #e2d4b4;border-left:3px solid #b58b3a;border-radius:4px;background:#fbf4e2;font-size:14px;color:#5b4631}
 footer{padding:16px 16px 40px;color:#7a6c55;font-size:13px;border-top:1px solid #ded3bf;margin-top:20px}
+.sitehead{padding-top:12px}
+.sitenav{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px;font-size:13px}
+.sitenav a{text-decoration:none}
+.pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 4px;padding-top:10px;border-top:1px solid #ded3bf;font-size:14px}
+.pager a{text-decoration:none}
+.pager .sp{flex:1}
+.langswitch{font-size:13px;margin:6px 0 0}
+.langswitch a{text-decoration:none}
+pre.helptext{white-space:pre-wrap;overflow-wrap:anywhere;background:#fbf7ee;border:1px solid #ded3bf;border-radius:6px;padding:12px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-width:100%}
+.searchform{display:flex;gap:8px;margin:14px 0}
+.searchform input{flex:1;min-width:0;padding:9px 12px;border:1px solid #b9aa8f;border-radius:6px;font:inherit;background:#fffdf8;color:#2b2418}
+.searchform button{padding:8px 16px;border:1px solid #b9aa8f;border-radius:6px;background:#fbf7ee;color:#315f66;font:inherit;cursor:pointer}
+.sresults{list-style:none;padding:0;margin:10px 0}
+.sresults li{padding:8px 0;border-bottom:1px solid #e4dac7}
+.sresults a{font-weight:600;text-decoration:none;font-size:16px}
+.sresults .sp{color:#7a6c55;font-size:13px;margin-left:6px}
+.sresults .sd{display:block;color:#5b5142;font-size:13px;margin-top:2px}
 footer .footlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
 @media(prefers-color-scheme:dark){
 body{background:#121411;color:#e6dfd0}
@@ -85,6 +102,9 @@ a{color:#8fd0ff}
 code{background:#23261f;color:#e6dfd0}
 .pill{background:#2a2a22;color:#c9b98f}
 .note{background:#211d14;border-color:#5a4a28;border-left-color:#b58b3a;color:#d9c9a8}
+.pager{border-color:#2c2c26}
+pre.helptext,.searchform input,.searchform button{background:#171a16;border-color:#3a3a32;color:#e6dfd0}
+.sresults li{border-color:#2c2c26}.sresults .sp,.sresults .sd{color:#a99f8c}
 header a,footer a{color:#d8a373}
 }
 @media(max-width:520px){h1{font-size:22px}.kv th{width:5.2em}.cards{grid-template-columns:1fr}.card{padding:10px 12px}}`;
@@ -112,6 +132,22 @@ export function breadcrumbLd(crumbs, gameId, canonical) {
   };
 }
 
+function siteHeadHtml(crumbs, rel, gameId, navLinks) {
+  const items = navLinks || [
+    ['p/' + gameId + '/index.html', '资料总目录'],
+    ['p/' + gameId + '/list/index.html', '分类归档'],
+    ['guide/index.html', '攻略'],
+    ['topic/index.html', '专题'],
+    ['help/index.html', '帮助原文'],
+    ['search.html', '搜索'],
+    ['updates/index.html', '更新日志'],
+  ];
+  const nav = '<nav class="sitenav" aria-label="站点导航">' +
+    items.map(([to, label]) => '<a href="' + rel + to + '">' + esc(label) + '</a>').join('') +
+    '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a></nav>';
+  return '<header class="sitehead">' + nav + crumbHtml(crumbs, rel, gameId) + '</header>';
+}
+
 export function layout(o) {
   const {path: p, gameId, title, desc, crumbs = [], body, jsonLd = [], head = '', ogType = 'article', published = '', updated = '', made = '' } = o;
   const rel = wikiRel(p);
@@ -133,7 +169,7 @@ export function layout(o) {
     '<link rel="stylesheet" href="' + rel + 'p/style.css">' + head +
     lds.map((ld) => '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>').join('') +
     '</head><body>' +
-    crumbHtml(crumbs, rel, gameId) +
+    siteHeadHtml(crumbs, rel, gameId, o.navLinks) +
     '<main>' + body + '</main>' +
     '<footer><div class="footlinks">' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +

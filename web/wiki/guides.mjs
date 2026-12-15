@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SITE, esc, cut, absUrl, KIND, layout } from './static-shell.mjs';
 import { buildMaps } from './static.mjs';
+import { makeMoreGuides } from './guides-more.mjs';
 
 const code = (s) => '<code>' + esc(s) + '</code>';
 const table = (head, body) => '<div class="tw"><table><thead><tr>' + head.map((h) => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
@@ -27,6 +28,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
     };
     return {
       from,
+      esc,
       a,
       aSkill: (k, t) => a('skill', k, t || skillName(k)),
       aNpc: (k, t) => a('npc', k, t || npcName(k)),
@@ -420,9 +422,11 @@ export function writeGuides(data, gameId, out, opts = {}) {
       },
     },
   ];
+  guides.push(...makeMoreGuides({ data, code, table, ul, callout, skillName, npcName, itemName, roomName, regionOf }));
 
   const urls = [];
   const list = [];
+  const meta = [];
   for (const g of guides) {
     const p = 'guide/' + g.slug + '.html';
     const C = makeCtx(p);
@@ -451,6 +455,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
     }));
     urls.push(absUrl(p));
     list.push(g);
+    meta.push({ slug: g.slug, title: g.title, desc: g.desc });
   }
   // 攻略索引
   {
@@ -471,5 +476,5 @@ export function writeGuides(data, gameId, out, opts = {}) {
     }));
     urls.push(absUrl(p));
   }
-  return urls;
+  return { urls, meta };
 }

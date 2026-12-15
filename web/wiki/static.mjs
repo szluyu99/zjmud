@@ -81,7 +81,7 @@ export function buildMaps(data) {
   return { maps, pfmItems, pfmByKey, famKeys, regionKeys, regSlugs };
 }
 
-export function writeStatic(data, gameId, out) {
+export function writeStatic(data, gameId, out, opts = {}) {
   const root = path.join(out, 'wiki', 'p', gameId);
   for (const k of Object.keys(KIND)) fs.mkdirSync(path.join(root, KIND[k].dir), {recursive: true});
   fs.mkdirSync(path.join(root, 'list'), {recursive: true});
@@ -120,6 +120,50 @@ export function writeStatic(data, gameId, out) {
 
   const guideLink = (from, slugName, label) => '<a href="' + rel(from, 'guide/' + slugName + '.html') + '">' + esc(label) + '</a>';
 
+  const helpRefs = (from, kind, key) => {
+    const arr = opts.helpByEntity && opts.helpByEntity.get(kind + ':' + key);
+    if (!arr || !arr.length) return '';
+    return '<h2>帮助原文里提到</h2><p class="linklist">' + arr.slice(0, 14).map((x) => '<a href="' + rel(from, 'help/' + x.slug + '.html') + '">' + esc(x.t || x.k) + '</a>').join('') + '</p>';
+  };
+  const pfmLabel = (k) => (pfmByKey.get(k) ? pfmByKey.get(k).pfm.name : k);
+  const pager = (from, kind, order, key, labelFn) => {
+    const i = order.indexOf(key);
+    if (i < 0) return '';
+    const prev = i > 0 ? order[i - 1] : null, next = i < order.length - 1 ? order[i + 1] : null;
+    if (!prev && !next) return '';
+    const mk = (k, relAttr, pre, post) => {
+      const r = href(from, kind, k);
+      return r ? '<a href="' + r + '" rel="' + relAttr + '">' + pre + esc(labelFn(k)) + post + '</a>' : '';
+    };
+    return '<nav class="pager" aria-label="相邻条目">' + (prev ? mk(prev, 'prev', '← 上一项：', '') : '<span></span>') + '<span class="sp"></span>' + (next ? mk(next, 'next', '下一项：', ' →') : '<span></span>') + '</nav>';
+  };
+  const skillOrder = Object.entries(data.skills).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '', 'zh')).map(([k]) => k);
+  const itemOrder = Object.entries(data.items).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '', 'zh')).map(([k]) => k);
+  const pfmOrder = pfmItems.slice().sort((a, b) => ((data.skills[a.skillId] || {}).name || '').localeCompare((data.skills[b.skillId] || {}).name || '', 'zh') || a.pfm.name.localeCompare(b.pfm.name, 'zh')).map((x) => x.key);
+  const npcOrder = [];
+  {
+    const by = new Map();
+    for (const [k, n] of Object.entries(data.npcs)) {
+      const fn = n.fam && n.fam.n && !n.randFam && maps.fam[n.fam.n] ? n.fam.n : '';
+      if (!by.has(fn)) by.set(fn, []);
+      by.get(fn).push([k, n]);
+    }
+    for (const fam of [...famKeys, '']) {
+      const arr = (by.get(fam) || []).slice().sort((a, b) => (a[1].exp || 0) - (b[1].exp || 0));
+      for (const [k] of arr) npcOrder.push(k);
+    }
+  }
+  const roomOrder = [];
+  {
+    const inReg = new Set();
+    for (const rk of regionKeys) {
+      const rooms = (((data.regions || {})[rk] || {}).rooms || []).filter((f) => data.rooms[f])
+        .sort((a, b) => (data.rooms[a].s || '').localeCompare(data.rooms[b].s || '', 'zh'));
+      for (const f of rooms) { roomOrder.push(f); inReg.add(f); }
+    }
+    for (const f of Object.keys(data.rooms).sort((a, b) => (data.rooms[a].s || '').localeCompare(data.rooms[b].s || '', 'zh'))) if (!inReg.has(f)) roomOrder.push(f);
+  }
+
   // ---------- 武功 ----------
   for (const [id, s] of Object.entries(data.skills)) {
     const p = pagePath('skill', id);
@@ -155,6 +199,7 @@ export function writeStatic(data, gameId, out) {
       (kt.length ? '<h2>做完任务才会教</h2>' + list(kt) : '') +
       (books.length ? '<h2>秘籍</h2>' + list(books) + '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
       (pfm.length ? '<h2>绝招</h2>' + list(pfm) + '<p class="muted">绝招用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' : '') +
+      pager(p, 'skill', skillOrder, id, (k) => named('skill', k)) + helpRefs(p, 'skill', id) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(id)) + '">打开武功详情</a>' +
       '<a href="' + rel(p, '?g=' + gameId + '#/cmp?b=' + encodeURIComponent(id)) + '">武功对比</a></p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(id)) + '">在百科里打开这一页 →</a></p>';
@@ -192,6 +237,7 @@ export function writeStatic(data, gameId, out) {
       (drop.length ? '<h2>会掉什么</h2>' + list(drop) : '') +
       (n.long ? '<h2>描述</h2><p>' + esc(cut(n.long, 600)) + '</p>' : '') +
       (siblings.length ? '<h2>同一门派的其他人物</h2>' + linkList(siblings.map((x) => link(p, 'npc', x, named('npc', x)))) : '') +
+      pager(p, 'npc', npcOrder, f, (k) => named('npc', k)) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/npc/' + encodeURIComponent(f)) + '">打开人物详情</a>' +
       (famName && maps.fam[famName] ? '<a href="' + rel(p, '?g=' + gameId + '#/fam/' + encodeURIComponent(famName)) + '">门派页</a>' : '') + '</p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/npc/' + encodeURIComponent(f)) + '">在百科里打开这一页 →</a></p>';
@@ -229,6 +275,7 @@ export function writeStatic(data, gameId, out) {
       (drop.length ? '<h2>谁掉</h2>' + list(drop) : '') +
       (orig.length ? '<h2>来源</h2>' + list(orig) : '') +
       (bk ? '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
+      pager(p, 'item', itemOrder, f, (k) => named('item', k)) + helpRefs(p, 'item', f) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/item/' + encodeURIComponent(f)) + '">打开物品详情</a></p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/item/' + encodeURIComponent(f)) + '">在百科里打开这一页 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: i.name + ' · 书剑江湖百科', description: desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
@@ -263,6 +310,7 @@ export function writeStatic(data, gameId, out) {
       (f.startsWith('/d/xiakedao/') ? '<p class="muted">上岛路线和石室规则见' + guideLink(p, 'xiakedao', '侠客岛与太玄功') + '。</p>' : '') +
       (sib.length ? '<h2>同一区域的其他地点</h2>' + linkList(sib.map((x) => link(p, 'room', x, named('room', x)))) +
         (reg && (reg.rooms || []).length > sib.length + 1 ? '<p class="muted"><a href="' + rel(p, regPage) + '">看' + esc(regLabel || '这一带') + '全部 ' + (reg.rooms || []).length + ' 处 →</a></p>' : '') : '') +
+      pager(p, 'room', roomOrder, f, (k) => named('room', k)) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/room/' + encodeURIComponent(f)) + '">打开地点详情</a>' +
       (rk && data.regions && data.regions[rk] ? '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">看全景图</a>' : '') + '</p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/room/' + encodeURIComponent(f)) + '">在百科里打开这一页 →</a></p>';
@@ -297,6 +345,7 @@ export function writeStatic(data, gameId, out) {
       (members.length ? '<h2>门中人物</h2>' + linkList(members.map(([x, n]) => link(p, 'npc', x, n.name) + (n.teach ? ' <span class="pill">收徒</span>' : ''))) : '') +
       (topSkills.length ? '<h2>门派里出现的武功</h2>' + linkList(topSkills.slice(0, 60).map(([sk, c]) => link(p, 'skill', sk, named('skill', sk)) + '<span class="muted"> ' + c + ' 人</span>')) : '') +
       '<p class="muted">拜师、收徒和师承规则见' + guideLink(p, 'fams-learn', '门派与拜师') + '。</p>' +
+      pager(p, 'fam', famKeys, fam, (k) => k) + helpRefs(p, 'fam', fam) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/fam/' + encodeURIComponent(fam)) + '">打开门派详情</a>' +
       '<a href="' + rel(p, '?g=' + gameId + '#/graph/' + encodeURIComponent(fam)) + '">师承图</a></p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/fam/' + encodeURIComponent(fam)) + '">在百科里打开这一页 →</a></p>';
@@ -321,6 +370,7 @@ export function writeStatic(data, gameId, out) {
         ['忙时', pf.busy != null ? String(pf.busy) : ''], ['已在运功时', pf.once ? esc(pf.once) : ''],
         ['所在列表', '<a href="' + rel(p, listPath('pfms.html')) + '">全部绝招</a>']]) +
       '<p class="muted">绝招的基本用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' +
+      pager(p, 'pfm', pfmOrder, it.key, pfmLabel) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(it.skillId)) + '">打开所属武功</a>' +
       '<a href="' + rel(p, '?g=' + gameId + '#/pfm') + '">绝招索引</a></p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(it.skillId)) + '">在百科里打开这一页 →</a></p>';
@@ -374,7 +424,7 @@ export function writeStatic(data, gameId, out) {
   // 全部武功
   {
     const p0 = listPath('skills.html');
-    const sorted = Object.entries(data.skills).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '', 'zh'));
+    const sorted = skillOrder.map((id) => [id, data.skills[id]]);
     const body = '<h1>全部武功</h1><p class="lead">游戏里能学到的 ' + sorted.length + ' 门武功和知识，包含可激发栏位、会教的人数和绝招数。</p>' +
       table(['武功', '类型', '可激发为', '会教', '绝招'],
         sorted.map(([id, s]) => '<tr><td>' + link(p0, 'skill', id, s.name) + '<br><span class="muted"><code>' + esc(id) + '</code></span></td>' +
@@ -434,9 +484,11 @@ export function writeStatic(data, gameId, out) {
       table(['门派', '人物数', '名单'], famRows + noneRow) +
       '<p class="muted">交互版可按<a href="' + rel(p0, '?g=' + gameId + '#/npcs') + '">经验、师父、卖货</a>筛选；师承关系见<a href="' + rel(p0, '?g=' + gameId + '#/tree') + '">师承</a>和<a href="' + rel(p0, '?g=' + gameId + '#/graph') + '">师承图</a>。</p>';
     writeList('npcs.html', {title: '人物', desc: '书剑江湖人物列表，按门派分组查看全部 NPC。', crumbName: '人物', body});
-    for (const fam of famKeys) {
-      if (!byFam.has(fam)) continue;
+    const famWithMembers = famKeys.filter((fam) => byFam.has(fam));
+    for (const fam of famWithMembers) {
       const list2 = byFam.get(fam).sort((a, b) => (a[1].exp || 0) - (b[1].exp || 0));
+      const fprev = famWithMembers[famWithMembers.indexOf(fam) - 1], fnext = famWithMembers[famWithMembers.indexOf(fam) + 1];
+      const famPager = '<nav class="pager" aria-label="相邻门派">' + (fprev ? '<a href="npcs-' + maps.fam[fprev] + '.html" rel="prev">← ' + esc(fprev) + '</a>' : '<span></span>') + '<span class="sp"></span>' + (fnext ? '<a href="npcs-' + maps.fam[fnext] + '.html" rel="next">' + esc(fnext) + ' →</a>' : '<span></span>') + '</nav>';
       const p = listPath('npcs-' + maps.fam[fam] + '.html');
       const body2 = '<h1>' + esc(fam) + ' · 人物</h1><p class="lead">' + esc(fam) + ' 的 ' + list2.length + ' 位人物，按经验从低到高。</p>' +
         table(['人物', '头衔', '经验', '收徒', '教什么'],
@@ -446,7 +498,7 @@ export function writeStatic(data, gameId, out) {
             return '<tr><td>' + link(p, 'npc', k, n.name) + '</td><td>' + esc(n.title || n.nick || '') + '</td><td class="n">' + (n.exp ? Number(n.exp).toLocaleString('en-US') : '') + '</td>' +
               '<td>' + (n.teach ? '是' : '') + '</td><td>' + skills + '</td></tr>';
           }).join('')) +
-        '<p><a href="' + rel(p, listPath('npcs.html')) + '">← 全部人物</a> · ' + (maps.fam[fam] ? link(p, 'fam', fam, fam + ' 门派页') : '') + '</p>';
+        famPager + '<p><a href="' + rel(p, listPath('npcs.html')) + '">← 全部人物</a> · ' + (maps.fam[fam] ? link(p, 'fam', fam, fam + ' 门派页') : '') + '</p>';
       writeList('npcs-' + maps.fam[fam] + '.html', {
         title: fam + ' · 人物', desc: fam + ' 的 ' + list2.length + ' 位人物名单。', body: body2,
         crumbsTail: [{name: '人物', to: listPath('npcs.html')}, {name: fam}],
@@ -469,7 +521,7 @@ export function writeStatic(data, gameId, out) {
   // 物品
   {
     const p0 = listPath('items.html');
-    const sorted = Object.entries(data.items).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '', 'zh'));
+    const sorted = itemOrder.map((f) => [f, data.items[f]]);
     const body = '<h1>全部物品</h1><p class="lead">游戏数据里的 ' + sorted.length + ' 件物品，含类别、价值、重量和读书等级。</p>' +
       table(['物品', '类别', '价值', '重量', '读书'],
         sorted.map(([f, i]) => '<tr><td>' + link(p0, 'item', f, i.name) + '</td><td>' + esc(itemKind(i)) + '</td>' +
@@ -487,8 +539,11 @@ export function writeStatic(data, gameId, out) {
         regionKeys.map((rk) => '<tr><td>' + esc(regionName(rk)) + '</td><td class="n">' + (((data.regions[rk] || {}).rooms) || []).length + '</td><td><a href="' + rel(p0, listPath('rooms-' + regSlugs[rk] + '.html')) + '">看这一带</a></td></tr>').join('')) +
       '<p class="muted">交互版可以看<a href="' + rel(p0, '?g=' + gameId + '#/atlas') + '">全景图</a>、<a href="' + rel(p0, '?g=' + gameId + '#/cities') + '">城市一览</a>和<a href="' + rel(p0, '?g=' + gameId + '#/route') + '">路线规划</a>。</p>';
     writeList('rooms.html', {title: '全部区域', desc: '书剑江湖地点按区域分页查看。', crumbName: '全部区域', body});
-    for (const rk of regionKeys) {
+    const regWithRooms = regionKeys.filter((rk) => (((data.regions[rk] || {}).rooms) || []).some((f) => data.rooms[f]));
+    for (const rk of regWithRooms) {
       const reg = data.regions[rk] || {};
+      const rprev = regWithRooms[regWithRooms.indexOf(rk) - 1], rnext = regWithRooms[regWithRooms.indexOf(rk) + 1];
+      const regPager = '<nav class="pager" aria-label="相邻区域">' + (rprev ? '<a href="rooms-' + regSlugs[rprev] + '.html" rel="prev">← ' + esc(regionName(rprev)) + '</a>' : '<span></span>') + '<span class="sp"></span>' + (rnext ? '<a href="rooms-' + regSlugs[rnext] + '.html" rel="next">' + esc(regionName(rnext)) + ' →</a>' : '<span></span>') + '</nav>';
       const rooms = (reg.rooms || []).filter((f) => data.rooms[f]).sort((a, b) => (data.rooms[a].s || '').localeCompare(data.rooms[b].s || '', 'zh'));
       const p = listPath('rooms-' + regSlugs[rk] + '.html');
       const body2 = '<h1>' + esc(regionName(rk)) + ' · 地点</h1><p class="lead">' + esc(regionName(rk)) + ' 共 ' + rooms.length + ' 处地点。</p>' +
@@ -498,7 +553,7 @@ export function writeStatic(data, gameId, out) {
             return '<tr><td>' + link(p, 'room', f, r.s) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td>' +
               '<td class="n">' + Object.keys(r.e || {}).length + '</td><td>' + esc(cut(r.lg || '', 60)) + '</td></tr>';
           }).join('')) +
-        '<p><a href="' + rel(p, listPath('rooms.html')) + '">← 全部区域</a>' + (rk && reg.name ? ' · <a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">在交互全景图上看</a>' : '') + '</p>';
+        regPager + '<p><a href="' + rel(p, listPath('rooms.html')) + '">← 全部区域</a>' + (rk && reg.name ? ' · <a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">在交互全景图上看</a>' : '') + '</p>';
       writeList('rooms-' + regSlugs[rk] + '.html', {
         title: regionName(rk) + ' · 地点', desc: regionName(rk) + ' 的 ' + rooms.length + ' 处地点名单。',
         body: body2, crumbsTail: [{name: '地点', to: listPath('rooms.html')}, {name: regionName(rk)}],
@@ -513,7 +568,10 @@ export function writeStatic(data, gameId, out) {
       '<p class="lead">这里是可以直接读、也方便搜索引擎收录的静态资料页：每门武功、每位人物、每件物品、每个地点、每个门派和绝招都有一张独立页面，另有分类归档、攻略和更新日志。</p>' +
       '<div class="cards">' +
       '<a class="card" href="' + rel(p, listPath('index.html')) + '"><b>分类归档</b><span>武功 ' + Object.keys(data.skills).length + ' · 人物 ' + Object.keys(data.npcs).length + ' · 物品 ' + Object.keys(data.items).length + ' · 地点 ' + Object.keys(data.rooms).length + '</span></a>' +
-      '<a class="card" href="' + rel(p, 'guide/index.html') + '"><b>攻略</b><span>新手指引、拜师、独孤九剑、侠客岛、秘籍、赚钱等</span></a>' +
+      '<a class="card" href="' + rel(p, 'guide/index.html') + '"><b>攻略</b><span>按主题整理的新手指南、门派、武学、任务、物品和地图攻略</span></a>' +
+      '<a class="card" href="' + rel(p, 'topic/index.html') + '"><b>专题</b><span>按玩法方向聚合的攻略、归档和帮助原文</span></a>' +
+      '<a class="card" href="' + rel(p, 'help/index.html') + '"><b>帮助原文</b><span>游戏内 help 原文，共 ' + ((data.help || []).length) + ' 篇</span></a>' +
+      '<a class="card" href="' + rel(p, 'search.html') + '"><b>搜索资料</b><span>按名字查全部静态条目</span></a>' +
       '<a class="card" href="' + rel(p, 'updates/index.html') + '"><b>更新日志</b><span>数据变化与百科更新记录（RSS）</span></a>' +
       '<a class="card" href="' + rel(p, '?g=' + gameId) + '"><b>交互式百科</b><span>地图、全局搜索、路线规划、师承图、离线和角色对照</span></a>' +
       '</div>' +

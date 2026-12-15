@@ -97,7 +97,7 @@ export async function wikiContentSiteChecks(browser, base, check) {
   const itemLinks = (itemsList.match(/href="\.\.\/item\/[^"]+\.html"/g) || []).length;
   check('wiki: the item archive lists every item', itemLinks === 1594, itemLinks);
   const roomsIndex = await text('wiki/p/zjmud/list/rooms.html');
-  const roomIndexLinks = (roomsIndex.match(/href="rooms-[^"]+\.html"/g) || []).length;
+  const roomIndexLinks = (roomsIndex.match(/href="rooms-[^"]+\.html"/g) || []).filter((x) => !x.includes('-trad.html')).length;
   const roomsRegion = await text('wiki/p/zjmud/list/rooms-beijing.html');
   check('wiki: the room archive links every region page and each region lists rooms',
     roomIndexLinks === 56 && roomsRegion.includes('../room/d-beijing-tiantan.html') && ldTypes(roomsRegion).includes('CollectionPage'),
@@ -109,7 +109,7 @@ export async function wikiContentSiteChecks(browser, base, check) {
 
   // --- 攻略文章 ---
   const guideIndex = await text('wiki/guide/index.html');
-  const guideLinks = [...new Set(linksOf(guideIndex, /href="([a-z0-9-]+\.html)"/g))].filter((x) => x !== 'index.html');
+  const guideLinks = [...new Set(linksOf(guideIndex, /href="([a-z0-9-]+\.html)"/g))].filter((x) => x !== 'index.html' && !x.endsWith('-trad.html'));
   check('wiki: the guide index lists at least 10 articles', guideLinks.length >= 10, guideLinks.length);
   let guideOk = true, guideBad = [];
   for (const gl of guideLinks) {
@@ -132,7 +132,7 @@ export async function wikiContentSiteChecks(browser, base, check) {
 
   // --- 更新日志 / RSS / 自动 diff ---
   const updIndex = await text('wiki/updates/index.html');
-  const updLinks = [...new Set(linksOf(updIndex, /href="([a-z0-9-]+\.html)"/g))].filter((x) => x !== 'index.html');
+  const updLinks = [...new Set(linksOf(updIndex, /href="([a-z0-9-]+\.html)"/g))].filter((x) => x !== 'index.html' && !x.endsWith('-trad.html'));
   check('wiki: the updates index lists the change entries', updLinks.length >= 5, updLinks.length);
   const updPage = await text('wiki/updates/static-content-site.html');
   check('wiki: an update entry has BlogPosting JSON-LD, date and links to new guides/lists',
