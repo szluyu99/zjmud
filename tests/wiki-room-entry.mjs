@@ -107,18 +107,24 @@ export async function wikiRoomEntryChecks(browser, base, check) {
     } finally { await ctx.close(); }
   }
 
-  // 静态页与攻略
+  // 静态页与攻略（总览 + 四个分类子页）
   const guide = await text('wiki/guide/room-entry.html');
-  const missingPath = keys.filter((f) => !guide.includes('<code>' + f.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</code>'));
-  check('wiki: the room-entry guide lists every one of the 571 rooms with its method',
-    guide.includes('<h1>地图路线没覆盖的 ' + keys.length + ' 间房') && missingPath.length === 0 &&
-    /门派竞技场/.test(guide) && /侠客岛（南海渔港坐船）/.test(guide) && /未找到静态入口/.test(guide) && /黑风寨副本/.test(guide),
-    {missing: missingPath.slice(0, 5)});
+  const subSlugs = ['room-entry-clue', 'room-entry-event', 'room-entry-move', 'room-entry-none'];
+  const subGuides = await Promise.all(subSlugs.map((s) => text('wiki/guide/' + s + '.html')));
+  const allGuides = [guide, ...subGuides].join('\n');
+  const missingPath = keys.filter((f) => !allGuides.includes('<code>' + f.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</code>'));
+  check('wiki: the room-entry overview and four category guides list every room with its method',
+    guide.includes('<h1>地图路线没覆盖的 ' + keys.length + ' 间房') && subSlugs.every((s) => guide.includes('href="' + s + '.html"')) &&
+    missingPath.length === 0 && /门派竞技场/.test(allGuides) && /侠客岛（南海渔港坐船）/.test(allGuides) &&
+    /未找到静态入口/.test(allGuides) && /黑风寨副本/.test(allGuides), {missing: missingPath.slice(0, 5)});
+  check('wiki: the room-entry overview is split into lighter category pages, not one giant table',
+    guide.length < 30000 && subGuides.every((g) => g.includes('入口核对总览') && g.length < 160000) &&
+    (await text('wiki/guide/index.html')).includes('room-entry-clue.html'), {overview: guide.length, subs: subGuides.map((x) => x.length)});
   check('wiki: the room-entry guide links back to the map topic and related pages',
     (await text('wiki/topic/ditu.html')).includes('guide/room-entry.html') &&
     guide.includes('href="fuben.html"') && guide.includes('href="xiakedao.html"'), true);
-  check('wiki: traditional variant of the room-entry guide is generated',
-    (await get('wiki/guide/room-entry-trad.html')).status === 200, true);
+  check('wiki: traditional variants of the room-entry overview and category pages are generated',
+    (await get('wiki/guide/room-entry-trad.html')).status === 200 && (await get('wiki/guide/room-entry-clue-trad.html')).status === 200, true);
 
   const staticHaitan = await text('wiki/p/zjmud/room/d-xiakedao-haitan.html');
   const staticMidao = await text('wiki/p/zjmud/room/d-xiakedao-midao1.html');
@@ -138,10 +144,17 @@ export async function wikiRoomEntryChecks(browser, base, check) {
       const r = await page.evaluate(() => ({
         h1: document.querySelector('h1')?.textContent || '',
         ov: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        tables: document.querySelectorAll('table').length,
+        links: [...document.querySelectorAll('main a')].filter((a) => /room-entry-/.test(a.getAttribute('href') || '')).length,
       }));
-      check('wiki: the room-entry guide renders on ' + width + ' without overflow or errors',
-        r.h1.includes(keys.length + ' 间房') && r.ov <= 1 && r.tables >= 10 && errors.length === 0, { ...r, errors });
+      check('wiki: the room-entry overview renders on ' + width + ' without overflow or errors',
+        r.h1.includes(keys.length + ' 间房') && r.ov <= 1 && r.links >= 4 && errors.length === 0, { ...r, errors });
+      for (const s of subSlugs) {
+        await page.goto(base + 'wiki/guide/' + s + '.html');
+        await page.waitForSelector('h1', { timeout: 15000 });
+        const sr = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent || '', ov: document.documentElement.scrollWidth - document.documentElement.clientWidth, tables: document.querySelectorAll('table').length }));
+        check('wiki: category guide ' + s + ' renders on ' + width + ' without overflow or errors',
+          /地图未覆盖房间入口/.test(sr.h1) && sr.ov <= 1 && sr.tables >= 2 && errors.length === 0, { ...sr, errors });
+      }
     } finally { await ctx.close(); }
   }
 }

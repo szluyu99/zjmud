@@ -50,6 +50,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
   const roomName = (k) => (data.rooms[k] && data.rooms[k].s) || k.split('/').pop();
   const regionOf = (f) => String(f || '').split('/')[2] || '';
   const itemKind = (i) => i.book ? '秘籍' : (i.wp || i.dmg) ? '武器' : (i.ap || i.arm != null) ? '防具' : i.food ? '食物' : i.material ? '材料' : '其他';
+  const plainHtml = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
   const guides = [
     {
@@ -427,6 +428,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
   const urls = [];
   const list = [];
   const meta = [];
+  const searchDocs = [];
   for (const g of guides) {
     const p = 'guide/' + g.slug + '.html';
     const C = makeCtx(p);
@@ -456,6 +458,9 @@ export function writeGuides(data, gameId, out, opts = {}) {
     urls.push(absUrl(p));
     list.push(g);
     meta.push({ slug: g.slug, title: g.title, desc: g.desc });
+    const secDocs = [{ id: '', title: '简介', text: plainHtml(built.intro) }];
+    sections.forEach(([t, h], i) => secDocs.push({ id: 's' + i, title: t, text: plainHtml(h) }));
+    searchDocs.push({ slug: g.slug, title: g.title, desc: g.desc, sections: secDocs.filter((x) => x.text) });
   }
   // 攻略索引
   {
@@ -476,5 +481,5 @@ export function writeGuides(data, gameId, out, opts = {}) {
     }));
     urls.push(absUrl(p));
   }
-  return { urls, meta };
+  return { urls, meta, searchDocs };
 }

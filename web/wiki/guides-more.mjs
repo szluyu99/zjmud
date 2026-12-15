@@ -7,6 +7,29 @@ export function makeMoreGuides(ctx) {
   const num = (x) => Number(x || 0).toLocaleString('en-US');
   const roomEntryTotal = Object.keys(data.roomEntry || {}).length;
   const itemKind = (i) => i.book ? '秘籍' : (i.wp || i.dmg) ? '武器' : (i.ap || i.arm != null) ? '防具' : i.food ? '食物' : i.material ? '材料' : '其他';
+  const RE_ENTRIES = Object.entries(data.roomEntry || {});
+  const RE_GROUPS = data.roomEntryGroups || [];
+  const RE_CATS = ['clue', 'event', 'instance', 'transport', 'special', 'system', 'none'];
+  const RE_COUNT = Object.fromEntries(RE_CATS.map((k) => [k, RE_ENTRIES.filter(([, e]) => e.cat === k).length]));
+  const RE_BY_GROUP = new Map();
+  for (const [f, e] of RE_ENTRIES) { if (!RE_BY_GROUP.has(e.group)) RE_BY_GROUP.set(e.group, []); RE_BY_GROUP.get(e.group).push([f, e]); }
+  const reGroupBlocks = (C, cats) => RE_GROUPS.filter((g) => cats.includes(g.cat) && RE_BY_GROUP.has(g.id)).map((g) => {
+    const rs = RE_BY_GROUP.get(g.id).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    const diff = rs.some(([, e]) => e.detail !== g.detail);
+    const rows = rs.map(([f, e]) => '<tr><td>' + C.aRoom(f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td>' +
+      '<td>' + esc(e.short) + '</td>' + (diff ? '<td>' + e.detail + '</td>' : '') + '</tr>').join('');
+    const files = (g.files || []).map((f) => '<code>' + esc(f) + '</code>').join('、');
+    return '<h3>' + esc(g.label) + '（' + rs.length + ' 间）</h3>' +
+      '<p class="muted">' + esc(g.short) + (files ? ' · 依据：' + files : '') + '</p>' +
+      '<div class="note">' + g.detail + '</div>' +
+      table(diff ? ['房间', '入口方式', '说明'] : ['房间', '入口方式'], rows);
+  }).join('');
+  const RE_PAGES = [
+    { slug: 'room-entry-clue', cats: ['clue'], tag: '一、条件门与动线线索' },
+    { slug: 'room-entry-event', cats: ['event', 'instance'], tag: '二、活动与副本' },
+    { slug: 'room-entry-move', cats: ['transport', 'special', 'system'], tag: '三、船渡与特殊入口' },
+    { slug: 'room-entry-none', cats: ['none'], tag: '四、无静态入口旧场景' },
+  ].map((x) => Object.assign(x, { count: x.cats.reduce((a, c) => a + RE_COUNT[c], 0) }));
   return [
     {
       slug: 'quest', title: '任务与师门任务：怎么领、奖励怎么算、一周几次',
@@ -627,42 +650,86 @@ export function makeMoreGuides(ctx) {
     },
     {
       slug: 'room-entry', title: '地图路线没覆盖的 ' + roomEntryTotal + ' 间房：入口逐条核对',
-      desc: '书剑江湖地图与路线缺口核对：' + roomEntryTotal + ' 间没有 go 路线的房间，按条件门/动作、活动竞技、副本、船渡、特殊入口和无入口旧场景逐类列出进入方法与源码依据。',
+      desc: '书剑江湖地图与路线缺口核对总览：' + roomEntryTotal + ' 间没有 go 路线的房间按入口类型汇总，并分发到条件门、活动副本、船渡特殊入口和无静态入口四个分类页。',
       build(C) {
-        const E = data.roomEntry || {}, GS = data.roomEntryGroups || [];
-        const entries = Object.entries(E);
-        const catOrder = ['clue', 'event', 'instance', 'transport', 'special', 'system', 'none'];
-        const catCount = Object.fromEntries(catOrder.map((k) => [k, entries.filter(([, e]) => e.cat === k).length]));
-        const byGroup = new Map();
-        for (const [f, e] of entries) {
-          if (!byGroup.has(e.group)) byGroup.set(e.group, []);
-          byGroup.get(e.group).push([f, e]);
-        }
-        const groupBlocks = (cat) => GS.filter((g) => g.cat === cat && byGroup.has(g.id)).map((g) => {
-          const rs = byGroup.get(g.id).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-          const diff = rs.some(([, e]) => e.detail !== g.detail);
-          const rows = rs.map(([f, e]) => '<tr><td>' + C.aRoom(f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td>' +
-            '<td>' + esc(e.short) + '</td>' + (diff ? '<td>' + e.detail + '</td>' : '') + '</tr>').join('');
-          const files = (g.files || []).map((f) => '<code>' + esc(f) + '</code>').join('、');
-          return '<h3>' + esc(g.label) + '（' + rs.length + ' 间）</h3>' +
-            '<p class="muted">' + esc(g.short) + (files ? ' · 依据：' + files : '') + '</p>' +
-            '<div class="note">' + g.detail + '</div>' +
-            table(diff ? ['房间', '入口方式', '说明'] : ['房间', '入口方式'], rows);
+        const summaryRows = RE_CATS.map((k) => {
+          const gs = RE_GROUPS.filter((g) => g.cat === k);
+          const page = RE_PAGES.find((p) => p.cats.includes(k));
+          return '<tr><td><b>' + esc(ROOM_ENTRY_CAT[k] || k) + '</b></td><td class="n">' + RE_COUNT[k] + '</td><td>' +
+            gs.map((g) => esc(g.label) + ' ' + g.count).join('；') + '</td><td>' + (page ? C.guide(page.slug, '看 ' + page.tag) : '') + '</td></tr>';
         }).join('');
-        const summaryRows = catOrder.map((k) => {
-          const gs = GS.filter((g) => g.cat === k);
-          return '<tr><td><b>' + esc(ROOM_ENTRY_CAT[k] || k) + '</b></td><td class="n">' + catCount[k] + '</td><td>' +
-            gs.map((g) => esc(g.label) + ' ' + g.count).join('；') + '</td></tr>';
-        }).join('');
-        const secs = catOrder.map((k) => [ROOM_ENTRY_CAT[k] + '（' + catCount[k] + ' 间）', groupBlocks(k) || '<p class="muted">没有。</p>']);
+        const pageCards = '<div class="cards">' + RE_PAGES.map((p) => '<a class="card" href="' + p.slug + '.html"><b>' + esc(p.tag) + '（' + p.count + ' 间）</b><span>' +
+          esc(p.cats.map((c) => ROOM_ENTRY_CAT[c]).join('、')) + '——点进去逐间看入口方式、条件和源码依据</span></a>').join('') + '</div>';
         return {
-          intro: '路线规划只按「从飞行点用普通出口和公开动作能走到」推导，所以全库 3354 间里有 <b>' + entries.length + '</b> 间没有 go 路线。这里把这 ' + entries.length + ' 间按源码逐类核对：<b>' + catCount.clue + '</b> 间有源码条件门/暗门或动作线索，<b>' + (catCount.event + catCount.instance + catCount.transport + catCount.special + catCount.system) + '</b> 间有活动、副本、船渡、死亡、出生等特殊入口，<b>' + catCount.none + '</b> 间没有找到静态入口（旧场景残留、入口被注释或占位文件）。点房间名可看房间页的出口、怎么进来的和详细入口说明。',
+          intro: '路线规划只按「从飞行点用普通出口和公开动作能走到」推导，所以全库 3354 间里有 <b>' + RE_ENTRIES.length + '</b> 间没有 go 路线。实际核对后：<b>' + RE_COUNT.clue + '</b> 间有源码条件门/暗门或动作线索，<b>' + (RE_COUNT.event + RE_COUNT.instance + RE_COUNT.transport + RE_COUNT.special + RE_COUNT.system) + '</b> 间有活动、副本、船渡、死亡、出生等特殊入口，<b>' + RE_COUNT.none + '</b> 间没有找到静态入口（旧场景残留、入口被注释或占位文件）。',
           sections: [
-            ['汇总', table(['类别', '房间数', '分组'], summaryRows) +
-              '<p class="muted">没有 go 路线不等于一定进不去；条件门、定时活动、NPC/道具送入和动态生成都要单独核对。下面每类给出具体做法、条件和源码文件；同组房间共用该组入口时在组标题下统一说明，条件门线索和个别原因不同的房间逐行写明。</p>'],
-            ...secs,
+            ['总览', table(['类别', '房间数', '分组', '详细页'], summaryRows) +
+              '<p class="muted">没有 go 路线不等于一定进不去；条件门、定时活动、NPC/道具送入和动态生成都要单独核对。逐间清单已拆到下面四篇分类页，避免单页过长；每间房自己的页面也会显示「入口核对」和路线规划里的特殊步骤。</p>'],
+            ['分类逐间清单', pageCards],
+            ['怎么读', ul([
+              '条件门与动线线索：源码里有暗门、推门、敲墙、门派限制或特殊动作；入口通常从相邻房间触发。',
+              '活动与副本：门派竞技、屠人赛、副本和事件按固定时间/道具/守护进程进入，不在普通地图路上。',
+              '船渡与特殊入口：上船、渡船、沙漠随机移动、攀爬、阵法和死亡/出生/处罚等系统流程。',
+              '无静态入口：源码里有房间但找不到正常入口，多为旧版本残留、入口被注释、占位文件或管理员场景；这里只归档说明，不保证游戏里能进。',
+            ])],
           ],
-          related: [['地图与出行', 'fly'], ['侠客岛与太玄功', 'xiakedao'], ['副本', 'fuben'], ['PK 与竞技', 'pvp'], ['死亡、通缉与惩罚', 'death'], ['全部地点', 'list:rooms.html']],
+          related: [['地图与出行', 'fly'], ['侠客岛与太玄功', 'xiakedao'], ['副本', 'fuben'], ['PK 与竞技', 'pvp'], ['死亡、通缉与惩罚', 'death'], ['未接通内容库', 'unconnected'], ['全部地点', 'list:rooms.html']],
+        };
+      },
+    },
+    ...RE_PAGES.map((page) => ({
+      slug: page.slug,
+      title: '地图未覆盖房间入口（' + page.tag + '）：' + page.count + ' 间',
+      desc: '书剑江湖地图与路线缺口分类清单（' + page.tag + '）：' + page.cats.map((c) => ROOM_ENTRY_CAT[c]).join('、') + '，逐间列出进入方式、条件和源码依据。',
+      build(C) {
+        const groupsHere = RE_GROUPS.filter((g) => page.cats.includes(g.cat) && RE_BY_GROUP.has(g.id));
+        const summary = table(['入口分组', '房间数', '入口简述'], groupsHere.map((g) => '<tr><td><b>' + esc(g.label) + '</b><br><span class="muted">' + esc(ROOM_ENTRY_CAT[g.cat] || g.cat) + '</span></td><td class="n">' + g.count + '</td><td>' + esc(g.short) + '</td></tr>').join(''));
+        const sections = [['本页分组', summary], ...page.cats.map((cat) => {
+          return [ROOM_ENTRY_CAT[cat] + '（' + RE_COUNT[cat] + ' 间）', reGroupBlocks(C, [cat]) || '<p class="muted">没有。</p>'];
+        }), ['分类导航与说明', '<p class="muted">这些房间没有普通 go 路线，不等于一定进不去：按每组说明的条件、动作或活动进入。完整总览见 ' + C.guide('room-entry', '入口核对总览') + '；每间房的详细入口也写在对应房间页的「入口核对」里。</p>']];
+        return {
+          intro: '这是「地图路线没覆盖的 ' + roomEntryTotal + ' 间房入口核对」的分类逐间清单：' + page.cats.map((c) => ROOM_ENTRY_CAT[c]).join('、') + '，共 <b>' + page.count + '</b> 间。每行给出房间、入口方式和分组说明；房间名点进去可看静态房间页的出口、怎么进来的和入口核对。',
+          sections,
+          related: [['入口核对总览', 'room-entry'], ...RE_PAGES.filter((x) => x.slug !== page.slug).map((x) => [x.tag, x.slug]), ['地图与出行', 'fly'], ['全部地点', 'list:rooms.html']],
+        };
+      },
+    })),
+
+    {
+      slug: 'unconnected', title: '未接通内容库：零引用技能、人物、物品与无入口房间',
+      desc: '书剑江湖未接通内容归档：' + RE_COUNT.none + ' 间无静态入口房间、23 门零引用武功、93 位零引用人物和 322 件零引用物品，按有无同名替代分类列出。',
+      build(C) {
+        const deadSkills = ((data.gap && data.gap.skills && data.gap.skills.dead) || []);
+        const deadNpcs = ((data.gap && data.gap.npcs && data.gap.npcs.dead) || []);
+        const deadItems = ((data.gap && data.gap.items && data.gap.items.dead) || []);
+        const nAlts = (data.deadNpc && data.deadNpc.alts) || {}, iAlts = (data.deadReview && data.deadReview.alts) || {};
+        const nNo = deadNpcs.filter((x) => !nAlts[x.f]).length, iNo = deadItems.filter((x) => !iAlts[x.f]).length;
+        const noneRooms = RE_ENTRIES.filter(([, e]) => e.cat === 'none').sort((a, b) => a[0].localeCompare(b[0]));
+        const roomRows = noneRooms.map(([f, e]) => '<tr><td>' + C.aRoom(f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td><td>' + esc(e.label) + '</td><td>' + esc(e.short) + '</td></tr>').join('');
+        const skillRows = deadSkills.map((x) => '<tr><td>' + C.aSkill(x.id, x.name || x.id) + '<br><span class="muted"><code>' + esc(x.id) + '</code></span></td><td>' + esc(x.type || '') + '</td></tr>').join('');
+        const npcRows = deadNpcs.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
+          const alts = nAlts[x.f] || [];
+          return '<tr><td>' + C.aNpc(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => C.aNpc(a)).join('、') : '<span class="muted">—</span>') + '</td></tr>';
+        }).join('');
+        const itemRows = deadItems.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
+          const alts = iAlts[x.f] || [];
+          return '<tr><td>' + C.aItem(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => C.aItem(a)).join('、') : '<span class="muted">—</span>') + '</td></tr>';
+        }).join('');
+        return {
+          intro: '这里归档源码里确实有文件、但本版没有找到正常玩家入口的内容：无入口房间 ' + RE_COUNT.none + ' 间、零引用武功 ' + deadSkills.length + ' 门、零引用人物 ' + deadNpcs.length + ' 位（无同名替代 ' + nNo + ' 位）、零引用物品 ' + deadItems.length + ' 件（无同名替代 ' + iNo + ' 件）。它们和已经接通可玩的内容分开列出；零引用不等于绝对拿不到，动态拼接路径、任务临时创建或未公开入口仍可能存在，以源码和实测为准。',
+          sections: [
+            ['汇总', table(['类别', '数量', '说明', '相关页'], [
+              '<tr><td><b>无入口房间</b></td><td class="n">' + RE_COUNT.none + '</td><td>旧场景、入口被注释、占位文件或错接出口</td><td>' + C.guide('room-entry-none', '入口核对：无静态入口') + ' · ' + C.guide('room-entry', '入口核对总览') + '</td></tr>',
+              '<tr><td><b>零引用武功</b></td><td class="n">' + deadSkills.length + '</td><td>全库没有教学、秘籍、NPC 会、任务赋值或创建引用</td><td>' + C.arch('skills.html', '全部武功') + ' · ' + C.guide('skill-acquire', '62 门武功获取核对') + '</td></tr>',
+              '<tr><td><b>零引用人物</b></td><td class="n">' + deadNpcs.length + '</td><td>无固定位置、无创建调用、无引用；其中 ' + nNo + ' 位没有同名替代</td><td>' + C.arch('npcs.html', '全部人物') + '</td></tr>',
+              '<tr><td><b>零引用物品</b></td><td class="n">' + deadItems.length + '</td><td>无来源、无创建调用、无引用；其中 ' + iNo + ' 件没有同名替代</td><td>' + C.arch('items.html', '全部物品') + '</td></tr>',
+            ].join('')) + '<p class="muted">同名替代只说明同名现役版本还能拿到，不代表旧文件有入口；零引用文件与替代并列见交互版「旧版对照」，功能级死代码见「没接上的功能」。</p>'],
+            ['无入口房间（' + RE_COUNT.none + ' 间）', table(['房间', '分组', '核对结论'], roomRows)],
+            ['零引用武功（' + deadSkills.length + ' 门）', table(['武功', '类型'], skillRows || '<tr><td colspan="2" class="muted">没有。</td></tr>')],
+            ['零引用人物（' + deadNpcs.length + ' 位）', table(['人物', '文件', '替代', '同名现役版本'], npcRows || '<tr><td colspan="4" class="muted">没有。</td></tr>')],
+            ['零引用物品（' + deadItems.length + ' 件）', table(['物品', '文件', '替代', '同名现役版本'], itemRows || '<tr><td colspan="4" class="muted">没有。</td></tr>')],
+          ],
+          related: [['入口核对总览', 'room-entry'], ['无静态入口房间', 'room-entry-none'], ['62 门武功获取核对', 'skill-acquire'], ['全部地点', 'list:rooms.html'], ['全部人物', 'list:npcs.html'], ['全部物品', 'list:items.html']],
         };
       },
     },

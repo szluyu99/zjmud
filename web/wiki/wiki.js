@@ -308,7 +308,9 @@
     for (const [k, r] of Object.entries(D.rooms)) {
       // 牌子上的「叫船 / 暗号 / 洗点」也进搜索：搜得到房间，再说清是牌子上的内容
       const board = (r.d || []).length ? ' 牌子' : '';
-      IDX.push(['room', k, r.s, regionName(regionOf(k)) + board, r.s + ' ' + regionName(regionOf(k)) + board]);
+      const rent = D.roomEntry && D.roomEntry[k];
+      const rentHay = rent ? ' ' + rent.label + ' ' + rent.short + ' ' + String(rent.detail || '').replace(/<[^>]+>/g, ' ') : '';
+      IDX.push(['room', k, r.s, regionName(regionOf(k)) + board, r.s + ' ' + regionName(regionOf(k)) + board + rentHay]);
     }
     for (const k of Object.keys(D.fams)) IDX.push(['fam', k, k, D.fams[k].length + ' 人', k]);
     // 游戏里的 help 原文也进搜索：标题可能重名，副标题写 help/键名区分
@@ -703,9 +705,102 @@
   const section = (t, body, id) => (body ? '<h3' + (id ? ' id="' + id + '"' : '') + '>' + esc(t) + '</h3>' + body : '');
   const kv = (pairs) => '<div class="kv">' + pairs.filter((p) => p[1] !== '' && p[1] != null && p[1] !== 0).map((p) => '<div>' + esc(p[0]) + '</div><div>' + p[1] + '</div>').join('') + '</div>';
   const GOBOX = new Map();
+  // 路线图：普通出口 + 条件门/特殊动作 + 出入口核对里的具体通道。
+  let RGRAPH = null;
+  function routeGraph() {
+    if (RGRAPH) return RGRAPH;
+    const adj = new Map();
+    const add = (from, to, e) => {
+      if (!from || !to || !D.rooms[from] || !D.rooms[to]) return;
+      if (!adj.has(from)) adj.set(from, []);
+      adj.get(from).push(Object.assign({ to }, e));
+    };
+    for (const [f, r] of Object.entries(D.rooms || {})) {
+      for (const [dir, to] of Object.entries(r.e || {})) add(f, to, { kind: 'walk', cmd: dir, label: DIRS[dir] || dir, note: '' });
+      for (const x of r.x || []) add(f, x.t, { kind: 'walk', cmd: x.d ? x.c + ' ' + x.d : (x.c || '特殊动作'), label: x.c || '特殊动作', note: '' });
+    }
+    for (const [to, arr] of Object.entries(D.gated || {})) for (const g of arr) {
+      const cmd = (g.c || '').replace(/^do_/, ''), cond = (g.r || []).filter(Boolean).join('、');
+      add(g.f, to, { kind: 'special', cmd: '', label: '先 ' + (cmd || '开门') + '，再往' + (DIRS[g.d] || g.d) + (cond ? '（' + cond + '）' : ''), note: '条件门，资料里的普通出口表没有它' });
+    }
+    for (const [to, arr] of Object.entries(D.howIn || {})) for (const h of arr) {
+      if (!D.rooms[h.f] || !D.rooms[to]) continue;
+      add(h.f, to, { kind: 'special', cmd: h.a || '', label: (h.a ? '用 ' + h.a : '动作') + (h.k === 'ask' ? ' 问话' : ''), note: '入口动作' });
+    }
+    for (const l of D.roomEntryLinks || []) {
+      const ex = (adj.get(l.from) || []).find((e) => e.to === l.to && (e.cmd === l.cmd || e.label === l.cmd));
+      if (ex) { ex.kind = 'special'; ex.label = l.cmd || ex.label; ex.note = l.note || ex.note; }
+      else add(l.from, l.to, { kind: 'special', cmd: l.cmd || '', label: l.cmd || '特殊入口', note: l.note || '' });
+    }
+    RGRAPH = adj;
+    return adj;
+  }
+  function routeSearch(from, to, allowSpecial) {
+    if (!D.rooms[from] || !D.rooms[to]) return null;
+    const adj = routeGraph(), prev = new Map([[from, null]]), via = new Map(), q = [from];
+    for (let i = 0; i < q.length && !prev.has(to); i++) {
+      const cur = q[i];
+      for (const e of adj.get(cur) || []) {
+        if (!allowSpecial && e.kind !== 'walk') continue;
+        if (prev.has(e.to)) continue;
+        prev.set(e.to, cur); via.set(e.to, e); q.push(e.to);
+      }
+    }
+    if (!prev.has(to)) return null;
+    const path = [], edges = [];
+    for (let x = to; x !== from; x = prev.get(x)) { path.unshift(x); edges.unshift(via.get(x)); }
+    path.unshift(from);
+    return { path, edges, special: edges.some((e) => e.kind === 'special') };
+  }
+  function routePlanFromFly(to) {
+    const adj = routeGraph(), dist = new Map(), q = [];
+    for (const p of D.fly || []) if (D.rooms[p.room] && !dist.has(p.room)) { dist.set(p.room, { fly: p.key, start: p.room, prev: null, edge: null }); q.push(p.room); }
+    for (let i = 0; i < q.length && !dist.has(to); i++) {
+      const cur = q[i], d = dist.get(cur);
+      for (const e of adj.get(cur) || []) {
+        if (dist.has(e.to)) continue;
+        dist.set(e.to, { fly: d.fly, start: d.start, prev: cur, edge: e });
+        q.push(e.to);
+      }
+    }
+    if (!dist.has(to)) return null;
+    const info = dist.get(to), path = [], edges = [];
+    for (let cur = to; cur; cur = infoKey(dist, cur).prev) {
+      const d = infoKey(dist, cur); path.unshift(cur);
+      if (!d.prev) break;
+      edges.unshift(d.edge);
+    }
+    return { fly: info.fly, start: info.start, path, edges, special: edges.some((e) => e.kind === 'special') };
+  }
+  const infoKey = (dist, cur) => dist.get(cur);
+  const ROUTE_EXEC = /^[a-z][a-z0-9 _-]*$/i;
+  const routeCmdOf = (e) => e.kind === 'walk' || ROUTE_EXEC.test(e.cmd || '') ? e.cmd : '';
+  const routeStepHtml = (e) => e.kind === 'special'
+    ? '<span class="greq">特殊</span> <code>' + esc(e.label || '特殊入口') + '</code>' + (e.note ? ' <span class="muted">' + esc(e.note) + '</span>' : '')
+    : '<code>' + esc(e.cmd || e.label || '走') + '</code>';
+  function specialGoBox(f, ent) {
+    const plan = routePlanFromFly(f);
+    if (plan && plan.edges.length) {
+      const steps = plan.edges.map(routeStepHtml);
+      const hasSpecial = plan.special;
+      return '<div class="go">特殊入口路线：先 <code>fly ' + esc(plan.fly) + '</code>' +
+        (plan.path.length > 1 ? '，再走 ' + plan.edges.length + ' 步：<br><span class="steps">' + steps.join(' → ') + '</span>' : '，就在落脚点。') +
+        '<div class="muted">' + esc(ent.label) + ' · ' + esc(ent.short) + '</div>' +
+        (hasSpecial ? '<div class="greq">含特殊步骤：请按上面的动作/条件手动操作，按钮只带普通出口。</div>' : '') +
+        '<br><a class="btn" href="#/route?from=' + enc(plan.start) + '&amp;to=' + enc(f) + '">在路线规划里看</a>' +
+        (() => { const cs = plan.edges.map(routeCmdOf).filter(Boolean); return cs.length ? ' <button data-copy="' + esc([plan.fly ? 'fly ' + plan.fly : ''].concat(cs).filter(Boolean).join(';')) + '">复制普通步骤</button>' : ''; })() +
+        '</div>';
+    }
+    if (ent.cat === 'none') return '<div class="go muted">资料里没有找到静态入口（' + esc(ent.label) + ' · ' + esc(ent.short) + '），详见下方「入口核对」。</div>';
+    return '<div class="go muted">没有从飞行点出发的固定步行路线（' + esc(ent.label) + ' · ' + esc(ent.short) + '）；按下方「入口核对」的条件/动作进入。</div>';
+  }
   function goBox(f) {
     const r = D.rooms[f];
-    if (!r || !r.go) return '<div class="go muted">从飞行点走不到这里（可能要特殊方式进入）。</div>';
+    if (!r || !r.go) {
+      const ent = D.roomEntry && D.roomEntry[f];
+      if (ent) return specialGoBox(f, ent);
+      return '<div class="go muted">从飞行点走不到这里（可能要特殊方式进入）。</div>';
+    }
     if (GOBOX.has(f)) return GOBOX.get(f);
     const html = goBoxHtml(f, r);
     GOBOX.set(f, html);
@@ -6000,7 +6095,7 @@
     const sigOf = (f, rm) => rm.s + '\u0000' + (rm.go ? rm.go.steps.length : '') + '\u0000' + fixedN(f, rm).map(npcName).join('、');
     const sigN = {};
     for (const f of r.rooms) if (D.rooms[f]) { const sig = sigOf(f, D.rooms[f]); sigN[sig] = (sigN[sig] || 0) + 1; }
-    return '<h2>' + esc(r.name) + '</h2>' + listPage(es, '#/region/' + enc(k), page, ([f, rm]) => {
+    return '<h2>' + esc(r.name) + ' <span class="muted">· <a href="region/' + enc(k) + '.html">区域导览页</a></span></h2>' + listPage(es, '#/region/' + enc(k), page, ([f, rm]) => {
       const sub = fixedN(f, rm).map(npcName).join('、');
       const rn = randN(f, rm);
       const dup = sigN[sigOf(f, rm)] > 1;
@@ -7242,7 +7337,7 @@ function changesPage() {
   function deadPage() {
     const rows = DEAD.map((d) => '<tr><td><b>' + esc(d.t) + '</b></td><td><code>' + esc(d.f) + '</code></td><td>' + d.w + '</td><td>' + (d.go ? '<a href="#/' + d.go[0] + '">' + esc(d.go[1]) + '</a>' : '<span class="muted">没有对应页</span>') + '</td></tr>').join('');
     return '<h2>写了但没接上的功能</h2>' +
-      '<p class="muted">这些不是 bug 报告，是源码里确实写着一整套东西、但世界里没有入口的地方。列出来是为了让你别再一个房间一个房间试——顺便也说明为什么有些攻略看起来「存在」却玩不到。</p>' +
+      '<p class="muted">这些不是 bug 报告，是源码里确实写着一整套东西、但世界里没有入口的地方。列出来是为了让你别再一个房间一个房间试——顺便也说明为什么有些攻略看起来「存在」却玩不到。零引用技能、人物、物品和无入口房间的完整清单见<a href="#/unconnected">未接通内容库</a>。</p>' +
       section(DEAD.length + ' 处', '<table class="verify"><thead><tr><th>功能</th><th>源码</th><th>为什么玩不到</th><th>相关页</th></tr></thead><tbody>' + rows + '</tbody></table>') +
       section('怎么判断一条是不是「没接上」', '<ul class="plainlist">' +
         '<li>看入口：房间里有没有 <code>add_action</code>，或者 NPC 有没有被哪间房 clone。两样都没有，就是没人能触发。</li>' +
@@ -7283,6 +7378,40 @@ function changesPage() {
         '<li>「有同名替代」只说明东西还能拿到，不代表左边这份旧文件有入口；旧文件仍按零引用处理。</li>' +
         '<li>两份同名物品的数值可能不同；以详情页各自列出的价格、伤害和出处为准。</li>' +
         '</ul>');
+  }
+
+  function unconnectedPage() {
+    const E = D.roomEntry || {}, G = D.roomEntryGroups || [];
+    const noneRooms = Object.entries(E).filter(([, e]) => e.cat === 'none').sort((a, b) => a[0].localeCompare(b[0]));
+    const noneGroups = G.filter((g) => g.cat === 'none');
+    const deadSkills = (D.gap && D.gap.skills && D.gap.skills.dead) || [];
+    const deadNpcs = (D.gap && D.gap.npcs && D.gap.npcs.dead) || [];
+    const deadItems = (D.gap && D.gap.items && D.gap.items.dead) || [];
+    const nAlts = (D.deadNpc && D.deadNpc.alts) || {}, iAlts = (D.deadReview && D.deadReview.alts) || {};
+    const nNo = deadNpcs.filter((x) => !nAlts[x.f]).length, iNo = deadItems.filter((x) => !iAlts[x.f]).length;
+    const roomRows = noneRooms.map(([f, e]) => '<tr><td>' + roomLink(f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td><td>' + esc(e.label) + '</td><td>' + esc(e.short) + '</td></tr>').join('');
+    const skillRows = deadSkills.map((x) => '<tr><td>' + (D.skills[x.id] ? skLink(x.id) : esc(x.name || x.id)) + '<br><span class="muted"><code>' + esc(x.id) + '</code></span></td><td>' + esc((TYPE && TYPE[x.type]) || x.type || '') + '</td></tr>').join('');
+    const npcRows = deadNpcs.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
+      const alts = nAlts[x.f] || [];
+      return '<tr><td>' + (D.npcs[x.f] ? npcLink(x.f) : esc(x.name)) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => D.npcs[a] ? npcLink(a) : '<code>' + esc(a) + '</code>').join('、') : '<span class="muted">—</span>') + '</td></tr>';
+    }).join('');
+    const itemRows = deadItems.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
+      const alts = iAlts[x.f] || [];
+      return '<tr><td>' + (D.items[x.f] ? itemLink(x.f) : esc(x.name)) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => D.items[a] ? itemLink(a) : '<code>' + esc(a) + '</code>').join('、') : '<span class="muted">—</span>') + '</td></tr>';
+    }).join('');
+    return '<h2>未接通内容库</h2>' +
+      '<div class="muted">这里归档源码里存在、但本版没有找到正常玩家入口的内容，和已经接通可玩的资料分开列：无入口房间 ' + noneRooms.length + ' 间、零引用武功 ' + deadSkills.length + ' 门、零引用人物 ' + deadNpcs.length + ' 位（无同名替代 ' + nNo + '）、零引用物品 ' + deadItems.length + ' 件（无同名替代 ' + iNo + '）。零引用不等于绝对拿不到，动态拼接路径、任务临时创建或未公开入口仍可能存在，以源码和实测为准。</div>' +
+      section('汇总', '<table><tr><th>类别</th><th class="n">总数</th><th>说明</th><th>相关页</th></tr>' +
+        '<tr><td><b>无入口房间</b></td><td class="n">' + noneRooms.length + '</td><td>旧场景、入口被注释、占位文件或错误单双向出口</td><td><a href="guide/room-entry.html">入口核对</a> · <a href="#/check">地图纠错</a></td></tr>' +
+        '<tr><td><b>零引用武功</b></td><td class="n">' + deadSkills.length + '</td><td>全库没有教学、秘籍、NPC 会、任务赋值或创建引用</td><td><a href="#/skills?f=dead">列表</a></td></tr>' +
+        '<tr><td><b>零引用人物</b></td><td class="n">' + deadNpcs.length + '</td><td>无位置、无创建调用、无引用；其中 ' + nNo + ' 位没有同名替代</td><td><a href="#/oldnew">旧版对照</a> · <a href="#/npcs?f=dead">列表</a></td></tr>' +
+        '<tr><td><b>零引用物品</b></td><td class="n">' + deadItems.length + '</td><td>无来源、无创建调用、无引用；其中 ' + iNo + ' 件没有同名替代</td><td><a href="#/oldnew">旧版对照</a> · <a href="#/items?f=dead">列表</a></td></tr></table>' +
+        '<p class="muted">同名替代只说明同名现役版本还能拿到，不代表旧文件有入口。功能级死代码见<a href="#/dead">没接上的功能</a>；零引用文件与替代并列见<a href="#/oldnew">旧版对照</a>。</p>') +
+      section('零引用武功（' + deadSkills.length + ' 门）', '<div class="tw"><table class="cardtbl"><thead><tr><th>武功</th><th>类型</th></tr></thead><tbody>' + (skillRows || '<tr><td colspan="2" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
+      section('无入口房间（' + noneRooms.length + ' 间）', noneGroups.length ? '<p class="muted">分组：' + noneGroups.map((g) => esc(g.label) + ' ' + g.count).join('；') + '</p>' : '' +
+        '<div class="tw"><table class="cardtbl"><thead><tr><th>房间</th><th>分组</th><th>核对结论</th></tr></thead><tbody>' + (roomRows || '<tr><td colspan="3" class="muted">没有。</td></tr>') + '</tbody></table></div><p class="muted">每间的详细原因和源码依据见房间页「入口核对」，或<a href="#/check">地图纠错</a>。</p>') +
+      section('零引用人物（' + deadNpcs.length + ' 位）', '<div class="tw"><table class="cardtbl"><thead><tr><th>人物</th><th>文件</th><th>替代</th><th>同名现役版本</th></tr></thead><tbody>' + (npcRows || '<tr><td colspan="4" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
+      section('零引用物品（' + deadItems.length + ' 件）', '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>文件</th><th>替代</th><th>同名现役版本</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="4" class="muted">没有。</td></tr>') + '</tbody></table></div>');
   }
 
   function roadmapPage() {
@@ -13144,15 +13273,37 @@ function changesPage() {
       ? '<div class="chips"><a class="' + (!kf ? 'on' : '') + '" href="#/search/' + enc(q) + '">全部 ' + Object.values(counts).reduce((a, b) => a + b, 0) + '</a>' +
         kindKeys.map((k) => '<a class="' + (kf === k ? 'on' : '') + '" href="#/search/' + enc(q) + '?k=' + enc(k) + '">' + KIND[k] + ' ' + counts[k] + '</a>').join('') + '</div>'
       : '';
-    const nearHits = res.length || hits.length || helpHits.length || ph.length ? [] : nearNames(cq);
+    const guideHits = [];
+    if (D.guides && D.guides.length) {
+      const terms = t2s(cq).trim().toLowerCase().split(/\s+/).filter(Boolean);
+      for (const g of D.guides) {
+        let hitSec = null;
+        if (terms.length && terms.every((w) => (g.title + ' ' + g.desc).toLowerCase().includes(w))) hitSec = { sec: null };
+        if (!hitSec) for (const sec of (g.sections || [])) {
+          const hay = t2s((sec.title || '') + ' ' + (sec.text || '')).toLowerCase();
+          if (terms.length && terms.every((w) => hay.includes(w))) { hitSec = { sec }; break; }
+        }
+        if (hitSec) guideHits.push({ g, sec: hitSec.sec });
+      }
+    }
+    const guideBox = guideHits.length ? section('攻略文章里提到「' + esc(q) + '」（' + guideHits.length + ' 篇' + (guideHits.length > 8 ? '，只列前 8 篇' : '') + '）',
+      guideHits.slice(0, 8).map(({ g, sec }) => {
+        const txt = sec ? sec.text : g.desc;
+        const w = t2s(cq).trim().toLowerCase().split(/\s+/).filter(Boolean)[0] || '';
+        const at = t2s(txt).toLowerCase().indexOf(w);
+        const a = Math.max(0, at - 35), sn = (a ? '…' : '') + txt.slice(a, a + 100) + (a + 100 < txt.length ? '…' : '');
+        const href = 'guide/' + g.slug + '.html' + (sec && sec.id ? '#' + sec.id : '');
+        return '<div class="hit"><h4><a href="' + href + '">' + esc(g.title) + (sec && sec.title ? ' · ' + esc(sec.title) : '') + '</a> <span class="muted">攻略</span></h4><p>' + esc(sn) + '</p></div>';
+      }).join('')) : '';
+    const nearHits = res.length || hits.length || helpHits.length || guideHits.length || ph.length ? [] : nearNames(cq);
     const nearBox = nearHits.length ? section('你是不是想找',
       '<div class="cards2">' + nearHits.map((e) => '<a class="c2" href="#/' + e[0] + '/' + enc(e[1]) + '"><b>' + esc(e[2]) + '</b><span>' + esc(KIND[e[0]] || '') + ' · ' + esc(e[3] || '') + '</span></a>').join('') + '</div>' +
       '<p class="muted">差一个字或两个字打颠倒时，这里会猜你想找什么。</p>') : '';
     if (!res.length) {
-      const none = (hits.length || helpHits.length || promptAll.length || ph.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 <a href="#/help">help 里的原文</a>，或<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
-      return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + promptBox + nearBox + none + comp + recentBox + eg;
+      const none = (hits.length || helpHits.length || promptAll.length || ph.length || guideHits.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 <a href="#/help">help 里的原文</a>，或<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
+      return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + promptBox + guideBox + nearBox + none + comp + recentBox + eg;
     }
-    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + promptBox + comp + recentBox + eg;
+    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + promptBox + guideBox + comp + recentBox + eg;
   }
 
 
@@ -13203,7 +13354,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'graph', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao', 'faq', 'errors', 'quick', 'prompts' ];
+  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'graph', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'unconnected', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao', 'faq', 'errors', 'quick', 'prompts' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -13863,32 +14014,52 @@ function changesPage() {
     const R = D.rooms || {};
     const names = Object.entries(R).map(([f, r]) => [f, r.s || f]).sort((a, b) => a[1].localeCompare(b[1], 'zh'));
     const chooser = (id, val, label) => '<label>' + label + ' <input id="route-' + id + '" list="route-rooms" value="' + esc(val || '') + '" placeholder="输入房间名或路径"></label>';
-    const datalist = '<datalist id="route-rooms">' + names.slice(0, 1000).map(([f, n]) => '<option value="' + esc(f) + '">' + esc(n) + '</option>').join('') + '</datalist>';
+    const shown = names.slice(0, 1000);
+    const seenOpt = new Set(shown.map(([f]) => f));
+    for (const x of names) if (D.roomEntry && D.roomEntry[x[0]] && !seenOpt.has(x[0])) { shown.push(x); seenOpt.add(x[0]); }
+    const datalist = '<datalist id="route-rooms">' + shown.map(([f, n]) => '<option value="' + esc(f) + '">' + esc(n) + '</option>').join('') + '</datalist>';
     const resolve = (v) => { if (!v) return ''; if (R[v]) return v; const low = v.toLowerCase(); return names.find(([f, n]) => n.toLowerCase() === low || f.toLowerCase().includes(low))?.[0] || ''; };
     const a = resolve(from), b = resolve(to);
+    const renderPlan = (plan, title, fromFly) => {
+      const path = plan.path, edges = plan.edges;
+      const specialCount = edges.filter((e) => e.kind === 'special').length;
+      const cs = edges.map(routeCmdOf).filter(Boolean);
+      const full = (fromFly && plan.fly ? ['fly ' + plan.fly] : []).concat(cs);
+      const copy = full.join(';');
+      const specialList = edges.map((e, i) => e.kind === 'special' ? '<li>' + roomLink(path[i]) + ' → ' + routeStepHtml(e) + '</li>' : '').filter(Boolean).join('');
+      return '<h3>' + esc(title) + '</h3>' +
+        (specialCount ? '<div class="note">这条路线含 <b>' + specialCount + '</b> 个特殊步骤：复制和普通指令只包含普通出口及能直接敲的动作，标「特殊」的步骤要按提示和条件手动完成。' +
+          (specialList ? '<ul class="plainlist">' + specialList + '</ul>' : '') + '</div>' : '') +
+        (copy ? '<div class="routecmd"><code>' + esc(copy) + '</code><button class="mini" data-copy="' + esc(copy) + '">复制指令</button></div>' : '<div class="note">没有可直接复制的普通指令，按下面步骤手动走。</div>') +
+        routeMap(path) +
+        '<ol class="route">' + path.map((f, i) => '<li>' + roomLink(f) + (i ? ' ' + routeStepHtml(edges[i - 1]) : ' <span class="muted">起点</span>') + '</li>').join('') + '</ol>';
+    };
     let result = '';
     if (from && to) {
       if (!a || !b) result = '<div class="note">起点或终点没有匹配到房间。可以输入完整路径（例如 <code>/d/city/guangchang</code>），或者输入房间短名。</div>';
       else if (a === b) result = '<div class="note">起点和终点是同一个房间。</div>';
       else {
-        const q = [a], prev = new Map([[a, null]]), via = new Map();
-        for (let qi = 0; qi < q.length && !prev.has(b); qi++) {
-          const cur = q[qi];
-          for (const [dir, next] of Object.entries(R[cur]?.e || {})) if (R[next] && !prev.has(next)) { prev.set(next, cur); via.set(next, dir); q.push(next); }
-          for (const x of R[cur]?.x || []) if (R[x.t] && !prev.has(x.t)) { prev.set(x.t, cur); via.set(x.t, x.d || '特殊动作'); q.push(x.t); }
-          if (q.length > 12000) break;
-        }
-        if (!prev.has(b)) result = '<div class="note">这两个房间在当前地图数据里走不到。可能需要飞行、任务机关或特殊条件门；先分别打开两边的房间页看「怎么去」。</div>';
+        const normal = routeSearch(a, b, false);
+        if (normal) result = renderPlan(normal, '路线（' + normal.edges.length + ' 步）');
         else {
-          const path = [], cmds = []; for (let x = b; x; x = prev.get(x)) path.push(x); path.reverse();
-          for (let i = 1; i < path.length; i++) cmds.push(via.get(path[i]));
-          result = '<h3>路线（' + (path.length - 1) + ' 步）</h3><div class="routecmd"><code>' + esc(cmds.join(' ')) + '</code><button class="mini" data-copy="' + esc(cmds.join(' ')) + '">复制指令</button></div>' +
-            routeMap(path) +
-            '<ol class="route">' + path.map((f, i) => '<li>' + roomLink(f) + (i ? ' <code>' + esc(cmds[i - 1]) + '</code>' : ' <span class="muted">起点</span>') + '</li>').join('') + '</ol>';
+          const sp = routeSearch(a, b, true);
+          if (sp) result = renderPlan(sp, '路线（' + sp.edges.length + ' 步，含特殊入口）');
+          else {
+            const fp = routePlanFromFly(b);
+            if (fp) result = '<div class="note">从「' + esc(R[a].s || a) + '」没有可走的路线到「' + esc(R[b].s || b) + '」；下面是从飞行点出发的方案，可在游戏里先 <code>fly ' + esc(fp.fly) + '</code>。</div>' +
+              renderPlan(fp, '路线（先 fly ' + fp.fly + '，再 ' + fp.edges.length + ' 步）', true);
+            else {
+              const ent = D.roomEntry && D.roomEntry[b];
+              if (ent) result = '<div class="note"><b>' + esc(ent.label) + '</b> · ' + esc(ent.short) + '<div>' + ent.detail + '</div>' +
+                ((ent.files || []).length ? '<div class="muted">依据：' + ent.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</div>' : '') +
+                '<p class="muted">这间房没有从飞行点一路走进去的固定路线，按上面的入口方式进入。</p></div>';
+              else result = '<div class="note">这两个房间在当前地图数据里走不到。可能需要飞行、任务机关或特殊条件门；先分别打开两边的房间页看「怎么去」。</div>';
+            }
+          }
         }
       }
     }
-    return '<h2>路线规划</h2><div class="muted">输入两个房间，百科会在已知出口和机关连接里找最短路线。不会假装穿过条件门；找不到时说明要先飞或做任务。</div>' +
+    return '<h2>路线规划</h2><div class="muted">输入两个房间，百科会在普通出口、机关、条件门和已核对的特殊入口里找最短路线。普通路线直接给指令；特殊入口会标出条件和动作，不会把条件门假装成普通步行。</div>' +
       '<form id="route-form" class="routeform">' + chooser('from', from, '从') + chooser('to', to, '到') + '<button class="btn">规划</button></form>' + datalist + result;
   }
 
@@ -14172,6 +14343,7 @@ function changesPage() {
       ['changes', '版本变化', '这一版比上一版多了什么'],
       ['dead', '没接上的功能', '源码写了、游戏里进不去的东西'],
       ['oldnew', '旧版对照', '零引用旧文件与现役同名版本并列'],
+      ['unconnected', '未接通内容库', '无入口房间、零引用武功/人物/物品归档'],
       ['stats', '统计', '整站数据量与完整度'],
       ['power', '强弱', '武功的数值大小'],
       ['data', '开放数据', 'JSON 文件、字段约定和页面深链'],
@@ -14436,8 +14608,8 @@ function changesPage() {
 
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
-    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', graph: '师承图', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
+    story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, unconnected: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
+  const TABS = { prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', graph: '师承图', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', unconnected: '未接通内容库', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -14446,7 +14618,7 @@ function changesPage() {
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['beast', '魔幻兽'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
-    { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['stats', '统计']] },
+    { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['unconnected', '未接通内容库'], ['stats', '统计']] },
     { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['faq', '常见问题'], ['errors', '常见提示'], ['prompts', '提示原文'], ['quick', '常用命令卡'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['cheat', '金手指'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['data', '开放数据'], ['about', '关于']] },
   ];
   let TABS_CUR = '';
@@ -14455,7 +14627,7 @@ function changesPage() {
   let roomsLoading = null;
   function ensureRooms() {
     if (D.rooms && Object.keys(D.rooms).length) return Promise.resolve();
-    if (!roomsLoading) roomsLoading = fetch(enc(game) + '.rooms.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((rooms) => { D.rooms = rooms; IDX = null; RD = null; GR = null; GROUND = null; GOUT = null; buildIndex(); })
+    if (!roomsLoading) roomsLoading = fetch(enc(game) + '.rooms.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((rooms) => { D.rooms = rooms; IDX = null; RD = null; GR = null; GROUND = null; GOUT = null; RGRAPH = null; GOBOX.clear(); buildIndex(); })
       .catch((e) => { roomsLoading = null; throw e; });
     return roomsLoading;
   }
@@ -14850,6 +15022,7 @@ function changesPage() {
       case 'roadmap': html = roadmapPage(); break;
       case 'dead': html = deadPage(); break;
       case 'oldnew': html = oldNewPage(); break;
+      case 'unconnected': html = unconnectedPage(); break;
       case 'today': html = todayPage(); break;
       case 'cmp': html = skillComparePage(key, prm.get('type') || '', f); break;
       case 'changes': html = changesPage(); break;
@@ -15257,6 +15430,6 @@ function changesPage() {
     D = { title: idx.title, made: idx.made, counts: idx.counts, rooms: {} };
     syncMetaDescription();
     renderFoot();
-    return Promise.all([fetch(enc(game) + '.catalog.json').then((r) => r.json()), fetch(enc(game) + '.meta.json').then((r) => r.json())]).then(([catalog, meta]) => { Object.assign(D, catalog, meta); buildIndex(); return route(); });
+    return Promise.all([fetch(enc(game) + '.catalog.json').then((r) => r.json()), fetch(enc(game) + '.meta.json').then((r) => r.json())]).then(([catalog, meta]) => { Object.assign(D, catalog, meta); buildIndex(); route(); fetch(enc(game) + '.guides.json').then((r) => r.ok ? r.json() : []).then((g) => { if (Array.isArray(g)) D.guides = g; }).catch(() => {}); });
   }).catch((e) => { console.error('WIKI_LOAD', e.stack || e.message); main.innerHTML = '<p class="muted">载入失败（' + esc(e.message) + '）。离线时需要先在联网状态下打开过一次百科。</p>'; });
 })();

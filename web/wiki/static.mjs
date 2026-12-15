@@ -309,6 +309,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const sib = ((reg && reg.rooms) || []).filter((x) => x !== f && data.rooms[x]).slice(0, 36);
     const body = '<h1>' + esc(r.s) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['区域', regLabel ? '<a href="' + rel(p, regPage) + '">' + esc(regLabel) + '</a>' : ''], ['出口', String(exits.length)], ['禁止战斗', r.nf ? '是' : ''], ['户外', r.o ? '是' : ''], ['所在列表', '<a href="' + rel(p, listPath('rooms.html')) + '">全部区域</a>']]) +
+      (regLabel && regSlugs[rk] ? '<p class="muted">区域枢纽页：<a href="' + rel(p, 'region/' + rk + '.html') + '">' + esc(regLabel) + ' 区域导览</a></p>' : '') +
       (r.lg ? '<h2>描述</h2><p>' + esc(cut(r.lg, 800)) + '</p>' : '') +
       (exits.length ? '<h2>出口</h2>' + list(exits) : '') +
       (here.length ? '<h2>这里有什么</h2>' + list(here) : '') +
@@ -546,7 +547,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const p0 = listPath('rooms.html');
     const body = '<h1>全部区域</h1><p class="lead">地图数据里的 ' + regionKeys.length + ' 个区域、' + Object.keys(data.rooms).length + ' 处地点，点区域看名单。</p>' +
       table(['区域', '地点数', '名单'],
-        regionKeys.map((rk) => '<tr><td>' + esc(regionName(rk)) + '</td><td class="n">' + (((data.regions[rk] || {}).rooms) || []).length + '</td><td><a href="' + rel(p0, listPath('rooms-' + regSlugs[rk] + '.html')) + '">看这一带</a></td></tr>').join('')) +
+        regionKeys.map((rk) => '<tr><td>' + esc(regionName(rk)) + '</td><td class="n">' + (((data.regions[rk] || {}).rooms) || []).length + '</td><td><a href="' + rel(p0, listPath('rooms-' + regSlugs[rk] + '.html')) + '">看这一带</a> · <a href="' + rel(p0, 'region/' + rk + '.html') + '">区域导览</a></td></tr>').join('')) +
       '<p class="muted">交互版可以看<a href="' + rel(p0, '?g=' + gameId + '#/atlas') + '">全景图</a>、<a href="' + rel(p0, '?g=' + gameId + '#/cities') + '">城市一览</a>和<a href="' + rel(p0, '?g=' + gameId + '#/route') + '">路线规划</a>。</p>';
     writeList('rooms.html', {title: '全部区域', desc: '书剑江湖地点按区域分页查看。', crumbName: '全部区域', body});
     const regWithRooms = regionKeys.filter((rk) => (((data.regions[rk] || {}).rooms) || []).some((f) => data.rooms[f]));
@@ -563,7 +564,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
             return '<tr><td>' + link(p, 'room', f, r.s) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td>' +
               '<td class="n">' + Object.keys(r.e || {}).length + '</td><td>' + esc(cut(r.lg || '', 60)) + '</td></tr>';
           }).join('')) +
-        regPager + '<p><a href="' + rel(p, listPath('rooms.html')) + '">← 全部区域</a>' + (rk && reg.name ? ' · <a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">在交互全景图上看</a>' : '') + '</p>';
+        regPager + '<p><a href="' + rel(p, listPath('rooms.html')) + '">← 全部区域</a>' + (rk && reg.name ? ' · <a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">在交互全景图上看</a>' : '') + ' · <a href="' + rel(p, 'region/' + rk + '.html') + '">区域导览</a></p>';
       writeList('rooms-' + regSlugs[rk] + '.html', {
         title: regionName(rk) + ' · 地点', desc: regionName(rk) + ' 的 ' + rooms.length + ' 处地点名单。',
         body: body2, crumbsTail: [{name: '地点', to: listPath('rooms.html')}, {name: regionName(rk)}],
@@ -580,6 +581,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<a class="card" href="' + rel(p, listPath('index.html')) + '"><b>分类归档</b><span>武功 ' + Object.keys(data.skills).length + ' · 人物 ' + Object.keys(data.npcs).length + ' · 物品 ' + Object.keys(data.items).length + ' · 地点 ' + Object.keys(data.rooms).length + '</span></a>' +
       '<a class="card" href="' + rel(p, 'guide/index.html') + '"><b>攻略</b><span>按主题整理的新手指南、门派、武学、任务、物品和地图攻略</span></a>' +
       '<a class="card" href="' + rel(p, 'topic/index.html') + '"><b>专题</b><span>按玩法方向聚合的攻略、归档和帮助原文</span></a>' +
+      '<a class="card" href="' + rel(p, 'region/index.html') + '"><b>区域导览</b><span>按区域看怎么去、特殊入口、师父、商店和地点</span></a>' +
       '<a class="card" href="' + rel(p, 'help/index.html') + '"><b>帮助原文</b><span>游戏内 help 原文，共 ' + ((data.help || []).length) + ' 篇</span></a>' +
       '<a class="card" href="' + rel(p, 'search.html') + '"><b>搜索资料</b><span>按名字查全部静态条目</span></a>' +
       '<a class="card" href="' + rel(p, 'updates/index.html') + '"><b>更新日志</b><span>数据变化与百科更新记录（RSS）</span></a>' +
