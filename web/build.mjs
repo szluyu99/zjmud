@@ -12,6 +12,8 @@ import { genWiki } from './wiki/gen.mjs';
 import { buildAtlas, buildFamPins } from './wiki/atlas.mjs';
 import { writeStatic } from './wiki/static.mjs';
 import { writeRegionGuides } from './wiki/region-guides.mjs';
+import { writeFamilyGuides } from './wiki/family-guides.mjs';
+import { writeStoryBook } from './wiki/story-book.mjs';
 import { writeGuides } from './wiki/guides.mjs';
 import { writeUpdates } from './wiki/updates.mjs';
 import { writeHelpPages } from './wiki/help-pages.mjs';
@@ -312,11 +314,15 @@ for (const g of GAMES) {
       staticUrls.push(...helpStatic.urls);
       staticUrls.push(...writeStatic(data, g.id, out, { helpByEntity: helpStatic.helpByEntity, helpMap: helpStatic.map }));
       staticUrls.push(...writeRegionGuides(data, g.id, out).urls);
+      const famOut = writeFamilyGuides(data, g.id, out);
+      staticUrls.push(...famOut.urls);
+      const storyOut = writeStoryBook(data, g.id, out);
+      staticUrls.push(...storyOut.urls);
       const guideOut = writeGuides(data, g.id, out);
       fs.writeFileSync(path.join(wdir, g.id + '.guides.json'), JSON.stringify(guideOut.searchDocs || []));
       staticUrls.push(...guideOut.urls);
       staticUrls.push(...writeTopics(data, g.id, out, { guidesMeta: guideOut.meta }).urls);
-      staticUrls.push(...writeSearchPage(data, g.id, out, { guidesMeta: guideOut.meta, guideDocs: guideOut.searchDocs || [] }).urls);
+      staticUrls.push(...writeSearchPage(data, g.id, out, { guidesMeta: guideOut.meta, guideDocs: guideOut.searchDocs || [], extraDocs: [...(famOut.docs || []), ...(storyOut.docs || [])], extraIndex: [...(famOut.index || []), ...(storyOut.index || [])] }).urls);
       let previousUpdates = [];
       try { previousUpdates = JSON.parse(fs.readFileSync(path.join(wdir, 'updates.json'), 'utf8')); } catch {}
       if (!Array.isArray(previousUpdates) || !previousUpdates.length) {
@@ -508,7 +514,7 @@ const manifest = {};
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
     if (e.isDirectory()) walk(p, r);
-    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
   }
 })(out, '');
 fs.writeFileSync(path.join(out, 'sw.js'),

@@ -1144,4 +1144,5 @@ details.morelist[open] summary { margin-bottom: 3px; }
 .findbar .findinfo { margin-right: auto; color: var(--fg-soft, #bbb); }
 .findbar .findinfo b { color: var(--gold, #fc6); }
 mark.hitmark { background: #ffd75e; color: #2b2418; border-radius: 2px; padding: 0 1px; }
+mark.shmark { background: #ffd75e; color: #2b2418; border-radius: 2px; padding: 0 1px; }
 mark.hitmark.cur { background: #ff9f1a; outline: 2px solid #ff9f1a; outline-offset: 1px; }

@@ -68,32 +68,34 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
   push('游戏帮助原文', '帮助', 'help/index.html', hlist.length + ' 篇游戏内 help 原文');
   push('攻略与指南', '攻略', 'guide/index.html', '全部攻略索引');
   push('专题', '专题', 'topic/index.html', '按主题聚合的攻略与帮助');
+  for (const x of (opts.extraIndex || [])) {
+    if (x && x.n && x.p) idx.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), d: String(x.d || '').slice(0, 90) });
+  }
+  for (const x of (opts.extraDocs || [])) {
+    if (x && x.n && x.p && x.x) docs.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), x: String(x.x).slice(0, 4000) });
+  }
   fs.writeFileSync(path.join(out, 'wiki', 'search-index.json'), JSON.stringify(idx));
   fs.writeFileSync(path.join(out, 'wiki', 'search-content.json'), JSON.stringify(docs));
 
+  // 繁体输入按字转成简体再搜（只用于匹配，不改输入框原样）
+  let s2t = {};
+  try { s2t = JSON.parse(fs.readFileSync(new URL('./s2t.json', import.meta.url), 'utf8')); } catch {}
+  const T2S = {};
+  for (const [a, b] of Object.entries((s2t && s2t.map) || {})) {
+    if (a.length === 1 && b.length === 1 && a !== b && !T2S[b]) T2S[b] = a;
+  }
+  const T2S_JSON = JSON.stringify(T2S);
+
   const p = 'search.html';
-  const body = '<h1>搜索资料</h1><p class="lead">在静态资料站里按名字搜索：武功、人物、物品、地点、门派、绝招、帮助原文、攻略和专题。</p>' +
+  const script = fs.readFileSync(new URL('./search-static.js', import.meta.url), 'utf8').replace('__T2S__', T2S_JSON);
+  const body = '<h1>搜索资料</h1><p class="lead">在静态资料站里按名字和全文搜索：武功、人物、物品、地点、门派、绝招、帮助原文、攻略、专题、门派专题和任务剧情书。支持多词、繁简通搜、按类别筛选和命中高亮。</p>' +
     '<form class="searchform" id="sform" role="search"><input id="sq" type="search" placeholder="例如：华山剑法、屠龙刀、侠客岛、独孤九剑" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
+    '<div class="skinds" id="skinds" role="group" aria-label="按类别筛选"></div>' +
     '<p class="muted" id="scount" aria-live="polite">正在载入索引…</p>' +
     '<ul class="sresults" id="sres"></ul>' +
     '<p class="muted" id="smore"></p>' +
     '<noscript><p class="muted">这个搜索页需要浏览器启用脚本；没有脚本时可以看<a href="p/' + gameId + '/list/index.html">分类归档</a>或<a href="p/' + gameId + '/index.html">资料总目录</a>。</p></noscript>' +
-    '<script>(function(){' +
-    'var idx=[],docs=[],inp=document.getElementById("sq"),res=document.getElementById("sres"),cnt=document.getElementById("scount"),more=document.getElementById("smore"),form=document.getElementById("sform");' +
-    'function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c];});}' +
-    'function snip(s,w){s=String(s||"").replace(/\\s+/g," ").trim();var p=s.toLowerCase().indexOf(w);if(p<0)p=0;var a=Math.max(0,p-40),b=Math.min(s.length,p+110);return (a?"…":"")+s.slice(a,b)+(b<s.length?"…":"");}' +
-    'var q0="";try{q0=new URLSearchParams(location.search).get("q")||"";}catch(e){}if(q0)inp.value=q0;' +
-    'function run(){var q=inp.value.trim().toLowerCase();if(!idx.length)return;if(!q){res.innerHTML="";cnt.textContent="共 "+idx.length+" 条资料，输入名称开始搜索。";more.textContent="";return;}' +
-    'var terms=q.split(/\\s+/).filter(Boolean);function match(t){t=String(t).toLowerCase();for(var j=0;j<terms.length;j++)if(t.indexOf(terms[j])<0)return false;return true;}' +
-    'var hit=[],i,e,d;for(i=0;i<idx.length;i++){e=idx[i];if(match(e.n+" "+e.d+" "+e.k))hit.push(e);}' +
-    'for(i=0;i<docs.length;i++){d=docs[i];if(match(d.n+" "+d.x))hit.push(d);}' +
-    'var shown=hit.slice(0,80);res.innerHTML=shown.map(function(e){return "<li><a href=\\""+esc(e.p)+"\\">"+esc(e.n)+"</a><span class=\\"sp\\">"+esc(e.k)+"</span>"+(e.d?"<span class=\\"sd\\">"+esc(e.d)+"</span>":(e.x?"<span class=\\"sd\\">"+esc(snip(e.x,terms[0]))+"</span>":""))+"</li>";}).join("");' +
-    'cnt.textContent=q?("找到 "+hit.length+" 条（名称和全文），按关键词匹配"+(hit.length>shown.length?"（只显示前 80 条）":"")):"共 "+idx.length+" 条资料，输入名称开始搜索。";' +
-    'more.textContent=hit.length>shown.length?"还有 "+(hit.length-shown.length)+" 条，换个更精确的关键词试试。":"";}' +
-    'form.addEventListener("submit",function(e){e.preventDefault();run();try{var u=new URL(location.href);if(inp.value.trim())u.searchParams.set("q",inp.value.trim());else u.searchParams.delete("q");history.replaceState(null,"",u);}catch(e2){}});' +
-    'inp.addEventListener("input",run);' +
-    'Promise.all([fetch("search-index.json").then(function(r){return r.json();}),fetch("search-content.json").then(function(r){return r.ok?r.json():[];}).catch(function(){return [];})]).then(function(a){idx=a[0]||[];docs=a[1]||[];run();}).catch(function(){cnt.textContent="索引载入失败，请刷新重试。";});' +
-    '})();</script>';
+    '<script>' + script + '</script>';
   const desc = '书剑江湖百科静态资料站搜索：按名称和全文查武功、人物、物品、地点、门派、绝招、帮助原文、攻略与房间入口核对。';
   fs.writeFileSync(path.join(out, 'wiki', p), layout({
     path: p, gameId, title: '搜索资料', desc, made,

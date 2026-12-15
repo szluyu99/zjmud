@@ -702,6 +702,19 @@
   const rows = (items, more) => items.join('') + (more ? '<a class="more" href="' + more + '">更多…</a>' : '');
   const row = (href, title, right, sub) => '<a class="row" href="' + href + '">' + (right ? '<span class="r">' + esc(right) + '</span>' : '') +
     '<b>' + esc(title) + '</b>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</a>';
+  // 搜索命中高亮：把查询里的词在标题/摘要里标出来（转义后插入 <mark>，不改变文字内容）
+  const hlText = (text, words) => {
+    const raw = String(text == null ? '' : text);
+    const ws = (words || []).filter(Boolean);
+    if (!ws.length) return esc(raw);
+    const re = new RegExp('(' + ws.map((w) => String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+    const parts = raw.split(re);
+    let out = '';
+    for (let i = 0; i < parts.length; i++) out += i % 2 ? '<mark class="shmark">' + esc(parts[i]) + '</mark>' : esc(parts[i]);
+    return out;
+  };
+  const rowHl = (href, title, right, sub, words) => '<a class="row" href="' + href + '">' + (right ? '<span class="r">' + esc(right) + '</span>' : '') +
+    '<b>' + hlText(title, words) + '</b>' + (sub ? '<span class="s">' + hlText(sub, words) + '</span>' : '') + '</a>';
   const section = (t, body, id) => (body ? '<h3' + (id ? ' id="' + id + '"' : '') + '>' + esc(t) + '</h3>' + body : '');
   const kv = (pairs) => '<div class="kv">' + pairs.filter((p) => p[1] !== '' && p[1] != null && p[1] !== 0).map((p) => '<div>' + esc(p[0]) + '</div><div>' + p[1] + '</div>').join('') + '</div>';
   const GOBOX = new Map();
@@ -13265,12 +13278,13 @@ function changesPage() {
     const pageBox = ph.length ? section('讲这个的页面', '<div class="cards2">' + ph.map((r) => '<a class="c2" href="#/' + r[0] + '"><b>' + esc(r[1]) + '</b><span>' + esc(r[3] || '') + '</span></a>').join('') + '</div>') : '';
     const comp = '<div class="combo"><b>组合筛</b>：<a class="tag" href="#/combo">用下面的下拉框拼条件</a> <span class="muted">（也可以直接在搜索框里写，例如「门派 少林 伤害>=100 剑」）</span></div>';
     const kf = (prm && prm.get('k')) || '';
+    const hlWords = t2s(cq).trim().toLowerCase().split(/\s+/).filter(Boolean);
     const counts = {};
     for (const e of res) counts[e[0]] = (counts[e[0]] || 0) + 1;
     const kindKeys = Object.keys(counts).filter((k) => KIND[k]);
     if (kf) res = res.filter((e) => e[0] === kf);
-    const kindChips = res.length > 10 && kindKeys.length > 1
-      ? '<div class="chips"><a class="' + (!kf ? 'on' : '') + '" href="#/search/' + enc(q) + '">全部 ' + Object.values(counts).reduce((a, b) => a + b, 0) + '</a>' +
+    const kindChips = kindKeys.length > 1
+      ? '<div class="chips" aria-label="按类别筛选"><a class="' + (!kf ? 'on' : '') + '" href="#/search/' + enc(q) + '">全部 ' + Object.values(counts).reduce((a, b) => a + b, 0) + '</a>' +
         kindKeys.map((k) => '<a class="' + (kf === k ? 'on' : '') + '" href="#/search/' + enc(q) + '?k=' + enc(k) + '">' + KIND[k] + ' ' + counts[k] + '</a>').join('') + '</div>'
       : '';
     const guideHits = [];
@@ -13293,7 +13307,7 @@ function changesPage() {
         const at = t2s(txt).toLowerCase().indexOf(w);
         const a = Math.max(0, at - 35), sn = (a ? '…' : '') + txt.slice(a, a + 100) + (a + 100 < txt.length ? '…' : '');
         const href = 'guide/' + g.slug + '.html' + (sec && sec.id ? '#' + sec.id : '');
-        return '<div class="hit"><h4><a href="' + href + '">' + esc(g.title) + (sec && sec.title ? ' · ' + esc(sec.title) : '') + '</a> <span class="muted">攻略</span></h4><p>' + esc(sn) + '</p></div>';
+        return '<div class="hit"><h4><a href="' + href + '">' + hlText(g.title, hlWords) + (sec && sec.title ? ' · ' + hlText(sec.title, hlWords) : '') + '</a> <span class="muted">攻略</span></h4><p>' + hlText(sn, hlWords) + '</p></div>';
       }).join('')) : '';
     const nearHits = res.length || hits.length || helpHits.length || guideHits.length || ph.length ? [] : nearNames(cq);
     const nearBox = nearHits.length ? section('你是不是想找',
@@ -13303,7 +13317,7 @@ function changesPage() {
       const none = (hits.length || helpHits.length || promptAll.length || ph.length || guideHits.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 <a href="#/help">help 里的原文</a>，或<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
       return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + promptBox + guideBox + nearBox + none + comp + recentBox + eg;
     }
-    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => row('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3])) + hitBox + helpBox + promptBox + guideBox + comp + recentBox + eg;
+    return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => rowHl('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3], hlWords)) + hitBox + helpBox + promptBox + guideBox + comp + recentBox + eg;
   }
 
 

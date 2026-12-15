@@ -3,11 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SITE, esc, cut, absUrl, KIND, layout } from './static-shell.mjs';
 import { buildMaps } from './static.mjs';
+import { buildAtlas } from './atlas.mjs';
 
 const CAT_OF_ENTRY = (cat) => cat === 'clue' ? 'room-entry-clue' : (cat === 'event' || cat === 'instance') ? 'room-entry-event' : cat === 'none' ? 'room-entry-none' : 'room-entry-move';
 
 export function writeRegionGuides(data, gameId, out) {
   const { maps, regSlugs, regionKeys } = buildMaps(data);
+  const atlas = buildAtlas(data);
   const made = data.made || '';
   const dir = path.join(out, 'wiki', 'region');
   fs.mkdirSync(dir, { recursive: true });
@@ -96,10 +98,34 @@ export function writeRegionGuides(data, gameId, out) {
     if (rk === 'death' || specials.some(([, e]) => e.cat === 'system')) related.push(['死亡、通缉与惩罚', 'guide/death.html']);
     if (rk === 'pk' || specials.some(([, e]) => e.group === 'pk')) related.push(['PK 与竞技', 'guide/pvp.html']);
     if (rk === 'xiakedao') related.push(['侠客岛与太玄功', 'guide/xiakedao.html']);
+    const ar = (atlas.regions || {})[rk];
+    const mapCells = ar && ar.m ? String(ar.m).split(';').map((t) => { const z = t.split('|'); const xy = (z[1] || '').split(',').map(Number); return { f: z[0], x: xy[0], y: xy[1] }; })
+      .filter((c) => data.rooms[c.f] && Number.isFinite(c.x) && Number.isFinite(c.y)) : [];
+    let mapHtml;
+    if (mapCells.length) {
+      const cell = 18, pad = 2;
+      const mw = Math.max(...mapCells.map((c) => c.x)) + 1, mh = Math.max(...mapCells.map((c) => c.y)) + 1;
+      const flySet = new Set(fly.map((x) => x.room));
+      const entMap = data.roomEntry || {};
+      const cellsSvg = mapCells.map((c) => {
+        const title = ((data.rooms[c.f] || {}).s || c.f) + (entMap[c.f] ? ' · 特殊入口' : '') + (flySet.has(c.f) ? ' · 飞行点' : '');
+        const rect = '<rect x="' + (c.x * cell + 1) + '" y="' + (c.y * cell + 1) + '" width="' + (cell - 2) + '" height="' + (cell - 2) + '" rx="3"/>';
+        const cls = [entMap[c.f] ? 'sp' : '', flySet.has(c.f) ? 'fly' : ''].filter(Boolean).join(' ');
+        const href = maps.room[c.f] ? rel(p, 'p/' + gameId + '/room/' + maps.room[c.f] + '.html') : '';
+        const inner = '<title>' + esc(title) + '</title>' + rect;
+        return href ? '<a href="' + href + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</a>' : '<g' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</g>';
+      }).join('');
+      mapHtml = '<svg class="regmap" width="' + (mw * cell * 2) + '" height="' + (mh * cell * 2) + '" viewBox="0 0 ' + (mw * cell + pad) + ' ' + (mh * cell + pad) + '" role="img" aria-label="' + esc(name) + '区域地图，共 ' + mapCells.length + ' 间房" xmlns="http://www.w3.org/2000/svg">' + cellsSvg + '</svg>' +
+        '<p class="muted reglegend">每格一间房，点格子打开地点页；金牛色边框是需特殊入口的房间，蓝色边框是飞行落脚点。共 ' + mapCells.length + ' 间，布局保留 ' + (ar.k != null ? ar.k + '%' : '—') + ' 的相邻通路。也可以在' +
+        '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">交互版看全景图</a>。</p>';
+    } else {
+      mapHtml = '<p class="muted">这个区域没有离线地图布局，可在<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">交互版看全景图</a>，或看下面的地点名单。</p>';
+    }
     const body = '<h1>' + esc(name) + ' · 区域导览</h1><p class="lead">' + esc(desc) + '</p>' +
       '<div class="tw"><table class="kv"><tr><th>地点</th><td>' + rooms.length + ' 处</td></tr><tr><th>飞行落脚点</th><td>' + (fly.length ? fly.map((x) => '<code>' + esc(x.key) + '</code>').join('、') : '无') + '</td></tr>' +
       '<tr><th>可拜师父</th><td>' + teachers.length + ' 位</td></tr><tr><th>商店</th><td>' + shops.length + ' 位商人</td></tr><tr><th>特殊入口</th><td>' + specials.length + ' 间</td></tr>' +
       '<tr><th>完整地点名单</th><td><a href="' + rel(p, archive) + '">看本区域全部 ' + rooms.length + ' 处地点</a></td></tr></table></div>' +
+      '<h2>区域地图</h2>' + mapHtml +
       '<h2>怎么去</h2>' + flyHtml + inHtml +
       '<h2>特殊入口房间</h2>' + specHtml +
       '<h2>师父与商店</h2>' + '<h3>可拜师的师父（' + teachers.length + '）</h3>' + teachHtml + '<h3>商店（' + shops.length + '）</h3>' + shopHtml +

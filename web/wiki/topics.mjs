@@ -23,7 +23,7 @@ const TOPICS = [
     slug: 'menpai', title: '门派与师承', desc: '门派一览、拜师收徒条件、师门任务、师承关系和门派竞技。',
     intro: '选哪个门派、谁肯收徒、拜师之后怎么跟师父做任务拿经验，这一组按门派串起来。',
     guides: ['fams-learn', 'quest', 'pvp', 'titles'],
-    archives: [['p/zjmud/list/fams.html', '门派一览'], ['p/zjmud/list/npcs.html', '人物（按门派）']],
+    archives: [['p/zjmud/list/fams.html', '门派一览'], ['fam/index.html', '门派专题'], ['p/zjmud/list/npcs.html', '人物（按门派）']],
     help: ['feature/feature2', 'menpai/huashan', 'menpai/wudang', 'menpai/shaolin', 'menpai/gaibang', 'menpai/gumu', 'menpai/emei', 'menpai/taohua', 'menpai/quanzhen', 'menpai/xingxiu', 'menpai/xiaoyao', 'menpai/murong', 'menpai/ouyang', 'menpai/duan', 'menpai/lingjiu', 'menpai/shenlong', 'menpai/xuedao', 'menpai/xueshan', 'menpai/mizong', 'menpai/hu', 'menpai/wuguan'],
   },
   {
@@ -44,7 +44,7 @@ const TOPICS = [
     slug: 'renwu', title: '任务与奇遇', desc: '任务、师门任务、副本、屠龙刀与倚天剑、奇遇传说和每日时间表。',
     intro: '哪些事按时间发生、哪些要组队、哪些每天只能做几次：任务、副本、整点事件和奇遇。',
     guides: ['quest', 'fuben', 'tulong', 'myth', 'clean-1800', 'pvp'],
-    archives: [['p/zjmud/list/npcs.html', '全部人物'], ['p/zjmud/list/rooms.html', '全部地点']],
+    archives: [['p/zjmud/list/npcs.html', '全部人物'], ['p/zjmud/list/rooms.html', '全部地点'], ['story/index.html', '任务与剧情书']],
     help: ['freequest', 'newbie/newbie4', 'faq', 'cmdsystem'],
   },
 ];
