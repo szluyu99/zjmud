@@ -13074,13 +13074,13 @@ function changesPage() {
     const allHits = textHits(cq, 100000).filter((h) => h.k !== 'help');
     const hits = allHits.slice(0, 60);
     const hitBox = allHits.length ? section('原文里提到「' + esc(q) + '」（' + allHits.length + ' 处' + (allHits.length > hits.length ? '，只列前 ' + hits.length + ' 处' : '') + '）',
-      hits.map((h) => '<div class="hit"><h4><a href="#/' + h.k + '/' + enc(h.f) + '">' + esc(h.t) + '</a>' +
+      hits.map((h) => '<div class="hit"><h4><a href="#/' + h.k + '/' + enc(h.f) + '?h=' + enc(cq) + '">' + esc(h.t) + '</a>' +
         ' <span class="muted">' + KN[h.k] + (h.k === 'room' ? ' · ' + nearText(near(h.f)) : '') + '</span></h4>' +
         '<p>' + h.sn + '</p></div>').join('')) : '';
     // 帮助原文单独列：房间、人物、物品的命中多起来时，help 里的解释容易被挤掉
     const helpHits = textHits(cq, 100000, 'help');
     const helpBox = helpHits.length ? section('帮助原文里提到「' + esc(q) + '」（' + helpHits.length + ' 篇' + (helpHits.length > 8 ? '，只列前 8 篇' : '') + '）',
-      helpHits.slice(0, 8).map((h) => '<div class="hit"><h4><a href="#/help/' + enc(h.f) + '">' + esc(h.t) + '</a>' +
+      helpHits.slice(0, 8).map((h) => '<div class="hit"><h4><a href="#/help/' + enc(h.f) + '?h=' + enc(cq) + '">' + esc(h.t) + '</a>' +
         ' <span class="muted">帮助 · help/' + esc(h.f) + '</span></h4><p>' + h.sn + '</p></div>').join('')) : '';
     // 源码提示原文也进搜索结果；点进去落到提示索引里筛好的那一句。
     const pw = t2s(cq).trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -13094,10 +13094,10 @@ function changesPage() {
         const g = x.g || '';
         const cut = g.indexOf('|');
         const ctx = g ? (cut < 0 ? g : g.slice(0, cut)) + (cut < 0 ? '' : ' · if ' + g.slice(cut + 1)) : '';
-        return '<div class="hit"><h4><a href="#/prompts?q=' + enc(x.t) + '">' + esc(x.t) + '</a>' +
+        return '<div class="hit"><h4><a href="#/prompts?q=' + enc(x.t) + '&h=' + enc(cq) + '">' + esc(x.t) + '</a>' +
           '<span class="muted"> ' + esc((x.f || [])[0] || '') + '</span></h4>' + (ctx ? '<p class="muted">' + esc(ctx) + '</p>' : '') + '</div>';
       }).join('') +
-      (promptAll.length > promptHits.length ? '<p class="muted"><a href="#/prompts?q=' + enc(cq) + '">在提示原文索引里看全部</a></p>' : '')) : '';
+      (promptAll.length > promptHits.length ? '<p class="muted"><a href="#/prompts?q=' + enc(cq) + '&h=' + enc(cq) + '">在提示原文索引里看全部</a></p>' : '')) : '';
     const recent = recentList().filter((x) => x !== q).slice(0, 6);
     const recentBox = recent.length ? '<div class="recent"><span class="muted">最近搜过</span> ' +
       recent.map((x) => '<a class="tag" href="#/search/' + enc(x) + '">' + esc(x) + '</a>').join(' ') + '</div>' : '';
@@ -14293,7 +14293,8 @@ function changesPage() {
     }
     const inText = helpSkills(e.x || '');
     const dcmd = (D.cmd || []).find((c) => c.id === e.k);
-    return '<h2>' + esc(e.t) + '</h2><div class="muted">help/' + esc(e.k) + '　游戏里输入「help ' + esc(e.k) + '」也是这篇</div>' + helpNotice(e) + jump +
+    return '<h2>' + esc(e.t) + '</h2><div class="muted">help/' + esc(e.k) + '　游戏里输入「help ' + esc(e.k) + '」也是这篇</div>' + helpNotice(e) +
+      '<form class="helpfind" id="help-find-form" role="search"><input id="help-find" type="search" placeholder="在本文里查找…" aria-label="在本文里查找" autocomplete="off" enterkeyhint="search"><button class="mini" type="submit" id="help-find-btn">查找</button></form>' + jump +
       (dcmd ? '<p class="muted">这同时是一条玩家命令：<a class="btn" href="#/cmd/' + enc(dcmd.id) + '">看用法和完整说明 →</a></p>' : '') +
       (inText.length ? '<div class="muted">这篇里提到的武功：' + inText.slice(0, 40).map(([nm, id]) => '<a class="tag" href="#/skill/' + enc(id) + '">' + esc(nm) + '</a>').join(' ') + (inText.length > 40 ? ' 等 ' + inText.length + ' 门' : '') + '</div>' : '') +
       '<pre class="helptext">' + esc(e.x) + '</pre>' +
@@ -14453,6 +14454,81 @@ function changesPage() {
     addEventListener('scroll', tocSpy, { passive: true });
     tocSpy();
   }
+  // 搜索命中跳转 / 页内查找：把正文里命中的文字包成 <mark>，并放一条上/下一处的小条。
+  let FIND_MARKS = [];
+  function clearFindMarks() {
+    for (const m of FIND_MARKS) {
+      const p = m.parentNode;
+      if (!p) continue;
+      p.replaceChild(document.createTextNode(m.textContent), m);
+      p.normalize();
+    }
+    FIND_MARKS = [];
+    const bar = document.getElementById('findbar');
+    if (bar) bar.remove();
+  }
+  function applyFindInPage(term) {
+    clearFindMarks();
+    const q = t2s(String(term == null ? '' : term)).trim();
+    if (!q) return;
+    const lower = q.toLowerCase();
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        const v = n.nodeValue || '';
+        if (v.length < q.length) return NodeFilter.FILTER_REJECT;
+        const el = n.parentElement;
+        if (!el || el.closest('script,style,textarea,input,select,button,mark,.findbar,.skip,.seal-src')) return NodeFilter.FILTER_REJECT;
+        return t2s(v).toLowerCase().indexOf(lower) >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const marks = [];
+    for (const n of nodes) {
+      const txt = n.nodeValue, low = t2s(txt).toLowerCase();
+      let at = 0, i;
+      const frag = document.createDocumentFragment();
+      while ((i = low.indexOf(lower, at)) >= 0) {
+        if (i > at) frag.appendChild(document.createTextNode(txt.slice(at, i)));
+        const m = document.createElement('mark');
+        m.className = 'hitmark';
+        m.textContent = txt.slice(i, i + q.length);
+        frag.appendChild(m);
+        marks.push(m);
+        at = i + q.length;
+      }
+      if (at < txt.length) frag.appendChild(document.createTextNode(txt.slice(at)));
+      if (marks.length || at > 0) n.parentNode.replaceChild(frag, n);
+    }
+    if (!marks.length) return;
+    FIND_MARKS = marks;
+    let cur = 0;
+    const bar = document.createElement('div');
+    bar.id = 'findbar';
+    bar.className = 'findbar';
+    bar.setAttribute('role', 'search');
+    bar.innerHTML = '<span class="findinfo">文中命中 <b>' + marks.length + '</b> 处「' + esc(String(term).trim()) + '」</span>' +
+      '<button type="button" class="mini" data-find="prev" aria-label="上一处">↑ 上一处</button>' +
+      '<button type="button" class="mini" data-find="next" aria-label="下一处">↓ 下一处</button>' +
+      '<button type="button" class="mini" data-find="close" aria-label="清除高亮">×</button>';
+    const host = main.querySelector('.colmain') || main;
+    host.insertBefore(bar, host.firstChild);
+    const go = (n, smooth) => {
+      if (marks[cur]) marks[cur].classList.remove('cur');
+      cur = (n % marks.length + marks.length) % marks.length;
+      marks[cur].classList.add('cur');
+      marks[cur].scrollIntoView({block: 'center', behavior: smooth ? 'smooth' : 'instant'});
+    };
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-find]');
+      if (!b) return;
+      const act = b.dataset.find;
+      if (act === 'close') { clearFindMarks(); return; }
+      go(cur + (act === 'next' ? 1 : -1), true);
+    });
+    go(0, false);
+  }
+
   function renderContent(html, kind) {
     // 页面目录：把正文里的 <h3> 收成右上角的一条索引（PC 常驻、窄屏当卡片放在正文上方）
     let content = html, side = null, hasToc = false;
@@ -14805,6 +14881,13 @@ function changesPage() {
     if (kind === 'faq') bindFilter('faq-q', 'faq-body', 'faq-count');
     if (kind === 'errors') bindFilter('errors-q', 'errors-body', 'errors-count');
     if (kind === 'prompts') bindPrompts(prm.get('q') || '');
+    if (kind === 'help' && key) {
+      const hff = document.getElementById('help-find-form'), hfi = document.getElementById('help-find');
+      if (hff && hfi) {
+        const runFind = () => applyFindInPage(hfi.value || '');
+        hff.addEventListener('submit', (e) => { e.preventDefault(); runFind(); });
+      }
+    }
     if (kind === 'gossip') bindFilter('gossip-q', 'gossip-body', 'gossip-count');
     if (kind === 'looks') bindFilter('looks-q', 'looks-body', 'looks-count');
     if (kind === 'medicine') bindFilter('med-q', 'med-body', 'med-count');
@@ -14818,6 +14901,9 @@ function changesPage() {
     if (kind === 'internal') bindFilter('internal-q', 'internal-body', 'internal-count');
     if (kind === 'effects') bindFilter('pfx-q', 'pfx-body', 'pfx-count');
     if (!page && !keep) window.scrollTo(0, 0);
+    const hq = prm.get('h') || '';
+    if (kind === 'help' && key && hq) { const hfi = document.getElementById('help-find'); if (hfi) hfi.value = hq; }
+    if (hq) applyFindInPage(hq);
     document.title = (D.title || '') + ' 百科';
   }
 
