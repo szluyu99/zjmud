@@ -15,7 +15,7 @@ const TOPICS = [
   {
     slug: 'wuxue', title: '武学与绝招', desc: '武功、绝招、秘籍、读书、修炼和打斗规则：怎么学、怎么练、怎么打。',
     intro: '武功怎么激发、绝招条件怎么读、书怎么读、打坐为什么上限不涨，都在这里。',
-    guides: ['pfms', 'lonely-sword', 'books', 'train', 'fight', 'gear'],
+    guides: ['pfms', 'lonely-sword', 'books', 'train', 'fight', 'gear', 'skill-acquire'],
     archives: [['p/zjmud/list/skills.html', '全部武功'], ['p/zjmud/list/pfms.html', '全部绝招'], ['p/zjmud/list/items.html', '全部物品']],
     help: ['newbie/newbie4', 'newbie/special', 'force', 'cmdskill', 'feature/feature'],
   },

@@ -422,7 +422,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
       },
     },
   ];
-  guides.push(...makeMoreGuides({ data, code, table, ul, callout, skillName, npcName, itemName, roomName, regionOf }));
+  guides.push(...makeMoreGuides({ data, code, table, ul, callout, esc, skillName, npcName, itemName, roomName, regionOf }));
 
   const urls = [];
   const list = [];

@@ -877,13 +877,13 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     });
     check('wiki: same-named NPC copies are told apart by their location',
       /李四摧 庭院/.test(xuanyuanText) && /钱二败 汇英酒楼二楼/.test(xuanyuanText) && xuanyuanLinks === 16, {links: xuanyuanLinks});
-    check('wiki: every NPC setting the skill is listed, not the first four', xuanyuanLinks === 16 && /仅有 NPC 使用记录/.test(xuanyuanText) && /本版没有玩家入口/.test(xuanyuanText), {links: xuanyuanLinks});
+    check('wiki: every NPC setting the skill is listed, not the first four', xuanyuanLinks === 16 && /获取方式（逐条核对：无玩家入口）/.test(xuanyuanText) && /16 个明教\/万安寺元兵持有/.test(xuanyuanText), {links: xuanyuanLinks});
     for (const [id, name, re] of [
       ['yijin-duangu', '易筋锻骨', /research yijin-duangu from 九阴真经/],
       ['fly', '御剑术', /learn 云游仙人 fly/],
       ['huanyin-zhi', '幻阴指', /story\/huanyin/],
       ['feed-power', '养猪大法', /拱猪房/],
-      ['sword-cognize', '剑道修养', /derive <点数> 剑道修养/],
+      ['sword-cognize', '剑道修养', /derive <点数> sword-cognize/],
       ['shedao-neigong', '蛇岛内功', /神龙心法的配套/],
       ['xinfa', '基本心法', /激发槽位/],
       ['magic', '基本法术', /系统 NPC 技能/],
@@ -900,10 +900,10 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
       await page.goto(base + 'wiki/?g=zjmud#/skills' + (p ? '?p=' + p : ''));
       await page.waitForFunction(() => /筛出 \d+ 门/.test(document.querySelector('main')?.innerText || ''), null, {timeout: 12000});
       skillListText += await page.locator('main').innerText();
-      if (/拱猪房可获得/.test(skillListText) && /derive 参悟/.test(skillListText) && /内功激发槽位/.test(skillListText)) break;
+      if (/赌场拱猪房/.test(skillListText) && /derive 推演/.test(skillListText) && /激发槽位/.test(skillListText)) break;
     }
     check('wiki: the skill list labels the remaining special paths instead of a generic clue',
-      /拱猪房可获得/.test(skillListText) && /derive 参悟/.test(skillListText) && /内功激发槽位/.test(skillListText), skillListText.slice(0, 260));
+      /赌场拱猪房/.test(skillListText) && /derive 推演/.test(skillListText) && /激发槽位/.test(skillListText), skillListText.slice(0, 260));
     await page.goto(base + 'wiki/?g=zjmud#/forge');
     await page.waitForFunction(() => /铸造/.test(document.querySelector('main h2')?.textContent || ''), null, {timeout: 12000});
     const forgeText = await page.locator('main').innerText();
@@ -1233,7 +1233,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     await page.waitForFunction(() => /筛出 \d+ 门/.test(document.querySelector('main')?.innerText || ''), null, {timeout: 15000});
     const noteachList = await page.locator('main').innerText();
     check('wiki: the no-teaching skill list marks the rare 师门 transfer source',
-      /百花错拳/.test(noteachList) && /师门极小概率传功/.test(noteachList), noteachList.slice(0, 220));
+      /百花错拳/.test(noteachList) && /仅师门任务 0\.01% 随机传功/.test(noteachList), noteachList.slice(0, 220));
     await page.goto(base + 'wiki/?g=zjmud#/item/' + encodeURIComponent('/clone/vip/baoshi/cagate'));
     await page.waitForFunction(() => /玛瑙残片/.test(document.querySelector('main h2')?.textContent || ''), null, {timeout: 15000});
     const cagateText = await page.locator('main').innerText();
@@ -1539,7 +1539,9 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
       await page.goto(base + 'wiki/?g=zjmud#/skill/' + encodeURIComponent(fixture[0]));
       await page.waitForFunction((name) => document.querySelector('main h2')?.textContent === name, fixture[1].name, {timeout: 12000});
       const text = await page.locator('main').innerText();
-      check('wiki: ' + kind + ' skill evidence does not become a guaranteed learning claim', text.includes(label) && !/只有 NPC 身上有，源码里没有给玩家的地方|读\/吃下某样东西就会|练那门功夫就有/.test(text));
+      const acq = (meta.skillAcquire || {})[fixture[0]];
+      check('wiki: ' + kind + ' skill evidence does not become a guaranteed learning claim',
+        acq ? text.includes('获取方式（逐条核对') : text.includes(label) && !/只有 NPC 身上有，源码里没有给玩家的地方|读\/吃下某样东西就会|练那门功夫就有/.test(text));
     }
     // 对比索引里的分组名也要是玩家能看懂的激发位，不出现源码里的 move。
     await page.goto(base + 'wiki/?g=zjmud#/cmp');
@@ -1624,13 +1626,13 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
       await page.waitForFunction(() => document.querySelector('main h2')?.textContent === '恒山剑法', null, {timeout: 12000});
       const htxt = await page.locator('main').innerText();
       check('wiki: an NPC-only skill page explains why the sect has no player entry instead of a generic clue',
-        /本版没有玩家入口/.test(htxt) && /恒山派/.test(htxt) && /没有可收徒的 NPC/.test(htxt), htxt.slice(0, 320));
+        /获取方式（逐条核对：无玩家入口）/.test(htxt) && /恒山派/.test(htxt) && /没有任何 <code>attempt_apprentice<\/code>\/<code>recruit<\/code> 收徒入口/.test(await page.locator('main').innerHTML()), htxt.slice(0, 320));
     }
     await page.goto(base + 'wiki/?g=zjmud#/skills?f=npc');
     await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '只有 NPC 会', null, {timeout: 12000});
     const npcSkillTxt = await page.locator('main').innerText();
     check('wiki: the NPC-only skill filter separates the closed set from the wider no-teaching list',
-      npcSkillTxt.includes('筛出 ' + npcOnlyClosed.length + ' 门') && /没有能真正收徒的 NPC/.test(npcSkillTxt) && /无静态玩家入口/.test(npcSkillTxt), npcSkillTxt.slice(0, 320));
+      npcSkillTxt.includes('筛出 ' + npcOnlyClosed.length + ' 门') && /没有能真正收徒的 NPC/.test(npcSkillTxt) && /无入口：|无玩家入口/.test(npcSkillTxt), npcSkillTxt.slice(0, 320));
     // 没有固定位置的 NPC：随机刷新、明确创建、只被提到要分开写。
     const npcCases = [
       ['/d/guiyun/npc/duantiande', '段天德', /随机刷出其中之一/, '随机刷新'],
@@ -1698,13 +1700,13 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     check('wiki: the gap page lists the traced items by reference kind and closes the NPC-only skill set',
       /只反查到系统／管理员引用/.test(gapPageTxt) && (!tracedItems.length || gapPageTxt.includes(traceExpected)) && /没有玩家入门/.test(gapPageTxt), gapPageTxt.slice(0, 400));
     check('wiki: the skill gap page moves verified special paths out of the unknown bucket',
-      /已有核对说明/.test(gapPageTxt) && /已核对：拱猪房可获得/.test(gapPageTxt) && /0 门暂未识别明确线索/.test(gapPageTxt), gapPageTxt.slice(0, 500));
+      /已有核对说明/.test(gapPageTxt) && /已核对：赌场拱猪房/.test(gapPageTxt) && /0 门暂未识别明确线索/.test(gapPageTxt), gapPageTxt.slice(0, 500));
     check('wiki: the gap page breaks dead templates down by folder and type',
       /按目录分：/.test(gapPageTxt) && /按类型分：/.test(gapPageTxt), gapPageTxt.slice(0, 400));
     check('wiki: the no-ask gap lists the dynamic responders',
       /店小二/.test(gapPageTxt) && /风清扬/.test(gapPageTxt) && /accept_ask/.test(gapPageTxt), gapPageTxt.slice(0, 400));
     check('wiki: the one non-closed NPC-only skill gets a boundary note',
-      /两仪剑法的持有者/.test(gapPageTxt) && /不能给出确定结论/.test(gapPageTxt), gapPageTxt.slice(0, 400));
+      /两仪剑法的持有者/.test(gapPageTxt) && /同门判断/.test(gapPageTxt), gapPageTxt.slice(0, 400));
     // 9 件只剩系统引用的物品：逐件写清为什么玩家拿不到。
     for (const [f, name, re] of [
       ['/clone/user/chatter', '聊天者', /远程聊天用户/],
@@ -1720,8 +1722,8 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     await page.goto(base + 'wiki/?g=zjmud#/skill/liangyi-jian');
     await page.waitForFunction(() => document.querySelector('main h2')?.textContent?.startsWith('两仪剑法'), null, {timeout: 12000});
     const liangyiTxt = await page.locator('main').innerText();
-    check('wiki: the 两仪剑法 page says the same-family route is unverified',
-      /同门能否直接向他请教/.test(liangyiTxt) && /不能给出确定结论/.test(liangyiTxt), liangyiTxt.slice(0, 320));
+    check('wiki: the 两仪剑法 page records the verified same-family route',
+      /同门派且玩家辈分不高于他/.test(liangyiTxt) && /song qingshu/.test(liangyiTxt) && /第 4 代/.test(liangyiTxt), liangyiTxt.slice(0, 320));
     check('wiki: source evidence pages fit phones and have no page errors', errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth-document.documentElement.clientWidth <= 1), errors);
   } finally { await ctx.close(); }
 }

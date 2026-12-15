@@ -189,10 +189,15 @@ export function writeStatic(data, gameId, out, opts = {}) {
       if (fn && maps.fam[fn]) famSet.set(fn, (famSet.get(fn) || 0) + 1);
     }
     const famLinks = [...famSet.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([fn, c]) => link(p, 'fam', fn, fn) + '<span class="muted"> ' + c + ' 人</span>');
+    const acq = data.skillAcquire && data.skillAcquire[id];
+    const ACQ_LABEL = { obtainable: '可获取', quest: '仅师门随机传功', none: '无玩家入口' };
+    const acqHtml = acq ? '<h2>获取方式（逐条核对：' + esc(ACQ_LABEL[acq.cat] || acq.cat) + '）</h2><div class="note">' + acq.detail +
+      ((acq.files && acq.files.length) ? '<p class="muted">依据：' + acq.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</p>' : '') +
+      '</div><p class="muted">完整说明见' + guideLink(p, 'skill-acquire', '62 门武功获取方式核对') + '。</p>' : '';
     const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['类型', esc(s.type === 'knowledge' ? '知识' : '武学')], ['可激发为', enable.map(esc).join('、')],
         ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['会教的人', (s.teach || []).length + ' 位'],
-        ['所在列表', '<a href="' + rel(p, listPath('skills.html')) + '">全部武功</a>']]) +
+        ['所在列表', '<a href="' + rel(p, listPath('skills.html')) + '">全部武功</a>']]) + acqHtml +
       (famLinks.length ? '<h2>哪些门派的人会教</h2><p class="linklist">' + famLinks.join(' ') + '</p>' : '') +
       (teach.length ? '<h2>谁会教</h2>' + list(teach) : '') +
       (learn.length ? '<h2>不收徒也能请教</h2>' + list(learn) : '') +

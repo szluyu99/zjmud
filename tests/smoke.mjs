@@ -50,6 +50,7 @@ import { wikiStaticChecks } from './wiki-static.mjs';
 import { wikiSearchHitChecks } from './wiki-search-hit.mjs';
 import { wikiContentSiteChecks } from './wiki-content-site.mjs';
 import { wikiSiteExpansionChecks } from './wiki-site-expansion.mjs';
+import { wikiSkillAcquireChecks } from './wiki-skill-acquire.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -200,6 +201,7 @@ if (GAMES.includes('zjmud')) {
   await wikiSearchHitChecks(browser, BASE, check);
   await wikiContentSiteChecks(browser, BASE, check);
   await wikiSiteExpansionChecks(browser, BASE, check);
+  await wikiSkillAcquireChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------
@@ -1817,7 +1819,7 @@ async function zjmudExtras(page, ctx) {
     check('zjmud: 时间账在手机上按活动堆成卡片', tcM.row === 'block' && tcM.scroll === 0 && tcM.labels >= 12, JSON.stringify(tcM));
     const gpTxt = await open('/gap');
     check('zjmud: 缺口页给未识别武功逐门静态结论',
-      /未识别武功的逐门结论/.test(gpTxt) && /62/.test(gpTxt) && /静态结论/.test(gpTxt) && /仅 NPC 使用/.test(gpTxt) && /没有静态获取入口/.test(gpTxt) && /所在门派可拜师/.test(gpTxt),
+      /未识别武功的逐门结论/.test(gpTxt) && /62/.test(gpTxt) && /静态结论/.test(gpTxt) && /逐条核对/.test(gpTxt) && /可获取/.test(gpTxt) && /无玩家入口/.test(gpTxt) && /师门任务约 0\.01%/.test(gpTxt),
       gpTxt.slice(0, 120));
     check('zjmud: 缺口页复核零引用物品的同名可获取版本',
       /死物复核：同名物品另有来源/.test(gpTxt) && /176/.test(gpTxt) && /同名可获取版本/.test(gpTxt) && /全库没有被创建或引用/.test(gpTxt),

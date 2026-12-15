@@ -985,7 +985,7 @@
     return '<div class="phead"><h2>武功</h2><div class="muted">武功、知识、基本功夫都在这里；能当兵器技能用的会标出来。</div></div>' +
       chips(types, f, '#/skills', sort) + sortLinks('#/skills', f, [['count', '师父数'], ['teach', '最高等级'], ['pfm', '绝招数']], sort) + pline('筛出 <b>' + es.length + '</b> 门（有师父教 <b>' + teachN + '</b> · 不拜师可请教 <b>' + learnN + '</b> · 有绝招 <b>' + pfmN + '</b>），' + (SORT_NAME[sort] || '按名字排') + '。') + skillNote +
       (!f ? '<p class="muted">游戏里还有一条查询指令：<code>checkskill &lt;技能 id 或中文名&gt;</code>，会列技能类型、是否快速攻击、主技能、附加描述、演练所需的其他技能，以及该技能目录下的绝招／内功功能。不是巫师时，只有自己已经会的技能才会列出后半段。</p>' : '') + listPage(es, listBase('#/skills', f, sort), page, ([k, s]) =>
-      row('#/skill/' + enc(k), s.name, s.dead ? '残留模板' : s.teach.length ? s.teach.length + ' 位师父' : s.questBonus ? '师门极小概率传功' : npcClosed.has(k) ? '只有 NPC 会 · 无静态玩家入口' : (s.learn || []).length ? '不拜师可请教 ' + s.learn.length + ' 位' : SPECIAL_SKILL_ROW[k] ? SPECIAL_SKILL_ROW[k] : s.orig ? (SK_WHY[s.orig.why] || [''])[0] : '', (TYPE[s.type] || s.type) + (s.enable.length ? ' · 可当 ' + s.enable.map(skName).join('、') : '') + (sort === 'pfm' ? ' · 绝招 ' + (s.pfm || []).length : '') + (sort === 'teach' && s.teach.length ? ' · 最高 ' + maxTeach(s) + ' 级' : '') + (nameN[s.name] > 1 ? ' · ' + k : '')));
+      row('#/skill/' + enc(k), s.name, s.dead ? '残留模板' : s.teach.length ? s.teach.length + ' 位师父' : (D.skillAcquire && D.skillAcquire[k]) ? D.skillAcquire[k].short : s.questBonus ? '师门极小概率传功' : npcClosed.has(k) ? '只有 NPC 会 · 无静态玩家入口' : (s.learn || []).length ? '不拜师可请教 ' + s.learn.length + ' 位' : SPECIAL_SKILL_ROW[k] ? SPECIAL_SKILL_ROW[k] : s.orig ? (SK_WHY[s.orig.why] || [''])[0] : '', (TYPE[s.type] || s.type) + (s.enable.length ? ' · 可当 ' + s.enable.map(skName).join('、') : '') + (sort === 'pfm' ? ' · 绝招 ' + (s.pfm || []).length : '') + (sort === 'teach' && s.teach.length ? ' · 最高 ' + maxTeach(s) + ' 级' : '') + (nameN[s.name] > 1 ? ' · ' + k : '')));
   }
   function skill(id) {
     const s = D.skills[id];
@@ -1062,7 +1062,7 @@
       (s.teach.length || (s.learn || []).length ? '<p class="muted"><a href="#/learnskill/' + enc(id) + '">我想学这门：谁教、差什么条件 →</a></p>' : '') +
       (s.teach.length || s.books.length ? '' : section('怎么学到', ((s.learn || []).length ? '<div class="note">这门没有常规拜师或秘籍记录，但有 ' + s.learn.length + ' 位不收徒的师父肯用 <code>learn</code> 请教（见上表）。</div>' : '') +
         ((s.kt || []).length ? '<div class="note">这门要完成特定任务后才会教：先做上表师父的任务／剧情，再用 <code>learn</code> 请教（源码用 <code>can_learn</code> 放行）。</div>' : '') +
-        (s.questBonus ? '<div class="note">师门任务极小概率传功：按时完成师门任务时约有 0.01% 会把一门尚未学会的武功直接赋到 50 级，池子里共 ' + ((D.quests && D.quests.skillRewards || []).length) + ' 门；这不是稳定学习途径。</div>' : '') + skillOrigHtml(id, s) + specialSkillSource(id) + npcOnlyNote(s))) +
+        ((s.questBonus && !(D.skillAcquire && D.skillAcquire[id])) ? '<div class="note">师门任务极小概率传功：按时完成师门任务时约有 0.01% 会把一门尚未学会的武功直接赋到 50 级，池子里共 ' + ((D.quests && D.quests.skillRewards || []).length) + ' 门；这不是稳定学习途径。</div>' : '') + skillOrigHtml(id, s) + (D.skillAcquire && D.skillAcquire[id] ? acquireNote(id) : specialSkillSource(id) + npcOnlyNote(s)))) +
       '<p class="muted">会这门功夫的人物共 ' + s.know + ' 个。</p>';
   }
 
@@ -4183,7 +4183,15 @@
   };
   // 少数没有教学/秘籍、但源码里确实有玩家入口的技能：把研究命令、门槛和封顶写清楚。
   // 只写逐条核对过的文件，不把推测写成获取方式。
+  const ACQ_LABEL = { obtainable: '可获取', quest: '仅师门随机传功', none: '无玩家入口' };
+  const acquireNote = (id) => {
+    const a = D.skillAcquire && D.skillAcquire[id];
+    if (!a) return '';
+    return '<div class="note"><b>获取方式（逐条核对：' + esc(ACQ_LABEL[a.cat] || a.cat || '') + '）</b>：' + a.detail +
+      ((a.files && a.files.length) ? '<br><span class="muted">依据：' + a.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</span>' : '') + '</div>';
+  };
   const specialSkillSource = (id) => {
+    if (D.skillAcquire && D.skillAcquire[id]) return acquireNote(id);
     if (id === 'yijin-duangu') return '<div class="note"><b>怎么学（源码核对）</b>：带着' + itemLink('/d/tulong/obj/zhenjing') + '（或它的另一个副本），用 <code>research yijin-duangu from 九阴真经</code> 研读。要求实战经验 50 万、基本内功 100 级、悟性 26、识字；无性角色 50 级封顶，心狠手辣 169、阴险狡诈 139、狡黠多变 199 封顶。</div>';
     if (id === 'shexing-lifan') return '<div class="note"><b>怎么学（源码核对）</b>：带着' + itemLink('/d/tulong/obj/zhenjing') + '（或它的另一个副本），用 <code>research huanyinbu from 九阴真经</code> 研读（技能 id 是 <code>shexing-lifan</code>，命令里写 <code>huanyinbu</code>）。要求实战经验 50 万；上限 199 级。</div>';
     if (id === 'craft-cognize') return '<div class="note"><b>怎么学（源码核对）</b>：读' + itemLink('/d/tulong/obj/yishu') + '（武穆遗书）可以提升兵法修养；要求识字 200 级，上限 199 级。每次研读消耗精和气。</div>';
@@ -4207,7 +4215,8 @@
     const src = (D.skillsSrc && D.skillsSrc[id]) || [];
     if (!o) return '<div class="note">尚未解析到师父或秘籍记录。' + (src.length ? '<br>以下文件中有相关技能引用，是否作用于玩家还需核对：' + src.map((x) => origRef(x)).join('、') : '其他获取方式仍待核对。') + '</div>';
     const [, txt] = SK_WHY[o.why] || ['', ''];
-    let body = '<div class="note"><b>' + esc((SK_WHY[o.why] || [''])[0]) + '</b>：' + esc(txt) + '</div>';
+    const acq = D.skillAcquire && D.skillAcquire[id];
+    let body = acq ? '' : '<div class="note"><b>' + esc((SK_WHY[o.why] || [''])[0]) + '</b>：' + esc(txt) + '</div>';
     if (o.from && o.from.length) body += '<table class="orig">' + o.from.map((x) => '<tr><td>' + origRef(x.r) + (x.t ? ' <span class="muted">「' + esc(x.t) + '」</span>' : '') + '</td></tr>').join('') + '</table>';
     if (o.main && D.skills[o.main]) body += '<p>属于主武功「' + skLink(o.main) + '」的招式：主武功的招式表里包含这一招，学会主武功后不必再单独学（learn.c 会拦下单独请教）。</p>';
     if (o.par && o.par.length) body += '<p>相关武功引用：' + o.par.map((x) => skLink(x)).join('、') + '</p>';
@@ -10888,8 +10897,8 @@ function changesPage() {
     const itemRows = (I.list || []).slice(0, CAP).map((x) => '<tr><td><a href="#/item/' + enc(x.f) + '">' + esc(x.name) + '</a></td><td><code>' + esc(x.f) + '</code></td><td class="muted">别处提到过，但没识别出生成入口</td></tr>').join('');
     const deadRows = (I.dead || []).slice(0, CAP).map((x) => '<tr><td><a href="#/item/' + enc(x.f) + '">' + esc(x.name) + '</a></td><td><code>' + esc(x.f) + '</code></td><td class="muted">全库零引用</td></tr>').join('');
     const skillGroup = (x) => {
-      // 已单独写过获取方式／边界说明的武功，不该再留在「未识别」里。
-      if (SPECIAL_SKILL_ROW[x.id]) return 'explained';
+      // 已单独核对并补全获取方式的武功，不再留在「未识别」里。
+      if ((D.skillAcquire && D.skillAcquire[x.id]) || SPECIAL_SKILL_ROW[x.id]) return 'explained';
       const why = (D.skills[x.id] || {}).orig?.why;
       return ['story', 'item', 'gift'].includes(why) ? 'source' : ['part', 'base'].includes(why) ? 'reference' : why === 'npc' ? 'npc' : 'unknown';
     };
@@ -10902,6 +10911,8 @@ function changesPage() {
       '<a class="' + (current === k ? 'on' : '') + '"' + (current === k ? ' aria-current="true"' : '') + ' href="#/gap' + (k ? '?f=' + enc(k) : '') + '">' + esc(label) + '</a>').join('') + '</div>';
     const skillEvidence = (x) => {
       const o = (D.skills[x.id] || {}).orig || {}, group = skillGroup(x);
+      const acq = D.skillAcquire && D.skillAcquire[x.id];
+      if (acq) return '已核对：' + esc(acq.short) + '（<a href="#/skill/' + enc(x.id) + '">看武功页</a>）';
       if (SPECIAL_SKILL_ROW[x.id]) return '已核对：' + esc(SPECIAL_SKILL_ROW[x.id]) + '（<a href="#/skill/' + enc(x.id) + '">看武功页</a>）';
       if ((D.skills[x.id] || {}).questBonus) return '师门任务极小概率直接传功（约 0.01%，赋到 50 级）';
       if (group === 'source') {
@@ -11014,7 +11025,7 @@ function changesPage() {
         return closed.length ? '<p><b>' + closed.length + ' 门已核对为「只有 NPC 会、没有玩家入门」</b>：这些技能只在 NPC 的 <code>set_skill</code> 里出现；有门派的持有者所属门派在本版源码里没有能真正收徒的 NPC（没有 <code>attempt_apprentice</code>，或只写拒绝），无门派的持有者也没有 <code>recognize_apprentice</code> 放行或秘籍、任务后教学记录。玩家没有拜入或请教入口。<a href="#/skills?f=npc">单独看这 ' + closed.length + ' 门</a>。这是静态核对，动态创建和未公开入口仍需实测。</p>' +
           '<p class="muted">判定按「这个文件是不是 NPC」而不是只看路径：红花会、元兵等 NPC 不在 <code>npc/</code> 目录下，之前会被当成「其他文件里的赠功线索」；现在统一按 NPC 处理，不再算作玩家学习线索。</p>' : '';
       })() +
-      (D.skills['liangyi-jian'] ? '<p>两仪剑法的持有者' + npcLink('/d/emei/npc/xiaosong') + '属武当派，武当在本版有收徒入口，所以没有算进上面 42 门；但源码没有 NPC 教学、<code>recognize_apprentice</code> 放行或秘籍记录。同门能不能直接向他请教，取决于 <code>cmds/skill/learn.c</code> 的同门判断，静态资料不能给出确定结论。</p>' : '') +
+      (D.skills['liangyi-jian'] ? '<p>两仪剑法的持有者' + npcLink('/d/emei/npc/xiaosong') + '属武当派；他不是收徒师父，但按 <code>cmds/skill/learn.c</code> 的同门判断，辈分不高于他的武当派弟子（第 2/3 代）可直接向他 <code>learn</code> 请教，第 4 代弟子不行。详见武功页。</p>' : '') +
       (questSkillN ? '<p>其中 ' + questSkillN + ' 门有师门任务约 0.01% 的随机传功记录（直接赋到 50 级），这不是常规学习途径。</p>' : '') +
       '<p><b>如何读线索</b>：赋值代码仍需核对调用对象、触发条件和可达入口，不能直接当成玩家获取途径；其他武功文件提到它，也不等于它就是可学习的子招。NPC 会这门功夫，不等于玩家能向该 NPC 学，也不能反过来断言它必定是 NPC 专用。</p><p class="muted">完整列表：<a href="#/skills?f=noteach">没人教没秘籍（' + (S.list || []).length + ' 门）</a>。</p>' + filters +
       '<table id="gap-skills" class="verify"><thead><tr><th scope="col">武功</th><th scope="col">id</th><th scope="col">类型</th><th scope="col">当前线索</th></tr></thead><tbody>' + skillRows + '</tbody></table>' + more(visibleSkills.length, '#/skills?f=noteach', '在武功列表里看全部'));
@@ -11087,22 +11098,28 @@ function changesPage() {
       const fams = new Set();
       for (const f of users) { const n = D.npcs[f]; if (n && n.fam && n.fam.n) fams.add(n.fam.n); }
       const joinable = [...fams].filter((fam) => (D.fams[fam] || []).some((id) => D.npcs[id] && D.npcs[id].teach));
+      const acq = D.skillAcquire && D.skillAcquire[x.id];
       let verdict, cls;
-      if ((sk.teach || []).length || (sk.learn || []).length || (sk.books || []).length || (sk.kt || []).length) { verdict = '有静态学习途径（见武功页）'; cls = 'ok'; }
+      if (acq) { verdict = acq.short; cls = acq.cat === 'obtainable' ? 'ok' : acq.cat === 'quest' ? '' : 'no'; }
+      else if ((sk.teach || []).length || (sk.learn || []).length || (sk.books || []).length || (sk.kt || []).length) { verdict = '有静态学习途径（见武功页）'; cls = 'ok'; }
       else if (users.length && fams.size && joinable.length) { verdict = '仅 NPC 使用；所在门派可拜师，可向同门请教核对'; cls = ''; }
       else if (users.length && fams.size) { verdict = '仅 NPC 使用；所在门派本版没有收徒入口'; cls = 'no'; }
       else if (users.length) { verdict = '仅 NPC 使用；没有门派归属'; cls = ''; }
       else if (sk.questBonus) { verdict = '师门任务极小概率传功'; cls = ''; }
       else { verdict = '没有静态获取入口（可能残留或动态生成）'; cls = 'no'; }
-      return { x, sk, users, fams: [...fams], joinable, verdict, cls };
+      return { x, sk, users, fams: [...fams], joinable, verdict, cls, acq };
     });
-    const vc = (pred) => unresolved.filter(pred).length;
-    const unRead = unresolved.filter((u) => u.cls === 'no').length;
-    const unJoin = unresolved.filter((u) => /可拜师/.test(u.verdict)).length;
-    const unPfm = unresolved.filter((u) => /仅 NPC 使用；没有门派/.test(u.verdict)).length;
+    const unAcq = unresolved.filter((u) => u.acq);
+    const unAcqOb = unAcq.filter((u) => u.acq.cat === 'obtainable').length;
+    const unAcqQuest = unAcq.filter((u) => u.acq.cat === 'quest').length;
+    const unAcqNone = unAcq.filter((u) => u.acq.cat === 'none').length;
+    const unRead = unresolved.filter((u) => !u.acq && u.cls === 'no').length;
+    const unJoin = unresolved.filter((u) => !u.acq && /可拜师/.test(u.verdict)).length;
+    const unPfm = unresolved.filter((u) => !u.acq && /仅 NPC 使用；没有门派/.test(u.verdict)).length;
     h += section('未识别武功的逐门结论（' + unresolved.length + '）',
-      '<p><b>怎么判定的</b>：这些武功已经在前面被标为「未解析到教学、请教或秘籍」。这里再看谁会这门功夫、他们属于哪个门派、那个门派有没有能收外人的师父，给出一个静态结论。' +
-      '<b>' + unJoin + '</b> 门只剩「同门可拜师」这条间接路，<b>' + unPfm + '</b> 门只有无门派的 NPC 会，<b>' + unRead + '</b> 门完全找不到静态入口。</p>' +
+      '<p><b>怎么判定的</b>：这些武功已经在前面被标为「未解析到教学、请教或秘籍」。' +
+      (unAcq.length ? '它们已经逐条核对源码并补全获取方式：<b>' + unAcqOb + '</b> 门可获取，<b>' + unAcqQuest + '</b> 门只靠师门任务约 0.01% 随机传功，<b>' + unAcqNone + '</b> 门无玩家入口；点武功名看完整依据。' : '这里再看谁会这门功夫、他们属于哪个门派、那个门派有没有能收外人的师父，给出一个静态结论。' +
+        '<b>' + unJoin + '</b> 门只剩「同门可拜师」这条间接路，<b>' + unPfm + '</b> 门只有无门派的 NPC 会，<b>' + unRead + '</b> 门完全找不到静态入口。') + '</p>' +
       '<p class="muted">结论只基于静态文件：动态拼接、运行时赋值、任务临时传授都可能漏掉。标「没有静态获取入口」不等于玩家绝对学不到。</p>' +
       (unresolved.length ? '<div class="tw"><table class="verify"><thead><tr><th>武功</th><th>类型</th><th>谁会</th><th>门派</th><th>静态结论</th></tr></thead><tbody>' +
         unresolved.slice(0, 80).map((u) => '<tr><td><a href="#/skill/' + enc(u.x.id) + '">' + esc(u.x.name) + '</a><br><code>' + esc(u.x.id) + '</code></td>' +

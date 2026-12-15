@@ -1,6 +1,7 @@
 // 第二批攻略专题：任务、副本、整点事件、生活技能、装备、打斗、称号、竞技、死亡、成长、修炼、命令、名词、坐骑、铸造宝石。
+import { SKILL_ACQUIRE, ACQUIRE_CAT } from './skill-acquire.mjs';
 export function makeMoreGuides(ctx) {
-  const { data, code, table, ul, callout, skillName, npcName, itemName, roomName, regionOf } = ctx;
+  const { data, code, table, ul, callout, skillName, npcName, itemName, roomName, regionOf, esc } = ctx;
   const n = (x) => Number(x || 0).toLocaleString('en-US');
   const num = (x) => Number(x || 0).toLocaleString('en-US');
   const itemKind = (i) => i.book ? '秘籍' : (i.wp || i.dmg) ? '武器' : (i.ap || i.arm != null) ? '防具' : i.food ? '食物' : i.material ? '材料' : '其他';
@@ -590,6 +591,35 @@ export function makeMoreGuides(ctx) {
             ])],
           ],
           related: [['装备与兵器适配', 'gear'], ['赚钱', 'money'], ['生活技能', 'life'], ['全部物品', 'list:items.html']],
+        };
+      },
+    },
+    {
+      slug: 'skill-acquire', title: '62 门没有师父和秘籍的武功：获取方式逐条核对',
+      desc: '对书剑江湖里没有常规教学和秘籍的 62 门武功逐条核对源码：哪些有剧情、物品、事件或同门请教途径，哪些只有师门随机传功，哪些没有玩家入口。',
+      build(C) {
+        const order = ['obtainable', 'quest', 'none'];
+        const entries = Object.entries(SKILL_ACQUIRE);
+        const cnt = Object.fromEntries(order.map((k) => [k, entries.filter(([, a]) => a.cat === k).length]));
+        const byCat = (k) => entries.filter(([, a]) => a.cat === k).sort((a, b) => a[1].short.localeCompare(b[1].short, 'zh') || a[0].localeCompare(b[0]));
+        const rowsOf = (k) => byCat(k).map(([id, a]) =>
+          '<tr><td>' + C.aSkill(id) + '<br><span class="muted"><code>' + esc(id) + '</code></span></td>' +
+          '<td>' + esc(a.short) + '</td>' +
+          '<td>' + a.detail + '<br><span class="muted">依据：' + (a.files || []).map((f) => '<code>' + esc(f) + '</code>').join('、') + '</span></td></tr>').join('');
+        const tbl = (k) => table(['武功', '核对结论', '方式与源码依据'], rowsOf(k));
+        return {
+          intro: '这 62 门武功在源码里既没有会教的师父、也没有秘籍或任务后教学记录。逐门核对后的结论是：<b>' + cnt.obtainable + '</b> 门有明确的玩家获取途径，<b>' + cnt.quest + '</b> 门只靠师门任务约 0.01% 的随机传功，<b>' + cnt.none + '</b> 门在源码里没有玩家可用入口。下面按类别列出每一门的方式和依据。只统计正常玩法里的源码入口，不含单机版资源菜单（金手指）。',
+          sections: [
+            ['汇总', table(['类别', '门数', '说明'], [
+              '<tr><td><b>可获取</b></td><td class="n">' + cnt.obtainable + '</td><td>通过奇遇剧情、九阴真经／武穆遗书／六脉神剑谱研读、北京客店事件请教、少林小院鲁班、武当同门请教、拱猪房、推演等方式获得；点武功名看逐条条件。</td></tr>',
+              '<tr><td><b>仅师门随机传功</b></td><td class="n">' + cnt.quest + '</td><td><code>adm/daemons/questd.c</code> 的随机传功池：完成师门任务约 0.01% 把未学会的武功直接赋到 50 级，不能指定，不是稳定途径。</td></tr>',
+              '<tr><td><b>无玩家入口</b></td><td class="n">' + cnt.none + '</td><td>只有 NPC 持有（且持有门派本版无收徒入口／持有者不放行请教／未放置在房间）、内部类型、未接通槽位或暂未发现任何赋值/追求入口。</td></tr>',
+            ].join('')) + '<p class="muted">核对只基于当前版本的源码静态检查；动态创建、运行时赋值或尚未启用的分支仍可能存在，不能据此断言游戏里绝对不存在。</p>'],
+            ['一、可获取（' + cnt.obtainable + ' 门）', tbl('obtainable')],
+            ['二、仅师门任务随机传功（' + cnt.quest + ' 门）', tbl('quest')],
+            ['三、无玩家入口（' + cnt.none + ' 门）', tbl('none')],
+          ],
+          related: [['侠客岛与太玄功', 'xiakedao'], ['秘籍与读书', 'books'], ['屠龙刀与倚天剑', 'tulong'], ['全部武功', 'list:skills.html']],
         };
       },
     },
