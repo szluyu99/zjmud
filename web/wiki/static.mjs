@@ -653,6 +653,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       card('training/index.html', '武学修炼全书', '按门派分阶段看师父、武功等级、秘籍补级与绝招解锁') +
       card('help/index.html', '帮助原文', '游戏内 help 原文，共 ' + ((data.help || []).length) + ' 篇') +
       card('search.html', '搜索资料', '按名字、全文、类别搜索全部静态条目') +
+      card('feedback.html', '反馈与纠错', '提交资料错误、死链、缺漏或功能建议到 GitHub Issue') +
       card('updates/index.html', '更新日志', '数据变化与百科更新记录（RSS）') +
       '</div>' +
       '<h2>分类归档</h2><div class="cards">' +
@@ -671,7 +672,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<h2>交互式百科</h2><div class="cards">' +
       card('?g=' + gameId, '交互式百科', '地图、全局搜索、路线规划、师承图、离线和角色对照') +
       '</div>' +
-      '<h2>关于这些页面</h2><p class="muted">资料构建于 ' + madeTimeHtml(made) + '。静态页只读；筛选、搜索、地图和源码出处见交互版。</p>';
+      '<h2>关于这些页面</h2><p class="muted">资料构建于 ' + madeTimeHtml(made) + '。静态页只读；筛选、搜索、地图和源码出处见交互版。发现问题请<a href="' + rel(p, 'feedback.html') + '">反馈</a>。</p>';
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
       path: p, gameId, title: '资料总目录', desc: '书剑江湖百科静态资料总目录：分类归档、攻略、专题书、区域地图、物品来源、对话全集、副本图解、更新日志和全部实体页面入口。', made,
       crumbs: [{name: '书剑江湖百科', to: ''}, {name: '资料总目录'}],

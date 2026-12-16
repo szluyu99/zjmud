@@ -13100,6 +13100,7 @@ function changesPage() {
     ['check', '地图纠错', '地图纠错 对不上 错误', '百科和游戏对不上的地方'],
     ['stats', '统计', '统计 数据量 完整度 覆盖', '整站数据量与完整度'],
     ['about', '关于', '关于 数据来源 怎么做', '这个百科是什么、数据怎么来的'],
+    ['feedback', '反馈与纠错', '反馈 纠错 报错 issue github 建议 死链', '提交资料错误、死链、缺漏或功能建议'],
     ['data', '开放数据', '开放数据 json schema 字段 深链 api 接口 导出 给别人用', 'JSON 文件、字段约定和页面深链'],
     ['events', '限时', '限时 活动 节日 时间', '按钟点、星期、节日触发的事'],
     ['tulong', '屠龙与倚天', '屠龙刀 倚天剑 王盘山 万安寺 东海之滨 黑木崖 20:30 21:30 张翠山 赵敏 阿大', '两场整点事件的开门、路线、四关与奖励'],
@@ -14361,7 +14362,8 @@ function changesPage() {
       ['stats', '统计', '整站数据量与完整度'],
       ['power', '强弱', '武功的数值大小'],
       ['data', '开放数据', 'JSON 文件、字段约定和页面深链'],
-      ['about', '关于', '这个百科是什么、数据怎么来的']
+      ['about', '关于', '这个百科是什么、数据怎么来的'],
+      ['feedback', '反馈与纠错', '提交资料错误、死链、缺漏或功能建议到 GitHub Issue']
     ]]
   ];
 
@@ -14413,6 +14415,74 @@ function changesPage() {
       '<p class="muted">schema 版本 v' + esc(String(S.version)) + ' · 更新于 ' + esc(S.updated) + ' · 机器可读说明：<a href="schema.json" download><code>schema.json</code></a></p>';
   }
 
+  // ---------- 反馈与纠错：纯静态页，表单内容拼成 GitHub Issue 预填链接 ----------
+  const GH_REPO = 'https://github.com/szluyu99/zjmud';
+  const GH_NEW_ISSUE = GH_REPO + '/issues/new';
+  const FB_LABEL = { bug: '资料错误 / 死链', data: '内容缺失 / 需要补充', ui: '页面显示或体验问题', feature: '功能建议' };
+  const FB_GLABEL = { bug: 'bug', data: 'bug', ui: 'bug', feature: 'enhancement' };
+  let LAST_ROUTE = '';
+  function feedbackPage(prm) {
+    const fromPrm = prm && prm.get('url') ? prm.get('url') : '';
+    const lastHash = LAST_ROUTE && !/^#\/?feedback/.test(LAST_ROUTE) ? LAST_ROUTE : '';
+    const pageUrl = fromPrm || ((location.origin + location.pathname) + '?g=' + enc(game) + (lastHash && lastHash !== '#/' ? (lastHash.startsWith('#/') ? lastHash : '#/' + lastHash.replace(/^#\/?/, '')) : ''));
+    const kind = (prm && prm.get('kind')) || 'bug';
+    const title0 = (prm && prm.get('title')) || '';
+    const opts = Object.keys(FB_LABEL).map((k) => '<option value="' + k + '"' + (k === kind ? ' selected' : '') + '>' + esc(FB_LABEL[k]) + '</option>').join('');
+    return '<h2>反馈与纠错</h2>' +
+      '<p class="muted">发现资料错误、死链、缺漏或页面问题，可以直接提交到 GitHub Issue；也可以复制生成好的文字。百科本身不收集或上传表单内容，提交会跳转到 GitHub。</p>' +
+      '<div class="cards2">' +
+      '<a class="c2" href="' + GH_REPO + '/issues" target="_blank" rel="noopener"><b>查看已有反馈</b><span>GitHub Issues 列表</span></a>' +
+      '<a class="c2" href="' + GH_REPO + '" target="_blank" rel="noopener"><b>GitHub 仓库</b><span>源码与提交记录</span></a>' +
+      '<a class="c2" href="feedback.html?url=' + enc(pageUrl) + '"><b>静态反馈页</b><span>不带脚本也能用的表单页</span></a>' +
+      '</div>' +
+      '<form id="fb-form" class="fbfm" novalidate>' +
+      '<label>问题类型<select id="fb-kind">' + opts + '</select></label>' +
+      '<label>页面地址<input id="fb-url" type="url" inputmode="url" autocomplete="off" value="' + esc(pageUrl) + '"></label>' +
+      '<label>一句话标题<input id="fb-title" type="text" maxlength="120" required value="' + esc(title0) + '" placeholder="例如：华山剑法页面拜师条件有误"></label>' +
+      '<label>详细说明<textarea id="fb-detail" rows="6" placeholder="描述看到了什么、期望是什么、依据在哪里（源码路径、实测或截图说明）"></textarea></label>' +
+      '<label>称呼（可选）<input id="fb-name" type="text" maxlength="40" placeholder="怎么称呼你"></label>' +
+      '<div class="fbbtns"><a class="btn" id="fb-go" href="' + GH_NEW_ISSUE + '" target="_blank" rel="noopener">打开 GitHub 新建 Issue</a><button type="button" class="btn" id="fb-copy">复制反馈内容</button></div>' +
+      '</form>' +
+      '<p class="muted" id="fb-status" aria-live="polite">表单不会保存或上传任何内容。</p>' +
+      '<div class="note">也可以在 GitHub 仓库直接提交 Pull Request。源码与游戏内实际表现不一致时，请附上游戏内提示或复现步骤。</div>' +
+      '<p class="muted">当前页地址：<code>' + esc(pageUrl) + '</code></p>';
+  }
+  function bindFeedback() {
+    const form = document.getElementById('fb-form');
+    if (!form) return;
+    const kind = document.getElementById('fb-kind'), url = document.getElementById('fb-url'), title = document.getElementById('fb-title'),
+      detail = document.getElementById('fb-detail'), name = document.getElementById('fb-name'), status = document.getElementById('fb-status'), go = document.getElementById('fb-go');
+    const bodyOf = () => {
+      const lines = ['**类型**：' + (FB_LABEL[kind.value] || kind.value)];
+      if (url.value.trim()) lines.push('**页面**：' + url.value.trim());
+      if (name.value.trim()) lines.push('**称呼**：' + name.value.trim());
+      lines.push('', detail.value.trim() || '（请补充说明）');
+      return lines.join('\n');
+    };
+    const issueUrl = () => {
+      const t = title.value.trim() || ('[反馈] ' + (FB_LABEL[kind.value] || ''));
+      return GH_NEW_ISSUE + '?title=' + enc(t) + '&body=' + enc(bodyOf()) + '&labels=' + enc(FB_GLABEL[kind.value] || 'bug');
+    };
+    const sync = () => { if (go) go.href = issueUrl(); };
+    form.addEventListener('input', sync);
+    form.addEventListener('change', sync);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!title.value.trim()) { title.focus(); status.textContent = '请先填一句话标题。'; return; }
+      sync();
+      window.open(go.href, '_blank', 'noopener');
+      status.textContent = '已在新标签页打开 GitHub 新建 Issue；如果被拦截，请点「复制反馈内容」。';
+    });
+    const cp = document.getElementById('fb-copy');
+    if (cp) cp.addEventListener('click', () => {
+      const txt = '标题：' + (title.value.trim() || '[反馈]') + '\n' + bodyOf();
+      const done = () => { status.textContent = '已复制反馈内容，可粘贴到 GitHub Issue 或其它地方。'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => prompt('复制反馈内容', txt));
+      else prompt('复制反馈内容', txt);
+    });
+    sync();
+  }
+
   function aboutPage() {
     const cc = (k, o) => (D.counts && D.counts[k]) || Object.keys(o || {}).length;
     const n = { r: cc('rooms', D.rooms), n: cc('npcs', D.npcs), i: cc('items', D.items), s: cc('skills', D.skills) };
@@ -14436,7 +14506,7 @@ function changesPage() {
         '<button class="mini" id="dl-npcs">人物表 csv</button></div>' +
         '<p class="muted">csv 带 BOM，Excel 直接打开不乱码；随机刷出、随机产出、随机给和名字随机也分列标出。字段约定、分片文件和页面深链见<a href="#/data">开放数据</a>。</p>') +
       section('怎么做的', '<div class="muted">构建时用 FluffOS 跑一遍游戏源码，把房间、人物、物品 dump 成 json（' +
-        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。源码在 <a class="srclink" href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>，页面里的「源码」链接都会指回对应文件。</div>') +
+        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。源码在 <a class="srclink" href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>，页面里的「源码」链接都会指回对应文件。发现问题可以到<a href="#/feedback">反馈与纠错</a>提交 GitHub Issue。</div>') +
       section('每条结论的依据', '<ul class="plainlist">' +
         '<li><b>源码直读</b>：直接照抄代码里的常量、表或原文，例如物品的「谁在卖」、规则页标「源码直读」的条目。</li>' +
         '<li><b>推导</b>：从几处代码和数据拼出来，例如今天页的开赛时间、师门任务的奖励档位；规则页标「推导」。</li>' +
@@ -14621,9 +14691,9 @@ function changesPage() {
   }
 
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
-  const PAGENAV = { room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
+  const PAGENAV = { feedback: 1, room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, unconnected: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', graph: '师承图', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', unconnected: '未接通内容库', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
+  const TABS = { feedback: '反馈', prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', graph: '师承图', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', unconnected: '未接通内容库', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
     { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
@@ -14633,7 +14703,7 @@ function changesPage() {
     { label: '物品', items: [['items', '物品'], ['sameitems', '同名物品'], ['idclash', '同名 id'], ['medicine', '丹药效果'], ['food', '食物饮水'], ['water', '水源洗毒'], ['fishing', '钓鱼'], ['muding', '毒虫与木鼎'], ['beast', '魔幻兽'], ['oddjobs', '冷门手艺'], ['archery', '弓箭'], ['weight', '负重'], ['shops', '补给'], ['sale', '黑市寄售'], ['trade', '买卖']] },
     { label: '任务', items: [['quest', '任务'], ['questmap', '任务链'], ['events', '限时'], ['myth', '奇遇'], ['jj', '门派竞技'], ['pk', '屠人赛'], ['shimen', '师门任务'], ['casino', '赌场'], ['escort', '护镖'], ['money', '赚钱'], ['mine', '矿山运货'], ['death', '死亡'], ['reborn', '转世'], ['roadmap', '成长路线'], ['today', '今天'], ['penalty', '通缉悬赏'], ['fuben', '副本']] },
     { label: '数据', items: [['status', '状态'], ['calc', '计算器'], ['cap', '上限'], ['moves', '招式数值'], ['effects', '绝招效果'], ['npcvalue', 'NPC收益'], ['choose', '选门派'], ['timecost', '时间账'], ['weapon', '兵器适配'], ['topics', '问话总表'], ['audit', '一致性审计'], ['gap', '缺口'], ['oldnew', '旧版对照'], ['unconnected', '未接通内容库'], ['stats', '统计']] },
-    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['faq', '常见问题'], ['errors', '常见提示'], ['prompts', '提示原文'], ['quick', '常用命令卡'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['cheat', '金手指'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['data', '开放数据'], ['about', '关于']] },
+    { label: '资料', items: [['all', '全部页面'], ['start', '新手指引'], ['faq', '常见问题'], ['errors', '常见提示'], ['prompts', '提示原文'], ['quick', '常用命令卡'], ['gossip', '江湖闲话'], ['looks', '房间细节'], ['rules', '规则'], ['glossary', '名词'], ['logout', '退出与发呆'], ['afk', '挂机任务'], ['internal', '内部工具'], ['verify', '实测'], ['cheat', '金手指'], ['web', '浏览器版'], ['help', '帮助'], ['cmd', '指令'], ['data', '开放数据'], ['about', '关于'], ['feedback', '反馈']] },
   ];
   let TABS_CUR = '';
   let NAV_APPLY = null;
@@ -14857,6 +14927,7 @@ function changesPage() {
     const f = prm.get('f') || '', page = +prm.get('p') || 0;
     const slash = p.indexOf('/');
     const kind = slash < 0 ? p : p.slice(0, slash), key = slash < 0 ? '' : decodeURIComponent(p.slice(slash + 1));
+    if (kind !== 'feedback') LAST_ROUTE = location.hash || '';
     if (DETAIL_KINDS.includes(kind)) {
       try { await ensureDetails(); } catch (e) { loadFailed('详情数据', e); return; }
       if (revision !== routeRevision) return;
@@ -14894,6 +14965,7 @@ function changesPage() {
       case 'check': html = checkPage(); break;
       case 'help': html = helpPage(key); break;
       case 'about': html = aboutPage(); break;
+      case 'feedback': html = feedbackPage(prm); break;
       case 'data': html = await dataPage(); break;
       case 'all': html = allPages(); break;
       case 'story': html = storyPage(); break;
@@ -15112,6 +15184,7 @@ function changesPage() {
     if (kind === 'atlas' && key) atlasBind();
     if (kind === 'net' && !key) bindNetGraph();
     if (kind === 'about') bindAbout();
+    if (kind === 'feedback') bindFeedback();
     if (kind === 'graph') bindGraph();
     if (kind === 'slot') bindEquipmentSort();
     if (kind === 'calc') bindCalc();
@@ -15459,7 +15532,8 @@ function changesPage() {
     f.innerHTML = '<p>资料构建于 <time datetime="' + esc((D && D.made) || '') + '">' + esc(fmtMade(D && D.made) || '未知') + '</time>' +
       (c.rooms ? ' · ' + n(c.rooms) + ' 间房' : '') + (c.npcs ? ' · ' + n(c.npcs) + ' 个 NPC' : '') +
       (c.items ? ' · ' + n(c.items) + ' 件物品' : '') + (c.skills ? ' · ' + n(c.skills) + ' 门武功' : '') +
-      ' · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a>' +
+      ' · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a> · <a href="#/feedback">反馈</a>' +
+      ' · <a href="' + GH_REPO + '" target="_blank" rel="noopener">GitHub</a>' +
       ' · 正文用字 <button type="button" class="linklike" id="han-toggle" aria-pressed="' + (HAN_TRAD ? 'true' : 'false') + '" title="把正文切成繁体显示；机器转换，专名可能有出入">' + (HAN_TRAD ? '繁体' : '简体') + '</button></p>';
     const hb = f.querySelector('#han-toggle');
     if (hb) hb.addEventListener('click', () => {

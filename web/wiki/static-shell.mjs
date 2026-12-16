@@ -1,6 +1,8 @@
 // 静态内容站（详情页、归档页、攻略页、更新页）共用的外壳与样式。
 // 所有页面的 <link rel="stylesheet"> 指向 /wiki/p/style.css，跨页共享一份缓存。
 export const SITE = 'https://szluyu99.github.io/zjmud';
+export const GITHUB_REPO = 'https://github.com/szluyu99/zjmud';
+export const GITHUB_ISSUES = GITHUB_REPO + '/issues';
 export const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const cut = (s, n) => {
   s = String(s || '').replace(/\s+/g, ' ').trim();
@@ -84,6 +86,7 @@ footer{padding:16px 16px 40px;color:#7a6c55;font-size:13px;border-top:1px solid 
 .sitehead{padding-top:12px}
 .sitenav{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px;font-size:13px}
 .sitenav a{text-decoration:none}
+.sitenav .navgh{font-weight:600}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 4px;padding-top:10px;border-top:1px solid #ded3bf;font-size:14px}
 .pager a{text-decoration:none}
 .pager .sp{flex:1}
@@ -99,6 +102,14 @@ pre.helptext{white-space:pre-wrap;overflow-wrap:anywhere;background:#fbf7ee;bord
 .sresults .sp{color:#7a6c55;font-size:13px;margin-left:6px}
 .sresults .sd{display:block;color:#5b5142;font-size:13px;margin-top:2px}
 footer .footlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
+.fbfm{display:grid;gap:12px;margin:14px 0;max-width:700px}
+.fbfm label{display:grid;gap:5px;font-size:14px;color:#5b5142}
+.fbfm input,.fbfm select,.fbfm textarea{width:100%;padding:8px 10px;border:1px solid #b9aa8f;border-radius:6px;font:inherit;background:#fffdf8;color:#2b2418}
+.fbfm textarea{min-height:130px;resize:vertical}
+.fbbtns{display:flex;flex-wrap:wrap;gap:8px}
+.fbbtns .btn{cursor:pointer;font:inherit}
+.pagefb{margin:18px 0 0;padding-top:10px;border-top:1px dashed #ded3bf;font-size:13px}
+@media(prefers-color-scheme:dark){.fbfm label{color:#a99f8c}.fbfm input,.fbfm select,.fbfm textarea{background:#171a16;border-color:#3a3a32;color:#e6dfd0}.pagefb{border-color:#2c2c26}}
 @media(prefers-color-scheme:dark){
 body{background:#121411;color:#e6dfd0}
 h1{color:#f2ead9}
@@ -167,7 +178,7 @@ export function breadcrumbLd(crumbs, gameId, canonical) {
   };
 }
 
-function siteHeadHtml(crumbs, rel, gameId, navLinks) {
+function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
   const items = navLinks || [
     ['p/' + gameId + '/index.html', '资料总目录'],
     ['p/' + gameId + '/list/index.html', '分类归档'],
@@ -177,9 +188,12 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks) {
     ['search.html', '搜索'],
     ['updates/index.html', '更新日志'],
   ];
+  const fbHref = rel + 'feedback.html' + (pagePath && pagePath !== 'feedback.html' ? '?url=' + encodeURIComponent(absUrl(pagePath)) : '');
   const nav = '<nav class="sitenav" aria-label="站点导航">' +
     items.map(([to, label]) => '<a href="' + rel + to + '">' + esc(label) + '</a>').join('') +
-    '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a></nav>';
+    '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
+    '<a href="' + fbHref + '">反馈</a>' +
+    '<a class="navgh" href="' + GITHUB_REPO + '" rel="noopener" target="_blank">GitHub</a></nav>';
   return '<header class="sitehead">' + nav + crumbHtml(crumbs, rel, gameId) + '</header>';
 }
 
@@ -204,7 +218,7 @@ export function layout(o) {
     '<link rel="stylesheet" href="' + rel + 'p/style.css">' + head +
     lds.map((ld) => '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>').join('') +
     '</head><body>' +
-    siteHeadHtml(crumbs, rel, gameId, o.navLinks) +
+    siteHeadHtml(crumbs, rel, gameId, o.navLinks, p) +
     '<main>' + body + '</main>' +
     '<footer><div class="footlinks">' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
@@ -213,6 +227,8 @@ export function layout(o) {
     '<a href="' + rel + 'guide/index.html">攻略</a>' +
     '<a href="' + rel + 'updates/index.html">更新日志</a>' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/data">开放数据</a>' +
+    '<a href="' + rel + 'feedback.html">反馈与纠错</a>' +
+    '<a href="' + GITHUB_REPO + '" rel="noopener" target="_blank">GitHub</a>' +
     '</div>资料构建于 ' + madeTimeHtml(made) + '。</footer>' +
     '</body></html>';
 }
