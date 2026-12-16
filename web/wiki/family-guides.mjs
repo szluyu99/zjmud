@@ -7,6 +7,26 @@ import { buildMaps } from './static.mjs';
 import { lineAnchor } from './story-book.mjs';
 
 const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const FAM_NO_TEACHER_NOTE = {
+  '青城派': '青城派 12 位成员（余沧海、方人智等）均有门派归属，但源码里没有任何 attempt_apprentice/recruit 收徒函数。',
+  '武当': '这里只有陆菲青 1 人归到「武当」（与「武当派」不是同一个 create_family 名字），源码里没有收徒入口；正常武当派请见武当派专题。',
+  '太极门': '只有石双英 1 人归到「太极门」，没有 attempt_apprentice，也没有收徒入口。',
+  '日月神教': '14 位成员（东方不败、向问天等）没有收徒入口；其中 5 位的 attempt_apprentice 只写拒绝回话（如「我是患难之身，怎么能收徒呢」），其余成员没有收徒函数。',
+  '日月神教第': '源码里 create_family 把门派名末尾多写了一个「第」（任盈盈 1 人），没有收徒入口。',
+  '恒山派': '恒山派 11 位成员（定闲、定逸、仪琳等）没有 attempt_apprentice/recruit 收徒函数。',
+  '衡山派': '衡山派 7 位成员（莫大、刘正风等）没有 attempt_apprentice/recruit 收徒函数。',
+  '冥府地藏王殿前': '只有地藏王 3 个文件归属，属于死亡场景 NPC，没有收徒入口。',
+  '嵩山派': '嵩山派 14 位成员（左冷禅等）没有 attempt_apprentice/recruit 收徒函数。',
+  '泰山派': '泰山派 9 位成员（天门道人等）没有 attempt_apprentice/recruit 收徒函数。',
+  '昆仑派': '只有万安寺的何太冲 1 人归到昆仑派，没有收徒入口。',
+  '波斯明教总舵': '辉月使、流云使、妙风使等 4 位成员没有收徒入口；他们的 recognize_apprentice 只允许请教 sanscrit（梵文），其余武功一律拒绝。',
+  '侠客岛': '侠客岛 13 位成员（弟子、使者等）没有 attempt_apprentice/recruit 收徒函数；上岛是剧情与石室 study wall 路线，见侠客岛攻略。',
+  '大理段家': '大理段家 13 位成员（巴天石、范骅、本因等）没有 attempt_apprentice/recruit 收徒函数；段家可拜师的是段氏皇族。',
+  '华山前辈': '只有风清扬 1 人归到「华山前辈」；他不收徒，可用 learn 请教剑法（见风清扬与独孤九剑攻略）。',
+  '金钱帮': '只有上官银票 1 人，没有固定位置，也没有收徒入口。',
+  '云龙门': '云龙门 3 位成员（陈近南、马超兴、玄贞道长）都继承 F_MASTER 但没有 attempt_apprentice 收徒函数；他们可加入天地会并请教部分武功，不能走正常拜师。',
+  '动物保护协会': '只有商人 1 人归到「动物保护协会」，可 learn 请教 training/huisheng-jue，不收徒。',
+};
 const strip = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const MM = (n) => String(n == null ? '' : n).padStart(2, '0');
 
@@ -176,7 +196,9 @@ export function writeFamilyGuides(data, gameId, out) {
         ? '<p>找下表任一收徒师父，满足他列出的条件后拜师；条件原文来自各 NPC 的 <code>rc.req</code>，同一个门派不同师父可能要求不同。</p>' +
           '<h3>收徒条件汇总（' + reqRows.length + ' 条）</h3>' + reqTable +
           '<h3>收徒师父（' + teachers.length + ' 位，按经验从低到高）</h3>' + table(['师父', '在哪', '经验', '拜师条件'], teachRows)
-        : '<p class="muted">源码里本门没有登记收徒的师父；可能只能通过剧情、邀请或活动入门。通用规则见' + guideLink(p, 'fams-learn', '门派与拜师') + '。</p>') +
+        : '<p class="muted">源码里本门没有登记收徒的师父，玩家无法通过正常拜师加入。通用规则见' + guideLink(p, 'fams-learn', '门派与拜师') + '。</p>' +
+          '<h3>为什么没有收徒入口</h3><p class="muted">' + esc(FAM_NO_TEACHER_NOTE[fam] || '这些成员在源码里只设置了门派归属和武功，没有 attempt_apprentice 收徒函数；部分成员的 attempt_apprentice 只写拒绝回话。') + '</p>' +
+            '<p class="muted">相关：' + guideLink(p, 'skill-acquire', '无入口武功核对') + ' · ' + '<a href="' + rel(p, 'guide/unconnected.html') + '">未接通内容库</a> · ' + '<a href="' + rel(p, 'health.html') + '">数据体检报告</a></p>') +
       (learnerRows ? '<h3>不收徒也能请教（' + learnerOnly.length + ' 位）</h3>' + table(['人物', '可请教的武功'], learnerRows) : '') +
       '<h2>本门武功（' + skills.length + ' 门）</h2>' +
       (skillRows ? table(['武功', '最高等级', '谁教', '方式', '秘籍', '绝招'], skillRows) + (skills.length > 80 ? '<p class="muted">这里只列前 80 门，其余可按武功页里的门派反查。</p>' : '') : '<p class="muted">源码里没有找到门中人物教武功的记录。</p>') +

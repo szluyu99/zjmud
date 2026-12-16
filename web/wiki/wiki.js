@@ -2314,6 +2314,7 @@
     if (itemKind(i) === '武器') baseCmds.push('wield ' + cmdId, 'hand ' + cmdId);
     const itemCmds = [...new Set([...(i.acts || []), ...baseCmds])];
     const fromBrief = WHERE_OF(i, f) || sourceWord(i) || '资料里没写';
+    const deadBookNote = D.deadBookNotes && D.deadBookNotes[f];
     const extraNote = {
       '/clone/misc/muding': '抓虫、练毒和制毒的权重与公式见<a href="#/muding">毒虫与木鼎</a>。',
       '/clone/misc/swmuding': '阿紫身上那只容量 700 的鼎；抓虫、练毒和制毒见<a href="#/muding">毒虫与木鼎</a>。',
@@ -2349,6 +2350,7 @@
       (i.ids && i.ids.length ? ' · 游戏里叫 ' + i.ids.map((x) => '<code>' + esc(x) + '</code>').join('、') : '') + (i.rand ? ' · ' + esc(nameRandText(i)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
       (i.dyn ? '<div class="note">动态产出：' + esc(i.dyn.how) + '（源码 <code>' + esc(i.dyn.f) + '</code>）。它不是固定货架，也不是零引用模板。</div>' : '') +
       ((D.myth && D.myth.clear && (D.myth.clear.items || []).includes(f)) ? '<div class="note">定时清理：每天 <b>18:00</b>，守护进程 <code>autonpc</code> 会把直接放在玩家背包第一层的这件东西删掉，提示「' + esc(D.myth.clear.message || '系统特殊物品刷新，你身上的X消失了！') + '」；放进箱子等容器、放地上或 NPC 身上不受影响。见<a href="#/myth">奇遇与传说</a>。</div>' : '') +
+      (deadBookNote ? '<div class="note"><b>零引用秘籍核对</b>：' + esc(deadBookNote) + '</div>' : '') +
       (extraNote ? '<p class="muted">' + extraNote + '</p>' : '') +
       (sameItems.length ? section('同名的其他几件（' + sameItems.length + '）', '<p class="muted">源码里还有 ' + sameItems.length + ' 个同名但不同文件的物品，价格和来源可能不同；这里不逐条展开。</p><p><a class="btn" href="#/sameitems">看同名物品对照 →</a></p>') : '') +
       kv([['单位', i.unit ? (i.unit === 'Щ' ? 'Щ（源码把单位写成了这个乱码字符，游戏里也这样显示）' : i.unit) : ''], ['材质', i.material ? (MAT_K[i.material] || i.material) : ''], ['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '源码没标价（不是 0 文）')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '源码没写重量')],
@@ -4292,10 +4294,11 @@
   // 少数没有教学/秘籍、但源码里确实有玩家入口的技能：把研究命令、门槛和封顶写清楚。
   // 只写逐条核对过的文件，不把推测写成获取方式。
   const ACQ_LABEL = { obtainable: '可获取', quest: '仅师门随机传功', none: '无玩家入口' };
+  const ACQ_NONE = { sect: '门派/门派 NPC 无收徒入口', template: '生成 NPC 模板专属', npc_only: '仅 NPC 持有、无教学/秘籍', unplaced: '持有者未放置/前置不可达', system: '系统槽位/类型/无持有者' };
   const acquireNote = (id) => {
     const a = D.skillAcquire && D.skillAcquire[id];
     if (!a) return '';
-    return '<div class="note"><b>获取方式（逐条核对：' + esc(ACQ_LABEL[a.cat] || a.cat || '') + '）</b>：' + a.detail +
+    return '<div class="note"><b>获取方式（逐条核对：' + esc(ACQ_LABEL[a.cat] || a.cat || '') + '）</b>' + (a.cat === 'none' && a.group && ACQ_NONE[a.group] ? '<span class="muted">（原因：' + esc(ACQ_NONE[a.group]) + '）</span>' : '') + '：' + a.detail +
       ((a.files && a.files.length) ? '<br><span class="muted">依据：' + a.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</span>' : '') + '</div>';
   };
   const specialSkillSource = (id) => {
@@ -7424,7 +7427,14 @@ function changesPage() {
       section('无入口房间（' + noneRooms.length + ' 间）', noneGroups.length ? '<p class="muted">分组：' + noneGroups.map((g) => esc(g.label) + ' ' + g.count).join('；') + '</p>' : '' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>房间</th><th>分组</th><th>核对结论</th></tr></thead><tbody>' + (roomRows || '<tr><td colspan="3" class="muted">没有。</td></tr>') + '</tbody></table></div><p class="muted">每间的详细原因和源码依据见房间页「入口核对」，或<a href="#/check">地图纠错</a>。</p>') +
       section('零引用人物（' + deadNpcs.length + ' 位）', '<div class="tw"><table class="cardtbl"><thead><tr><th>人物</th><th>文件</th><th>替代</th><th>同名现役版本</th></tr></thead><tbody>' + (npcRows || '<tr><td colspan="4" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
-      section('零引用物品（' + deadItems.length + ' 件）', '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>文件</th><th>替代</th><th>同名现役版本</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="4" class="muted">没有。</td></tr>') + '</tbody></table></div>');
+      section('零引用物品（' + deadItems.length + ' 件）', '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>文件</th><th>替代</th><th>同名现役版本</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="4" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
+      (() => {
+        const notes = D.deadBookNotes || {};
+        const list = deadItems.filter((x) => notes[x.f]);
+        if (!list.length) return '';
+        return section('零引用秘籍核对（' + list.length + ' 本）', '<div class="tw"><table class="cardtbl"><thead><tr><th>秘籍</th><th>核对结论与替代来源</th></tr></thead><tbody>' +
+          list.map((x) => '<tr><td>' + (D.items[x.f] ? itemLink(x.f) : esc(x.name)) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + esc(notes[x.f]) + '</td></tr>').join('') + '</tbody></table></div>');
+      })();
   }
 
   function roadmapPage() {

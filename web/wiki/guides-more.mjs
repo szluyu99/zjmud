@@ -1,5 +1,5 @@
 // 第二批攻略专题：任务、副本、整点事件、生活技能、装备、打斗、称号、竞技、死亡、成长、修炼、命令、名词、坐骑、铸造宝石。
-import { SKILL_ACQUIRE, ACQUIRE_CAT } from './skill-acquire.mjs';
+import { SKILL_ACQUIRE, ACQUIRE_CAT, ACQUIRE_NONE_GROUPS } from './skill-acquire.mjs';
 import { ROOM_ENTRY_CAT } from './room-entry.mjs';
 export function makeMoreGuides(ctx) {
   const { data, code, table, ul, callout, skillName, npcName, itemName, roomName, regionOf, esc } = ctx;
@@ -632,6 +632,9 @@ export function makeMoreGuides(ctx) {
           '<td>' + esc(a.short) + '</td>' +
           '<td>' + a.detail + '<br><span class="muted">依据：' + (a.files || []).map((f) => '<code>' + esc(f) + '</code>').join('、') + '</span></td></tr>').join('');
         const tbl = (k) => table(['武功', '核对结论', '方式与源码依据'], rowsOf(k));
+        const tbl2 = (grp) => table(['武功', '核对结论', '方式与源码依据'], byCat('none').filter(([, a]) => (a.group || 'npc_only') === grp).map(([id, a]) =>
+          '<tr><td>' + C.aSkill(id) + '<br><span class="muted"><code>' + esc(id) + '</code></span></td><td>' + esc(a.short) + '</td>' +
+          '<td>' + a.detail + '<br><span class="muted">依据：' + (a.files || []).map((f) => '<code>' + esc(f) + '</code>').join('、') + '</span></td></tr>').join(''));
         return {
           intro: '这 62 门武功在源码里既没有会教的师父、也没有秘籍或任务后教学记录。逐门核对后的结论是：<b>' + cnt.obtainable + '</b> 门有明确的玩家获取途径，<b>' + cnt.quest + '</b> 门只靠师门任务约 0.01% 的随机传功，<b>' + cnt.none + '</b> 门在源码里没有玩家可用入口。下面按类别列出每一门的方式和依据。只统计正常玩法里的源码入口，不含单机版资源菜单（金手指）。',
           sections: [
@@ -642,7 +645,15 @@ export function makeMoreGuides(ctx) {
             ].join('')) + '<p class="muted">核对只基于当前版本的源码静态检查；动态创建、运行时赋值或尚未启用的分支仍可能存在，不能据此断言游戏里绝对不存在。</p>'],
             ['一、可获取（' + cnt.obtainable + ' 门）', tbl('obtainable')],
             ['二、仅师门任务随机传功（' + cnt.quest + ' 门）', tbl('quest')],
-            ['三、无玩家入口（' + cnt.none + ' 门）', tbl('none')],
+            ['三、无玩家入口（' + cnt.none + ' 门）', '<p class="muted">按原因分五类：' + Object.entries(ACQUIRE_NONE_GROUPS).map(([k, g]) => {
+              const n = byCat('none').filter(([, a]) => (a.group || 'npc_only') === k).length;
+              return '<b>' + esc(g.label) + '</b> ' + n + ' 门';
+            }).join('；') + '。</p>' + Object.entries(ACQUIRE_NONE_GROUPS).map(([k, g]) => {
+              const list = byCat('none').filter(([, a]) => (a.group || 'npc_only') === k);
+              if (!list.length) return '';
+              return '<h3>' + esc(g.label) + '（' + list.length + ' 门）</h3><p class="muted">' + esc(g.desc) + '</p>' +
+                tbl2(k);
+            }).join('')],
           ],
           related: [['侠客岛与太玄功', 'xiakedao'], ['秘籍与读书', 'books'], ['屠龙刀与倚天剑', 'tulong'], ['全部武功', 'list:skills.html']],
         };
@@ -715,6 +726,9 @@ export function makeMoreGuides(ctx) {
           const alts = iAlts[x.f] || [];
           return '<tr><td>' + C.aItem(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => C.aItem(a)).join('、') : '<span class="muted">—</span>') + '</td></tr>';
         }).join('');
+        const deadBookNotes = data.deadBookNotes || {};
+        const deadBooks = deadItems.filter((x) => deadBookNotes[x.f]);
+        const deadBookRows = deadBooks.map((x) => '<tr><td>' + C.aItem(x.f, x.name) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + esc(deadBookNotes[x.f]) + '</td></tr>').join('');
         return {
           intro: '这里归档源码里确实有文件、但本版没有找到正常玩家入口的内容：无入口房间 ' + RE_COUNT.none + ' 间、零引用武功 ' + deadSkills.length + ' 门、零引用人物 ' + deadNpcs.length + ' 位（无同名替代 ' + nNo + ' 位）、零引用物品 ' + deadItems.length + ' 件（无同名替代 ' + iNo + ' 件）。它们和已经接通可玩的内容分开列出；零引用不等于绝对拿不到，动态拼接路径、任务临时创建或未公开入口仍可能存在，以源码和实测为准。',
           sections: [
@@ -727,6 +741,7 @@ export function makeMoreGuides(ctx) {
             ['无入口房间（' + RE_COUNT.none + ' 间）', table(['房间', '分组', '核对结论'], roomRows)],
             ['零引用武功（' + deadSkills.length + ' 门）', table(['武功', '类型'], skillRows || '<tr><td colspan="2" class="muted">没有。</td></tr>')],
             ['零引用人物（' + deadNpcs.length + ' 位）', table(['人物', '文件', '替代', '同名现役版本'], npcRows || '<tr><td colspan="4" class="muted">没有。</td></tr>')],
+            ['零引用秘籍核对（' + deadBooks.length + ' 本）', deadBookRows ? table(['秘籍', '核对结论与替代来源'], deadBookRows) : '<p class="muted">没有登记。</p>'],
             ['零引用物品（' + deadItems.length + ' 件）', table(['物品', '文件', '替代', '同名现役版本'], itemRows || '<tr><td colspan="4" class="muted">没有。</td></tr>')],
           ],
           related: [['入口核对总览', 'room-entry'], ['无静态入口房间', 'room-entry-none'], ['62 门武功获取核对', 'skill-acquire'], ['全部地点', 'list:rooms.html'], ['全部人物', 'list:npcs.html'], ['全部物品', 'list:items.html']],

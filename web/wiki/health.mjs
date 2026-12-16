@@ -25,6 +25,19 @@ export function buildHealthReport(data) {
   for (const v of Object.values(acq)) acqCats[v.cat] = (acqCats[v.cat] || 0) + 1;
   const missingAcq = Object.entries(gap.skills && gap.skills.list ? Object.fromEntries((gap.skills.list || []).map((s) => [s.id, s])) : {})
     .filter(([id]) => !acq[id]).map(([id, s]) => ({ id, name: s.name }));
+  const acqNoneGroups = {};
+  for (const v of Object.values(acq)) if (v.cat === 'none') { const g = v.group || 'npc_only'; acqNoneGroups[g] = (acqNoneGroups[g] || 0) + 1; }
+  const deadBookNotes = data.deadBookNotes || {};
+  const deadBookList = (gap.items && gap.items.dead || []).filter((x) => deadBookNotes[x.f]);
+  const deadBooks = deadBookList.length;
+  const deadItemSet = new Set((gap.items && gap.items.dead || []).map((x) => x.f));
+  const mallOnlyList = Object.keys(data.items || {}).filter((f) => {
+    const i = data.items[f]; if (!i || deadItemSet.has(f)) return false;
+    const inMall = (data.mall && data.mall.items || []).some((x) => String(x.id || '').replace(/\.c$/, '') === f);
+    if (!inMall) return false;
+    return !((i.sold || []).length || (i.carried || []).length || (i.found || []).length || (i.randFound || []).length || (i.drop || []).length || i.recipe || i.quest || i.askGive || i.storyGive || i.randRoom || i.randNpc || i.roomAct || i.eventGift || i.made || i.boxGive || i.gemMake || i.gemFrom || (i.fishAt || []).length || i.partOf || i.pointsShop || i.questSpawn || i.dailyGift || i.planBuy || i.marryGift || i.killGive || (i.orig || []).length || i.dyn);
+  }).map((f) => ({ item: f, name: data.items[f].name, mall: (data.mall.items || []).find((x) => String(x.id || '').replace(/\.c$/, '') === f) }));
+  const mallOnly = mallOnlyList.length;
   const checks = audit.checks || [];
   const totalBad = checks.reduce((s, c) => s + (c.bad || 0), 0);
   const totalChecked = checks.reduce((s, c) => s + (c.total || 0), 0);
@@ -39,7 +52,9 @@ export function buildHealthReport(data) {
     totals: { rooms: totalRooms, npcs: totalNpcs, items: totalItems, skills: totalSkills },
     coverage: {
       roomEntry: { total: noRouteRooms, byCat: cats, noEntry: noEntry.length },
-      skillAcquire: { total: Object.keys(acq).length, byCat: acqCats, missing: missingAcq.length },
+      skillAcquire: { total: Object.keys(acq).length, byCat: acqCats, missing: missingAcq.length, noneGroups: acqNoneGroups },
+      deadBooks,
+      mallOnlyItems: mallOnly,
       dead: {
         rooms: noEntry.length,
         skills: deadSkills.length,
@@ -59,12 +74,14 @@ export function buildHealthReport(data) {
     { id: 'skill-quest', title: '仅师门随机传功武功', count: acqCats.quest || 0, severity: acqCats.quest ? 'medium' : 'ok', detail: '只有极低概率的师门任务传功，可考虑补充其它来源。' },
     { id: 'dead-item', title: '零引用物品', count: deadItems.length, severity: deadItems.length ? 'medium' : 'ok', detail: '没有任何来源、掉落、商店或引用；区分同名替代与真正残留。' },
     { id: 'dead-npc', title: '零引用人物', count: deadNpcs.length, severity: deadNpcs.length ? 'medium' : 'ok', detail: '源码存在但没有任何生成路径、位置或引用。' },
+    { id: 'dead-book', title: '零引用无替代秘籍', count: deadBooks, severity: deadBooks ? 'medium' : 'ok', detail: '全库零引用且无同名替代的秘籍；已在物品全书和未接通库逐本核对可替代技能来源。' },
+    { id: 'mall-only', title: '仅元宝商城来源物品', count: mallOnly, severity: mallOnly ? 'low' : 'ok', detail: '只在元宝商城出售；来源页已标商城与元宝价格。' },
     { id: 'dead-skill', title: '零引用武功', count: deadSkills.length, severity: deadSkills.length ? 'medium' : 'ok', detail: '源码存在但没有教学、秘籍、任务或引用。' },
     { id: 'audit-bad', title: '一致性审计问题', count: totalBad, severity: totalBad ? 'high' : 'ok', detail: '房间出口、常驻对象、人物位置、武功秘籍等引用对账发现的不一致。' },
     { id: 'npc-nopos', title: '无固定位置人物', count: noAt.length, severity: 'low', detail: '没有 at 固定位置；其中一部分是随机刷新、动态生成或源码残留。' },
     { id: 'skill-missing-acq', title: '待补获取方式的武功', count: missingAcq.length, severity: missingAcq.length ? 'medium' : 'ok', detail: '出现在无教学列表中但尚未登记获取方式结论。' },
   ];
-  return { summary, noEntry, deadSkills, deadNpcs, deadItems, checks, noAt, missingAcq, acqCats, deadNpcAlts: deadNpc.alts || {}, deadItemAlts: deadReview.alts || {} };
+  return { summary, noEntry, deadSkills, deadNpcs, deadItems, checks, noAt, missingAcq, acqCats, deadNpcAlts: deadNpc.alts || {}, deadItemAlts: deadReview.alts || {}, deadBookList, deadBookNotes, mallOnlyList };
 }
 
 export function writeHealthReport(data, gameId, out) {
@@ -111,7 +128,11 @@ export function writeHealthReport(data, gameId, out) {
     '<p class="muted">按入口核对分类：</p>' + table(['分类', '数量', '备注'], catRows) +
     table(['房间', '分组', '结论'], noneRows) + (r.noEntry.length > 60 ? '<p class="muted">只列前 60 间，完整见<a href="guide/unconnected.html">未接通内容库</a>。</p>' : '') +
     '<h2 id="skill-none">武功获取缺口</h2><h3 id="skill-quest">按获取类别</h3>' + table(['类别', '数量'], acqRows) +
+    '<h3>无玩家入口武功按原因</h3>' + table(['原因', '数量'], Object.entries(s.coverage.skillAcquire.noneGroups || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+      '<tr><td>' + esc(({ sect: '门派/门派 NPC 无收徒入口', template: '生成 NPC 模板专属', npc_only: '仅 NPC 持有、无教学/秘籍', unplaced: '持有者未放置/前置不可达', system: '系统槽位/类型/无持有者' })[k] || k) + '</td><td class="n">' + fmtN(n) + '</td></tr>').join('')) +
     '<h3 id="skill-missing-acq">待补获取方式的武功（' + r.missingAcq.length + '）</h3>' + (missingRows ? table(['武功'], missingRows) : '<p class="muted">所有无教学武功均已登记获取方式结论。</p>') +
+    '<h2 id="dead-book">零引用无替代秘籍（' + r.deadBookList.length + ' 本）</h2>' + (r.deadBookList.length ? table(['秘籍', '核对结论'], r.deadBookList.map((x) => '<tr><td>' + itemLink(x.f, x.name) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + esc(r.deadBookNotes[x.f] || '') + '</td></tr>').join('')) : '<p class="muted">没有。</p>') +
+    '<h2 id="mall-only">仅元宝商城来源物品（' + r.mallOnlyList.length + ' 件）</h2>' + (r.mallOnlyList.length ? table(['物品', '商城价格'], r.mallOnlyList.map((x) => '<tr><td>' + itemLink(x.item, x.name) + '<br><span class="muted"><code>' + esc(x.item) + '</code></span></td><td>' + (x.mall && x.mall.yuanbao != null ? x.mall.yuanbao + ' 元宝' : '—') + (x.mall && x.mall.noShop ? '（不摆出来）' : '') + '</td></tr>').join('')) : '<p class="muted">没有。</p>') +
     '<h2 id="dead-skill">零引用武功（' + r.deadSkills.length + '）</h2>' + (deadSkillRows ? table(['武功', '类型'], deadSkillRows) : '<p class="muted">没有零引用武功。</p>') +
     '<h2 id="dead-npc">零引用人物（' + r.deadNpcs.length + '）</h2>' + (deadNpcRows ? table(['人物', '同名替代'], deadNpcRows) : '<p class="muted">没有零引用人物。</p>') +
     '<h2 id="dead-item">零引用物品（' + r.deadItems.length + '）</h2>' + (deadItemRows ? table(['物品', '同名替代'], deadItemRows) : '<p class="muted">没有零引用物品。</p>') +

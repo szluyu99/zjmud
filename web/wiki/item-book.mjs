@@ -63,12 +63,18 @@ export function writeItemBook(data, gameId, out) {
   const recipes = data.recipes || [];
   const life = data.life || {};
   const recipeItems = new Set(recipes.map((r) => r.f));
+  const mallItems = (data.mall && data.mall.items) || [];
+  const mallByPath = new Map(mallItems.map((x) => [String(x.id || '').replace(/\.c$/, ''), x]));
+  const mallOf = (f) => mallByPath.get(f) || null;
+  const DEAD_BOOK_NOTES = data.deadBookNotes || {};
+  const deadBookNote = (f, i) => (i && i.book && DEAD_BOOK_NOTES[f]) ? DEAD_BOOK_NOTES[f] : '';
 
   // 物品来源短句（给索引页和搜索摘要共用）
   const sourceGroups = (f, i, p, maxLinks) => {
     const lim = maxLinks || 8;
     const gs = [];
     const add = (label, arr) => { if (arr && arr.length) gs.push([label, arr]); };
+    add('元宝商城', mallOf(f) ? [((mallOf(f).noShop ? '元宝商城（不摆出来）· ' : '元宝商城 · ') + (mallOf(f).yuanbao != null ? mallOf(f).yuanbao + ' 元宝' : ''))] : []);
     add('商店有卖', (i.sold || []).map((x) => npcLink(p, x)));
     add('身上带着', (i.carried || []).map((x) => npcLink(p, x)));
     add('打倒掉落', (i.drop || []).map((x) => npcLink(p, x)));
@@ -110,7 +116,7 @@ export function writeItemBook(data, gameId, out) {
       const aid = 'src-' + hashSlug(f, 'isrc');
       const cells = gs.map((g) => '<b>' + esc(g.label) + '</b>：' + g.links.join('、') + (g.more ? ' 等 ' + g.more + ' 处' : '')).join('；');
       rows.push('<tr id="' + aid + '"><td>' + itemLink(p, f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td><td>' + esc(itemKind(i)) + '</td>' +
-        '<td class="n">' + (i.value ? Number(i.value).toLocaleString('en-US') : '—') + '</td><td>' + (cells || '<span class="muted">暂无静态来源记录</span>') + '</td></tr>');
+        '<td class="n">' + (i.value ? Number(i.value).toLocaleString('en-US') : '—') + '</td><td>' + (cells || '<span class="muted">暂无静态来源记录</span>') + (deadBookNote(f, i) ? '<br><span class="muted">' + esc(deadBookNote(f, i)) + '</span>' : '') + '</td></tr>');
       const plainGs = sourceGroups(f, i, p, 99).map((g) => g.label + '：' + g.links.map((h) => strip(h)).join('、') + (g.more ? ' 等' : '')).join('；');
       itemDocs.push({ n: (i.name || f) + ' · 物品来源', k: '物品来源', p: p + '#' + aid, x: [i.name, 'id ' + (i.ids || []).join(' '), itemKind(i), i.long || '', plainGs].join(' ') });
     }
@@ -238,9 +244,9 @@ export function writeItemBook(data, gameId, out) {
         '<td class="n">' + (bk.exp ? Number(bk.exp).toLocaleString('en-US') : '—') + '</td>' +
         '<td class="n">' + (bk.jing != null ? bk.jing : '—') + '</td>' +
         '<td class="n">' + (bk.diff != null ? bk.diff : '—') + '</td>' +
-        '<td>' + (src || '—') + '</td></tr>';
+        '<td>' + (src || '—') + (deadBookNote(f, i) ? '<br><span class="muted">' + esc(deadBookNote(f, i)) + '</span>' : '') + '</td></tr>';
     }).join('');
-    const body = '<h1>秘籍读书表</h1><p class="lead">' + bookItems.length + ' 本可读秘籍，对应武功、可读等级、经验/精神门槛和获取来源。</p>' +
+    const body = '<h1>秘籍读书表</h1><p class="lead">' + bookItems.length + ' 本可读秘籍，对应武功、可读等级、经验/精神门槛和获取来源；零引用或仅商城来源的秘籍在来源列注明。</p>' +
       '<div class="chips"><a class="tag" href="index.html">物品全书目录</a><a class="tag" href="where.html">物品来源索引 →</a><a class="tag" href="shops.html">商店清单 →</a></div>' +
       table(['秘籍', '对应武功', '可读等级', '经验', '精神', '难度', '获取来源（前 3 处）'], rows) +
       '<p class="muted">读书的具体公式、18:00 清理和随机子剑法规则见' + guideLink(p, 'books', '秘籍与读书') + '。</p>';

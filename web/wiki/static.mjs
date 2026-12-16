@@ -298,6 +298,9 @@ export function writeStatic(data, gameId, out, opts = {}) {
 
   // ---------- 物品 ----------
   const clearSet = new Set(((data.myth || {}).clear || {}).items || []);
+  const deadBookNotes = data.deadBookNotes || {};
+  const mallList = (data.mall && data.mall.items) || [];
+  const mallByPath = new Map(mallList.map((x) => [String(x.id || '').replace(/\.c$/, ''), x]));
   for (const [f, i] of Object.entries(data.items)) {
     const p = pagePath('item', f);
     const sold = (i.sold || []).slice(0, 30).map((x) => link(p, 'npc', x, named('npc', x)));
@@ -322,6 +325,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
         ['获取方式', itemBookLinks.join(' · ')],
         ['所在列表', '<a href="' + rel(p, listPath('items.html')) + '">全部物品</a>']]) +
       (clearSet.has(f) ? '<div class="note">这件东西在每天 <b>18:00</b> 的特殊物品清理名单里：直接放在玩家背包第一层会被守护进程 <code>autonpc</code> 删掉。详见' + guideLink(p, 'clean-1800', '18:00 清包说明') + '。</div>' : '') +
+      (() => { const m = mallByPath.get(f); return m ? '<div class="note">元宝商城商品：' + esc(m.name || i.name) + '，' + (m.noShop ? '不摆出来' : '商城列表可见') + '，' + (m.yuanbao != null ? m.yuanbao + ' 元宝' : '价格见商城') + '。' + (m.bind ? '绑定买家。' : '') + '</div>' : ''; })() +
+      (deadBookNotes[f] ? '<div class="note">零引用秘籍核对：' + esc(deadBookNotes[f]) + '</div>' : '') +
       (i.long ? '<h2>描述</h2><p>' + esc(cut(i.long, 600)) + '</p>' : '') +
       (sold.length ? '<h2>哪里卖</h2>' + list(sold) : '') +
       (found.length ? '<h2>哪里找得到</h2>' + list(found) : '') +

@@ -4,7 +4,6 @@
 //   quest      = 只有在完成师门任务时约 0.01% 随机传功
 //   none       = 源码里没有玩家可用的获取入口（NPC 专用 / 无收徒入口的门派 / 未放置 NPC / 内部类型）
 export const ACQUIRE_CAT = { obtainable: '可获取', quest: '仅师门随机传功', none: '无玩家入口' };
-
 export const SKILL_ACQUIRE = {
   'art-cognize': {
     cat: 'none', short: '无入口：仅未放置的公孙大娘持有',
@@ -317,3 +316,29 @@ export const SKILL_ACQUIRE = {
     files: ['adm/daemons/story/baguadao.c'],
   },
 };
+
+// 41 门无玩家入口武功按原因再分五类，便于核对和后续逐类处理。
+export const ACQUIRE_NONE_GROUPS = {
+  sect: { label: '门派/门派 NPC 无收徒入口', desc: '持有者所属门派在本版源码里没有 attempt_apprentice/recruit 收徒入口，或只对特定技能放行（如波斯明教只放行梵文），玩家无法通过正常拜师获得。' },
+  template: { label: '生成 NPC 模板专属', desc: '仅由日本、西洋、印度等生成 NPC 模板设置，没有教学、秘籍、任务或奇遇入口。' },
+  npc_only: { label: '仅 NPC 持有、无教学/秘籍', desc: '有固定或剧情 NPC 持有，但持有者不收徒、不放行请教，全库没有秘籍、任务或奇遇记录。' },
+  unplaced: { label: '持有者未放置/前置不可达', desc: '唯一持有者没有被任何房间生成或放置，或前置武功本身无获取入口。' },
+  system: { label: '系统槽位/类型/无持有者', desc: '属于技能槽位、自创类型、配套内功文件或只被内部系统使用，没有玩家可学的独立入口。' },
+};
+const NONE_GROUP_OF = {
+  'hengshan-jian': 'sect', 'hengshan-sword': 'sect', 'kuihua-xinfa': 'sect', 'kunlun-jian': 'sect',
+  'shenghuo-xinfa': 'sect', 'songshan-sword': 'sect', 'songshan-xinfa': 'sect', 'taishan-sword': 'sect',
+  'taishan-xinfa': 'sect', 'tougu-zhen': 'sect', 'yinfeng-dao': 'sect', 'yunlong-shengong': 'sect',
+  'yunlong-shou': 'sect', 'yunlong-zhua': 'sect', houquan: 'sect', 'kuangfeng-blade': 'sect', 'duanyun-fu': 'sect',
+  'dongyang-dao': 'template', 'fushang-neigong': 'template', renshu: 'template', 'xiyang-boji': 'template',
+  'xiyang-jian': 'template', 'xiyang-neigong': 'template', yujiashu: 'template',
+  'juemen-gun': 'npc_only', 'lianhuan-mizongtui': 'npc_only', piaoyibu: 'npc_only', 'rulai-shenzhang': 'npc_only',
+  'shigu-bifa': 'npc_only', 'wuyun-jianfa': 'npc_only', 'wuzheng-xinfa': 'npc_only', 'xuanming-shengong': 'npc_only',
+  'xuanyuan-arrow': 'npc_only', yanfly: 'npc_only', 'zhongping-qiang': 'npc_only',
+  'art-cognize': 'unplaced', 'wujian-shu': 'unplaced',
+  axe: 'system', magic: 'system', 'shedao-neigong': 'system', xinfa: 'system',
+};
+for (const [id, g] of Object.entries(NONE_GROUP_OF)) {
+  if (SKILL_ACQUIRE[id] && SKILL_ACQUIRE[id].cat === 'none') SKILL_ACQUIRE[id].group = g;
+}
+
