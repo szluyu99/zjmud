@@ -54,6 +54,7 @@ import { wikiSkillAcquireChecks } from './wiki-skill-acquire.mjs';
 import { wikiRoomEntryChecks } from './wiki-room-entry.mjs';
 import { wikiSiteDirectionsChecks } from './wiki-site-directions.mjs';
 import { wikiNextFourChecks } from './wiki-next-four.mjs';
+import { wikiFiveBooksChecks } from './wiki-five-books.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -208,6 +209,7 @@ if (GAMES.includes('zjmud')) {
   await wikiRoomEntryChecks(browser, BASE, check);
   await wikiSiteDirectionsChecks(browser, BASE, check);
   await wikiNextFourChecks(browser, BASE, check);
+  await wikiFiveBooksChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------

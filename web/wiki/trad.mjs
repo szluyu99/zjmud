@@ -51,6 +51,13 @@ export function writeTrad(out) {
   addDir('topic');
   addDir('updates');
   addDir('p/zjmud/list');
+  addDir('region');
+  addDir('fam');
+  addDir('story');
+  addDir('item');
+  addDir('talk');
+  addDir('dungeon');
+  addDir('training');
   if (fs.existsSync(path.join(wikiRoot, 'p/zjmud/index.html'))) simp.push('wiki/p/zjmud/index.html');
   const map = new Map(simp.map((s) => [s, tradPathOf(s)]));
   const tradUrls = [];

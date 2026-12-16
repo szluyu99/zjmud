@@ -9,7 +9,7 @@ export async function wikiNextFourChecks(browser, base, check) {
 
   // ---------- 1. 门派专题页 ----------
   const famIdx = await text('wiki/fam/index.html');
-  const famLinks = [...new Set([...famIdx.matchAll(/href="([a-z0-9-]+\.html)"/g)].map((m) => m[1]))].filter((x) => x !== 'index.html');
+  const famLinks = [...new Set([...famIdx.matchAll(/href="([a-z0-9-]+\.html)"/g)].map((m) => m[1]))].filter((x) => x !== 'index.html' && !x.endsWith('-trad.html'));
   const famKeys = Object.keys(meta.fams || {});
   check('wiki: family topic index links every family thematic page',
     famLinks.length === famKeys.length && famKeys.length >= 38, {links: famLinks.length, fams: famKeys.length});

@@ -186,6 +186,7 @@ export function writeFamilyGuides(data, gameId, out) {
       (qf.length ? '<h2>师门任务</h2>' + table(['任务 NPC', '源码文件'], qRows) + '<p class="muted">任务接法与奖励见' + guideLink(p, 'quest', '任务与师门任务') + '和<a href="' + rel(p, 'story/quests.html') + '">任务全书</a>。</p>' : '') +
       (roomsTop.length ? '<h2>门人常在哪</h2>' + table(['地点', '人数'], roomRows) : '') +
       '<h2>相关攻略与页面</h2><p class="linklist">' + guideLink(p, 'fams-learn', '门派与拜师') + ' ' + guideLink(p, 'quest', '任务与师门任务') + ' ' + guideLink(p, 'pvp', 'PK 与竞技') + ' ' + topicLink(p, 'menpai', '门派与师承专题') + ' ' +
+      '<a href="' + rel(p, 'training/' + maps.fam[fam] + '.html') + '">' + esc(fam) + ' 武学修炼路线</a> ' + '<a href="' + rel(p, 'training/index.html') + '">武学修炼全书</a> ' +
       inter(p, 'fam/' + encodeURIComponent(fam), '交互版门派页') + ' ' + inter(p, 'choose', '选门派对比') + ' ' + inter(p, 'graph/' + encodeURIComponent(fam), '师承图') + ' ' +
       '<a href="index.html">全部门派专题</a></p>';
     const desc = cut(fam + ' 门派专题：收徒师父与条件、' + skills.length + ' 门本门武功、' + members.length + ' 位门人位置、门派竞技与任务入口。', 150);

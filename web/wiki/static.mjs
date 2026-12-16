@@ -163,6 +163,32 @@ export function writeStatic(data, gameId, out, opts = {}) {
     }
     for (const f of Object.keys(data.rooms).sort((a, b) => (data.rooms[a].s || '').localeCompare(data.rooms[b].s || '', 'zh'))) if (!inReg.has(f)) roomOrder.push(f);
   }
+  // 相关推荐用的轻量索引：同类武功 / 同类物品 / 同一房间的人物
+  const byEnable = new Map();
+  for (const [id, sk] of Object.entries(data.skills)) {
+    for (const e of (sk.enable || [])) {
+      if (!maps.skill[e]) continue;
+      if (!byEnable.has(e)) byEnable.set(e, []);
+      if (!byEnable.get(e).includes(id)) byEnable.get(e).push(id);
+    }
+  }
+  for (const arr of byEnable.values()) arr.sort((a, b) => String(data.skills[a].name || a).localeCompare(String(data.skills[b].name || b), 'zh'));
+  const itemsByKind = new Map();
+  for (const [f, i] of Object.entries(data.items)) {
+    const k = itemKind(i);
+    if (!itemsByKind.has(k)) itemsByKind.set(k, []);
+    itemsByKind.get(k).push(f);
+  }
+  for (const arr of itemsByKind.values()) arr.sort((a, b) => String(data.items[a].name || a).localeCompare(String(data.items[b].name || b), 'zh'));
+  const npcsByRoom = new Map();
+  for (const [f, n] of Object.entries(data.npcs)) {
+    for (const r of ((n.at || []).slice(0, 1))) {
+      if (!data.rooms[r]) continue;
+      if (!npcsByRoom.has(r)) npcsByRoom.set(r, []);
+      npcsByRoom.get(r).push(f);
+    }
+  }
+  const recipeItems = new Set((data.recipes || []).map((r) => r.f));
 
   // ---------- 武功 ----------
   for (const [id, s] of Object.entries(data.skills)) {
@@ -194,9 +220,14 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const acqHtml = acq ? '<h2>获取方式（逐条核对：' + esc(ACQ_LABEL[acq.cat] || acq.cat) + '）</h2><div class="note">' + acq.detail +
       ((acq.files && acq.files.length) ? '<p class="muted">依据：' + acq.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</p>' : '') +
       '</div><p class="muted">完整说明见' + guideLink(p, 'skill-acquire', '62 门武功获取方式核对') + '。</p>' : '';
+    const relSkills = [];
+    for (const e of (s.enable || [])) for (const id2 of (byEnable.get(e) || [])) if (id2 !== id && !relSkills.includes(id2)) relSkills.push(id2);
+    const relSkillHtml = relSkills.length ? '<h2>同类武功</h2><p class="linklist">' + relSkills.slice(0, 12).map((x) => link(p, 'skill', x, named('skill', x))).join(' ') + '</p>' +
+      '<p class="muted">按可激发栏位找同类武功，更多路线见<a href="' + rel(p, 'training/index.html') + '">武学修炼与门派进阶全书</a>。</p>' : '';
     const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['类型', esc(s.type === 'knowledge' ? '知识' : '武学')], ['可激发为', enable.map(esc).join('、')],
         ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['会教的人', (s.teach || []).length + ' 位'],
+        ['修炼全书', '<a href="' + rel(p, 'training/index.html') + '">武学修炼与门派进阶全书</a>'],
         ['所在列表', '<a href="' + rel(p, listPath('skills.html')) + '">全部武功</a>']]) + acqHtml +
       (famLinks.length ? '<h2>哪些门派的人会教</h2><p class="linklist">' + famLinks.join(' ') + '</p>' : '') +
       (teach.length ? '<h2>谁会教</h2>' + list(teach) : '') +
@@ -204,6 +235,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (kt.length ? '<h2>做完任务才会教</h2>' + list(kt) : '') +
       (books.length ? '<h2>秘籍</h2>' + list(books) + '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
       (pfm.length ? '<h2>绝招</h2>' + list(pfm) + '<p class="muted">绝招用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' : '') +
+      relSkillHtml +
       pager(p, 'skill', skillOrder, id, (k) => named('skill', k)) + helpRefs(p, 'skill', id) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(id)) + '">打开武功详情</a>' +
       '<a href="' + rel(p, '?g=' + gameId + '#/cmp?b=' + encodeURIComponent(id)) + '">武功对比</a></p>' +
@@ -242,7 +274,13 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (drop.length ? '<h2>会掉什么</h2>' + list(drop) : '') +
       (n.long ? '<h2>描述</h2><p>' + esc(cut(n.long, 600)) + '</p>' : '') +
       (siblings.length ? '<h2>同一门派的其他人物</h2>' + linkList(siblings.map((x) => link(p, 'npc', x, named('npc', x)))) : '') +
-      ((n.story || []).length || (n.qa || []).length ? '<p class="muted">问话与剧情：<a href="' + rel(p, 'story/lines.html#' + hashSlug(f, 'line')) + '">' + esc((n.story || []).length ? '人物剧情线里这一条' : '人物问话与剧情') + '</a>' + ((n.qa || []).length ? ' · <a href="' + rel(p, '?g=' + gameId + '#/line/' + encodeURIComponent(f)) + '">交互版剧情线</a>' : '') + '</p>' : '') +
+      ((n.story || []).length || (n.qa || []).length ? '<p class="muted">问话与剧情：' + ((n.story || []).length ? '<a href="' + rel(p, 'story/lines.html#' + hashSlug(f, 'line')) + '">人物剧情线里这一条</a>' : '') +
+        ((n.qa || []).length ? (((n.story || []).length ? ' · ' : '')) + '<a href="' + rel(p, 'talk/region-' + (regSlugs[regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')] || slug(regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')) || 'other') + '.html#npc-' + hashSlug(f, 'talk')) + '">问话与回答（' + n.qa.length + ' 条）</a> · <a href="' + rel(p, '?g=' + gameId + '#/line/' + encodeURIComponent(f)) + '">交互版剧情线</a>' : '') + '</p>' : '') +
+      (() => {
+        const room0 = (n.at || [])[0];
+        const same = room0 ? (npcsByRoom.get(room0) || []).filter((x) => x !== f).slice(0, 12) : [];
+        return same.length ? '<h2>同一地点的人物</h2><p class="linklist">' + same.map((x) => link(p, 'npc', x, named('npc', x))).join(' ') + '</p>' : '';
+      })() +
       pager(p, 'npc', npcOrder, f, (k) => named('npc', k)) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/npc/' + encodeURIComponent(f)) + '">打开人物详情</a>' +
       (famName && maps.fam[famName] ? '<a href="' + rel(p, '?g=' + gameId + '#/fam/' + encodeURIComponent(famName)) + '">门派页</a>' : '') + '</p>' +
@@ -269,10 +307,17 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (bk ? '，可读到 ' + bk.min + '–' + bk.max + ' 级' : '') + '。', 150);
     const bkRow = bk ? ('可读 ' + bk.min + '–' + bk.max + ' 级' + (bk.exp ? '，需经验 ' + Number(bk.exp).toLocaleString('en-US') : '') +
       (bk.s && data.skills[bk.s] ? '（' + link(p, 'skill', bk.s, named('skill', bk.s)) + '）' : '')) : '';
+    const itemBookLinks = ['<a href="' + rel(p, 'item/where.html#src-' + hashSlug(f, 'isrc')) + '">来源索引</a>', '<a href="' + rel(p, 'item/index.html') + '">物品获取全书</a>'];
+    if ((i.sold || []).length) itemBookLinks.push('<a href="' + rel(p, 'item/shops.html') + '">商店清单</a>');
+    if (bk) itemBookLinks.push('<a href="' + rel(p, 'item/books.html') + '">秘籍读书表</a>');
+    if (recipeItems.has(f)) itemBookLinks.push('<a href="' + rel(p, 'item/craft.html') + '">配方与采集</a>');
+    const relItems = (itemsByKind.get(itemKind(i)) || []).filter((x) => x !== f).slice(0, 12);
+    const relItemHtml = relItems.length ? '<h2>同类物品</h2><p class="linklist">' + relItems.map((x) => link(p, 'item', x, named('item', x))).join(' ') + '</p>' : '';
     const body = '<h1>' + esc(i.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['游戏 id', (i.ids || []).map(esc).join('、')], ['价值', i.value ? String(i.value) : ''], ['重量', i.w != null ? String(i.w) : ''],
         ['类别', esc(itemKind(i))], ['武器伤害', i.dmg ? i.dmg.join('–') : ''], ['护甲', i.arm != null ? String(i.arm) : ''],
         ['读书', bkRow], ['食物/饮水', i.food ? String(i.food) : (i.water ? '可装水' : '')],
+        ['获取方式', itemBookLinks.join(' · ')],
         ['所在列表', '<a href="' + rel(p, listPath('items.html')) + '">全部物品</a>']]) +
       (clearSet.has(f) ? '<div class="note">这件东西在每天 <b>18:00</b> 的特殊物品清理名单里：直接放在玩家背包第一层会被守护进程 <code>autonpc</code> 删掉。详见' + guideLink(p, 'clean-1800', '18:00 清包说明') + '。</div>' : '') +
       (i.long ? '<h2>描述</h2><p>' + esc(cut(i.long, 600)) + '</p>' : '') +
@@ -281,6 +326,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (drop.length ? '<h2>谁掉</h2>' + list(drop) : '') +
       (orig.length ? '<h2>来源</h2>' + list(orig) : '') +
       (bk ? '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
+      relItemHtml +
       pager(p, 'item', itemOrder, f, (k) => named('item', k)) + helpRefs(p, 'item', f) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/item/' + encodeURIComponent(f)) + '">打开物品详情</a></p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/item/' + encodeURIComponent(f)) + '">在百科里打开这一页 →</a></p>';
@@ -353,6 +399,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const body = '<h1>' + esc(fam) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['门中人物', members.length + ' 位'], ['收徒的人', teachers.length + ' 位'], ['涉及武功', topSkills.length + ' 门'],
         ['门派专题', '<a href="' + rel(p, 'fam/' + maps.fam[fam] + '.html') + '">' + esc(fam) + ' 门派专题（拜师条件、本门武功、竞技场与剧情）</a>'],
+        ['修炼路线', '<a href="' + rel(p, 'training/' + maps.fam[fam] + '.html') + '">' + esc(fam) + ' 武学修炼路线（辈分阶段、秘籍补级与绝招）</a>'],
         ['成员列表', '<a href="' + rel(p, listPath('npcs-' + maps.fam[fam] + '.html')) + '">' + esc(fam) + '人物列表</a>'],
         ['所在列表', '<a href="' + rel(p, listPath('fams.html')) + '">全部门派</a>']]) +
       (members.length ? '<h2>门中人物</h2>' + linkList(members.map(([x, n]) => link(p, 'npc', x, n.name) + (n.teach ? ' <span class="pill">收徒</span>' : ''))) : '') +
@@ -574,30 +621,57 @@ export function writeStatic(data, gameId, out, opts = {}) {
     }
   }
 
-  // ---------- 资料总目录（hub） ----------
+  // ---------- 资料总目录（hub / 静态站门户） ----------
   {
     const p = 'p/' + gameId + '/index.html';
+    const card = (to, title, desc) => '<a class="card" href="' + rel(p, to) + '"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span></a>';
+    const talkNpcs = Object.values(data.npcs || {}).filter((n) => (n.qa || []).length || (n.ask || []).length).length;
+    const bookCount = Object.values(data.items || {}).filter((i) => i.book).length;
+    const sellerCount = Object.values(data.npcs || {}).filter((n) => (n.sell || []).length).length;
     const body = '<h1>书剑江湖百科 · 资料总目录</h1>' +
-      '<p class="lead">这里是可以直接读、也方便搜索引擎收录的静态资料页：每门武功、每位人物、每件物品、每个地点、每个门派和绝招都有一张独立页面，另有分类归档、攻略和更新日志。</p>' +
-      '<div class="cards">' +
-      '<a class="card" href="' + rel(p, listPath('index.html')) + '"><b>分类归档</b><span>武功 ' + Object.keys(data.skills).length + ' · 人物 ' + Object.keys(data.npcs).length + ' · 物品 ' + Object.keys(data.items).length + ' · 地点 ' + Object.keys(data.rooms).length + '</span></a>' +
-      '<a class="card" href="' + rel(p, 'guide/index.html') + '"><b>攻略</b><span>按主题整理的新手指南、门派、武学、任务、物品和地图攻略</span></a>' +
-      '<a class="card" href="' + rel(p, 'topic/index.html') + '"><b>专题</b><span>按玩法方向聚合的攻略、归档和帮助原文</span></a>' +
-      '<a class="card" href="' + rel(p, 'region/index.html') + '"><b>区域导览</b><span>按区域看怎么去、特殊入口、师父、商店、地点和静态地图</span></a>' +
-      '<a class="card" href="' + rel(p, 'fam/index.html') + '"><b>门派专题</b><span>按门派看拜师条件、收徒师父、本门武功、竞技场、任务和剧情</span></a>' +
-      '<a class="card" href="' + rel(p, 'story/index.html') + '"><b>任务与剧情书</b><span>随机任务、限时活动、奇遇传说、人物剧情线和暗线记号</span></a>' +
-      '<a class="card" href="' + rel(p, 'help/index.html') + '"><b>帮助原文</b><span>游戏内 help 原文，共 ' + ((data.help || []).length) + ' 篇</span></a>' +
-      '<a class="card" href="' + rel(p, 'search.html') + '"><b>搜索资料</b><span>按名字查全部静态条目</span></a>' +
-      '<a class="card" href="' + rel(p, 'updates/index.html') + '"><b>更新日志</b><span>数据变化与百科更新记录（RSS）</span></a>' +
-      '<a class="card" href="' + rel(p, '?g=' + gameId) + '"><b>交互式百科</b><span>地图、全局搜索、路线规划、师承图、离线和角色对照</span></a>' +
+      '<p class="lead">可以直接读、也方便搜索引擎收录的静态资料站：每门武功、每位人物、每件物品、每个地点、每个门派和绝招都有独立页面，另有攻略、专题书、区域地图、物品来源、对话全集和副本图解。</p>' +
+      '<form class="searchform" action="' + rel(p, 'search.html') + '" method="get" role="search">' +
+      '<input type="search" name="q" placeholder="搜索武功、人物、物品、地点、攻略、问话或任务…" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
+      '<p class="muted">支持繁简通搜、类别筛选和全文高亮；也可以直接打开<a href="' + rel(p, 'search.html') + '">静态搜索页</a>。</p>' +
+      '<h2>从这里开始</h2><div class="cards">' +
+      card('guide/start.html', '第一天怎么走', '新号开局七步：认路、基本功、拜师、赚钱') +
+      card('guide/roadmap.html', '成长路线', '按经验阶段安排的练功与任务顺序') +
+      card('guide/fams-learn.html', '门派与拜师', '怎么入门、谁肯收徒、拜师条件和师承规则') +
+      card('guide/train.html', '修炼与练功', '请教、打坐、读书和内力上限规则') +
       '</div>' +
-      '<h2>按类别浏览</h2><p class="linklist">' +
+      '<h2>全书与专题</h2><div class="cards">' +
+      card('guide/index.html', '攻略', '按主题整理的新手指南、门派、武学、任务、物品和地图攻略') +
+      card('topic/index.html', '专题', '按玩法方向聚合的攻略、归档和帮助原文') +
+      card('fam/index.html', '门派专题', '按门派看拜师条件、收徒师父、本门武功、竞技场、任务和剧情') +
+      card('region/index.html', '区域导览', '按区域看怎么去、特殊入口、师父、商店、地点和静态 SVG 地图') +
+      card('story/index.html', '任务与剧情书', '随机任务、限时活动、奇遇传说、人物剧情线和暗线记号') +
+      card('item/index.html', '物品获取全书', '物品来源索引、商店清单、配方与采集、秘籍读书表') +
+      card('talk/index.html', 'NPC 对话全集', talkNpcs + ' 位有问话记录的 NPC、全部问话与回答') +
+      card('dungeon/index.html', '副本与迷宫图解', '副本、侠客岛、梅庄、八卦阵等平面图和逐间走法') +
+      card('training/index.html', '武学修炼全书', '按门派分阶段看师父、武功等级、秘籍补级与绝招解锁') +
+      card('help/index.html', '帮助原文', '游戏内 help 原文，共 ' + ((data.help || []).length) + ' 篇') +
+      card('search.html', '搜索资料', '按名字、全文、类别搜索全部静态条目') +
+      card('updates/index.html', '更新日志', '数据变化与百科更新记录（RSS）') +
+      '</div>' +
+      '<h2>分类归档</h2><div class="cards">' +
+      '<a class="card" href="' + rel(p, listPath('index.html')) + '"><b>分类归档</b><span>武功 ' + Object.keys(data.skills).length + ' · 人物 ' + Object.keys(data.npcs).length + ' · 物品 ' + Object.keys(data.items).length + ' · 地点 ' + Object.keys(data.rooms).length + '</span></a>' +
+      card(listPath('skills.html'), '全部武功', Object.keys(data.skills).length + ' 门武功，按类型和可激发栏位查') +
+      card(listPath('fams.html'), '门派一览', famKeys.length + ' 个门派的人数、收徒和涉及武功') +
+      card(listPath('npcs.html'), '全部人物', Object.keys(data.npcs).length + ' 位人物，按门派分组') +
+      card(listPath('items.html'), '全部物品', Object.keys(data.items).length + ' 件物品，含 ' + bookCount + ' 本秘籍和 ' + sellerCount + ' 位商人的货') +
+      card(listPath('rooms.html'), '全部地点', Object.keys(data.rooms).length + ' 处地点，按区域分组') +
+      card(listPath('pfms.html'), '全部绝招', pfmItems.length + ' 个绝招，按所属武功分组') +
+      '</div>' +
+      '<h2>按类别快速浏览</h2><p class="linklist">' +
       '<a class="tag" href="' + rel(p, listPath('skills.html')) + '">全部武功</a><a class="tag" href="' + rel(p, listPath('pfms.html')) + '">全部绝招</a>' +
       '<a class="tag" href="' + rel(p, listPath('fams.html')) + '">门派一览</a><a class="tag" href="' + rel(p, listPath('npcs.html')) + '">全部人物</a>' +
       '<a class="tag" href="' + rel(p, listPath('items.html')) + '">全部物品</a><a class="tag" href="' + rel(p, listPath('rooms.html')) + '">全部地点</a></p>' +
+      '<h2>交互式百科</h2><div class="cards">' +
+      card('?g=' + gameId, '交互式百科', '地图、全局搜索、路线规划、师承图、离线和角色对照') +
+      '</div>' +
       '<h2>关于这些页面</h2><p class="muted">资料从游戏源码构建于 ' + esc(made || '') + '，只写源码能核的事实。静态页只读；需要筛选、搜索、看地图或源码出处时点页脚或正文里的链接进入交互版。</p>';
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
-      path: p, gameId, title: '资料总目录', desc: '书剑江湖百科静态资料总目录：分类归档、攻略、更新日志和全部实体页面入口。', made,
+      path: p, gameId, title: '资料总目录', desc: '书剑江湖百科静态资料总目录：分类归档、攻略、专题书、区域地图、物品来源、对话全集、副本图解、更新日志和全部实体页面入口。', made,
       crumbs: [{name: '书剑江湖百科', to: ''}, {name: '资料总目录'}],
       body, jsonLd: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: '书剑江湖百科 · 资料总目录', description: '书剑江湖百科静态资料总目录。', url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } }],
     }));
