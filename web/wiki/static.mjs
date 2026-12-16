@@ -654,6 +654,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       card('help/index.html', '帮助原文', '游戏内 help 原文，共 ' + ((data.help || []).length) + ' 篇') +
       card('search.html', '搜索资料', '按名字、全文、类别搜索全部静态条目') +
       card('feedback.html', '反馈与纠错', '提交资料错误、死链、缺漏或功能建议到 GitHub Issue') +
+      card('health.html', '数据体检报告', '数据质量、缺口与一致性审计摘要，每次构建更新') +
       card('updates/index.html', '更新日志', '数据变化与百科更新记录（RSS）') +
       '</div>' +
       '<h2>分类归档</h2><div class="cards">' +

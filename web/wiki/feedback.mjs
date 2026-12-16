@@ -32,11 +32,12 @@ export function writeFeedbackPage(data, gameId, out) {
     '(function(){' +
     'var form=document.getElementById("fb-form"),kind=document.getElementById("fb-kind"),url=document.getElementById("fb-url"),title=document.getElementById("fb-title"),detail=document.getElementById("fb-detail"),name=document.getElementById("fb-name"),status=document.getElementById("fb-status"),go=document.getElementById("fb-go");' +
     'var labels={"bug":"资料错误 / 死链","data":"内容缺失 / 需要补充","ui":"页面显示或体验问题","feature":"功能建议"};' +
+    'var ghLabels={"bug":"bug","data":"bug","ui":"bug","feature":"enhancement"};var templates={"bug":"bug_report.md","data":"data_missing.md","ui":"ui_bug.md","feature":"feature_request.md"};' +
     'var q={};try{var u=new URLSearchParams(location.search);q={url:u.get("url")||"",title:u.get("title")||"",kind:u.get("kind")||""};}catch(e){}' +
     'if(q.url)url.value=q.url;if(q.title)title.value=q.title;if(q.kind&&labels[q.kind])kind.value=q.kind;' +
     'if(!url.value)url.value=location.href.split("#")[0];' +
     'function body(){var lines=[];lines.push("**类型**："+(labels[kind.value]||kind.value));if(url.value.trim())lines.push("**页面**："+url.value.trim());if(name.value.trim())lines.push("**称呼**："+name.value.trim());lines.push("");lines.push(detail.value.trim()||"（请补充说明）");return lines.join("\\n");}' +
-    'function issueUrl(){var t=title.value.trim()||"[反馈] "+((labels[kind.value]||""));return "https://github.com/szluyu99/zjmud/issues/new?title="+encodeURIComponent(t)+"&body="+encodeURIComponent(body())+"&labels="+encodeURIComponent(kind.value);}' +
+    'function issueUrl(){var t=title.value.trim()||("[反馈] "+(labels[kind.value]||""));return "https://github.com/szluyu99/zjmud/issues/new?template="+encodeURIComponent(templates[kind.value]||"bug_report.md")+"&title="+encodeURIComponent(t)+"&body="+encodeURIComponent(body())+"&labels="+encodeURIComponent(ghLabels[kind.value]||"bug");}' +
     'function sync(){go.href=issueUrl();}' +
     'form.addEventListener("input",sync);form.addEventListener("change",sync);' +
     'form.addEventListener("submit",function(e){e.preventDefault();if(!title.value.trim()){title.focus();status.textContent="请先填一句话标题。";return;}sync();window.open(go.href,"_blank","noopener");status.textContent="已在新标签页打开 GitHub 新建 Issue；如果被拦截，请点「复制反馈内容」。";});' +

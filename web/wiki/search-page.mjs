@@ -69,6 +69,7 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
   push('攻略与指南', '攻略', 'guide/index.html', '全部攻略索引');
   push('专题', '专题', 'topic/index.html', '按主题聚合的攻略与帮助');
   push('反馈与纠错', '帮助', 'feedback.html', '提交资料错误、死链、缺漏或功能建议');
+  push('数据体检报告', '归档', 'health.html', '数据质量、缺口与一致性审计摘要');
   for (const x of (opts.extraIndex || [])) {
     if (x && x.n && x.p) idx.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), d: String(x.d || '').slice(0, 90) });
   }

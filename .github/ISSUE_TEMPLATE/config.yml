@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 书剑江湖百科
+    url: https://szluyu99.github.io/zjmud/wiki/?g=zjmud
+    about: 在页面上可以直接点顶栏「反馈」或「反馈与纠错」生成预填 Issue。

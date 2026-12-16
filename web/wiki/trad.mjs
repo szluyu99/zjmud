@@ -60,6 +60,7 @@ export function writeTrad(out) {
   addDir('training');
   if (fs.existsSync(path.join(wikiRoot, 'p/zjmud/index.html'))) simp.push('wiki/p/zjmud/index.html');
   if (fs.existsSync(path.join(wikiRoot, 'feedback.html'))) simp.push('wiki/feedback.html');
+  if (fs.existsSync(path.join(wikiRoot, 'health.html'))) simp.push('wiki/health.html');
   const map = new Map(simp.map((s) => [s, tradPathOf(s)]));
   const tradUrls = [];
   for (const s of simp) {

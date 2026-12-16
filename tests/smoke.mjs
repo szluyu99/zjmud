@@ -57,6 +57,7 @@ import { wikiNextFourChecks } from './wiki-next-four.mjs';
 import { wikiFiveBooksChecks } from './wiki-five-books.mjs';
 import { wikiPolishChecks } from './wiki-polish.mjs';
 import { wikiGithubFeedbackChecks } from './wiki-github-feedback.mjs';
+import { wikiHealthReportChecks } from './wiki-health-report.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -214,6 +215,7 @@ if (GAMES.includes('zjmud')) {
   await wikiFiveBooksChecks(browser, BASE, check);
   await wikiPolishChecks(browser, BASE, check);
   await wikiGithubFeedbackChecks(browser, BASE, check);
+  await wikiHealthReportChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------

@@ -14420,6 +14420,7 @@ function changesPage() {
   const GH_NEW_ISSUE = GH_REPO + '/issues/new';
   const FB_LABEL = { bug: '资料错误 / 死链', data: '内容缺失 / 需要补充', ui: '页面显示或体验问题', feature: '功能建议' };
   const FB_GLABEL = { bug: 'bug', data: 'bug', ui: 'bug', feature: 'enhancement' };
+  const FB_TEMPLATE = { bug: 'bug_report.md', data: 'data_missing.md', ui: 'ui_bug.md', feature: 'feature_request.md' };
   let LAST_ROUTE = '';
   function feedbackPage(prm) {
     const fromPrm = prm && prm.get('url') ? prm.get('url') : '';
@@ -14461,7 +14462,7 @@ function changesPage() {
     };
     const issueUrl = () => {
       const t = title.value.trim() || ('[反馈] ' + (FB_LABEL[kind.value] || ''));
-      return GH_NEW_ISSUE + '?title=' + enc(t) + '&body=' + enc(bodyOf()) + '&labels=' + enc(FB_GLABEL[kind.value] || 'bug');
+      return GH_NEW_ISSUE + '?template=' + enc(FB_TEMPLATE[kind.value] || 'bug_report.md') + '&title=' + enc(t) + '&body=' + enc(bodyOf()) + '&labels=' + enc(FB_GLABEL[kind.value] || 'bug');
     };
     const sync = () => { if (go) go.href = issueUrl(); };
     form.addEventListener('input', sync);
@@ -14506,7 +14507,7 @@ function changesPage() {
         '<button class="mini" id="dl-npcs">人物表 csv</button></div>' +
         '<p class="muted">csv 带 BOM，Excel 直接打开不乱码；随机刷出、随机产出、随机给和名字随机也分列标出。字段约定、分片文件和页面深链见<a href="#/data">开放数据</a>。</p>') +
       section('怎么做的', '<div class="muted">构建时用 FluffOS 跑一遍游戏源码，把房间、人物、物品 dump 成 json（' +
-        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。源码在 <a class="srclink" href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>，页面里的「源码」链接都会指回对应文件。发现问题可以到<a href="#/feedback">反馈与纠错</a>提交 GitHub Issue。</div>') +
+        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。源码在 <a class="srclink" href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>，页面里的「源码」链接都会指回对应文件。发现问题可以到<a href="#/feedback">反馈与纠错</a>提交 GitHub Issue；数据缺口与质量摘要见<a href="health.html">数据体检报告</a>。</div>') +
       section('每条结论的依据', '<ul class="plainlist">' +
         '<li><b>源码直读</b>：直接照抄代码里的常量、表或原文，例如物品的「谁在卖」、规则页标「源码直读」的条目。</li>' +
         '<li><b>推导</b>：从几处代码和数据拼出来，例如今天页的开赛时间、师门任务的奖励档位；规则页标「推导」。</li>' +
@@ -14872,6 +14873,11 @@ function changesPage() {
     const host = main.querySelector('.colmain') || main;
     if (host && !host.querySelector('.seal-src')) {
       host.insertAdjacentHTML('beforeend', '<a class="seal-src" href="#/systems" title="这一页的资料来自游戏源码；各玩法的源码入口见「源码系统对照表」" aria-label="源码出处"></a>');
+    }
+    if (host && kind !== 'feedback' && !host.querySelector('.pagefb')) {
+      const curHash = location.hash || '#/';
+      const curUrl = location.origin + location.pathname + '?g=' + enc(game) + curHash;
+      host.insertAdjacentHTML('beforeend', '<p class="pagefb">发现这一页有错或缺少资料？<a href="#/feedback?url=' + enc(curUrl) + '">反馈与纠错</a></p>');
     }
     const fold = main.querySelector('#tocfold'), open = main.querySelector('#tocopen');
     if (fold) fold.addEventListener('click', () => { tocOff = true; keepScroll = true; try { localStorage.setItem('wiki-toc-off', '1'); } catch (e) {} route(); });

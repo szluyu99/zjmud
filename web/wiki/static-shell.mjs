@@ -219,7 +219,7 @@ export function layout(o) {
     lds.map((ld) => '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>').join('') +
     '</head><body>' +
     siteHeadHtml(crumbs, rel, gameId, o.navLinks, p) +
-    '<main>' + body + '</main>' +
+    '<main>' + body + (p !== 'feedback.html' && p !== 'feedback-trad.html' ? '<p class="pagefb">发现这一页有错或缺少资料？<a href="' + rel + 'feedback.html?url=' + encodeURIComponent(canonical) + '">提交反馈</a> · <a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/feedback?url=' + encodeURIComponent(canonical) + '">在交互百科反馈</a></p>' : '') + '</main>' +
     '<footer><div class="footlinks">' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
     '<a href="' + rel + 'p/' + gameId + '/index.html">资料总目录</a>' +
