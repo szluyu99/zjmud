@@ -1,5 +1,5 @@
 // 静态站繁体版本：把攻略、专题、归档、总目录和更新页批量转成繁体页面（同目录 *-trad.html），
-// 加上 hreflang 互指和页面内简繁切换；实体详情页和帮助原文不做，控制体积。
+// 加上 hreflang 互指和页面内简繁切换；帮助原文（175 篇上游原文）不做，控制体积。
 import fs from 'node:fs';
 import path from 'node:path';
 import { SITE } from './static-shell.mjs';
@@ -58,6 +58,14 @@ export function writeTrad(out) {
   addDir('talk');
   addDir('dungeon');
   addDir('training');
+  addDir('rule');
+  addDir('prompts');
+  addDir('p/zjmud/skill');
+  addDir('p/zjmud/npc');
+  addDir('p/zjmud/item');
+  addDir('p/zjmud/room');
+  addDir('p/zjmud/fam');
+  addDir('p/zjmud/pfm');
   if (fs.existsSync(path.join(wikiRoot, 'p/zjmud/index.html'))) simp.push('wiki/p/zjmud/index.html');
   if (fs.existsSync(path.join(wikiRoot, 'feedback.html'))) simp.push('wiki/feedback.html');
   if (fs.existsSync(path.join(wikiRoot, 'health.html'))) simp.push('wiki/health.html');

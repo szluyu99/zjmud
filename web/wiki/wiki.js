@@ -9124,7 +9124,7 @@ function changesPage() {
     const areaN = (pre) => pre ? P.filter((x) => (x.f || []).some((f) => f.startsWith(pre))).length : P.length;
     const chips = [['', '全部'], ['/cmds/', '指令'], ['/kungfu/', '武功'], ['/clone/', '物品'], ['/d/', '地点／人物'], ['/adm/', '系统守护']]
       .map(([q, t]) => '<a class="' + (q ? '' : 'on') + '"' + (q ? '' : ' aria-current="true"') + ' data-q="' + esc(q) + '">' + esc(t) + ' ' + num(areaN(q)) + '</a>').join('');
-    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>，包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码对应的那一行，下面还写着它所在的函数和最近的 <code>if</code> 条件；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
+    return '<h2>提示原文索引</h2><div class="muted">构建时从源码的 <code>notify_fail(...)</code> 里抽出的 <b>' + P.length + '</b> 句中文提示，按原文或文件路径搜。它和<a href="#/errors">常见提示</a>不同：这里是<b>原文清单</b>（静态分目录版见 <a href="prompts/index.html">提示原文索引</a>），包含巫师命令、没接上的玩法和绝招里的冷门拒绝语，也收聊天频道、任务、红娘这类守护进程与系统 NPC 的拒绝语，不保证都能在游戏里遇到；用变量拼接的句子可能只剩后半段。出处路径点开是源码对应的那一行，下面还写着它所在的函数和最近的 <code>if</code> 条件；能对上百科条目的，后面还附「指令页／武功页／物品页／人物页」链接。</div>' +
       section('按原文或文件搜', '<form class="searchbar" id="prompts-form"><input id="prompts-q" type="search" value="' + esc(q0 || '') + '" placeholder="例如：没有这个人、忙着、降龙十八掌、/cmds/std"><button type="submit">筛选</button></form>' +
         '<div class="chips" id="prompts-chips">' + chips + '</div>' +
         '<p class="muted">分类按出处路径前缀统计；一句提示可能同时出自两类文件，所以各项相加会大于总数。</p>' +
@@ -14517,7 +14517,7 @@ function changesPage() {
         '<button class="mini" id="dl-npcs">人物表 csv</button></div>' +
         '<p class="muted">csv 带 BOM，Excel 直接打开不乱码；随机刷出、随机产出、随机给和名字随机也分列标出。字段约定、分片文件和页面深链见<a href="#/data">开放数据</a>。</p>') +
       section('怎么做的', '<div class="muted">构建时用 FluffOS 跑一遍游戏源码，把房间、人物、物品 dump 成 json（' +
-        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。源码在 <a class="srclink" href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>，页面里的「源码」链接都会指回对应文件。发现问题可以到<a href="#/feedback">反馈与纠错</a>提交 GitHub Issue；数据缺口与质量摘要见<a href="health.html">数据体检报告</a>。</div>') +
+        'web/wiki/wikid.c + gen.mjs），再在浏览器里渲染。全部是静态文件，没有后端。源码在 <a class="srclink" href="https://github.com/szluyu99/zjmud">github.com/szluyu99/zjmud</a>，页面里的「源码」链接都会指回对应文件。发现问题可以到<a href="#/feedback">反馈与纠错</a>提交 GitHub Issue；数据缺口与质量摘要见<a href="health.html">数据体检报告</a>；静态规则页见<a href="rule/index.html">规则与机制</a>，提示原文静态索引见<a href="prompts/index.html">提示原文</a>。</div>') +
       section('每条结论的依据', '<ul class="plainlist">' +
         '<li><b>源码直读</b>：直接照抄代码里的常量、表或原文，例如物品的「谁在卖」、规则页标「源码直读」的条目。</li>' +
         '<li><b>推导</b>：从几处代码和数据拼出来，例如今天页的开赛时间、师门任务的奖励档位；规则页标「推导」。</li>' +

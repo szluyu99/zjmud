@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SITE, esc, cut, slug, hashSlug, wikiRel, absUrl, KIND, STATIC_CSS, layout, fmtMade, madeTimeHtml } from './static-shell.mjs';
 import { buildAtlas } from './atlas.mjs';
+import { makeItemSources } from './item-sources.mjs';
 
 const FAM_SLUG = {
   '欧阳世家': 'ouyang', '华山派': 'huashan', '武当派': 'wudang', '峨嵋派': 'emei', '全真教': 'quanzhen',
@@ -274,7 +275,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (teach.length ? '<h2>教什么</h2>' + list(teach) + '<p class="muted">拜师和收徒条件见' + guideLink(p, 'fams-learn', '门派与拜师') + '。</p>' : '') +
       (sell.length ? '<h2>卖什么</h2>' + list(sell) : '') +
       (drop.length ? '<h2>会掉什么</h2>' + list(drop) : '') +
-      (n.long ? '<h2>描述</h2><p>' + esc(cut(n.long, 600)) + '</p>' : '') +
+      (n.long ? '<h2 id="desc">描述</h2><p>' + esc(cut(n.long, 600)) + '</p>' : '') +
       (siblings.length ? '<h2>同一门派的其他人物</h2>' + linkList(siblings.map((x) => link(p, 'npc', x, named('npc', x)))) : '') +
       ((n.story || []).length || (n.qa || []).length ? '<p class="muted">问话与剧情：' + ((n.story || []).length ? '<a href="' + rel(p, 'story/lines.html#' + hashSlug(f, 'line')) + '">人物剧情线里这一条</a>' : '') +
         ((n.qa || []).length ? (((n.story || []).length ? ' · ' : '')) + '<a href="' + rel(p, 'talk/region-' + (regSlugs[regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')] || slug(regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')) || 'other') + '.html#npc-' + hashSlug(f, 'talk')) + '">问话与回答（' + n.qa.length + ' 条）</a> · <a href="' + rel(p, '?g=' + gameId + '#/line/' + encodeURIComponent(f)) + '">交互版剧情线</a>' : '') + '</p>' : '') +
@@ -301,6 +302,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
   const deadBookNotes = data.deadBookNotes || {};
   const mallList = (data.mall && data.mall.items) || [];
   const mallByPath = new Map(mallList.map((x) => [String(x.id || '').replace(/\.c$/, ''), x]));
+  const sourceGroups = makeItemSources(data, (from, kind, key) => link(from, kind, key, named(kind, key)));
   for (const [f, i] of Object.entries(data.items)) {
     const p = pagePath('item', f);
     const sold = (i.sold || []).slice(0, 30).map((x) => link(p, 'npc', x, named('npc', x)));
@@ -327,11 +329,12 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (clearSet.has(f) ? '<div class="note">这件东西在每天 <b>18:00</b> 的特殊物品清理名单里：直接放在玩家背包第一层会被守护进程 <code>autonpc</code> 删掉。详见' + guideLink(p, 'clean-1800', '18:00 清包说明') + '。</div>' : '') +
       (() => { const m = mallByPath.get(f); return m ? '<div class="note">元宝商城商品：' + esc(m.name || i.name) + '，' + (m.noShop ? '不摆出来' : '商城列表可见') + '，' + (m.yuanbao != null ? m.yuanbao + ' 元宝' : '价格见商城') + '。' + (m.bind ? '绑定买家。' : '') + '</div>' : ''; })() +
       (deadBookNotes[f] ? '<div class="note">零引用秘籍核对：' + esc(deadBookNotes[f]) + '</div>' : '') +
-      (i.long ? '<h2>描述</h2><p>' + esc(cut(i.long, 600)) + '</p>' : '') +
-      (sold.length ? '<h2>哪里卖</h2>' + list(sold) : '') +
-      (found.length ? '<h2>哪里找得到</h2>' + list(found) : '') +
-      (drop.length ? '<h2>谁掉</h2>' + list(drop) : '') +
-      (orig.length ? '<h2>来源</h2>' + list(orig) : '') +
+      (i.long ? '<h2 id="desc">描述</h2><p>' + esc(cut(i.long, 600)) + '</p>' : '') +
+      (() => {
+        const gs = sourceGroups(f, i, p, 30);
+        if (gs.length) return '<h2>来源</h2>' + list(gs.map((g) => '<b>' + esc(g.label) + '</b>：' + g.links.join('、') + (g.more ? ' 等 ' + g.more + ' 处' : '')));
+        return orig.length ? '<h2>来源</h2>' + list(orig) : '';
+      })() +
       (bk ? '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
       relItemHtml +
       pager(p, 'item', itemOrder, f, (k) => named('item', k)) + helpRefs(p, 'item', f) +
@@ -364,7 +367,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const body = '<h1>' + esc(r.s) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['区域', regLabel ? '<a href="' + rel(p, regPage) + '">' + esc(regLabel) + '</a>' : ''], ['出口', String(exits.length)], ['禁止战斗', r.nf ? '是' : ''], ['户外', r.o ? '是' : ''], ['所在列表', '<a href="' + rel(p, listPath('rooms.html')) + '">全部区域</a>']]) +
       (regLabel && regSlugs[rk] ? '<p class="muted">区域枢纽页：<a href="' + rel(p, 'region/' + rk + '.html') + '">' + esc(regLabel) + ' 区域导览</a></p>' : '') +
-      (r.lg ? '<h2>描述</h2><p>' + esc(cut(r.lg, 800)) + '</p>' : '') +
+      (r.lg ? '<h2 id="desc">描述</h2><p>' + esc(cut(r.lg, 800)) + '</p>' : '') +
       (exits.length ? '<h2>出口</h2>' + list(exits) : '') +
       (here.length ? '<h2>这里有什么</h2>' + list(here) : '') +
       (go ? '<h2>怎么去</h2><p><code>' + esc(go) + '</code></p>' : '') +
@@ -652,6 +655,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
       card('fam/index.html', '门派专题', '按门派看拜师条件、收徒师父、本门武功、竞技场、任务和剧情') +
       card('region/index.html', '区域导览', '按区域看怎么去、特殊入口、师父、商店、地点和静态 SVG 地图') +
       card('story/index.html', '任务与剧情书', '随机任务、限时活动、奇遇传说、人物剧情线和暗线记号') +
+      card('rule/index.html', '规则与机制', '90 篇玩法规则与数值机制静态页：内功、战斗、毒药、宝石、买卖、门派等') +
+      card('prompts/index.html', '提示原文索引', ((data.prompts || []).length) + ' 句源码 notify_fail 提示原文与出处，按目录分组') +
       card('item/index.html', '物品获取全书', '物品来源索引、商店清单、配方与采集、秘籍读书表') +
       card('talk/index.html', 'NPC 对话全集', talkNpcs + ' 位有问话记录的 NPC、全部问话与回答') +
       card('dungeon/index.html', '副本与迷宫图解', '副本、侠客岛、梅庄、八卦阵等平面图和逐间走法') +

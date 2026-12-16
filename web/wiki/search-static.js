@@ -114,6 +114,7 @@
   Promise.all([
     fetch('search-index.json').then(function (r) { return r.json(); }),
     fetch('search-content.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
-  ]).then(function (a) { idx = a[0] || []; docs = a[1] || []; run(); })
+    fetch('search-prompts.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+  ]).then(function (a) { idx = a[0] || []; docs = (a[1] || []).concat(a[2] || []); run(); })
     .catch(function () { cnt.textContent = '索引载入失败，请刷新重试。'; });
 })();

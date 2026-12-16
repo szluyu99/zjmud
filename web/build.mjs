@@ -21,6 +21,9 @@ import { writeTrainingGuides } from './wiki/training-guides.mjs';
 import { writeFeedbackPage } from './wiki/feedback.mjs';
 import { writeHealthReport } from './wiki/health.mjs';
 import { writeGuides } from './wiki/guides.mjs';
+import { writeRulePages } from './wiki/rule-pages.mjs';
+import { writePromptsBook } from './wiki/prompts-book.mjs';
+import { writeNotFoundPage } from './wiki/not-found.mjs';
 import { writeUpdates } from './wiki/updates.mjs';
 import { writeHelpPages } from './wiki/help-pages.mjs';
 import { writeTopics } from './wiki/topics.mjs';
@@ -337,12 +340,16 @@ for (const g of GAMES) {
       const guideOut = writeGuides(data, g.id, out);
       fs.writeFileSync(path.join(wdir, g.id + '.guides.json'), JSON.stringify(guideOut.searchDocs || []));
       staticUrls.push(...guideOut.urls);
+      const ruleOut = writeRulePages(data, g.id, out, { guideSlugs: (guideOut.meta || []).map((x) => x.slug) });
+      staticUrls.push(...ruleOut.urls);
+      const promptsOut = writePromptsBook(data, g.id, out);
+      staticUrls.push(...promptsOut.urls);
       staticUrls.push(...writeTopics(data, g.id, out, { guidesMeta: guideOut.meta }).urls);
       staticUrls.push(...writeSearchPage(data, g.id, out, {
         guidesMeta: guideOut.meta,
         guideDocs: guideOut.searchDocs || [],
-        extraDocs: [...(famOut.docs || []), ...(storyOut.docs || []), ...(itemOut.docs || []), ...(talkOut.docs || []), ...(dungeonOut.docs || []), ...(trainingOut.docs || [])],
-        extraIndex: [...(famOut.index || []), ...(storyOut.index || []), ...(itemOut.index || []), ...(talkOut.index || []), ...(dungeonOut.index || []), ...(trainingOut.index || [])],
+        extraDocs: [...(famOut.docs || []), ...(storyOut.docs || []), ...(itemOut.docs || []), ...(talkOut.docs || []), ...(dungeonOut.docs || []), ...(trainingOut.docs || []), ...(ruleOut.docs || []), ...(promptsOut.docs || [])],
+        extraIndex: [...(famOut.index || []), ...(storyOut.index || []), ...(itemOut.index || []), ...(talkOut.index || []), ...(dungeonOut.index || []), ...(trainingOut.index || []), ...(ruleOut.index || []), ...(promptsOut.index || [])],
       }).urls);
       let previousUpdates = [];
       try { previousUpdates = JSON.parse(fs.readFileSync(path.join(wdir, 'updates.json'), 'utf8')); } catch {}
@@ -360,8 +367,13 @@ for (const g of GAMES) {
     }
     console.log(`wiki ${g.id}: ${Object.keys(data.skills).length} skills, ${Object.keys(data.npcs).length} npcs, ${Object.keys(data.items).length} items, ${Object.keys(data.rooms).length} rooms (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }
-  // 静态内容站的繁体版本（攻略/专题/归档/总目录/更新页）
+  // 静态内容站的繁体版本（攻略/专题/归档/总目录/更新页/实体详情页/规则/提示原文）
   staticUrls.push(...writeTrad(out));
+  // 站点 404 页（不在 sitemap；service worker 清单也跳过）
+  try {
+    const firstData = JSON.parse(fs.readFileSync(path.join(wdir, (list[0] && list[0].id || 'zjmud') + '.json'), 'utf8'));
+    writeNotFoundPage(firstData, (list[0] && list[0].id) || 'zjmud', out);
+  } catch (e) { console.warn('404 page skipped:', e.message); }
   // ---------- 开放数据：机器可读的稳定说明，页面 #/data 直接读这份 ----------
   const first = list[0] && list[0].id;
   const roleOf = (suffix, what) => {
@@ -535,7 +547,7 @@ const manifest = {};
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
     if (e.isDirectory()) walk(p, r);
-    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== '404.html' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/search-prompts.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/') && !r.startsWith('wiki/rule/') && !r.startsWith('wiki/prompts/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
   }
 })(out, '');
 fs.writeFileSync(path.join(out, 'sw.js'),

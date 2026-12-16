@@ -87,6 +87,7 @@ footer{padding:16px 16px 40px;color:#7a6c55;font-size:13px;border-top:1px solid 
 .sitenav{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px;font-size:13px}
 .sitenav a{text-decoration:none}
 .sitenav .navgh{font-weight:600}
+.sitenav .navplay{font-weight:600}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 4px;padding-top:10px;border-top:1px solid #ded3bf;font-size:14px}
 .pager a{text-decoration:none}
 .pager .sp{flex:1}
@@ -109,7 +110,17 @@ footer .footlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
 .fbbtns{display:flex;flex-wrap:wrap;gap:8px}
 .fbbtns .btn{cursor:pointer;font:inherit}
 .pagefb{margin:18px 0 0;padding-top:10px;border-top:1px dashed #ded3bf;font-size:13px}
-@media(prefers-color-scheme:dark){.fbfm label{color:#a99f8c}.fbfm input,.fbfm select,.fbfm textarea{background:#171a16;border-color:#3a3a32;color:#e6dfd0}.pagefb{border-color:#2c2c26}}
+.chips{display:flex;flex-wrap:wrap;gap:6px 8px;margin:10px 0}
+.chips a,.chips .on{display:inline-block;padding:2px 9px;border:1px solid #d7cbb5;border-radius:12px;font-size:13px;text-decoration:none;color:#315f66;background:#fbf7ee}
+.plainlist,.tight{padding-left:1.2em}.plainlist li,.tight li{margin:3px 0}
+.tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin:8px 0}
+.verify{font-size:14px}.verify th,.verify td{padding:4px 7px}
+td.n{font-variant-numeric:tabular-nums}
+.routecmd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.srclink{word-break:break-all}
+.mini{padding:2px 8px;border:1px solid #b9aa8f;border-radius:6px;background:#fbf7ee;color:#315f66;font:13px inherit}
+.pctx{font-size:12px;color:#7a6c55;overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){.fbfm label{color:#a99f8c}.fbfm input,.fbfm select,.fbfm textarea{background:#171a16;border-color:#3a3a32;color:#e6dfd0}.pagefb{border-color:#2c2c26}.chips a{background:#171a16;border-color:#3a3a32;color:#8fd0ff}.mini{background:#171a16;border-color:#3a3a32;color:#8fd0ff}}
 @media(prefers-color-scheme:dark){
 body{background:#121411;color:#e6dfd0}
 h1{color:#f2ead9}
@@ -183,6 +194,8 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
     ['p/' + gameId + '/index.html', '资料总目录'],
     ['p/' + gameId + '/list/index.html', '分类归档'],
     ['guide/index.html', '攻略'],
+    ['rule/index.html', '规则'],
+    ['prompts/index.html', '提示原文'],
     ['topic/index.html', '专题'],
     ['help/index.html', '帮助原文'],
     ['search.html', '搜索'],
@@ -192,6 +205,7 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
   const nav = '<nav class="sitenav" aria-label="站点导航">' +
     items.map(([to, label]) => '<a href="' + rel + to + '">' + esc(label) + '</a>').join('') +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
+    '<a class="navplay" href="' + rel + '../' + encodeURIComponent(gameId) + '/">进游戏</a>' +
     '<a href="' + fbHref + '">反馈</a>' +
     '<a class="navgh" href="' + GITHUB_REPO + '" rel="noopener" target="_blank">GitHub</a></nav>';
   return '<header class="sitehead">' + nav + crumbHtml(crumbs, rel, gameId) + '</header>';
@@ -225,8 +239,11 @@ export function layout(o) {
     '<a href="' + rel + 'p/' + gameId + '/index.html">资料总目录</a>' +
     '<a href="' + rel + 'p/' + gameId + '/list/index.html">分类归档</a>' +
     '<a href="' + rel + 'guide/index.html">攻略</a>' +
+    '<a href="' + rel + 'rule/index.html">规则与机制</a>' +
+    '<a href="' + rel + 'prompts/index.html">提示原文</a>' +
     '<a href="' + rel + 'updates/index.html">更新日志</a>' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/data">开放数据</a>' +
+    '<a href="' + rel + '../' + encodeURIComponent(gameId) + '/">进游戏</a>' +
     '<a href="' + rel + 'feedback.html">反馈与纠错</a>' +
     '<a href="' + GITHUB_REPO + '" rel="noopener" target="_blank">GitHub</a>' +
     '</div>资料构建于 ' + madeTimeHtml(made) + '。</footer>' +

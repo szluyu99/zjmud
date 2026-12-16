@@ -56,6 +56,15 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
     const text = strip([e.label, e.short, e.detail].join(' '));
     if (text) docs.push({ n: ((data.rooms[f] || {}).s || f) + ' · 入口核对', k: '入口', p: 'p/' + gameId + '/room/' + maps.room[f] + '.html#entry', x: text });
   }
+  // 地点与人物长描述也进全文索引（原样保留描述，静态页 #desc 可跳）
+  for (const [f, r] of Object.entries(data.rooms || {})) {
+    const text = strip(r.lg || '');
+    if (text && maps.room[f]) docs.push({ n: (r.s || f) + ' · 地点描述', k: '地点', p: 'p/' + gameId + '/room/' + maps.room[f] + '.html#desc', x: text });
+  }
+  for (const [f, n] of Object.entries(data.npcs || {})) {
+    const text = strip(n.long || '');
+    if (text && maps.npc[f]) docs.push({ n: (n.name || f) + ' · 人物描述', k: '人物', p: 'p/' + gameId + '/npc/' + maps.npc[f] + '.html#desc', x: text });
+  }
   // 归档与更新索引
   push('全部武功', '归档', 'p/' + gameId + '/list/skills.html', Object.keys(data.skills).length + ' 门武功');
   push('全部绝招', '归档', 'p/' + gameId + '/list/pfms.html', pfmItems.length + ' 个绝招');
@@ -74,10 +83,13 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
     if (x && x.n && x.p) idx.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), d: String(x.d || '').slice(0, 90) });
   }
   for (const x of (opts.extraDocs || [])) {
-    if (x && x.n && x.p && x.x) docs.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), x: String(x.x).slice(0, 4000) });
+    if (x && x.n && x.p && x.x) docs.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), x: String(x.x).slice(0, x.k === '提示原文' ? 400 : 4000) });
   }
+  const promptDocs = docs.filter((x) => x.k === '提示原文');
+  const coreDocs = docs.filter((x) => x.k !== '提示原文');
   fs.writeFileSync(path.join(out, 'wiki', 'search-index.json'), JSON.stringify(idx));
-  fs.writeFileSync(path.join(out, 'wiki', 'search-content.json'), JSON.stringify(docs));
+  fs.writeFileSync(path.join(out, 'wiki', 'search-content.json'), JSON.stringify(coreDocs));
+  fs.writeFileSync(path.join(out, 'wiki', 'search-prompts.json'), JSON.stringify(promptDocs));
 
   // 繁体输入按字转成简体再搜（只用于匹配，不改输入框原样）
   let s2t = {};
@@ -90,7 +102,7 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
 
   const p = 'search.html';
   const script = fs.readFileSync(new URL('./search-static.js', import.meta.url), 'utf8').replace('__T2S__', T2S_JSON);
-  const body = '<h1>搜索资料</h1><p class="lead">在静态资料站里按名字和全文搜索：武功、人物、物品、地点、门派、绝招、帮助原文、攻略、专题、门派专题和任务剧情书。支持多词、繁简通搜、按类别筛选和命中高亮。</p>' +
+  const body = '<h1>搜索资料</h1><p class="lead">在静态资料站里按名字和全文搜索：武功、人物、物品、地点、门派、绝招、帮助原文、攻略、专题、规则与机制、提示原文和任务剧情书；地点、人物与物品的描述和提示原文也能按全文查。支持多词、繁简通搜、按类别筛选和命中高亮。</p>' +
     '<form class="searchform" id="sform" role="search"><input id="sq" type="search" placeholder="例如：华山剑法、屠龙刀、侠客岛、独孤九剑" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
     '<div class="skinds" id="skinds" role="group" aria-label="按类别筛选"></div>' +
     '<p class="muted" id="scount" aria-live="polite">正在载入索引…</p>' +
