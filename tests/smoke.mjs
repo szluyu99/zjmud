@@ -87,6 +87,9 @@ const server = http.createServer((req, res) => {
     fs.createReadStream(f).pipe(res);
   });
 });
+// 链接审计等用例会跑很久，期间空闲的 keep-alive 连接别被默认 5 秒超时关掉（否则后续 fetch 可能 ECONNRESET）。
+server.keepAliveTimeout = 120000;
+server.headersTimeout = 125000;
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}/zjmud/`;
 
