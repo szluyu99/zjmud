@@ -444,14 +444,14 @@ export function writeGuides(data, gameId, out, opts = {}) {
     const ld = {
       '@context': 'https://schema.org', '@type': 'Article',
       headline: g.title, description: g.desc, url: absUrl(p),
-      datePublished: made, dateModified: made, inLanguage: 'zh-CN',
+      datePublished: String(made).slice(0, 10), dateModified: String(made).slice(0, 10), inLanguage: 'zh-CN',
       author: { '@type': 'Organization', name: '书剑江湖百科' },
       publisher: { '@type': 'Organization', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId },
       mainEntityOfPage: { '@type': 'WebPage', '@id': absUrl(p) },
       isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId },
     };
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
-      path: p, gameId, title: g.title, desc: g.desc, made, ogType: 'article', published: made, updated: made,
+      path: p, gameId, title: g.title, desc: g.desc, made, ogType: 'article', published: String(made).slice(0, 10), updated: String(made).slice(0, 10),
       crumbs: [{ name: '书剑江湖百科', to: '' }, { name: '攻略', to: idxPath }, { name: g.title }],
       body, jsonLd: [ld],
     }));

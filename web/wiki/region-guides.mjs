@@ -69,7 +69,7 @@ export function writeRegionGuides(data, gameId, out) {
       ? '<ul>' + fly.map((x) => '<li><code>fly ' + esc(x.key) + '</code> → ' + roomLink(p, x.room) + '</li>').join('') + '</ul>'
       : '<p class="muted">没有飞行点直达本区域。' + ((ins.length || specials.length) ? '从相邻区域走进去或按特殊入口进入。' : '') + '</p>';
     const inHtml = ins.length
-      ? '<p class="muted">从别处走进本区域的出口（最多 40 条）：</p><div class="tw"><table class="cardtbl"><thead><tr><th>从哪里来</th><th>方向</th><th>到哪</th></tr></thead><tbody>' +
+      ? '<p class="muted">从其他区域进入本区域的出口（最多 40 条）：</p><div class="tw"><table class="cardtbl"><thead><tr><th>从哪里来</th><th>方向</th><th>到哪</th></tr></thead><tbody>' +
         ins.slice(0, 40).map((x) => '<tr><td>' + roomLink(p, x.from) + '</td><td><code>' + esc(x.d) + '</code></td><td>' + roomLink(p, x.to) + '</td></tr>').join('') + '</tbody></table></div>'
       : '';
     const specHtml = specials.length
@@ -116,10 +116,10 @@ export function writeRegionGuides(data, gameId, out) {
         return href ? '<a href="' + href + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</a>' : '<g' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</g>';
       }).join('');
       mapHtml = '<svg class="regmap" width="' + (mw * cell * 2) + '" height="' + (mh * cell * 2) + '" viewBox="0 0 ' + (mw * cell + pad) + ' ' + (mh * cell + pad) + '" role="img" aria-label="' + esc(name) + '区域地图，共 ' + mapCells.length + ' 间房" xmlns="http://www.w3.org/2000/svg">' + cellsSvg + '</svg>' +
-        '<p class="muted reglegend">每格一间房，点格子打开地点页；金牛色边框是需特殊入口的房间，蓝色边框是飞行落脚点。共 ' + mapCells.length + ' 间，布局保留 ' + (ar.k != null ? ar.k + '%' : '—') + ' 的相邻通路。也可以在' +
-        '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">交互版看全景图</a>。</p>';
+        '<p class="muted reglegend">每格一间房，点格子打开地点页；金色边框是需特殊入口的房间，蓝色边框是飞行落脚点。共 ' + mapCells.length + ' 间，布局保留 ' + (ar.k != null ? ar.k + '%' : '—') + ' 的相邻通路。也可以在' +
+        '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">交互版查看全景图</a>。</p>';
     } else {
-      mapHtml = '<p class="muted">这个区域没有离线地图布局，可在<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">交互版看全景图</a>，或看下面的地点名单。</p>';
+      mapHtml = '<p class="muted">这个区域没有离线地图布局。</p>';
     }
     const body = '<h1>' + esc(name) + ' · 区域导览</h1><p class="lead">' + esc(desc) + '</p>' +
       '<div class="tw"><table class="kv"><tr><th>地点</th><td>' + rooms.length + ' 处</td></tr><tr><th>飞行落脚点</th><td>' + (fly.length ? fly.map((x) => '<code>' + esc(x.key) + '</code>').join('、') : '无') + '</td></tr>' +
@@ -136,7 +136,7 @@ export function writeRegionGuides(data, gameId, out) {
         return '<a href="' + href + '">' + esc(label) + '</a>';
       }).join(' ') + '</p>' +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/region/' + encodeURIComponent(rk)) + '">打开区域页</a>' +
-      '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">看全景图</a>' +
+      (atlas.regions && atlas.regions[rk] ? '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">看全景图</a>' : '') +
       '<a href="' + rel(p, '?g=' + gameId + '#/route') + '">打开路线规划</a></p>' +
       '<p class="go"><a class="btn" href="' + rel(p, archive) + '">看本区域全部地点 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: name + ' · 区域导览 · 书剑江湖百科', description: desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };

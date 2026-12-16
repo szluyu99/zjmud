@@ -6,8 +6,9 @@ import { buildMaps } from './static.mjs';
 
 const xmlEsc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const rfcDate = (d) => {
-  const [y, m, day] = String(d || '2026-01-01').split('-').map(Number);
-  return new Date(Date.UTC(y, (m || 1) - 1, day || 1)).toUTCString();
+  const s = String(d || '2026-01-01');
+  const t = new Date(s.length > 10 ? s : s + 'T00:00:00Z');
+  return isNaN(t.getTime()) ? new Date(Date.UTC(2026, 0, 1)).toUTCString() : t.toUTCString();
 };
 const hashStr = (s) => { let h = 5381; for (const ch of String(s)) h = ((h << 5) + h + ch.codePointAt(0)) >>> 0; return h.toString(36); };
 
@@ -21,8 +22,8 @@ function autoEntry(diff, data, gameId, outPath) {
   }
   const total = (f) => K.reduce((n, k) => n + (sums[k][f] || 0), 0);
   if (!total('added') && !total('removed') && !total('renamed')) return null;
-  const date = diff.made || new Date().toISOString().slice(0, 10);
-  const sig = [diff.base || '', diff.made || ''].join('|') + '|' + K.map((k) => [sums[k].added, sums[k].removed, sums[k].renamed].join(',')).join(';');
+  const date = String(diff.made || new Date().toISOString()).slice(0, 10);
+  const sig = [String(diff.base || '').slice(0, 10), date].join('|') + '|' + K.map((k) => [sums[k].added, sums[k].removed, sums[k].renamed].join(',')).join(';');
   const slug = 'data-' + date + '-' + hashStr(sig);
   const parts = [];
   if (total('added')) parts.push('新增 ' + total('added'));

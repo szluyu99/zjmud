@@ -23,7 +23,7 @@ export async function wikiFiveBooksChecks(browser, base, check) {
     where.includes('商店有卖') && where.includes('物品来源索引'), { rows: itemRows, soldItems });
   const shops = await text('wiki/item/shops.html');
   check('wiki: shop book lists both item-to-seller and seller-by-region views',
-    shops.includes('去哪买') && shops.includes('商人清单') && shops.includes('马五德') && shops.includes('刀法详解') &&
+    shops.includes('按物品查找商人') && shops.includes('商人清单') && shops.includes('马五德') && shops.includes('刀法详解') &&
     /位商人/.test(shops) && /按区域/.test(shops), true);
   const craft = await text('wiki/item/craft.html');
   check('wiki: craft book covers all recipes, gathering, fishing, cooking and repair',

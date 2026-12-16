@@ -62,6 +62,7 @@ export function writeStoryBook(data, gameId, out) {
   const storyNpcs = Object.entries(data.npcs || {}).filter(([, n]) => (n.story || []).length);
   const qaOnly = Object.values(data.npcs || {}).filter((n) => (n.qa || []).length && !(n.story || []).length);
   const markKeys = [...new Set([...Object.keys(data.markSrc || {}), ...Object.keys(data.markUse || {})])];
+  const markSet = new Set(markKeys);
   const markBoth = markKeys.filter((k) => ((data.markSrc || {})[k] || []).length && ((data.markUse || {})[k] || []).length);
 
   // ---------- 1. 任务与随机任务 ----------
@@ -222,7 +223,7 @@ export function writeStoryBook(data, gameId, out) {
         (st.hint ? '<div class="muted">最后补一句：「' + esc(oneLine(st.hint)) + '」</div>' : '') +
         (st.gifts.length ? '<div>给你：' + st.gifts.map((g) => (data.items[g] ? itemLink(p, g) : (data.skills[g] ? skillLink(p, g) : '<code>' + esc(g) + '</code>'))).join('、') + '</div>' : '') +
         (st.learn.length ? '<div>教你：' + st.learn.map((x) => '<span class="tag">' + esc(x) + '</span>').join(' ') + '</div>' : '') +
-        (st.marks.length ? '<div>记下：' + st.marks.map((k) => '<a href="marks.html#' + markAnchor(k) + '"><code>' + esc(k) + '</code></a>').join('、') + '</div>' : '') + '</li>';
+        (st.marks.length ? '<div>记下：' + st.marks.map((k) => markSet.has(k) ? '<a href="marks.html#' + markAnchor(k) + '"><code>' + esc(k) + '</code></a>' : '<code>' + esc(k) + '</code>').join('、') + '</div>' : '') + '</li>';
     };
     const byFam = {};
     const items = storyNpcs.map(([f, n]) => {
@@ -242,8 +243,8 @@ export function writeStoryBook(data, gameId, out) {
     const body = '<h1>人物剧情线</h1><p class="lead">' + storyNpcs.length + ' 个带交物/动作剧情的 NPC，按门派和问话/动作顺序串成一条线；另有 ' + qaOnly.length + ' 个只有问话、没有动作的人。</p>' +
       '<div class="chips"><a class="tag" href="index.html">回全书目录</a><a class="tag" href="marks.html">暗线记号（' + markKeys.length + '）→</a><a class="tag" href="quests.html">任务与随机任务 →</a></div>' +
       '<h2>按门派看</h2>' + (navRows ? table(['门派', '有剧情的人', '是谁'], navRows) : '<p class="muted">没有按门派分组。</p>') +
-      '<p class="muted">这些顺序是从源码里的记号次序、问话和交物分类推出来的，不是游戏里的任务日志；同一条线可能有分支，要看你身上带着什么。</p>' + sections +
-      '<h2>只有问话、没有动作的人（' + qaOnly.length + ' 位）</h2><p class="muted">他们只回答问题、给线索，真正的下一步在别人身上。完整名单可以到' + inter(p, 'line?f=gap', '交互版剧情缺口页') + '看。</p>' +
+      '<p class="muted">顺序依据源码中的记号次序、问话和交物分类整理，并非游戏内任务日志；同一条线可能有分支。</p>' + sections +
+      '<h2>只有问话、没有动作的人（' + qaOnly.length + ' 位）</h2><p class="muted">这些 NPC 只回答问题和提供线索，后续动作由其他 NPC 完成；完整名单见' + inter(p, 'line?f=gap', '交互版剧情缺口页') + '。</p>' +
       '<h2>相关页面</h2><p class="linklist">' + inter(p, 'line', '交互版剧情线索引') + ' ' + inter(p, 'net', '线索关系网') + ' ' + guideLink(p, 'fams-learn', '门派与拜师') + '</p>';
     writePage('lines.html', { title: '人物剧情线', desc: '书剑江湖剧情线全书：' + storyNpcs.length + ' 个带剧情动作的 NPC，问话、交物、条件和奖励逐条列出。', crumbs: [{ name: '人物剧情线' }], body });
     addDoc('人物剧情线 · 全书', '剧情', p, body);

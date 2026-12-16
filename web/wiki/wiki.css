@@ -152,7 +152,7 @@ main { max-width: 760px; margin: 0 auto; padding: 12px 12px 64px; }
 main.cols { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 22px; align-items: start; }
 main.cols > .colmain { min-width: 0; }
 main.cols > .colside { float: none; margin: 0; }
-.colside { position: sticky; top: 86px; max-height: calc(100vh - 104px); overflow: auto; padding: 2px 2px 2px 13px;
+.colside { position: sticky; top: calc(var(--head-h, 146px) + 8px); max-height: calc(100vh - var(--head-h, 146px) - 160px); overflow: auto; padding: 2px 2px 2px 13px;
   border-left: 1px solid var(--line); font-size: 13px; }
 .colside b.t { display: block; color: var(--fg-dim); font-weight: 500; font-size: 12px; letter-spacing: .04em; margin-bottom: 5px; }
 .colside a { display: block; color: #9aa8b6; padding: 3px 0 3px 8px; border-left: 2px solid transparent; line-height: 1.45; }
@@ -1129,10 +1129,13 @@ details.morelist[open] summary { margin-bottom: 3px; }
   #coverage-table th:nth-child(1), #coverage-table td:nth-child(1) { min-width: 104px; }
   #coverage-table td.bar { min-width: 110px; }
 }
-/* 顶栏加了分类签后变高，右侧目录吸顶要躲开它，别把「收起」压在导航下面 */
+/* 右侧目录吸顶要躲开实际顶栏高度，滚到页面底部也不能把「收起」顶到顶栏下面 */
+:root { --head-h: 146px; }
 @media (min-width: 1100px) {
-  .colside { top: 126px; max-height: calc(100vh - 140px); }
+  main.cols > .colside { max-height: calc(100vh - var(--head-h, 146px) - 160px); }
+  .colside b.t { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 2px 0 4px; margin-top: -2px; }
 }
+html[data-theme="light"] .colside b.t { background: var(--bg); }
 /* 320 这类窄屏：主题下拉换行后靠右，别孤零零挂在左边 */
 @media (max-width: 400px) { #theme { margin-left: auto; } }
 

@@ -2,7 +2,8 @@
 // 分类归档页、资料总目录。交互仍跳回百科；这些页不进 service worker 清单。
 import fs from 'node:fs';
 import path from 'node:path';
-import { SITE, esc, cut, slug, hashSlug, wikiRel, absUrl, KIND, STATIC_CSS, layout } from './static-shell.mjs';
+import { SITE, esc, cut, slug, hashSlug, wikiRel, absUrl, KIND, STATIC_CSS, layout, fmtMade, madeTimeHtml } from './static-shell.mjs';
+import { buildAtlas } from './atlas.mjs';
 
 const FAM_SLUG = {
   '欧阳世家': 'ouyang', '华山派': 'huashan', '武当派': 'wudang', '峨嵋派': 'emei', '全真教': 'quanzhen',
@@ -89,6 +90,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
   fs.writeFileSync(path.join(out, 'wiki', 'p', 'style.css'), STATIC_CSS);
 
   const { maps, pfmItems, pfmByKey, famKeys, regionKeys, regSlugs } = buildMaps(data);
+  const atlasRegions = (buildAtlas(data).regions) || {};
   const regionOf = (f) => String(f || '').split('/')[2] || '';
   const regionName = (rk) => ((data.regions || {})[rk] || {}).name || rk || '';
 
@@ -370,7 +372,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
         (reg && (reg.rooms || []).length > sib.length + 1 ? '<p class="muted"><a href="' + rel(p, regPage) + '">看' + esc(regLabel || '这一带') + '全部 ' + (reg.rooms || []).length + ' 处 →</a></p>' : '') : '') +
       pager(p, 'room', roomOrder, f, (k) => named('room', k)) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/room/' + encodeURIComponent(f)) + '">打开地点详情</a>' +
-      (rk && data.regions && data.regions[rk] ? '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">看全景图</a>' : '') + '</p>' +
+      (rk && data.regions && data.regions[rk] && atlasRegions[rk] ? '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">看全景图</a>' : '') + '</p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/room/' + encodeURIComponent(f)) + '">在百科里打开这一页 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: r.s + ' · 书剑江湖百科', description: desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
     const crumbs = [{name: '书剑江湖百科', to: ''}, {name: '地点', to: listPath('rooms.html')}];
@@ -475,7 +477,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       ['items.html', '物品', Object.keys(data.items).length + ' 件物品，含秘籍、兵器、食物和材料'],
       ['rooms.html', '地点', Object.keys(data.rooms).length + ' 处地点，按 ' + regionKeys.length + ' 个区域分组'],
     ];
-    const body = '<h1>分类归档</h1><p class="lead">把书剑江湖百科里的全部资料按类别和区域列成不用脚本也能翻的列表，每项都链到对应的详情页。</p>' +
+    const body = '<h1>分类归档</h1><p class="lead">按类别和区域列出的全部静态资料，每项链接到详情页。</p>' +
       '<div class="cards">' + cards.map(([h, t, d]) => '<a class="card" href="' + rel(p, listPath(h)) + '"><b>' + esc(t) + '</b><span>' + esc(d) + '</span></a>').join('') + '</div>' +
       '<p class="muted">攻略和更新日志见 <a href="' + rel(p, 'guide/index.html') + '">攻略</a>、<a href="' + rel(p, 'updates/index.html') + '">更新日志</a>；资料总目录见 <a href="' + rel(p, 'p/' + gameId + '/index.html') + '">总目录</a>。</p>';
     writeList('index.html', {title: '分类归档', desc: '书剑江湖百科分类归档：武功、绝招、门派、人物、物品、地点的静态列表。', crumbName: '分类归档', body, crumbsTail: [{name: '分类归档'}]});
@@ -582,7 +584,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
   {
     const p0 = listPath('items.html');
     const sorted = itemOrder.map((f) => [f, data.items[f]]);
-    const body = '<h1>全部物品</h1><p class="lead">游戏数据里的 ' + sorted.length + ' 件物品，含类别、价值、重量和读书等级。</p>' +
+    const body = '<h1>全部物品</h1><p class="lead">共 ' + sorted.length + ' 件物品，含类别、价值、重量和读书等级。</p>' +
       table(['物品', '类别', '价值', '重量', '读书'],
         sorted.map(([f, i]) => '<tr><td>' + link(p0, 'item', f, i.name) + '</td><td>' + esc(itemKind(i)) + '</td>' +
           '<td class="n">' + (i.value ? Number(i.value).toLocaleString('en-US') : '') + '</td><td class="n">' + (i.w != null ? i.w : '') + '</td>' +
@@ -613,7 +615,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
             return '<tr><td>' + link(p, 'room', f, r.s) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td>' +
               '<td class="n">' + Object.keys(r.e || {}).length + '</td><td>' + esc(cut(r.lg || '', 60)) + '</td></tr>';
           }).join('')) +
-        regPager + '<p><a href="' + rel(p, listPath('rooms.html')) + '">← 全部区域</a>' + (rk && reg.name ? ' · <a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">在交互全景图上看</a>' : '') + ' · <a href="' + rel(p, 'region/' + rk + '.html') + '">区域导览</a></p>';
+        regPager + '<p><a href="' + rel(p, listPath('rooms.html')) + '">← 全部区域</a>' + (rk && reg.name && atlasRegions[rk] ? ' · <a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">在交互全景图上看</a>' : '') + ' · <a href="' + rel(p, 'region/' + rk + '.html') + '">区域导览</a></p>';
       writeList('rooms-' + regSlugs[rk] + '.html', {
         title: regionName(rk) + ' · 地点', desc: regionName(rk) + ' 的 ' + rooms.length + ' 处地点名单。',
         body: body2, crumbsTail: [{name: '地点', to: listPath('rooms.html')}, {name: regionName(rk)}],
@@ -669,7 +671,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<h2>交互式百科</h2><div class="cards">' +
       card('?g=' + gameId, '交互式百科', '地图、全局搜索、路线规划、师承图、离线和角色对照') +
       '</div>' +
-      '<h2>关于这些页面</h2><p class="muted">资料从游戏源码构建于 ' + esc(made || '') + '，只写源码能核的事实。静态页只读；需要筛选、搜索、看地图或源码出处时点页脚或正文里的链接进入交互版。</p>';
+      '<h2>关于这些页面</h2><p class="muted">资料构建于 ' + madeTimeHtml(made) + '。静态页只读；筛选、搜索、地图和源码出处见交互版。</p>';
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
       path: p, gameId, title: '资料总目录', desc: '书剑江湖百科静态资料总目录：分类归档、攻略、专题书、区域地图、物品来源、对话全集、副本图解、更新日志和全部实体页面入口。', made,
       crumbs: [{name: '书剑江湖百科', to: ''}, {name: '资料总目录'}],

@@ -1053,7 +1053,7 @@
       (D.changes ? '' : '') +
       '<h3><span class="hseal">类</span>按类别查</h3><div class="cards">' + c('#/skills', '武功', cnt(D.skills, 'skills') + ' 种') +
       c('#/npcs', '人物', cnt(D.npcs, 'npcs') + ' 个') + c('#/items', '物品', cnt(D.items, 'items') + ' 件') +
-      c('#/rooms', '地点', cnt(D.rooms, 'rooms') + ' 处') + '</div><p class="muted">数据生成于 ' + esc(D.made) + '</p></div>';
+      c('#/rooms', '地点', cnt(D.rooms, 'rooms') + ' 处') + '</div><p class="muted">数据生成于 ' + esc(fmtMade(D.made)) + '</p></div>';
   }
 
   // 列表页顶部的小结：现在筛出来多少、按什么排的
@@ -6721,7 +6721,7 @@ function changesPage() {
       const t = Date.parse(s);
       if (isNaN(t)) return s || '—';
       const d = new Date(t);
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      return fmtMade(s);
     };
     const delta = (x) => (x > 0 ? '<b class="up">+' + n2(x) + '</b>' : x < 0 ? '<b class="down">−' + n2(-x) + '</b>' : '<span class="muted">没变</span>');
 
@@ -13511,7 +13511,7 @@ function changesPage() {
       (st.hint ? '<div class="muted">最后补一句：「' + esc(oneLine(st.hint)) + '」</div>' : '') +
       ((st.gifts || []).length ? '<div>给你：' + st.gifts.map((g) => (D.items[g] ? itemLink(g) : '<code>' + esc(g) + '</code>')).join('、') + '</div>' : '') +
       ((st.learn || []).length ? '<div>教你：' + st.learn.map((x) => '<span class="tag">' + esc(x) + '</span>').join(' ') + '</div>' : '') +
-      ((st.marks || []).length ? '<div>记下：' + st.marks.map((k) => '<a href="#/mark/' + enc(k) + '"><code>' + esc(k) + '</code></a>').join('、') + '</div>' : '');
+      ((st.marks || []).length ? '<div>记下：' + st.marks.map((k) => ((D.markSrc || {})[k] || (D.markUse || {})[k] ? '<a href="#/mark/' + enc(k) + '"><code>' + esc(k) + '</code></a>' : '<code>' + esc(k) + '</code>')).join('、') + '</div>' : '');
   }
   // 关系网：一个人打上的记号，正好是另一个人要看的 —— 这就是一条线索的传递。
   let LINKS = null;
@@ -14442,7 +14442,7 @@ function changesPage() {
         '<li><b>推导</b>：从几处代码和数据拼出来，例如今天页的开赛时间、师门任务的奖励档位；规则页标「推导」。</li>' +
         '<li><b>待核对／未识别</b>：只反查到代码引用或线索，不能当成已确认的来源；这类条目在「产出线索」和<a href="#/gap">缺口说明</a>里单列。</li>' +
         '</ul><p class="muted">规则页每条都标了档位；<a href="#/verify">实测</a>只是抽样在游戏里验证过，不代表整库都跑过。</p>') +
-      '<p class="muted">最近更新：' + esc(D.made || '') + '</p>';
+      '<p class="muted">最近更新：' + esc(fmtMade(D.made) || '') + '</p>';
   }
   function bindAbout() {
     const j = $('#dl-json');
@@ -14650,6 +14650,25 @@ function changesPage() {
   let keepScroll = false;   // 收起／展开目录时重渲染，不要把读者弹回页首
   try { tocOff = localStorage.getItem('wiki-toc-off') === '1'; } catch (e) { /* 隐私模式 */ }
   let tocSpy = null;
+  function syncTocMetrics() {
+    const hd = document.querySelector('header');
+    const rootEl = document.documentElement;
+    if (hd) rootEl.style.setProperty('--head-h', Math.round(hd.getBoundingClientRect().height) + 'px');
+    const col = main.querySelector('.colside');
+    if (col) rootEl.style.setProperty('--toc-h', Math.ceil(col.getBoundingClientRect().height) + 'px');
+    else rootEl.style.removeProperty('--toc-h');
+  }
+  let headObserver = null;
+  function watchHeaderHeight() {
+    const hd = document.querySelector('header');
+    if (!hd) return;
+    if (headObserver) headObserver.disconnect();
+    if (typeof ResizeObserver !== 'undefined') {
+      headObserver = new ResizeObserver(() => syncTocMetrics());
+      headObserver.observe(hd);
+    }
+    addEventListener('resize', syncTocMetrics);
+  }
   function bindTocHere() {
     if (tocSpy) { removeEventListener('scroll', tocSpy); tocSpy = null; }
     const links = [...main.querySelectorAll('.colside a[href^="#sec"], .colsidetoc a[href^="#sec"]')];
@@ -14787,6 +14806,7 @@ function changesPage() {
     const fold = main.querySelector('#tocfold'), open = main.querySelector('#tocopen');
     if (fold) fold.addEventListener('click', () => { tocOff = true; keepScroll = true; try { localStorage.setItem('wiki-toc-off', '1'); } catch (e) {} route(); });
     if (open) open.addEventListener('click', () => { tocOff = false; keepScroll = true; try { localStorage.removeItem('wiki-toc-off'); } catch (e) {} route(); });
+    syncTocMetrics();
     bindTocHere();
     // 宽表格在窄屏里自己横向滚，别把整个页面撑宽
     for (const t of main.querySelectorAll('table')) {
@@ -15410,6 +15430,7 @@ function changesPage() {
   }
 
   setup();
+  watchHeaderHeight();
   if (!game) { main.innerHTML = '<p class="muted">没有可用的百科数据。</p>'; return; }
   main.innerHTML = '<p class="muted">正在载入…</p>';
   // 换了游戏或数据版本后，description 里的数量也跟着来，别停在静态模板的数字
@@ -15421,15 +15442,24 @@ function changesPage() {
       const m = document.querySelector(sel); if (m) m.setAttribute('content', text);
     }
   };
+  const fmtMade = (s) => {
+    const v = String(s == null ? '' : s);
+    if (!v) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return v;
+    const t = new Date(d.getTime() + 8 * 3600 * 1000);
+    return t.toISOString().slice(0, 19).replace('T', ' ');
+  };
   const renderFoot = () => {
     const f = document.getElementById('wikifoot');
     if (!f) return;
     const c = (D && D.counts) || {};
     const n = (x) => Number(x || 0).toLocaleString('en-US');
-    f.innerHTML = '<p>资料构建于 <time datetime="' + esc((D && D.made) || '') + '">' + esc((D && D.made) || '未知') + '</time>' +
+    f.innerHTML = '<p>资料构建于 <time datetime="' + esc((D && D.made) || '') + '">' + esc(fmtMade(D && D.made) || '未知') + '</time>' +
       (c.rooms ? ' · ' + n(c.rooms) + ' 间房' : '') + (c.npcs ? ' · ' + n(c.npcs) + ' 个 NPC' : '') +
       (c.items ? ' · ' + n(c.items) + ' 件物品' : '') + (c.skills ? ' · ' + n(c.skills) + ' 门武功' : '') +
-      ' · 只写源码能核的事实 · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a>' +
+      ' · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a>' +
       ' · 正文用字 <button type="button" class="linklike" id="han-toggle" aria-pressed="' + (HAN_TRAD ? 'true' : 'false') + '" title="把正文切成繁体显示；机器转换，专名可能有出入">' + (HAN_TRAD ? '繁体' : '简体') + '</button></p>';
     const hb = f.querySelector('#han-toggle');
     if (hb) hb.addEventListener('click', () => {

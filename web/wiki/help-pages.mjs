@@ -68,13 +68,13 @@ export function writeHelpPages(data, gameId, out) {
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/help/' + encodeURIComponent(h.k)) + '">在百科里打开这一篇 →</a></p></article>';
     const ld = {
       '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, url: absUrl(p),
-      inLanguage: 'zh-CN', datePublished: made, dateModified: made,
+      inLanguage: 'zh-CN', datePublished: String(made).slice(0, 10), dateModified: String(made).slice(0, 10),
       author: { '@type': 'Organization', name: '书剑江湖百科' },
       publisher: { '@type': 'Organization', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId },
       isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId },
     };
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
-      path: p, gameId, title, desc, made, ogType: 'article', published: made, updated: made,
+      path: p, gameId, title, desc, made, ogType: 'article', published: String(made).slice(0, 10), updated: String(made).slice(0, 10),
       crumbs: [{ name: '书剑江湖百科', to: '' }, { name: '帮助原文', to: 'help/index.html' }, { name: title }],
       body, jsonLd: [ld],
     }));

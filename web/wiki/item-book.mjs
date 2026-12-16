@@ -99,7 +99,7 @@ export function writeItemBook(data, gameId, out) {
     return gs.map(([label, arr]) => ({ label, links: arr.slice(0, lim), more: Math.max(0, arr.length - lim) }));
   };
 
-  // ---------- 物品来源索引（想找什么去哪） ----------
+  // ---------- 物品来源索引（按物品查来源） ----------
   {
     const p = 'item/where.html';
     const rows = [];
@@ -107,23 +107,22 @@ export function writeItemBook(data, gameId, out) {
     for (const f of itemKeys.slice().sort((a, b) => String(items[a].name).localeCompare(String(items[b].name), 'zh') || a.localeCompare(b))) {
       const i = items[f];
       const gs = sourceGroups(f, i, p, 6);
-      if (!gs.length && !i.orig) continue;
       const aid = 'src-' + hashSlug(f, 'isrc');
       const cells = gs.map((g) => '<b>' + esc(g.label) + '</b>：' + g.links.join('、') + (g.more ? ' 等 ' + g.more + ' 处' : '')).join('；');
       rows.push('<tr id="' + aid + '"><td>' + itemLink(p, f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td><td>' + esc(itemKind(i)) + '</td>' +
-        '<td class="n">' + (i.value ? Number(i.value).toLocaleString('en-US') : '—') + '</td><td>' + (cells || '<span class="muted">源码反查到出处，见物品页</span>') + '</td></tr>');
+        '<td class="n">' + (i.value ? Number(i.value).toLocaleString('en-US') : '—') + '</td><td>' + (cells || '<span class="muted">暂无静态来源记录</span>') + '</td></tr>');
       const plainGs = sourceGroups(f, i, p, 99).map((g) => g.label + '：' + g.links.map((h) => strip(h)).join('、') + (g.more ? ' 等' : '')).join('；');
       itemDocs.push({ n: (i.name || f) + ' · 物品来源', k: '物品来源', p: p + '#' + aid, x: [i.name, 'id ' + (i.ids || []).join(' '), itemKind(i), i.long || '', plainGs].join(' ') });
     }
-    const body = '<h1>物品来源索引：想找什么去哪</h1><p class="lead">把 ' + Object.keys(items).length + ' 件物品里能找到获取线索的 ' + rows.length + ' 件放在一张表里：谁卖、谁身上有、哪里能捡/刷出/钓到，以及任务、剧情、配方、活动等来源。</p>' +
+    const body = '<h1>物品来源索引</h1><p class="lead">全部 ' + rows.length + ' 件物品的来源：商店、NPC 携带、掉落、地上、随机刷出、钓鱼，以及任务、剧情、配方、活动等。</p>' +
       '<div class="chips"><a class="tag" href="index.html">物品全书目录</a><a class="tag" href="shops.html">商店清单 →</a><a class="tag" href="craft.html">配方与采集 →</a><a class="tag" href="books.html">秘籍读书 →</a></div>' +
-      '<div class="note">来源按源码字段归类：sold（商店有卖）、carried（NPC 身上带）、drop（打倒掉落）、found（地上捡到）、randFound（随机刷出）、fishAt（钓鱼）、recipe（配药/烹饪）等。物品页里还有更完整的字段和原文字段。</div>' +
+      '<div class="note">来源按源码字段归类：sold（商店出售）、carried（NPC 携带）、drop（打倒掉落）、found（地上拾取）、randFound（随机刷出）、fishAt（钓鱼）、recipe（配药或烹饪）等。</div>' +
       table(['物品', '类别', '价值', '来源'], rows.join('')) +
-      '<p class="muted">按物品名或来源词（如「哪里买」「掉落」「配方」）可在<a href="' + rel(p, 'search.html') + '">全站搜索</a>里找；商店列表见<a href="shops.html">商店清单</a>。</p>';
+      '<p class="muted">可在<a href="' + rel(p, 'search.html') + '">全站搜索</a>中按物品名或来源查询；商店列表见<a href="shops.html">商店清单</a>。</p>';
     writePage('where.html', { title: '物品来源索引', desc: '书剑江湖物品来源索引：每件物品的商店、掉落、位置、任务、活动、配方等获取方式。', crumbs: [{ name: '物品来源索引' }], body });
     addDoc('物品来源索引 · 全书', '物品来源', p, body);
     for (const d of itemDocs) docs.push(d);
-    index.push({ n: '物品来源索引', k: '物品全书', p, d: rows.length + ' 件物品的来源、商店、掉落与获取方式' });
+    index.push({ n: '物品来源索引', k: '物品全书', p, d: rows.length + ' 件物品的商店、掉落、地点与获取方式' });
   }
 
   // ---------- 商店清单 ----------
@@ -150,18 +149,18 @@ export function writeItemBook(data, gameId, out) {
       return '<h3>' + (rk && regSlugs[rk] ? regionLink(p, rk) : esc(regionName(rk) || '其他 / 未记位置')) + '（' + list2.length + ' 位商人）</h3>' +
         table(['商人', '位置', '种数', '卖什么'], rows);
     }).join('');
-    const body = '<h1>商店清单：谁卖什么</h1><p class="lead">' + sellers.length + ' 位商人、' + soldItems.length + ' 件商品，分「物品去哪买」和「按区域看商人」两张清单。</p>' +
+    const body = '<h1>商店清单</h1><p class="lead">' + sellers.length + ' 位商人、' + soldItems.length + ' 件商品，分为按物品查找商人和按区域列出商人。</p>' +
       '<div class="chips"><a class="tag" href="index.html">物品全书目录</a><a class="tag" href="where.html">物品来源索引 →</a><a class="tag" href="craft.html">配方与采集 →</a></div>' +
-      '<h2>去哪买（物品 → 商人）</h2><p class="muted">按物品名排序，后面的房间是商人常呆的位置；点商人看他的完整货物和源码条件。</p>' + table(['物品', '类别', '价值', '哪里买'], buyRows) +
+      '<h2>按物品查找商人（物品 → 商人）</h2><p class="muted">按物品名排序，括号内为商人的常驻位置。</p>' + table(['物品', '类别', '价值', '哪里买'], buyRows) +
       '<h2>商人清单（按区域）</h2>' + (regSections || '<p class="muted">没有找到商人。</p>') +
       '<p class="muted">商店售价还会受商店系统、阵营和买卖规则影响，见' + guideLink(p, 'money', '赚钱') + '和' + guideLink(p, 'life', '生活技能') + '。</p>';
-    writePage('shops.html', { title: '商店清单：谁卖什么', desc: '书剑江湖商店清单：' + sellers.length + ' 位商人、' + soldItems.length + ' 件商品，按物品和区域两种方式查。', crumbs: [{ name: '商店清单' }], body });
+    writePage('shops.html', { title: '商店清单', desc: '书剑江湖商店清单：' + sellers.length + ' 位商人、' + soldItems.length + ' 件商品，按物品和区域两种方式查。', crumbs: [{ name: '商店清单' }], body });
     addDoc('商店清单 · 全书', '物品全书', p, body);
     for (const f of soldItems) {
       const i = items[f];
       addDoc((i.name || f) + ' · 商店有卖', '物品来源', p, i.name + ' 由 ' + (i.sold || []).map((x) => ((data.npcs[x] || {}).name || x)).join('、') + ' 出售');
     }
-    index.push({ n: '商店清单：谁卖什么', k: '物品全书', p, d: sellers.length + ' 位商人 · ' + soldItems.length + ' 件商品，按物品和区域查' });
+    index.push({ n: '商店清单', k: '物品全书', p, d: sellers.length + ' 位商人 · ' + soldItems.length + ' 件商品，按物品和区域查' });
   }
 
   // ---------- 配方与生活技能 ----------
@@ -258,7 +257,7 @@ export function writeItemBook(data, gameId, out) {
     const kindRows = Object.entries(kindCount).sort((a, b) => b[1] - a[1]).map(([k, n]) => '<tr><td>' + esc(k) + '</td><td class="n">' + n + '</td></tr>').join('');
     const sourceCount = itemKeys.filter((f) => sourceGroups(f, items[f], p, 1).length).length;
     const cards = [
-      ['where.html', '物品来源索引', sourceCount + ' 件有来源线索的物品：去哪买、谁掉落、哪里找得到'],
+      ['where.html', '物品来源索引', itemKeys.length + ' 件物品的商店、掉落、地点与任务等来源'],
       ['shops.html', '商店清单', sellers.length + ' 位商人、' + soldItems.length + ' 件商品，按物品和区域查'],
       ['craft.html', '配方与采集手册', recipes.length + ' 张配药配方 · 采药 · 钓鱼 · 烹饪 · 修理'],
       ['books.html', '秘籍读书表', bookItems.length + ' 本可读秘籍的等级、门槛和来源'],

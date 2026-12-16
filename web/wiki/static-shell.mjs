@@ -15,6 +15,17 @@ export const hashSlug = (key, prefix) => {
 // 页面在 /wiki/ 下的路径（如 p/zjmud/skill/x.html）→ 回到 /wiki/ 的相对前缀
 export const wikiRel = (pathInWiki) => '../'.repeat(pathInWiki.split('/').length - 1);
 export const absUrl = (pathInWiki) => SITE + '/wiki/' + pathInWiki.replace(/^\/+/, '');
+// 构建时间统一按北京时间显示到秒；旧数据里的纯日期保持原样
+export const fmtMade = (s) => {
+  const v = String(s || '');
+  if (!v) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return v;
+  const t = new Date(d.getTime() + 8 * 3600 * 1000);
+  return t.toISOString().slice(0, 19).replace('T', ' ');
+};
+export const madeTimeHtml = (made) => '<time datetime="' + esc(made || '') + '">' + esc(fmtMade(made) || '未知') + '</time>';
 
 export const KIND = {
   skill: {dir: 'skill', plural: 'skills', label: '武功'},
@@ -202,6 +213,6 @@ export function layout(o) {
     '<a href="' + rel + 'guide/index.html">攻略</a>' +
     '<a href="' + rel + 'updates/index.html">更新日志</a>' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/data">开放数据</a>' +
-    '</div>数据从游戏源码构建于 ' + esc(made || '') + '，只写源码能核的事实。交互版有地图、搜索和源码出处。</footer>' +
+    '</div>资料构建于 ' + madeTimeHtml(made) + '。</footer>' +
     '</body></html>';
 }
