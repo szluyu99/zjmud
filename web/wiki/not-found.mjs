@@ -18,6 +18,7 @@ export function writeNotFoundPage(data, gameId, out) {
     '<a href="' + w + 'p/' + gameId + '/index.html">资料总目录</a>' +
     '<a href="' + w + 'guide/index.html">攻略</a>' +
     '<a href="' + w + 'rule/index.html">规则</a>' +
+    '<a href="' + w + 'cmd/index.html">指令</a>' +
     '<a href="' + w + 'prompts/index.html">提示原文</a>' +
     '<a href="' + w + 'search.html">搜索</a>' +
     '<a href="' + w + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
@@ -29,6 +30,7 @@ export function writeNotFoundPage(data, gameId, out) {
     '<div class="cards">' +
     '<a class="card" href="' + w + 'p/' + gameId + '/index.html"><b>资料总目录</b><span>全部实体页、全书和分类归档入口</span></a>' +
     '<a class="card" href="' + w + 'rule/index.html"><b>规则与机制</b><span>内功、战斗、毒药、宝石、买卖等玩法规则</span></a>' +
+    '<a class="card" href="' + w + 'cmd/index.html"><b>指令手册</b><span>全部指令的用法、说明和源码出处</span></a>' +
     '<a class="card" href="' + w + 'prompts/index.html"><b>提示原文索引</b><span>' + dataCounts.prompts + ' 句游戏内提示原文与源码出处</span></a>' +
     '<a class="card" href="' + w + 'guide/index.html"><b>攻略与指南</b><span>新手指南、门派、武学、任务和地图攻略</span></a>' +
     '<a class="card" href="' + w + 'health.html"><b>数据体检报告</b><span>资料质量、缺口与一致性审计摘要</span></a>' +

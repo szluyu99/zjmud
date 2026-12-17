@@ -77,6 +77,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .pill{display:inline-block;padding:1px 7px;border-radius:10px;background:#ece2ce;color:#6d5b3c;font-size:12px;margin-right:4px}
 .article p{margin:8px 0}
 .article h2{scroll-margin-top:12px}
+tr:target{background:#fbf1d6}
 .toc{border:1px solid #ded3bf;border-radius:8px;padding:8px 14px;margin:14px 0;background:#fbf7ee;font-size:14px}
 .toc b{display:block;margin-bottom:4px;color:#7a6c55}
 .toc ul{margin:0;padding-left:1.2em}
@@ -230,6 +231,7 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
     ['guide/index.html', '攻略'],
     ['rule/index.html', '规则'],
     ['tool/index.html', '工具'],
+    ['cmd/index.html', '指令'],
     ['prompts/index.html', '提示原文'],
     ['topic/index.html', '专题'],
     ['help/index.html', '帮助原文'],
@@ -291,6 +293,7 @@ export function layout(o) {
     '<a href="' + rel + 'guide/index.html">攻略</a>' +
     '<a href="' + rel + 'rule/index.html">规则与机制</a>' +
     '<a href="' + rel + 'tool/index.html">工具与索引</a>' +
+    '<a href="' + rel + 'cmd/index.html">指令手册</a>' +
     '<a href="' + rel + 'prompts/index.html">提示原文</a>' +
     '<a href="' + rel + 'updates/index.html">更新日志</a>' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/data">开放数据</a>' +

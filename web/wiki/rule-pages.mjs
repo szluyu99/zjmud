@@ -3,8 +3,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { SITE, esc, cut, absUrl, KIND, layout, GITHUB_BLOB, withToc } from './static-shell.mjs';
+import { SITE, esc, cut, absUrl, KIND, layout, GITHUB_BLOB, withToc, hashSlug } from './static-shell.mjs';
 import { buildMaps } from './static.mjs';
+import { makeStaticRouter } from './static-links.mjs';
+import { helpSlugs } from './help-pages.mjs';
 
 // 组别仅用于索引页分组；顺序即索引顺序。
 export const RULE_GROUPS = [
@@ -82,7 +84,9 @@ export function linkSourceTokens(html, fileSet) {
   return html.replace(/<code>([^<>]+)<\/code>/g, (m, raw) => {
     const t = raw.trim();
     if (!/\.(c|h)$/.test(t) || t.length > 100 || /[\s*]/.test(t)) return m;
-    const clean = t.replace(/^\.?\//, '');
+    // code 里可能是带前导 / 的 mudlib 相对路径（/feature/x.c），也可能是不带斜杠的文件名（拿不准时不去猜）
+    if (!t.startsWith('/') && !t.includes('/')) return m;
+    const clean = t.replace(/^\/+/, '');
     if (!fileSet.has(clean)) return m;
     const href = GITHUB_BLOB + '/' + clean.split('/').map(encodeURIComponent).join('/');
     return '<code><a class="srclink" href="' + href + '" target="_blank" rel="noopener">' + raw + '</a></code>';
@@ -92,8 +96,10 @@ export function renderRulePages(data, gameId, guideSlugs, opts = {}) {
   const { fns, setD } = loadRenderers();
   setD(data);
   const { maps } = buildMaps(data);
-  const guideSet = new Set(guideSlugs || []);
-  const ruleSet = new Set(Object.keys(RULE_PAGES));
+  const toolSet = new Set(opts.toolSlugs || []);
+  const cmdSet = new Set(Object.values(data.cmd || {}).map((c) => c.id));
+  const regionPages = new Set(Object.keys(data.regions || {}).filter((k) => (((data.regions || {})[k] || {}).rooms || []).some((f) => data.rooms[f])));
+  const router = makeStaticRouter({ data, gameId, maps, guideSet: new Set(guideSlugs || []), ruleSet: new Set(Object.keys(RULE_PAGES)), toolSet, cmdSet, helpSlugMap: helpSlugs(data).map || {}, regionPages, slotPages: new Set(opts.slotKeys || []) });
   const out = {};
   for (const [slug, fn] of Object.entries(RULE_PAGES)) {
     const f = fns[fn];
@@ -106,36 +112,28 @@ export function renderRulePages(data, gameId, guideSlugs, opts = {}) {
     if (!title) title = slug;
     // 去掉交互用的表单和按钮（静态页没有脚本绑定）
     html = html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, '').replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, '');
-    // 把 #/ 链接改成静态页或交互页；实体链接的源码路径在数据里不存在时不保留死链
-    const deadEntity = new Set();
-    html = html.replace(/<a\b[^>]*href="#\/([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (m, rest, inner) => {
+    // 经脉页给每条经脉行加锚点：#/meridian/<名> 静态化后落到这一行
+    if (slug === 'meridian') {
+      for (const m of (data.mer || {}).mais || []) {
+        const nm = String(m.name || '');
+        html = html.replace('<tr><td><b>' + esc(nm) + '</b></td>', '<tr id="mer-' + hashSlug(nm, 'mer') + '"><td><b>' + esc(nm) + '</b></td>');
+      }
+    }
+    // 把 #/ 链接改成静态页；没有静态等价页的保留到交互版，已不存在的实体只留文字
+    html = html.replace(/<a\b([^>]*?)href="#\/([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (m, pre, rest, post, inner) => {
       const seg0 = rest.split('?')[0].split('/');
       const kind0 = seg0[0];
       let key0 = seg0.slice(1).join('/');
       try { key0 = decodeURIComponent(key0); } catch {}
-      if (['skill', 'npc', 'item', 'room', 'fam', 'pfm'].includes(kind0) && key0 && (!maps[kind0] || !maps[kind0][key0])) {
-        deadEntity.add(m);
-        return inner;
-      }
+      if (['skill', 'npc', 'item', 'room', 'fam', 'pfm'].includes(kind0) && key0 && (!maps[kind0] || !maps[kind0][key0])) return inner;
       return m;
     });
+    const rootRel = '../';
     html = html.replace(/href="#\/([^"]*)"/g, (m, rest) => {
-      if (deadEntity.has(m)) return m;
-      const qAt = rest.indexOf('?');
-      const pathPart = qAt >= 0 ? rest.slice(0, qAt) : rest;
-      const query = qAt >= 0 ? rest.slice(qAt) : '';
-      const seg = pathPart.split('/');
-      const kind = seg[0];
-      let key = seg.slice(1).join('/');
-      try { key = decodeURIComponent(key); } catch {}
-      if (['skill', 'npc', 'item', 'room', 'fam', 'pfm'].includes(kind) && maps[kind] && maps[kind][key]) {
-        return 'href="../p/' + gameId + '/' + KIND[kind].dir + '/' + maps[kind][key] + '.html"';
-      }
-      if (kind === 'region' && key) return 'href="../region/' + encodeURIComponent(key) + '.html"';
-      if (ruleSet.has(kind) && !key) return 'href="' + kind + '.html"';
-      if (guideSet.has(kind) && !key) return 'href="../guide/' + kind + '.html"';
-      if (kind === 'prompts') return 'href="../prompts/index.html"';
-      return 'href="../?g=' + gameId + '#/' + rest + '"';
+      const target = router.resolve(rest);
+      if (target && target.dead) return m;
+      if (!target) return 'href="' + rootRel + '?g=' + gameId + '#/' + rest + '"';
+      return 'href="' + rootRel + target + '"';
     });
     // 页面里偶尔还有不带 #/ 的站内锚点，统一去掉空 href="#"
     html = html.replace(/\shref="#"/g, '');
@@ -150,7 +148,7 @@ export function renderRulePages(data, gameId, guideSlugs, opts = {}) {
 
 export function writeRulePages(data, gameId, outDir, opts = {}) {
   const made = data.made || '';
-  const pages = renderRulePages(data, gameId, opts.guideSlugs, { files: opts.files });
+  const pages = renderRulePages(data, gameId, opts.guideSlugs, { files: opts.files, toolSlugs: opts.toolSlugs, slotKeys: opts.slotKeys });
   const dir = path.join(outDir, 'wiki', 'rule');
   fs.mkdirSync(dir, { recursive: true });
   const started = Date.now();

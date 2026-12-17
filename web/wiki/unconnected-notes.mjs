@@ -1,0 +1,76 @@
+// 零引用条目（无同名替代）的归类说明：在未接通内容库的列表里多给一列「为什么没接通」。
+// 只写能从源码目录、同目录引用和房间 objects 表直接核对的事实；不推断「一定拿不到」。
+const NPC_NOTES = {
+  '/d/beijing/npc/dangpuzhang': '当铺老板旧副本：北京当铺 room 里没有 objects 表，这个文件没人引用',
+  '/d/changan/npc/wanxi': '当铺老板旧副本：长安当铺的 objects 表在注释块里，本版当铺不常驻 NPC',
+  '/d/city/npc/tang': '当铺老板旧副本：扬州当铺的 objects 表在注释块里，本版当铺不常驻 NPC',
+  '/d/foshan/npc/chaofeng': '当铺老板旧副本：佛山当铺的 objects 表在注释块里',
+  '/d/suzhou/npc/wang': '当铺老板旧副本：苏州当铺的 objects 表在注释块里',
+  '/d/xiangyang/npc/qiuhang': '当铺老板旧副本：襄阳当铺 room 里没有 objects 表',
+  '/d/city/wuguan/npc/dizi7': '武馆弟子未摆放：扬州武馆各房摆了 dizi1–dizi6、dizi8，独冯坦（dizi7）没放进任何房间；dayuan.c 的提示语还提到他',
+  '/d/emei/npc/baima': '坐骑旧文件：峨眉马厩现在摆的是 /clone/horse 的坐骑和馬夫，这个马文件没人引用',
+  '/d/emei/npc/heima': '坐骑旧文件：峨眉马厩现在摆的是 /clone/horse 的坐骑和馬夫，这个马文件没人引用',
+  '/d/emei/npc/hongma': '坐骑旧文件：峨眉马厩现在摆的是 /clone/horse 的坐骑和馬夫，这个马文件没人引用',
+  '/d/emei/npc/liuma': '坐骑旧文件：峨眉马厩现在摆的是 /clone/horse 的坐骑和馬夫，这个马文件没人引用',
+  '/d/room/roomnpc/laopu': '旧玩家宅院 NPC：panlong 各房的 objects 表整段被注释（//**），房间不再摆这些仆人',
+  '/d/room/roomnpc/shouwei': '旧玩家宅院 NPC：panlong 各房的 objects 表整段被注释（//**）',
+  '/d/room/roomnpc/teagirl': '旧玩家宅院 NPC：panlong 各房的 objects 表整段被注释（//**）',
+  '/d/room/roomnpc/yahuan': '旧玩家宅院 NPC：panlong 各房的 objects 表整段被注释（//**）',
+  '/d/fuzhou/hubiao/biaoshi': '护镖旧帮手：hubiao.h 里创建它的两行被注释，现在只生成 biaotou 一个',
+  '/d/lingjiu/npc/chengqs': '灵鹫宫 NPC 未摆放：同目录其他人摆在房间里，这份没被任何房间引用',
+  '/d/xiakedao/npc/diaoyu': '侠客岛 NPC 未摆放：同目录其他人摆在房间里，垂钓者没被任何文件引用',
+  '/d/xiakedao/npc/shipopo': '侠客岛 NPC 未摆放：没被任何房间创建，只在摩天崖樵夫的台词里被提到',
+  '/d/shenlong/npc/zhang3': '神龙教 NPC 未摆放：文件带 join 指令和 F_UNIQUE，但没有房间或脚本创建他',
+  '/d/heimuya/npc/renwoxing': '黑木崖房间摆的是任盈盈（ren.c）；任我行文件自带比剑逻辑，但没有房间创建他',
+  '/d/wudang/npc/mengmian': '同名别的文件：杭州蛇穴用的是 hangzhou/npc/mengmian（蒙面人），武当这份没人引用',
+  '/d/guanwai/npc/heersu': '关外参客：文件里有问人参、何首乌的逻辑，但没有房间创建他',
+  '/d/changan/npc/gongsun': '长安 NPC 未摆放：没被任何房间或脚本引用',
+  '/d/city/npc/dog': '博饼屋宠物：没被任何房间创建；同名 /d/village/npc/dog 在三间房有摆',
+  '/d/city/npc/wfoxd-mm': '【地狱杂志】办公室迎宾：这个办公室没有房间创建它',
+  '/d/hangzhou/honghua/zhang': '红花会 NPC 未摆放：杭州红花会其他成员摆在六和塔各房，章进没被引用',
+  '/kungfu/class/emei/ding': '峨眉派丁敏君：没被任何房间创建',
+  '/kungfu/class/shenlong/shou': '神龙教瘦头陀：没被任何房间创建',
+  '/kungfu/class/misc/shangguan': '金钱帮文件：id 是 cash，文件里没有房间或任务创建它',
+  '/d/xueshan/npc/maoniu': '雪山牦牛：没被任何房间创建',
+  '/clone/insect/xuexie': '毒虫文件：没被任何房间或毒虫池引用',
+  '/kungfu/class/generate/girl': '生成器模板：名字是「丫鬟」的通用生成模板，不是具体人物',
+  '/kungfu/class/generate/test': '生成器测试文件：全真教测试人物，没有入口',
+  '/clone/npc/pet': '宠物模板：PET_NAME 占位文件，由宠物系统复制后改名，不是真 NPC',
+};
+const ITEM_NOTES = {
+  '/d/beijing/npc/dan/': '炼丹房丹方池未入列：liandan_fang.c 的 SM_LIST／NORMAL_LIST 只用了 danS_2–5、danC_4、danD_2–4 等，这份不在名单里',
+  '/clone/book/': '零引用秘籍：见「零引用秘籍核对」列的每本结论',
+  '/clone/shizhe/': '师者奖励池旧文件：同目录 book_tianfu、putao 等被签到/奖励命令引用，这份没人引用',
+  '/d/xiakedao/obj/': '侠客岛旧物件：同目录只用了 pigdie、knife，这份没被任何房间或 NPC 引用',
+  '/clone/game/': '棋牌类游戏物件：全库没有房间或 NPC 引用',
+  '/clone/special/': '特殊物件：只有 kickout.c 按目录前缀做判断，没有文件按名创建这一个',
+  '/clone/suit/new1/': '旧版侠义套装：礼盒/宝箱现在发的是 /clone/suit/new/ 下的同名物品',
+  '/clone/misc/': '零散旧物件：全库零引用',
+  '/clone/cloth/': '旧服装脚本：全库零引用',
+  '/clone/gift/': '旧活动道具：giftd.c 的节日名单里没有它，全库零引用',
+  '/clone/vip/': '旧 VIP 丹药：全库零引用（部分有变体文件）',
+  '/clone/weapon/': '旧武器文件：全库零引用',
+  '/d/city/npc/obj/': '扬州旧食物/药副本：全库零引用',
+  '/d/city/obj/': '扬州旧食物/药：全库零引用',
+  '/d/baituo/npc/obj/': '白驼山 NPC 旧物件：全库零引用',
+  '/d/baituo/obj/': '白驼山旧物件：全库零引用',
+  '/d/beijing/npc/obj/': '北京 NPC 旧物件：全库零引用',
+  '/d/heimuya/npc/obj/': '黑木崖 NPC 旧物件：全库零引用',
+  '/d/heimuya/obj/': '黑木崖旧物件：全库零引用',
+  '/d/suzhou/npc/obj/': '苏州酒楼旧菜式：全库零引用',
+  '/d/taohua/obj/': '桃花岛旧衣物：全库零引用',
+  '/d/meizhuang/npc/obj/': '梅庄 NPC 旧物件：全库零引用',
+  '/d/meizhuang/obj/': '梅庄旧物件：全库零引用',
+  '/d/shaolin/obj/': '少林旧素斋：全库零引用',
+  '/d/wanjiegu/npc/obj/': '万劫谷 NPC 旧物件：全库零引用',
+  '/d/yanziwu/obj/': '燕子坞旧物件：全库零引用',
+  '/kungfu/class/gaibang/': '丐帮旧物件：全库零引用',
+};
+export function deadNpcNote(f) {
+  return NPC_NOTES[f] || '零引用人物：没有位置、没有创建调用，也没有被其他文件引用';
+}
+export function deadItemNote(f) {
+  if (ITEM_NOTES[f]) return ITEM_NOTES[f];
+  for (const k of Object.keys(ITEM_NOTES)) if (k.endsWith('/') && f.startsWith(k)) return ITEM_NOTES[k];
+  return '零引用物品：没有来源、没有创建调用，也没有被其他文件引用';
+}

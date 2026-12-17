@@ -59,7 +59,7 @@ export async function wikiEntityToolPagesChecks(browser, base, check) {
     skillBahuang.includes('<h2>学习与练习门槛（源码）</h2>') && skillBahuang.includes('基本内功') && skillBahuang.includes('lvl * lvl * 15 * 15') && skillBahuang.includes('灵鹫心法') && skillBahuang.includes('不能学'), true);
   const skillDaxue = await text('wiki/p/zjmud/skill/baibian-daxue.html');
   check('wiki: static skill page shows 招式数值 table and 练一次花',
-    skillDaxue.includes('<h2>招式数值（8 招）</h2>') && skillDaxue.includes('指点江山') && skillDaxue.includes('气血 32、内力 15'), true);
+    /<h2[^>]*>招式数值（8 招）<\/h2>/.test(skillDaxue) && skillDaxue.includes('id="moves"') && skillDaxue.includes('指点江山') && skillDaxue.includes('气血 32、内力 15'), true);
   const skillNoLearn = await text('wiki/p/zjmud/skill/art-cognize.html');
   check('wiki: static skill page notes nolearn for learn-only skills', skillNoLearn.includes('不能学') || skillNoLearn.includes('获取方式'), true);
 

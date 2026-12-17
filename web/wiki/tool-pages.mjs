@@ -7,6 +7,7 @@ import { buildMaps } from './static.mjs';
 import { buildAtlas } from './atlas.mjs';
 import { loadRenderers, RULE_PAGES, linkSourceTokens } from './rule-pages.mjs';
 import { helpSlugs } from './help-pages.mjs';
+import { makeStaticRouter } from './static-links.mjs';
 
 // slug -> wiki.js 页面函数；route 与交互版同名，方便从旧链接跳过来
 export const TOOL_PAGES = {
@@ -16,7 +17,20 @@ export const TOOL_PAGES = {
   samerooms: 'sameRoomsPage', idclash: 'idClashPage', topics: 'topicsPage', npcvalue: 'npcValuePage', power: 'powerPage',
   verify: 'verifyPage', oldnew: 'oldNewPage', dead: 'deadPage', web: 'webPage', refresh: 'refreshPage', check: 'checkPage',
   stats: 'statsPage', slot: 'slotPage', combo: 'comboPage', economy: 'economyPage', make: 'makePage',
+  derive: 'derivePage', age: 'agePage', rules: 'rulesPage', gates: 'gatesPage', unlock: 'unlockPage', afk: 'afkPage',
+  internal: 'internalPage', mentor: 'mentorPage', cheat: 'cheatPage', flower: 'flowerPage', audit: 'auditPage',
 };
+
+// 装备对比按部位／兵器类别的详情页（tool/slot-<key>.html）；key 与交互版 #/slot/<key> 一致，由数据动态算出
+export const SLOT_LABEL = { cloth: '衣服', head: '头', boots: '鞋', hands: '手', armor: '护甲', waist: '腰', neck: '颈', finger: '戒指', pants: '裤', wrists: '腕', shield: '盾', surcoat: '披风', bandage: '绷带' };
+export function slotNames(data) {
+  const s = new Set();
+  for (const i of Object.values(data.items || {})) {
+    if (i.at && i.arm != null) s.add(i.at === 'feet' ? 'boots' : i.at);
+    if (i.skt && i.dmg && (i.dmg[0] || i.dmg[1])) s.add('w:' + i.skt);
+  }
+  return [...s];
+}
 
 export const TOOL_GROUPS = [
   { title: '新手与指引', slugs: ['birth', 'wuguan', 'quick'] },
@@ -24,6 +38,8 @@ export const TOOL_GROUPS = [
   { title: '人物与江湖', slugs: ['gossip', 'power', 'rank', 'samenpcs', 'topics', 'npcvalue', 'penalty'] },
   { title: '任务与剧情', slugs: ['questmap', 'today', 'events', 'dead'] },
   { title: '物品与锻造', slugs: ['sameitems', 'samerooms', 'idclash', 'slot', 'combo', 'economy', 'make'] },
+  { title: '规则与内容', slugs: ['rules', 'derive', 'age', 'gates', 'unlock', 'flower', 'mentor', 'cheat'] },
+  { title: '管理与审计', slugs: ['afk', 'internal', 'audit'] },
   { title: '数据与说明', slugs: ['stats', 'verify', 'oldnew', 'web'] },
 ];
 
@@ -31,6 +47,7 @@ const strip = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, ' ')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
 export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
+  const files = opts.files;
   const fnNames = [...new Set(Object.values(TOOL_PAGES))];
   const { fns, setD } = loadRenderers(fnNames);
   setD(data);
@@ -41,68 +58,31 @@ export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
   const ruleSet = new Set(Object.keys(RULE_PAGES));
   const toolSet = new Set(Object.keys(TOOL_PAGES));
   const out = {};
+  const regionPages = new Set(Object.keys(data.regions || {}).filter((k) => (((data.regions || {})[k] || {}).rooms || []).some((f) => data.rooms[f])));
+  const cmdSet = new Set(Object.values(data.cmd || {}).map((c) => c.id));
+  const slotKeys = slotNames(data);
+  const slotPages = new Set(slotKeys);
+  const router = makeStaticRouter({ data, gameId, maps, guideSet, ruleSet, toolSet, cmdSet, helpSlugMap, atlasRegions, regionPages, slotPages });
+  // cleanLinks 返回 { html, dead: [...] }：没有静态等价页的交互链接保留成 ../?g=…#/…（不丢链接）；
+  // 已不存在的实体（资料里没有这个 key）去掉链接只留文字，避免死链。
   const cleanLinks = (html, selfPath) => {
-    // wiki.js 有些字符串写成相对 wiki/ 根目录的链接（如 guide/room-entry.html、help/system%2Fbaowu、../zjmud/）；
-    // 从 tool/ 出发要补一层；help 键里的 %2F 要还原成 help 页的 slug。
+    const dead = [];
+    // 1) 相对 wiki 根目录的路径补一层（从 tool/ 出发）
     html = html.replace(/href="([^"]+)"/g, (m, u) => {
-      if (/^(https?:|mailto:|data:|#|\/)/.test(u)) return m;
-      if (u.startsWith('help/')) {
-        let k = u.slice(5);
-        try { k = decodeURIComponent(k); } catch {}
-        return 'href="../help/' + (helpSlugMap[k] || k.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()) + '.html"';
-      }
-      if (/^(guide|rule|prompts|item|talk|fam|region|story|dungeon|training|tool|topic|help|updates|p|search\.html|feedback\.html|health\.html)\//.test(u)) {
-        if (!u.startsWith('../')) return 'href="../' + u + '"';
-      }
-      if (u === '../zjmud/') return 'href="../../zjmud/"';
+      if (/^(https?:|mailto:|data:|#|\/|\.\.)/.test(u)) return m;
+      if (/^(guide|rule|prompts|item|talk|fam|region|story|dungeon|training|tool|topic|help|updates|p)\//.test(u) || /^(search|feedback|health)\.html/.test(u)) return 'href="../' + u + '"';
       return m;
     });
-    const deadEntity = new Set();
-    html = html.replace(/<a\b[^>]*href="#\/([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (m, rest, inner) => {
+    // 2) 记下不存在的实体链接，稍后去掉 <a> 只留文字
+    html = html.replace(/<a\b([^>]*?)href="#\/([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (m, pre, rest, post, inner) => {
       const seg0 = rest.split('?')[0].split('/');
       const kind0 = seg0[0];
       let key0 = seg0.slice(1).join('/');
       try { key0 = decodeURIComponent(key0); } catch {}
-      if (['skill', 'npc', 'item', 'room', 'fam', 'pfm'].includes(kind0) && key0 && (!maps[kind0] || !maps[kind0][key0])) { deadEntity.add(m); return inner; }
+      if (['skill', 'npc', 'item', 'room', 'fam', 'pfm'].includes(kind0) && key0 && (!maps[kind0] || !maps[kind0][key0])) { dead.push(m); return inner; }
       return m;
     });
-    html = html.replace(/href="#\/([^"]*)"/g, (m, rest) => {
-      if (deadEntity.has(m)) return m;
-      const qAt = rest.indexOf('?');
-      const pathPart = qAt >= 0 ? rest.slice(0, qAt) : rest;
-      const query = qAt >= 0 ? rest.slice(qAt) : '';
-      const seg = pathPart.split('/');
-      const kind = seg[0];
-      let key = seg.slice(1).join('/');
-      try { key = decodeURIComponent(key); } catch {}
-      if (['skill', 'npc', 'item', 'room', 'fam', 'pfm'].includes(kind) && maps[kind] && maps[kind][key]) {
-        return 'href="../p/' + gameId + '/' + KIND[kind].dir + '/' + maps[kind][key] + '.html"';
-      }
-      if (kind === 'region' && key) return 'href="../region/' + encodeURIComponent(key) + '.html"';
-      if (kind === 'atlas') {
-        const ak = seg[1] || '';
-        if (!ak || !atlasRegions[ak]) {
-          return ak && data.regions && data.regions[ak] ? 'href="../region/' + encodeURIComponent(ak) + '.html"' : 'href="../p/' + gameId + '/list/rooms.html"';
-        }
-        return 'href="../?g=' + gameId + '#/' + rest + '"';
-      }
-      if (kind === 'place' && key) return 'href="place-' + encodeURIComponent(key) + '.html"';
-      if (kind === 'rank') {
-        const female = /(?:^|&)g=女性/.test(query);
-        return 'href="' + (female ? 'rank-female.html' : 'rank.html') + '"';
-      }
-      if (toolSet.has(kind) && !key) return 'href="' + kind + '.html"';
-      if (ruleSet.has(kind) && !key) return 'href="../rule/' + kind + '.html"';
-      if (guideSet.has(kind) && !key) return 'href="../guide/' + kind + '.html"';
-      if (kind === 'prompts') return 'href="../prompts/index.html"';
-      if (kind === 'story') return 'href="../story/index.html"';
-      if (kind === 'help' && key) return 'href="../help/' + (helpSlugMap[key] || key.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()) + '.html"';
-      // 交互版页面里写的相对路径（如 guide/room-entry.html、../zjmud/）是相对 wiki/ 根目录的，这里从 tool/ 出发要补一层
-      if (/^(?:(?:guide|rule|prompts|item|talk|fam|region|story|dungeon|training|tool|topic|help|updates|p)\/|(?:search|feedback|health)\.html$)/.test(rest)) return 'href="../' + rest + '"';
-      if (rest === '../zjmud/') return 'href="../../zjmud/"';
-      // 相对 wiki/ 根目录的页面间链接（如 guide/room-entry.html）也放在 href 之外的场景；统一走下面
-      return 'href="../?g=' + gameId + '#/' + rest + '"';
-    });
+    html = router.rewriteHtml(html, 'tool/index.html');
     return html.replace(/\shref="#"/g, '');
   };
   const render = (slug, fn, args, opts = {}) => {
@@ -116,7 +96,7 @@ export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
     if (!title) title = slug;
     html = html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, '').replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, '');
     html = cleanLinks(html, slug);
-    html = linkSourceTokens(html, opts.files);
+    html = linkSourceTokens(html, files);
     html = withToc(html, 3);
     const desc = cut(strip(html).replace(title, '').trim(), 140);
     out[slug] = { title, desc: opts.desc || desc, html };
@@ -136,7 +116,7 @@ export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
       let html = html0.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, '').replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, '');
       html = html.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/, (m, t) => '<h1>' + t + '</h1>');
       html = cleanLinks(html, 'rank-female');
-      html = linkSourceTokens(html, opts.files);
+      html = linkSourceTokens(html, files);
       html = withToc(html, 3);
       out['rank-female'] = { title: '名号（女性）', desc: '按正气/邪气档位和门派专属阶梯列出的女性角色名号；男性名号见<a href="rank.html">名号</a>。', html };
     }
@@ -154,9 +134,25 @@ export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
     html = html.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/, (m, t) => { title = strip(t); return '<h1>' + t + '</h1>'; });
     html = html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, '').replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, '');
     html = cleanLinks(html, 'place-' + key);
-    html = linkSourceTokens(html, opts.files);
+    html = linkSourceTokens(html, files);
     const desc = cut('哪一带有什么 · ' + nm + '：' + strip(html).replace(title, '').trim(), 140);
     out['place-' + key] = { title: nm + ' · 哪一带有什么', desc, html };
+  }
+  // 装备对比：每个部位／兵器类别单独一页（tool/slot-<key>.html），表格是静态的完整名单（第一排序）
+  const slotName = (k) => k.startsWith('w:') ? ((data.skills[k.slice(2)] || {}).name || k.slice(2)) : (SLOT_LABEL[k] || k);
+  if (fns.slotPage) for (const key of slotKeys) {
+    let html0;
+    try { html0 = String(fns.slotPage(key)); } catch (e) { continue; }
+    if (!html0) continue;
+    let html = html0.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, '').replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, '');
+    const label = slotName(key);
+    let title = '装备对比：' + label;
+    html = html.replace(/<h2[^>]*>[\s\S]*?<\/h2>/, () => '<h1>' + esc(title) + '</h1>');
+    html = cleanLinks(html, 'slot-' + key.replace(/[^a-z0-9]+/g, '-'));
+    html = linkSourceTokens(html, files);
+    html = withToc(html, 3);
+    const desc = cut('装备对比 · ' + label + '：' + strip(html).replace(title, '').trim(), 140);
+    out['slot-' + key.replace(/[^a-z0-9]+/g, '-')] = { title, desc, html };
   }
   return out;
 }
@@ -170,7 +166,7 @@ export function writeToolPages(data, gameId, outDir, opts = {}) {
   const urls = [], index = [], docs = [];
   const p = 'tool/index.html';
   const rel = (from, to) => path.posix.relative(path.posix.dirname(from), to);
-  const allSlugs = Object.keys(pages);
+  const allSlugs = Object.keys(pages).sort();
   for (const slug of allSlugs) {
     const pg = pages[slug];
     const pathIn = 'tool/' + slug + '.html';
@@ -179,7 +175,9 @@ export function writeToolPages(data, gameId, outDir, opts = {}) {
     const pager = '<nav class="pager" aria-label="相邻工具">' +
       (prev ? '<a href="' + prev + '.html" rel="prev">← ' + esc(pages[prev].title) + '</a>' : '<span></span>') + '<span class="sp"></span>' +
       (next ? '<a href="' + next + '.html" rel="next">' + esc(pages[next].title) + ' →</a>' : '<span></span>') + '</nav>';
-    const inter = slug.startsWith('place-') ? 'place/' + encodeURIComponent(slug.slice(6)) : (slug === 'rank-female' ? 'rank?g=' + encodeURIComponent('女性') : slug);
+    const inter = slug.startsWith('place-') ? 'place/' + encodeURIComponent(slug.slice(6))
+      : slug.startsWith('slot-') ? 'slot/' + slug.slice(5).replace(/^w-/, 'w:') + ''
+      : (slug === 'rank-female' ? 'rank?g=' + encodeURIComponent('女性') : slug);
     const body = '<article class="article">' + pg.html +
       '<p class="muted">相关：<a href="index.html">全部工具</a> · <a href="' + rel(pathIn, 'rule/index.html') + '">规则与机制</a> · <a href="' + rel(pathIn, 'prompts/index.html') + '">提示原文</a> · <a href="' + rel(pathIn, 'guide/index.html') + '">攻略</a></p>' +
       pager + '<p class="go"><a class="btn" href="' + rel(pathIn, '?g=' + gameId + '#/' + inter) + '">在交互百科里打开这一页 →</a></p></article>';

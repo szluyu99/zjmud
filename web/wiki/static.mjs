@@ -5,6 +5,7 @@ import path from 'node:path';
 import { SITE, esc, cut, slug, hashSlug, wikiRel, absUrl, KIND, STATIC_CSS, layout, fmtMade, madeTimeHtml, srcAnchor, withToc } from './static-shell.mjs';
 import { buildAtlas } from './atlas.mjs';
 import { makeItemSources } from './item-sources.mjs';
+import { BROKEN_WHY, roomAuditIssues } from './room-audit-notes.mjs';
 
 const FAM_SLUG = {
   '欧阳世家': 'ouyang', '华山派': 'huashan', '武当派': 'wudang', '峨嵋派': 'emei', '全真教': 'quanzhen',
@@ -272,7 +273,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const acts = st0.act || [];
     const moveCols = ['damage', 'force', 'attack', 'dodge', 'parry'].filter((k) => acts.some((x) => x[k] != null));
     const MH = { damage: 'damage%', force: 'force%', attack: '命中', dodge: '躲闪', parry: '招架' };
-    const moveHtml = acts.length ? '<h2>招式数值（' + acts.length + ' 招）</h2>' +
+    const moveHtml = acts.length ? '<h2 id="moves">招式数值（' + acts.length + ' 招）</h2>' +
       '<div class="tw"><table><thead><tr><th class="n">lvl</th><th>招式</th>' + moveCols.map((k) => '<th class="n">' + MH[k] + '</th>').join('') + '<th>类型</th></tr></thead><tbody>' +
       acts.map((x) => '<tr><td class="n">' + (x.lvl == null ? '—' : x.lvl) + '</td><td>' + esc(x.n || '—') + '</td>' +
         moveCols.map((k) => '<td class="n">' + (x[k] == null ? '—' : x[k] + (k === 'damage' || k === 'force' ? '%' : '')) + '</td>').join('') +
@@ -368,6 +369,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
   // ---------- 物品 ----------
   const clearSet = new Set(((data.myth || {}).clear || {}).items || []);
   const deadBookNotes = data.deadBookNotes || {};
+  const sceneNotes = data.itemSceneNotes || {};
+  const sceneNoteHtml = (from, html) => String(html || '');
   const mallList = (data.mall && data.mall.items) || [];
   const mallByPath = new Map(mallList.map((x) => [String(x.id || '').replace(/\.c$/, ''), x]));
   const sourceGroups = makeItemSources(data, (from, kind, key) => link(from, kind, key, named(kind, key)));
@@ -398,6 +401,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (clearSet.has(f) ? '<div class="note">这件东西在每天 <b>18:00</b> 的特殊物品清理名单里：直接放在玩家背包第一层会被守护进程 <code>autonpc</code> 删掉。详见' + guideLink(p, 'clean-1800', '18:00 清包说明') + '。</div>' : '') +
       (() => { const m = mallByPath.get(f); return m ? '<div class="note">元宝商城商品：' + esc(m.name || i.name) + '，' + (m.noShop ? '不摆出来' : '商城列表可见') + '，' + (m.yuanbao != null ? m.yuanbao + ' 元宝' : '价格见商城') + '。' + (m.bind ? '绑定买家。' : '') + '</div>' : ''; })() +
       (deadBookNotes[f] ? '<div class="note">零引用秘籍核对：' + esc(deadBookNotes[f]) + '</div>' : '') +
+      (sceneNotes[f] ? '<div class="note"><b>怎么拿到（源码核对）</b>：' + sceneNoteHtml(p, sceneNotes[f]) + '</div>' : '') +
       (i.long ? '<h2 id="desc">描述</h2><p>' + esc(cut(i.long, 600)) + '</p>' : '') +
       (() => {
         const gs = sourceGroups(f, i, p, 30);
@@ -447,7 +451,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       const gs = lvOf(dir);
       return esc(dir) + ' → ' + link(p, 'room', to, named('room', to)) +
         (gs.length ? ' <span class="muted">（会被拦下：' + esc(gs.map((g) => (g.m || '') + ((g.r || []).length ? '（需要 ' + g.r.join('、') + '）' : '')).filter(Boolean).join('；')) + '）</span>' : '') +
-        (!data.rooms[to] ? ' <span class="muted">（目标源码不存在）</span>' : '');
+        (!data.rooms[to] ? ' <span class="muted">（目标源码不存在' + (BROKEN_WHY[to] ? '：' + esc(BROKEN_WHY[to]) : '') + '）</span>' : '');
     });
     for (const x of (r.x || [])) exits.push(esc(x.d || '特殊动作') + ' → ' + link(p, 'room', x.t, named('room', x.t)));
     const here = (r.n || []).map((x) => (data.npcs[x] ? link(p, 'npc', x, named('npc', x)) : data.items[x] ? link(p, 'item', x, named('item', x)) : esc(x)));
@@ -518,6 +522,11 @@ export function writeStatic(data, gameId, out, opts = {}) {
       goutHtml + exitHelpHtml +
       (here.length ? '<h2>这里有什么</h2>' + list(here) : '') +
       refreshHtml + guardHtml2 + rpromptHtml +
+      (() => {
+        const iss = roomAuditIssues(data, f);
+        if (!iss.length) return '';
+        return '<h2>资料里对不上的地方（一致性审计）</h2><ul>' + iss.map((x) => '<li>' + (x.kind === 'exit' ? '往' + esc(DIRS[x.d] || x.d || '') + ' → <code>' + esc(x.target) + '</code>' : '常驻对象 <code>' + esc(x.target) + '</code>') + '：' + esc(x.why) + '</li>').join('') + '</ul><p class="muted">数据表之间对不上，不代表游戏里一定走不通或缺东西；全库清单见<a href="' + rel(p, 'tool/audit.html') + '">一致性审计</a>。</p>';
+      })() +
       (go ? '<h2>怎么去</h2><p><code>' + esc(go) + '</code></p>' : '') +
       (ent ? '<h2>入口核对（路线图外）</h2><div class="note"><b>' + esc(ent.label) + '</b>：' + esc(ent.short) +
         '<div>' + ent.detail + '</div>' +
@@ -814,6 +823,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       card('help/index.html', '帮助原文', '游戏内 help 原文，共 ' + ((data.help || []).length) + ' 篇') +
       card('search.html', '搜索资料', '按名字、全文、类别搜索全部静态条目') +
       card('feedback.html', '反馈与纠错', '提交资料错误、死链、缺漏或功能建议到 GitHub Issue') +
+      card('cmd/index.html', '指令手册', '普通玩家与巫师的全部指令：用法、源码说明和出处') +
       card('health.html', '数据体检报告', '数据质量、缺口与一致性审计摘要，每次构建更新') +
       card('updates/index.html', '更新日志', '数据变化与百科更新记录（RSS）') +
       '</div>' +

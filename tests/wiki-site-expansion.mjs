@@ -40,7 +40,7 @@ export async function wikiSiteExpansionChecks(browser, base, check) {
 
   // 帮助原文静态页
   const helpIndex = await text('wiki/help/index.html');
-  const helpLinks = new Set([...helpIndex.matchAll(/href="([a-z0-9_-]+\.html)"/g)].map((m) => m[1]));
+  const helpLinks = new Set([...helpIndex.matchAll(/href="([a-z0-9_-]+\.html)"/g)].map((m) => m[1]).filter((x) => !x.endsWith('-trad.html')));
   check('wiki: the help index links all 175 help documents', helpLinks.size === 175, helpLinks.size);
   const helpPage = await text('wiki/help/newbie-newbie1.html');
   check('wiki: a help original page has the text, article JSON-LD, breadcrumbs and prev/next',

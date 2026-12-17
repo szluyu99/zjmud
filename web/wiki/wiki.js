@@ -2156,6 +2156,7 @@
     '/d/room/obj/ultracard': '管理员导入玩家数据时，把旧的私人宅院「盘龙居」换成这张建房卡（<code>adm/single/importer.c</code>）；普通游戏流程不发放。',
   };
   const itemTracedNote = (f, i) => (!hasSource(i, f) && ITEM_TRACED[f]) ? '<div class="note"><b>为什么玩家拿不到（源码核对）</b>：' + ITEM_TRACED[f] + '</div>' : '';
+  const itemSceneNote = (f, i) => (D.itemSceneNotes && D.itemSceneNotes[f]) ? '<div class="note"><b>怎么拿到（源码核对）</b>：' + D.itemSceneNotes[f] + '</div>' : '';
   // 审计里对不上的 17 条逐条判断；只写静态能确认的，不猜游戏里能不能走。
   const BROKEN_WHY = {
     '/d/city/road1': '扬州旧道路编号；现役只有东／西／南／北大街这类文件，旧出口没删',
@@ -2351,6 +2352,7 @@
       (i.dyn ? '<div class="note">动态产出：' + esc(i.dyn.how) + '（源码 <code>' + esc(i.dyn.f) + '</code>）。它不是固定货架，也不是零引用模板。</div>' : '') +
       ((D.myth && D.myth.clear && (D.myth.clear.items || []).includes(f)) ? '<div class="note">定时清理：每天 <b>18:00</b>，守护进程 <code>autonpc</code> 会把直接放在玩家背包第一层的这件东西删掉，提示「' + esc(D.myth.clear.message || '系统特殊物品刷新，你身上的X消失了！') + '」；放进箱子等容器、放地上或 NPC 身上不受影响。见<a href="#/myth">奇遇与传说</a>。</div>' : '') +
       (deadBookNote ? '<div class="note"><b>零引用秘籍核对</b>：' + esc(deadBookNote) + '</div>' : '') +
+      itemSceneNote(f, i) +
       (extraNote ? '<p class="muted">' + extraNote + '</p>' : '') +
       (sameItems.length ? section('同名的其他几件（' + sameItems.length + '）', '<p class="muted">源码里还有 ' + sameItems.length + ' 个同名但不同文件的物品，价格和来源可能不同；这里不逐条展开。</p><p><a class="btn" href="#/sameitems">看同名物品对照 →</a></p>') : '') +
       kv([['单位', i.unit ? (i.unit === 'Щ' ? 'Щ（源码把单位写成了这个乱码字符，游戏里也这样显示）' : i.unit) : ''], ['材质', i.material ? (MAT_K[i.material] || i.material) : ''], ['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '源码没标价（不是 0 文）')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '源码没写重量')],
@@ -7407,13 +7409,14 @@ function changesPage() {
     const nNo = deadNpcs.filter((x) => !nAlts[x.f]).length, iNo = deadItems.filter((x) => !iAlts[x.f]).length;
     const roomRows = noneRooms.map(([f, e]) => '<tr><td>' + roomLink(f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td><td>' + esc(e.label) + '</td><td>' + esc(e.short) + '</td></tr>').join('');
     const skillRows = deadSkills.map((x) => '<tr><td>' + (D.skills[x.id] ? skLink(x.id) : esc(x.name || x.id)) + '<br><span class="muted"><code>' + esc(x.id) + '</code></span></td><td>' + esc((TYPE && TYPE[x.type]) || x.type || '') + '</td></tr>').join('');
+    const DN = D.deadNotes || { npc: {}, item: {} };
     const npcRows = deadNpcs.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
       const alts = nAlts[x.f] || [];
-      return '<tr><td>' + (D.npcs[x.f] ? npcLink(x.f) : esc(x.name)) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => D.npcs[a] ? npcLink(a) : '<code>' + esc(a) + '</code>').join('、') : '<span class="muted">—</span>') + '</td></tr>';
+      return '<tr><td>' + (D.npcs[x.f] ? npcLink(x.f) : esc(x.name)) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => D.npcs[a] ? npcLink(a) : '<code>' + esc(a) + '</code>').join('、') : '<span class="muted">—</span>') + '</td><td class="muted">' + esc((DN.npc && DN.npc[x.f]) || '') + '</td></tr>';
     }).join('');
     const itemRows = deadItems.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
       const alts = iAlts[x.f] || [];
-      return '<tr><td>' + (D.items[x.f] ? itemLink(x.f) : esc(x.name)) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => D.items[a] ? itemLink(a) : '<code>' + esc(a) + '</code>').join('、') : '<span class="muted">—</span>') + '</td></tr>';
+      return '<tr><td>' + (D.items[x.f] ? itemLink(x.f) : esc(x.name)) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => D.items[a] ? itemLink(a) : '<code>' + esc(a) + '</code>').join('、') : '<span class="muted">—</span>') + '</td><td class="muted">' + esc((DN.item && DN.item[x.f]) || '') + '</td></tr>';
     }).join('');
     return '<h2>未接通内容库</h2>' +
       '<div class="muted">这里归档源码里存在、但本版没有找到正常玩家入口的内容，和已经接通可玩的资料分开列：无入口房间 ' + noneRooms.length + ' 间、零引用武功 ' + deadSkills.length + ' 门、零引用人物 ' + deadNpcs.length + ' 位（无同名替代 ' + nNo + '）、零引用物品 ' + deadItems.length + ' 件（无同名替代 ' + iNo + '）。零引用不等于绝对拿不到，动态拼接路径、任务临时创建或未公开入口仍可能存在，以源码和实测为准。</div>' +
@@ -7426,8 +7429,8 @@ function changesPage() {
       section('零引用武功（' + deadSkills.length + ' 门）', '<div class="tw"><table class="cardtbl"><thead><tr><th>武功</th><th>类型</th></tr></thead><tbody>' + (skillRows || '<tr><td colspan="2" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
       section('无入口房间（' + noneRooms.length + ' 间）', noneGroups.length ? '<p class="muted">分组：' + noneGroups.map((g) => esc(g.label) + ' ' + g.count).join('；') + '</p>' : '' +
         '<div class="tw"><table class="cardtbl"><thead><tr><th>房间</th><th>分组</th><th>核对结论</th></tr></thead><tbody>' + (roomRows || '<tr><td colspan="3" class="muted">没有。</td></tr>') + '</tbody></table></div><p class="muted">每间的详细原因和源码依据见房间页「入口核对」，或<a href="#/check">地图纠错</a>。</p>') +
-      section('零引用人物（' + deadNpcs.length + ' 位）', '<div class="tw"><table class="cardtbl"><thead><tr><th>人物</th><th>文件</th><th>替代</th><th>同名现役版本</th></tr></thead><tbody>' + (npcRows || '<tr><td colspan="4" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
-      section('零引用物品（' + deadItems.length + ' 件）', '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>文件</th><th>替代</th><th>同名现役版本</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="4" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
+      section('零引用人物（' + deadNpcs.length + ' 位）', '<div class="tw"><table class="cardtbl"><thead><tr><th>人物</th><th>文件</th><th>替代</th><th>同名现役版本</th><th>为什么没接通</th></tr></thead><tbody>' + (npcRows || '<tr><td colspan="5" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
+      section('零引用物品（' + deadItems.length + ' 件）', '<div class="tw"><table class="cardtbl"><thead><tr><th>物品</th><th>文件</th><th>替代</th><th>同名现役版本</th><th>为什么没接通</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="5" class="muted">没有。</td></tr>') + '</tbody></table></div>') +
       (() => {
         const notes = D.deadBookNotes || {};
         const list = deadItems.filter((x) => notes[x.f]);

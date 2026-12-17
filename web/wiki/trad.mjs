@@ -1,5 +1,5 @@
 // 静态站繁体版本：把攻略、专题、归档、总目录和更新页批量转成繁体页面（同目录 *-trad.html），
-// 加上 hreflang 互指和页面内简繁切换；帮助原文（175 篇上游原文）不做，控制体积。
+// 加上 hreflang 互指和页面内简繁切换；搜索页和交互版外壳（index.html）是动态页，不做。
 import fs from 'node:fs';
 import path from 'node:path';
 import { SITE } from './static-shell.mjs';
@@ -61,6 +61,8 @@ export function writeTrad(out) {
   addDir('rule');
   addDir('prompts');
   addDir('tool');
+  addDir('cmd');
+  addDir('help');
   addDir('p/zjmud/skill');
   addDir('p/zjmud/npc');
   addDir('p/zjmud/item');

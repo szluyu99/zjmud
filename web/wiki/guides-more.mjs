@@ -718,13 +718,14 @@ export function makeMoreGuides(ctx) {
         const noneRooms = RE_ENTRIES.filter(([, e]) => e.cat === 'none').sort((a, b) => a[0].localeCompare(b[0]));
         const roomRows = noneRooms.map(([f, e]) => '<tr><td>' + C.aRoom(f) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td><td>' + esc(e.label) + '</td><td>' + esc(e.short) + '</td></tr>').join('');
         const skillRows = deadSkills.map((x) => '<tr><td>' + C.aSkill(x.id, x.name || x.id) + '<br><span class="muted"><code>' + esc(x.id) + '</code></span></td><td>' + esc(x.type || '') + '</td></tr>').join('');
+        const DN = data.deadNotes || { npc: {}, item: {} };
         const npcRows = deadNpcs.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
           const alts = nAlts[x.f] || [];
-          return '<tr><td>' + C.aNpc(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => C.aNpc(a)).join('、') : '<span class="muted">—</span>') + '</td></tr>';
+          return '<tr><td>' + C.aNpc(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => C.aNpc(a)).join('、') : '<span class="muted">—</span>') + '</td><td class="muted">' + esc((DN.npc && DN.npc[x.f]) || '') + '</td></tr>';
         }).join('');
         const itemRows = deadItems.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh') || a.f.localeCompare(b.f)).map((x) => {
           const alts = iAlts[x.f] || [];
-          return '<tr><td>' + C.aItem(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => C.aItem(a)).join('、') : '<span class="muted">—</span>') + '</td></tr>';
+          return '<tr><td>' + C.aItem(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td><td>' + (alts.length ? '有同名替代' : '无替代') + '</td><td>' + (alts.length ? alts.map((a) => C.aItem(a)).join('、') : '<span class="muted">—</span>') + '</td><td class="muted">' + esc((DN.item && DN.item[x.f]) || '') + '</td></tr>';
         }).join('');
         const deadBookNotes = data.deadBookNotes || {};
         const deadBooks = deadItems.filter((x) => deadBookNotes[x.f]);
@@ -740,9 +741,9 @@ export function makeMoreGuides(ctx) {
             ].join('')) + '<p class="muted">同名替代只说明同名现役版本还能拿到，不代表旧文件有入口；零引用文件与替代并列见交互版「旧版对照」，功能级死代码见「没接上的功能」。</p>'],
             ['无入口房间（' + RE_COUNT.none + ' 间）', table(['房间', '分组', '核对结论'], roomRows)],
             ['零引用武功（' + deadSkills.length + ' 门）', table(['武功', '类型'], skillRows || '<tr><td colspan="2" class="muted">没有。</td></tr>')],
-            ['零引用人物（' + deadNpcs.length + ' 位）', table(['人物', '文件', '替代', '同名现役版本'], npcRows || '<tr><td colspan="4" class="muted">没有。</td></tr>')],
+            ['零引用人物（' + deadNpcs.length + ' 位）', table(['人物', '文件', '替代', '同名现役版本', '为什么没接通'], npcRows || '<tr><td colspan="5" class="muted">没有。</td></tr>')],
             ['零引用秘籍核对（' + deadBooks.length + ' 本）', deadBookRows ? table(['秘籍', '核对结论与替代来源'], deadBookRows) : '<p class="muted">没有登记。</p>'],
-            ['零引用物品（' + deadItems.length + ' 件）', table(['物品', '文件', '替代', '同名现役版本'], itemRows || '<tr><td colspan="4" class="muted">没有。</td></tr>')],
+            ['零引用物品（' + deadItems.length + ' 件）', table(['物品', '文件', '替代', '同名现役版本', '为什么没接通'], itemRows || '<tr><td colspan="5" class="muted">没有。</td></tr>')],
           ],
           related: [['入口核对总览', 'room-entry'], ['无静态入口房间', 'room-entry-none'], ['62 门武功获取核对', 'skill-acquire'], ['全部地点', 'list:rooms.html'], ['全部人物', 'list:npcs.html'], ['全部物品', 'list:items.html']],
         };
