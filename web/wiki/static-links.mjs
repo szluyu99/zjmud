@@ -14,6 +14,7 @@ export function makeStaticRouter(ctx) {
   const cmdSet = ctx.cmdSet || new Set();
   const helpSlugMap = ctx.helpSlugMap || {};
   const slotPages = ctx.slotPages || new Set();
+  const cmpPages = ctx.cmpPages || new Set();
   const atlasRegions = ctx.atlasRegions || {};
   const regionPages = ctx.regionPages || new Set(Object.keys(data.regions || {}).filter((k) => (((data.regions || {})[k] || {}).rooms || []).some((f) => data.rooms[f])));
   const famSlugs = (maps && maps.fam) || {};
@@ -92,6 +93,15 @@ export function makeStaticRouter(ctx) {
     if (kind === 'today') return toolSet.has('today') ? 'tool/today.html' : null;
     if (kind === 'topics') return toolSet.has('topics') ? 'tool/topics.html' : null;
     if (kind === 'choose') return ruleSet.has('choose') ? 'rule/choose.html' : null;
+    if (kind === 'cmp') {
+      const tm = /(?:^|[?&])type=([^&]+)/.exec(query);
+      let t = ''; try { t = tm ? decodeURIComponent(tm[1]) : ''; } catch {}
+      if (key) {
+        if (t && cmpPages.has(key + '-' + t)) return 'cmp/' + key + '-' + t + '.html';
+        if (cmpPages.has(key)) return 'cmp/' + key + '.html';
+      }
+      return 'cmp/index.html';
+    }
     const SPECIAL = {
       fams: 'p/' + gameId + '/list/fams.html', npcs: 'p/' + gameId + '/list/npcs.html', items: 'p/' + gameId + '/list/items.html',
       skills: 'p/' + gameId + '/list/skills.html', rooms: 'p/' + gameId + '/list/rooms.html', pfm: 'p/' + gameId + '/list/pfms.html',

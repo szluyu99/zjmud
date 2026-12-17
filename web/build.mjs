@@ -25,6 +25,7 @@ import { writeRulePages } from './wiki/rule-pages.mjs';
 import { writePromptsBook } from './wiki/prompts-book.mjs';
 import { writeToolPages, slotNames } from './wiki/tool-pages.mjs';
 import { writeCmdPages } from './wiki/cmd-pages.mjs';
+import { writeCmpPages, cmpPagesOf } from './wiki/cmp-pages.mjs';
 import { RULE_PAGES } from './wiki/rule-pages.mjs';
 import { TOOL_PAGES } from './wiki/tool-pages.mjs';
 import { writeNotFoundPage } from './wiki/not-found.mjs';
@@ -355,6 +356,8 @@ for (const g of GAMES) {
       const slotKeys = slotNames(data);
       const cmdOut = writeCmdPages(data, g.id, out, { guideSlugs, ruleSet: Object.keys(RULE_PAGES), toolSet: toolSlugs, files: mudlibFiles });
       staticUrls.push(...cmdOut.urls);
+      const cmpOut = writeCmpPages(data, g.id, out, { guideSlugs, ruleSet: Object.keys(RULE_PAGES), toolSet: toolSlugs, slotKeys, files: mudlibFiles });
+      staticUrls.push(...cmpOut.urls);
       const ruleOut = writeRulePages(data, g.id, out, { guideSlugs, toolSlugs, slotKeys, files: mudlibFiles });
       staticUrls.push(...ruleOut.urls);
       const promptsOut = writePromptsBook(data, g.id, out);
@@ -365,8 +368,8 @@ for (const g of GAMES) {
       staticUrls.push(...writeSearchPage(data, g.id, out, {
         guidesMeta: guideOut.meta,
         guideDocs: guideOut.searchDocs || [],
-        extraDocs: [...(famOut.docs || []), ...(storyOut.docs || []), ...(itemOut.docs || []), ...(talkOut.docs || []), ...(dungeonOut.docs || []), ...(trainingOut.docs || []), ...(ruleOut.docs || []), ...(promptsOut.docs || []), ...(toolOut.docs || []), ...(cmdOut.docs || [])],
-        extraIndex: [...(famOut.index || []), ...(storyOut.index || []), ...(itemOut.index || []), ...(talkOut.index || []), ...(dungeonOut.index || []), ...(trainingOut.index || []), ...(ruleOut.index || []), ...(promptsOut.index || []), ...(toolOut.index || []), ...(cmdOut.index || [])],
+        extraDocs: [...(famOut.docs || []), ...(storyOut.docs || []), ...(itemOut.docs || []), ...(talkOut.docs || []), ...(dungeonOut.docs || []), ...(trainingOut.docs || []), ...(ruleOut.docs || []), ...(promptsOut.docs || []), ...(toolOut.docs || []), ...(cmdOut.docs || []), ...(cmpOut.docs || [])],
+        extraIndex: [...(famOut.index || []), ...(storyOut.index || []), ...(itemOut.index || []), ...(talkOut.index || []), ...(dungeonOut.index || []), ...(trainingOut.index || []), ...(ruleOut.index || []), ...(promptsOut.index || []), ...(toolOut.index || []), ...(cmdOut.index || []), ...(cmpOut.index || [])],
       }).urls);
       let previousUpdates = [];
       try { previousUpdates = JSON.parse(fs.readFileSync(path.join(wdir, 'updates.json'), 'utf8')); } catch {}
@@ -579,7 +582,7 @@ const manifest = {};
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
     if (e.isDirectory()) walk(p, r);
-    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== '404.html' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/search-prompts.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/') && !r.startsWith('wiki/rule/') && !r.startsWith('wiki/prompts/') && !r.startsWith('wiki/tool/') && !r.startsWith('wiki/cmd/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== '404.html' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/search-prompts.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/') && !r.startsWith('wiki/rule/') && !r.startsWith('wiki/prompts/') && !r.startsWith('wiki/tool/') && !r.startsWith('wiki/cmd/') && !r.startsWith('wiki/cmp/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
   }
 })(out, '');
 fs.writeFileSync(path.join(out, 'sw.js'),

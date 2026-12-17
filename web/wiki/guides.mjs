@@ -66,7 +66,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
         return {
           intro: '这一篇把百科里和开局有关的东西，按「新手最先该干的几件事」排了一遍。数字和条件都来自源码与游戏数据。',
           sections: [
-            ['一、先选出生地，认路', '<p>出生地是投胎时自己选的：选「扬州人氏」会落在 ' + C.aRoom(city) + ' 一带，其余出生点可以在交互版的' + '<a href="' + C.inter('#/birth') + '">出生与投胎</a>页看。看路可以打开' + '<a href="' + C.inter('#/atlas/city') + '">扬州全景图</a>；点地图上的格子会给出从最近的飞行点过去的走法。</p>'],
+            ['一、先选出生地，认路', '<p>出生地是投胎时自己选的：选「扬州人氏」会落在 ' + C.aRoom(city) + ' 一带，其余出生点可以在' + C.inter('#/birth', '出生与投胎') + '页看。看路可以打开' + '<a href="' + C.inter('#/atlas/city') + '">扬州全景图</a>；点地图上的格子会给出从最近的飞行点过去的走法。</p>'],
             ['二、把基本功练起来', '<p>基本功夫可以拿书读，先把这几本读了（点书名看在哪拿、怎么读）：</p>' +
               table(['基本武功', '可读的秘籍'], basics.map(([k, s]) => '<tr><td>' + C.aSkill(k) + '</td><td>' + (s.books || []).slice(0, 3).map((b) => C.aItem(b)).join('、') + '</td></tr>').join('')) +
               '<p class="muted">读书前要先会' + code('literate') + '（识字），读法见' + C.guide('books', '秘籍与读书') + '。</p>'],
@@ -84,13 +84,13 @@ export function writeGuides(data, gameId, out, opts = {}) {
               '<li>去派给你的房间，反复做那一个动作（' + code('pi 柴') + '、' + code('tiao 水') + '…），直到说可以去覆命。</li>' +
               '<li>' + code('give wu kan <工具>') + ' 还工具，再 ' + code('ask lu kun about 覆命') + ' 结算。</li>' +
               '<li>' + code('score') + ' 看经验和钱，' + code('skills') + ' 看武功。</li></ol>' +
-              '<p class="muted">经验超过 10,000 可以先跳过武馆，直接拜师。完整说明见交互版' + '<a href="' + C.inter('#/wuguan') + '">武馆打杂</a>。</p>'],
+              '<p class="muted">经验超过 10,000 可以先跳过武馆，直接拜师。完整说明见' + C.inter('#/wuguan', '武馆打杂') + '。</p>'],
             ['六、想好练什么', '<p>先看' + C.arch('pfms.html', '全部绝招') + '挑一门想练的绝招，再看' + C.arch('skills.html', '全部武功') + '里它的学习顺序；每门功夫页都写着谁教得最高、哪本书能读上去。绝招条件的读法见' + C.guide('pfms', '绝招总览') + '。</p>'],
             ['七、别白跑、别吃亏', ul([
               '每天 <b>18:00</b> 系统会清掉背包第一层的特殊物品，见' + C.guide('clean-1800', '18:00 清包') + '。',
               '门推不开、路走不过去时，很多门要 ' + code('knock') + '、' + code('enter') + '、' + code('jump') + '、' + code('push') + ' 这类动作，不是普通方向。',
               '去别的城市最快是在室外输入 ' + code('fly <城市>') + '，见' + C.guide('fly', '飞行与赶路') + '。',
-              '命令忘了就翻交互版' + '<a href="' + C.inter('#/quick') + '">常用命令卡</a>；被提示拦住就看' + '<a href="' + C.inter('#/errors') + '">常见提示对照</a>。',
+              '命令忘了就翻' + C.inter('#/quick', '常用命令卡') + '；被提示拦住就看' + C.inter('#/errors', '常见提示对照') + '。',
             ])],
           ],
           related: [['门派与拜师', 'fams-learn'], ['秘籍与读书', 'books'], ['赚钱', 'money'], ['绝招总览', 'pfms'], ['常见问题', 'faq']],
@@ -122,13 +122,13 @@ export function writeGuides(data, gameId, out, opts = {}) {
             ['怎么拜师', '<p>站到能收徒的师父面前输入 ' + code('apprentice <id>') + '（也可以写 ' + code('bai <id>') + '）。师父不收会在话里说明条件；收徒条件与「这门武功要多少级」是两回事。</p>' +
               '<ul><li>先看目标<a href="' + C.inter('#/npcs') + '">人物页</a>：能收徒的人有收徒标记，门派页有完整门槛。</li>' +
               '<li>拜师之后可以请教武功；会教到几级取决于每位师父，见武功详情页的「谁会教」。</li>' +
-              '<li>想换门派的代价（判师、被旧门派派人追）见交互版' + '<a href="' + C.inter('#/school') + '">师徒</a>页。</li></ul>'],
+              '<li>想换门派的代价（判师、被旧门派派人追）见' + C.inter('#/school', '师徒') + '页。</li></ul>'],
             ['哪些门派有人收徒', '<p>资料里共有 ' + byFam.size + ' 个门派有明确收徒的师父。表里的「最好进的师父」取该门派经验最低的收徒者，条件照源码原文列出：</p>' +
               table(['门派', '收徒人数', '最好进的师父', '条件', '常在'], rows) +
               '<p class="muted">完整门派列表（包括没有人收徒的门派）见' + C.arch('fams.html', '门派一览') + '。</p>'],
             ['入门之后', ul([
               '跟师父做' + '<a href="' + C.inter('#/shimen') + '">师门任务</a>' + '拿经验、潜能和门派贡献（学成之后的主要成长线）。',
-              '想比较哪家能教到更高、哪家内功加成更好，看交互版' + '<a href="' + C.inter('#/choose') + '">选门派</a>对比。',
+              '想比较哪家能教到更高、哪家内功加成更好，看' + C.inter('#/choose', '选门派') + '对比。',
               '门中人物和师承关系：' + C.arch('fams.html', '门派一览') + '、' + '<a href="' + C.inter('#/tree') + '">师承</a>和' + '<a href="' + C.inter('#/graph') + '">师承图</a>。',
             ])],
           ],
@@ -231,7 +231,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
             ['怎么避免损失', ul([
               '提前读掉或当天用掉，尤其是秘籍：读法见' + C.guide('books', '秘籍与读书') + '。',
               '放进箱子等容器、放在地上或 NPC 身上不会被清；放进别的玩家背包也照样会被清。',
-              '更多定时规则见' + C.guide('myth', '奇遇与传说') + ' 或交互版' + '<a href="' + C.inter('#/myth') + '">奇遇与传说</a>、' + '<a href="' + C.inter('#/today') + '">今天能做什么</a>。',
+              '更多定时规则见' + C.guide('myth', '奇遇与传说') + '、' + C.inter('#/today', '今天能做什么') + '。',
             ])],
           ],
           related: [['秘籍与读书', 'books'], ['奇遇与传说', 'myth'], ['常见问题', 'faq']],
@@ -296,7 +296,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
               '<tr><td><b>在线奖励</b> ' + code('getreward -online') + '</td><td>累计在线满 30 分钟</td><td>铜钱 = 秒数，经验同样多、潜能一半；最多按 12 小时算，约 <b>43,200 文</b></td><td>领完在线时长清零，重新攒</td></tr>',
               '<tr><td><b>给 NPC 擦鞋</b> ' + code('swab') + '</td><td>刷子 200 文、鞋油 90 文（10 次）</td><td>每人 30–59 文；经验 &lt;10 万时另给 10–14 经验</td><td>同一个 NPC 240 秒一次，掉 10 威望</td></tr>',
               '<tr><td><b>护镖</b></td><td>500,000 经验、存款 1,000,000 文、2–4 人</td><td>押金 50 两黄金，成功退押金再补 5 两（约 <b>50,000 文</b>）</td><td>一天 5 次；失败押金赔掉</td></tr>',
-              '<tr><td><b>钓鱼卖店</b></td><td>钓竿、鱼饵</td><td>按鱼的标价卖店给半价</td><td>钓鱼流程见交互版' + '<a href="' + C.inter('#/life') + '">生活技能</a></td></tr>',
+              '<tr><td><b>钓鱼卖店</b></td><td>钓竿、鱼饵</td><td>按鱼的标价卖店给半价</td><td>钓鱼流程见' + C.inter('#/life', '生活技能') + '</td></tr>',
               '<tr><td><b>野外搜索</b> ' + code('search') + '</td><td>人在户外；每轮扣 25 气血 + 25 精神</td><td>低阅历常翻到铜钱、银子、金疮药；一次最多 7 轮，单轮命中约 <b>7%–28.5%</b></td><td>同房间搜过会越来越难；阅历过 1 万后搜不到钱</td></tr>',
               '<tr><td><b>矿山运货</b> ' + code('ask 监工 about 运货') + '</td><td>阅历 1,000；经验 5 万（关外 3 万）</td><td>按 <b>数量 × 10 文</b>，另给经验、潜能和阅历</td><td>车要自己赶到长安工部；丢货要赔</td></tr>',
             ].join(''))],
@@ -326,7 +326,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
               '不能忙（' + code('is_busy()') + '）、不能有 ' + code('doing') + '、不能战斗中、不能正躺着、不能在牢里。',
               '负重超过上限、或负重值异常都不能动。',
               '已经在飞行中时不能再飞；飞行期间自动任务和自动师门也会暂停。',
-              '落到的是城市入口，不是任意房间；到地方后用交互版' + '<a href="' + C.inter('#/route') + '">路线规划</a>继续走。',
+              '落到的是城市入口，不是任意房间；到地方后用' + C.inter('#/route', '路线规划') + '继续走。',
             ])],
             ['全部落脚点（' + points.length + ' 个）', table(['指令', '落脚点'], points.map((p) => '<tr><td>' + code('fly ' + p.key) + '</td><td>' + C.aRoom(p.room) + '</td></tr>').join(''))],
             ['御剑术与 flyon', ul([
@@ -358,7 +358,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
             ['怎么用', ul([
               '先到武功页看这门功夫能激发到哪些栏位，以及绝招条件里的技能等级、内力和兵器要求。',
               '全部绝招按武功分组列在' + C.arch('pfms.html', '全部绝招') + '；也可以从' + C.arch('skills.html', '全部武功') + '进入各门武功。',
-              '交互版有更完整的' + '<a href="' + C.inter('#/pfm') + '">绝招索引</a>、效果表和触发来源。',
+              '更完整的' + C.inter('#/pfm', '绝招索引') + '、' + C.inter('#/effects', '效果总表') + '和触发来源见' + C.inter('#/unlock', '绝招解锁') + '。',
             ])],
           ],
           related: [['全部绝招', 'list:pfms.html'], ['全部武功', 'list:skills.html'], ['第一天怎么走', 'start'], ['风清扬与独孤九剑', 'lonely-sword']],

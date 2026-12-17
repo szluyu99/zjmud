@@ -104,9 +104,10 @@ export function writeHealthReport(data, gameId, out) {
   const acqRows = Object.entries(r.acqCats).sort((a, b) => b[1] - a[1]).map(([k, n]) => '<tr><td>' + esc(acqNames[k] || k) + '</td><td class="n">' + fmtN(n) + '</td></tr>').join('');
   const auditRows = r.checks.map((c) => '<tr><td>' + esc(c.name) + '</td><td class="n">' + fmtN(c.total) + '</td><td class="n">' + (c.bad ? '<b>' + fmtN(c.bad) + '</b>' : '0') + '</td><td class="muted">' + esc(c.note || '') + (c.samples && c.samples.length ? '<br>' + c.samples.slice(0, 3).map(esc).join('<br>') : '') + '</td></tr>').join('');
   const noneRows = r.noEntry.slice(0, 60).map((x) => '<tr><td>' + roomLink(x.room) + '<br><span class="muted"><code>' + esc(x.room) + '</code></span></td><td>' + esc(x.label || '') + '</td><td>' + esc(x.short || '') + '</td></tr>').join('');
-  const deadSkillRows = r.deadSkills.slice(0, 60).map((x) => '<tr><td>' + skillLink(x.id, x.name) + '</td><td>' + esc(x.type || '') + '</td></tr>').join('');
-  const deadNpcRows = r.deadNpcs.slice(0, 60).map((x) => '<tr><td>' + npcLink(x.f, x.name) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + (r.deadNpcAlts[x.f] && r.deadNpcAlts[x.f].length ? '有同名替代：' + r.deadNpcAlts[x.f].slice(0, 2).map((f) => npcLink(f)).join('、') : '无替代') + '</td></tr>').join('');
-  const deadItemRows = r.deadItems.slice(0, 60).map((x) => '<tr><td>' + itemLink(x.f, x.name) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + (r.deadItemAlts[x.f] && r.deadItemAlts[x.f].length ? '有同名替代：' + r.deadItemAlts[x.f].slice(0, 2).map((f) => itemLink(f)).join('、') : '无替代') + '</td></tr>').join('');
+  const deadNotes = data.deadNotes || { npc: {}, item: {} };
+  const deadSkillRows = r.deadSkills.slice(0, 400).map((x) => '<tr><td>' + skillLink(x.id, x.name) + '</td><td>' + esc(x.type || '') + '</td></tr>').join('');
+  const deadNpcRows = r.deadNpcs.slice(0, 400).map((x) => '<tr><td>' + npcLink(x.f, x.name) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + (r.deadNpcAlts[x.f] && r.deadNpcAlts[x.f].length ? '有同名替代：' + r.deadNpcAlts[x.f].slice(0, 2).map((f) => npcLink(f)).join('、') : '无替代') + (deadNotes.npc && deadNotes.npc[x.f] ? '<br><span class="muted">' + esc(deadNotes.npc[x.f]) + '</span>' : '') + '</td></tr>').join('');
+  const deadItemRows = r.deadItems.slice(0, 400).map((x) => '<tr><td>' + itemLink(x.f, x.name) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + (r.deadItemAlts[x.f] && r.deadItemAlts[x.f].length ? '有同名替代：' + r.deadItemAlts[x.f].slice(0, 2).map((f) => itemLink(f)).join('、') : '无替代') + (deadNotes.item && deadNotes.item[x.f] ? '<br><span class="muted">' + esc(deadNotes.item[x.f]) + '</span>' : '') + '</td></tr>').join('');
   const missingRows = r.missingAcq.slice(0, 60).map((x) => '<tr><td>' + skillLink(x.id, x.name) + '</td></tr>').join('');
   const body = '<h1>数据体检报告</h1><p class="lead">构建于 ' + madeTimeHtml(s.builtAt) + '。汇总百科资料质量、缺口和一致性问题；数据由构建自动生成，每次构建更新。</p>' +
     '<div class="cards">' +
@@ -138,7 +139,7 @@ export function writeHealthReport(data, gameId, out) {
     '<h2 id="dead-item">零引用物品（' + r.deadItems.length + '）</h2>' + (deadItemRows ? table(['物品', '同名替代'], deadItemRows) : '<p class="muted">没有零引用物品。</p>') +
     '<h2 id="npc-nopos">无固定位置人物（' + s.coverage.npcNoPosition + '）</h2>' +
     '<p class="muted">其中部分为随机刷新、动态生成或源码残留，详见' + '<a href="?g=' + gameId + '#/gap">缺口说明</a>。</p>' +
-    table(['人物', '路径'], r.noAt.slice(0, 40).map((x) => '<tr><td>' + npcLink(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td></tr>').join('')) +
+    table(['人物', '路径'], r.noAt.slice(0, 200).map((x) => '<tr><td>' + npcLink(x.f, x.name) + '</td><td><code>' + esc(x.f) + '</code></td></tr>').join('')) + (r.noAt.length > 200 ? '<p class="muted">只列前 200 位，全部见<a href="guide/unconnected.html">未接通内容库</a>。</p>' : '') +
     '<h2 id="audit-bad">一致性审计（' + fmtN(s.coverage.audit.bad) + ' 个问题）</h2>' + table(['检查项', '检查数', '问题', '说明与样例'], auditRows) +
     '<p class="muted">相关页面：' + '<a href="guide/room-entry.html">入口核对攻略</a> · <a href="guide/unconnected.html">未接通内容库</a> · <a href="guide/skill-acquire.html">62 门武功获取核对</a> · <a href="?g=' + gameId + '#/audit">交互版一致性审计</a></p>';
   const desc = '书剑江湖百科数据体检报告：构建时间、数据量、缺口与一致性问题汇总，每次构建自动更新。';

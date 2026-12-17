@@ -501,7 +501,7 @@ export function makeMoreGuides(ctx) {
           intro: '游戏里能用的指令有 <b>' + cmds.length + '</b> 条（含巫师命令），可设的环境开关有 <b>' + ((st.terms || []).length) + '</b> 项。这一篇按类别列常用入口，并讲清 <code>set</code> 的语法、上限和最常见的坑。',
           sections: [
             ['指令分类', table(['类别', '数量'], Object.entries(labels).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<tr><td>' + C.esc(k) + '</td><td class="n">' + v + '</td></tr>').join('')) +
-              '<p class="muted">全部指令及用法见交互版' + '<a href="' + C.inter('#/cmd') + '">指令总表</a>和' + '<a href="' + C.inter('#/quick') + '">常用命令卡</a>。'],
+              '<p class="muted">全部指令及用法见' + C.inter('#/cmd', '指令手册') + '和' + C.inter('#/quick', '常用命令卡') + '。'],
             ['常用指令速览', table(['指令', '用法', '说明'], common.slice(0, 40).map((c) => '<tr><td><code>' + C.esc(c.id) + '</code></td><td><code>' + C.esc(c.usage || c.id) + '</code></td><td>' + C.esc((c.brief || '').replace(/^这个(指令|命令)(让你)?/, '').slice(0, 60)) + '</td></tr>').join(''))],
             ['set 与 alias：语法和上限', table(['项目', '规则'], [
               '<tr><td>看全部</td><td><code>set</code> 列出你已经设的项；一项都没设会说「你目前没有设定任何环境变数」</td></tr>',

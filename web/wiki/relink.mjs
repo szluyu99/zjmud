@@ -8,6 +8,7 @@ import { buildAtlas } from './atlas.mjs';
 import { RULE_PAGES } from './rule-pages.mjs';
 import { TOOL_PAGES, slotNames } from './tool-pages.mjs';
 import { helpSlugs } from './help-pages.mjs';
+import { cmpPagesOf } from './cmp-pages.mjs';
 
 // 这些页面/链接是交互版的入口说明，保持不动
 const KEEP = /在交互百科里打开|在百科里打开这一页|在交互百科里|打开(?:武功|人物|物品|地点|门派|所属武功|区域|入口房间)详情|打开区域页|提交反馈|在交互百科反馈|开放数据|交互百科$/;
@@ -24,6 +25,7 @@ export function relinkStatic(data, gameId, out) {
   const router = makeStaticRouter({
     data, gameId, maps, guideSet, ruleSet: new Set(Object.keys(RULE_PAGES)), toolSet, cmdSet,
     helpSlugMap: helpSlugs(data).map || {}, atlasRegions: buildAtlas(data).regions || {}, slotPages: new Set(slotNames(data)),
+    cmpPages: new Set(Object.keys(cmpPagesOf(data))),
   });
   const dirs = ['guide', 'rule', 'tool', 'cmd', 'prompts', 'region', 'fam', 'story', 'item', 'talk', 'dungeon', 'training', 'topic', 'updates',
     'p/' + gameId + '/skill', 'p/' + gameId + '/npc', 'p/' + gameId + '/item', 'p/' + gameId + '/room', 'p/' + gameId + '/fam', 'p/' + gameId + '/pfm', 'p/' + gameId + '/list', 'p/' + gameId];
@@ -42,7 +44,7 @@ export function relinkStatic(data, gameId, out) {
     let html = orig;
     const fromDir = path.posix.dirname(rel);
     const relTo = (target) => path.posix.relative(fromDir === '.' ? '' : fromDir, target) || '.';
-    html = html.replace(/([^<>]{0,24}?)(<a\b([^>]*?)href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>)?/g, (m, before, anchor, pre, href, post, inner) => {
+    html = html.replace(/([^<>]{0,24})(<a\b([^>]*?)href="([^"]*)"([^>]*)>([\s\S]*?)<\/a>)/g, (m, before, anchor, pre, href, post, inner) => {
       if (!anchor) return m;
       // 跳过多重嵌套造成的残缺匹配：inner 里若还含未闭合的 <a，不做处理
       if (/<a\b/.test(inner)) return m;

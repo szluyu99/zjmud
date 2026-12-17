@@ -62,6 +62,7 @@ export function writeTrad(out) {
   addDir('prompts');
   addDir('tool');
   addDir('cmd');
+  addDir('cmp');
   addDir('help');
   addDir('p/zjmud/skill');
   addDir('p/zjmud/npc');

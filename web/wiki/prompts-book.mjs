@@ -66,7 +66,7 @@ export function writePromptsBook(data, gameId, out) {
     }).join('');
     const body = '<h1>' + esc(g.title) + ' · 提示原文</h1><p class="lead">' + esc(g.desc) + '，共 ' + items.length + ' 句。从源码的 <code>notify_fail(...)</code> 里抽出的中文提示；冷门、巫师和没接上的玩法也收在内，不保证都能遇到。</p>' +
       groupCards(g.slug, p) +
-      '<p class="muted">全部提示共 ' + ((data.prompts || []).length).toLocaleString('en-US') + ' 句，可在<a href="' + rel(p, 'search.html') + '">全站搜索</a>里按原文查；交互版分页筛选见<a href="' + rel(p, '?g=' + gameId + '#/prompts') + '">提示原文索引</a>。</p>' +
+      '<p class="muted">全部提示共 ' + ((data.prompts || []).length).toLocaleString('en-US') + ' 句，可在<a href="' + rel(p, 'search.html') + '">全站搜索</a>里按原文查；全部分组见<a href="' + rel(p, 'prompts/index.html') + '">提示原文索引</a>。</p>' +
       '<div class="tw"><table class="verify"><thead><tr><th>提示原文</th><th>出处、函数与条件</th><th class="n">次数</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/prompts') + '">在交互百科里筛选提示原文 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: g.title + ' · 提示原文 · 书剑江湖百科', description: g.desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
@@ -88,7 +88,7 @@ export function writePromptsBook(data, gameId, out) {
     const total = (data.prompts || []).length;
     const body = '<h1>提示原文索引</h1><p class="lead">从源码 <code>notify_fail(...)</code> 里抽出的 <b>' + total.toLocaleString('en-US') + '</b> 句中文提示，按出处目录分成 ' + list.length + ' 页。每句给出源码文件和行号、所在函数和最近一层 <code>if</code> 条件，能对上百科条目的附实体页链接。</p>' +
       groupCards('', p) +
-      '<p class="muted">这只是原文清单，不保证都能在游戏里遇到；常见提示的解释和应对见<a href="' + rel(p, 'rule/errors.html') + '">常见提示对照</a>，交互版分页筛选见<a href="' + rel(p, '?g=' + gameId + '#/prompts') + '">交互版提示索引</a>。</p>';
+      '<p class="muted">这只是原文清单，不保证都能在游戏里遇到；常见提示的解释和应对见<a href="' + rel(p, 'rule/errors.html') + '">常见提示对照</a>，要按功能筛选可去交互版提示索引。</p>';
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '提示原文索引 · 书剑江湖百科', description: '书剑江湖源码提示原文索引。', url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
       path: p, gameId, title: '提示原文索引', desc: '书剑江湖源码 notify_fail 提示原文索引：' + total + ' 句提示按出处目录分组。', made,

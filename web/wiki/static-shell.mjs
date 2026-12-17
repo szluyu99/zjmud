@@ -167,7 +167,83 @@ header a,footer a{color:#d8a373}
 .skinds button.on{background:#2d5a78;border-color:#2d5a78;color:#f2ead9}
 .sresults mark{background:#6b5418;color:#fff3c4}
 }
-@media(max-width:520px){h1{font-size:22px}.kv th{width:5.2em}.cards{grid-template-columns:1fr}.card{padding:10px 12px}}`;
+@media(max-width:520px){h1{font-size:22px}.kv th{width:5.2em}.cards{grid-template-columns:1fr}.card{padding:10px 12px}}
+/* 交互版渲染片段（问话表、绝招表、规则卡片、工具列表等）在静态页里的样式 */
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.table-wrap-x{overflow-x:auto}
+.row{display:block;padding:10px;border-bottom:1px solid #e4dac7}
+.row b{font-weight:600}
+.row .r{float:right;color:#8a5a20;font-size:13px;margin-left:8px;font-variant-numeric:tabular-nums}
+.row .s{display:block;color:#7a6c55;font-size:13px}
+table.ask td.kw{color:#315f66;white-space:nowrap;width:1%;padding-right:12px}
+.sayline{color:#2b2418}
+.alt,.need,.from,.lreq{font-size:13px;color:#7a6c55}
+.need{color:#8a5a20}
+.helpinline{border-left:2px solid #d7cbb5;padding:2px 0 2px 14px;margin:6px 0 14px}
+.helpinline p{margin:0 0 8px;line-height:1.9}
+.chats div{padding:6px 10px;margin-bottom:6px;background:#fbf7ee;border-radius:4px;line-height:1.7}
+.noask p{margin:0 0 6px}
+table.pfm td:first-child{white-space:nowrap;vertical-align:top;width:9em}
+table.moves td.mv{font-size:13px;line-height:1.7;min-width:18em}
+table.moves td.hi{color:#8a5a20;font-weight:600}
+table.slot th,table.slot td{white-space:nowrap}
+tr.top td{background:rgba(181,139,58,.08)}
+.cards2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0}
+.cards2 a{display:block;padding:12px;border:1px solid #ded3bf;border-radius:8px;text-decoration:none;color:inherit;background:#fbf7ee}
+.cards2 a b{display:block;color:#315f66;font-size:16px;font-weight:600;margin-bottom:2px}
+.cards2 a span{display:block;color:#7a6c55;font-size:13px;line-height:1.5}
+.isl{display:block;padding:12px;border:1px solid #ded3bf;border-radius:8px;text-decoration:none;color:inherit;background:#fbf7ee}
+.isl b{display:block;color:#315f66;font-size:16px}
+.isl span{display:block;color:#7a6c55;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin:10px 0}
+.stats a{display:block;padding:10px 12px;border:1px solid #ded3bf;border-radius:8px;text-decoration:none;color:inherit;background:#fbf7ee}
+.stats a b{display:block;font-size:24px;line-height:1.15;color:#8a5a20;font-variant-numeric:tabular-nums}
+.stats a span{display:block;font-size:14px}
+.stats a i{display:block;color:#7a6c55;font-size:12px;font-style:normal;line-height:1.5}
+.conf{font-size:12px;padding:0 6px;border-radius:4px;border:1px solid #d7cbb5;white-space:nowrap;color:#7a6c55}
+.conf.ok{color:#2f6b3a;border-color:#9cc4a2}
+.conf.mid{color:#8a5a20;border-color:#d6b37e}
+.conf.low,.warn,.no{color:#a33a2a}
+.ok{color:#2f6b3a}
+.rule{margin:10px 0;padding:8px 12px;border:1px solid #ded3bf;border-radius:6px;background:#fbf7ee}
+.rule .rh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.rule .rt,.rs{font-size:14px;margin-top:4px}
+.rule .mid{color:#8a5a20}
+.pline{color:#7a6c55;font-size:13px;margin:-4px 0 10px}
+.backlink{display:inline-block;margin:14px 0 0;font-size:13px}
+.prose-cap{margin:4px 0}
+tr:target{background:#fbf1d6}
+@media(prefers-color-scheme:dark){
+.row{border-color:#2c2c26}.row .r{color:#d8a373}.row .s{color:#a99f8c}
+.sayline{color:#e6dfd0}.alt,.need,.from,.lreq,.conf{color:#a99f8c}.need{color:#d8a373}
+.helpinline{border-color:#3a3a32}
+.chats div{background:#171a16}
+.cards2 a,.isl,.stats a,.rule{background:#171a16;border-color:#3a3a32}
+.cards2 a b,.isl b,.stats a b{color:#8fd0ff}.cards2 a span,.isl span,.stats a i{color:#a99f8c}
+.stats a b{color:#d8a373}
+.conf{border-color:#3a3a32}.conf.ok{color:#7fbf8a}.conf.mid{color:#d8a373}.conf.low,.warn,.no{color:#e08a7a}.ok{color:#7fbf8a}
+tr.top td{background:rgba(214,176,92,.1)}
+.rule .mid{color:#d8a373}
+}
+@media(max-width:640px){
+table.cardtbl,table.cardtbl tbody,table.cardtbl tr{display:block}
+table.cardtbl thead{display:none}
+table.cardtbl tr{margin:0 0 10px;padding:9px 12px;border:1px solid #ded3bf;border-left:3px solid #b58b3a;border-radius:3px;background:#fbf7ee}
+table.cardtbl td{display:block;border:0;padding:1px 0}
+table.cardtbl td.n{text-align:left}
+table.cardtbl td[data-l]::before{content:attr(data-l);color:#7a6c55;font-size:11px;letter-spacing:.04em;margin-right:6px}
+table.gate-list,table.event-list,table.npc-top{display:block}
+table.gate-list tr:first-child,table.npc-top tr:first-child{display:none}
+table.event-list thead{display:none}
+table.gate-list tr,table.event-list tr,table.npc-top tr{display:block;margin:0 0 10px;padding:10px 12px;border:1px solid #ded3bf;border-radius:6px;background:#fbf7ee}
+table.ask td.kw{white-space:normal}
+.cards2{grid-template-columns:1fr}
+.stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px) and (prefers-color-scheme:dark){
+table.cardtbl tr,table.gate-list tr,table.event-list tr,table.npc-top tr{background:#171a16;border-color:#3a3a32;border-left-color:#b58b3a}
+table.cardtbl td[data-l]::before{color:#a99f8c}
+}`;
 
 function crumbHtml(crumbs, rel, gameId) {
   if (!crumbs || !crumbs.length) return '';
@@ -262,6 +338,27 @@ export function addThScope(html) {
   });
 }
 
+// 表格统一包一层横向滚动容器：静态页里有些表是渲染片段直接拼出来的（没带 .tw），
+// 手机宽度下会把整页撑出横向滚动。已有 .tw 的表格不再重复包。
+export function wrapBareTables(html) {
+  let out = '', i = 0;
+  const s = String(html || '');
+  while (true) {
+    const at = s.indexOf('<table', i);
+    if (at < 0) { out += s.slice(i); break; }
+    const endTag = s.indexOf('</table>', at);
+    if (endTag < 0) { out += s.slice(i); break; }
+    const end = endTag + 8;
+    const before = s.slice(Math.max(0, at - 80), at).trimEnd();
+    out += s.slice(i, at);
+    const tbl = s.slice(at, end);
+    if (/<div class="tw[^"]*">$/.test(before)) out += tbl;
+    else out += '<div class="tw">' + tbl + '</div>';
+    i = end;
+  }
+  return out;
+}
+
 export function layout(o) {
   const {path: p, gameId, title, desc, crumbs = [], body, jsonLd = [], head = '', ogType = 'article', published = '', updated = '', made = '' } = o;
   const rel = wikiRel(p);
@@ -285,7 +382,7 @@ export function layout(o) {
     '</head><body>' +
     '<a class="skip" href="#main">跳到正文</a>' +
     siteHeadHtml(crumbs, rel, gameId, o.navLinks, p) +
-    '<main id="main">' + addThScope(body) + (p !== 'feedback.html' && p !== 'feedback-trad.html' ? '<p class="pagefb">发现这一页有错或缺少资料？<a href="' + rel + 'feedback.html?url=' + encodeURIComponent(canonical) + '">提交反馈</a> · <a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/feedback?url=' + encodeURIComponent(canonical) + '">在交互百科反馈</a></p>' : '') + '</main>' +
+    '<main id="main">' + addThScope(wrapBareTables(body)) + (p !== 'feedback.html' && p !== 'feedback-trad.html' ? '<p class="pagefb">发现这一页有错或缺少资料？<a href="' + rel + 'feedback.html?url=' + encodeURIComponent(canonical) + '">提交反馈</a> · <a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/feedback?url=' + encodeURIComponent(canonical) + '">在交互百科反馈</a></p>' : '') + '</main>' +
     '<footer><div class="footlinks">' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
     '<a href="' + rel + 'p/' + gameId + '/index.html">资料总目录</a>' +

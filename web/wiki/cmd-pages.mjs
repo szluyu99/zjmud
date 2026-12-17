@@ -7,6 +7,7 @@ import { buildMaps } from './static.mjs';
 import { loadRenderers, linkSourceTokens } from './rule-pages.mjs';
 import { helpSlugs } from './help-pages.mjs';
 import { makeStaticRouter } from './static-links.mjs';
+import { cmpPagesOf } from './cmp-pages.mjs';
 
 const strip = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -18,7 +19,7 @@ export function renderCmdPages(data, gameId, guideSlugs, opts = {}) {
   setD(data);
   const { maps } = buildMaps(data);
   const { map: helpSlugMap } = helpSlugs(data);
-  const router = makeStaticRouter({ data, gameId, maps, guideSet: new Set(guideSlugs || []), ruleSet: new Set(opts.ruleSet || []), toolSet: new Set(opts.toolSet || []), cmdSet: new Set(Object.values(data.cmd || {}).map((c) => c.id)), helpSlugMap, atlasRegions: opts.atlasRegions || {} });
+  const router = makeStaticRouter({ data, gameId, maps, guideSet: new Set(guideSlugs || []), ruleSet: new Set(opts.ruleSet || []), toolSet: new Set(opts.toolSet || []), cmdSet: new Set(Object.values(data.cmd || {}).map((c) => c.id)), helpSlugMap, atlasRegions: opts.atlasRegions || {}, cmpPages: new Set(Object.keys(cmpPagesOf(data))) });
   const cmds = Object.values(data.cmd || {});
   const out = {};
   const prep = (html, from) => {

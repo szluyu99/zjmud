@@ -8,6 +8,7 @@ import { buildAtlas } from './atlas.mjs';
 import { loadRenderers, RULE_PAGES, linkSourceTokens } from './rule-pages.mjs';
 import { helpSlugs } from './help-pages.mjs';
 import { makeStaticRouter } from './static-links.mjs';
+import { cmpPagesOf } from './cmp-pages.mjs';
 
 // slug -> wiki.js 页面函数；route 与交互版同名，方便从旧链接跳过来
 export const TOOL_PAGES = {
@@ -62,7 +63,7 @@ export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
   const cmdSet = new Set(Object.values(data.cmd || {}).map((c) => c.id));
   const slotKeys = slotNames(data);
   const slotPages = new Set(slotKeys);
-  const router = makeStaticRouter({ data, gameId, maps, guideSet, ruleSet, toolSet, cmdSet, helpSlugMap, atlasRegions, regionPages, slotPages });
+  const router = makeStaticRouter({ data, gameId, maps, guideSet, ruleSet, toolSet, cmdSet, helpSlugMap, atlasRegions, regionPages, slotPages, cmpPages: new Set(Object.keys(cmpPagesOf(data))) });
   // cleanLinks 返回 { html, dead: [...] }：没有静态等价页的交互链接保留成 ../?g=…#/…（不丢链接）；
   // 已不存在的实体（资料里没有这个 key）去掉链接只留文字，避免死链。
   const cleanLinks = (html, selfPath) => {
@@ -85,6 +86,33 @@ export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
     html = router.rewriteHtml(html, 'tool/index.html');
     return html.replace(/\shref="#"/g, '');
   };
+  // 静态页不允许 <a> 套 <a>（HTML 解析器会把内层 <a> 拆出来当兄弟节点，丢样式还破坏行结构）；
+  // npcvalue 的 a.row 行里嵌了技能链接，这里把行容器降级为 div.row（保留整行链接样式，不再嵌套）
+  const unnestRows = (html) => {
+    let out = '', i = 0;
+    const open = '<a class="row"';
+    while (true) {
+      const at = html.indexOf(open, i);
+      if (at < 0) { out += html.slice(i); break; }
+      out += html.slice(i, at);
+      // 找到这一行的结束 </a>：按 <a / </a> 嵌套深度配对
+      const gt = html.indexOf('>', at);
+      let depth = 1, j = gt + 1;
+      while (j < html.length && depth > 0) {
+        const na = html.indexOf('<a', j), nc = html.indexOf('</a>', j);
+        if (nc < 0) { depth = 0; break; }
+        if (na >= 0 && na < nc) { depth++; j = na + 2; } else { depth--; j = nc + 4; }
+      }
+      let inner = html.slice(gt + 1, j - 4);
+      const attrs = html.slice(at + open.length, gt);
+      const hm = /\shref="([^"]*)"/.exec(attrs);
+      // 整行不再包 <a>：把行里第一段的粗体名字做成链接，其余技能链接保持独立
+      if (hm) inner = inner.replace(/<b>([\s\S]*?)<\/b>/, '<b><a href="' + hm[1] + '">$1</a></b>');
+      out += '<div class="row">' + inner + '</div>';
+      i = j;
+    }
+    return out;
+  };
   const render = (slug, fn, args, opts = {}) => {
     const f = fns[fn];
     if (!f) throw new Error('tool page fn missing: ' + fn);
@@ -95,6 +123,7 @@ export function renderToolPages(data, gameId, guideSlugs, opts = {}) {
     html = html.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/, (m, t) => { if (!title) title = strip(t); return '<h1>' + t + '</h1>'; });
     if (!title) title = slug;
     html = html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, '').replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, '');
+    if (slug === 'npcvalue') html = unnestRows(html);
     html = cleanLinks(html, slug);
     html = linkSourceTokens(html, files);
     html = withToc(html, 3);

@@ -5,6 +5,8 @@ import path from 'node:path';
 import { SITE, esc, cut, slug, hashSlug, wikiRel, absUrl, KIND, STATIC_CSS, layout, fmtMade, madeTimeHtml, srcAnchor, withToc } from './static-shell.mjs';
 import { buildAtlas } from './atlas.mjs';
 import { makeItemSources } from './item-sources.mjs';
+import { cmpPagesOf } from './cmp-pages.mjs';
+import { loadRenderers } from './vm-render.mjs';
 import { BROKEN_WHY, roomAuditIssues } from './room-audit-notes.mjs';
 
 const FAM_SLUG = {
@@ -111,6 +113,16 @@ export function writeStatic(data, gameId, out, opts = {}) {
   fs.writeFileSync(path.join(out, 'wiki', 'p', 'style.css'), STATIC_CSS);
 
   const { maps, pfmItems, pfmByKey, famKeys, regionKeys, regSlugs } = buildMaps(data);
+  // 复用交互版 wiki.js 的渲染片段（问话表、强弱评价、提示原文等），保证静态页同源
+  const { fns: wf, setD: setWikiD } = loadRenderers(['askTable', 'npcPower', 'skillTable', 'helpSkillArts', 'pfmCmd', 'money', 'pfmTable', 'skillMoves']);
+  setWikiD(data);
+  const askTableHtml = (n) => String(wf.askTable(n) || '').replace(/<div class="ask-sim">[\s\S]*?<\/div>/, '').replace(/<input\b[^>]*>/g, '')
+    .replace(/href="#\/ask\/([^"]*)"/g, 'href="../../../search.html?q=$1"')
+    .replace(/href="#\/([^"]*)"/g, 'href="../../../?g=' + gameId + '#/$1"');
+  const toughOf = (exp) => { const T = data.tough; if (!T || !T.desc) return ''; if (exp < 500) return T.desc[0]; for (let i = 0; i < T.desc.length - 1; i++) if (exp >= T.exp[i] && exp < T.exp[i + 1]) return T.desc[i + 1]; return T.desc[T.desc.length - 1]; };
+  const toughIdx = (exp) => { const T = data.tough; if (!T || !T.desc) return 0; return T.desc.indexOf(toughOf(exp)); };
+  const promptRows = (list, cap) => list.slice(0, cap || 40).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') + '';
+  const promptSection = (title, list, cap) => !list.length ? '' : '<h2>' + title + '（' + list.length + ' 条）</h2><div class="tw"><table><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' + promptRows(list, cap || 40) + '</tbody></table></div>' + (list.length > (cap || 40) ? '<p class="muted">另有 ' + (list.length - (cap || 40)) + ' 条，去<a href="' + rel(pagePath('room', Object.keys(data.rooms)[0] || ''), 'prompts/index.html') + '">提示原文索引</a>搜文件路径。</p>' : '');
   const atlasRegions = (buildAtlas(data).regions) || {};
   const regionOf = (f) => String(f || '').split('/')[2] || '';
   const regionName = (rk) => ((data.regions || {})[rk] || {}).name || rk || '';
@@ -212,6 +224,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     }
   }
   const recipeItems = new Set((data.recipes || []).map((r) => r.f));
+  const recipeByF = new Map((data.recipes || []).map((r) => [r.f, r]));
   // NPC 能教的武功与最高等级（来自武功详情的 teach/learn/kt 反查）
   const npcTeach = new Map();
   for (const [sid, sk] of Object.entries(data.skills)) {
@@ -224,7 +237,11 @@ export function writeStatic(data, gameId, out, opts = {}) {
   }
   for (const arr of npcTeach.values()) arr.sort((a, b) => b.lv - a.lv || a.id.localeCompare(b.id));
 
+  const promptsByFile = new Map();
+  for (const pr of (data.prompts || [])) for (const f2 of (pr.f || [])) { if (!promptsByFile.has(f2)) promptsByFile.set(f2, []); promptsByFile.get(f2).push(pr); }
+
   // ---------- 武功 ----------
+  const cmpSlugs = new Set(Object.keys(cmpPagesOf(data)));
   for (const [id, s] of Object.entries(data.skills)) {
     const p = pagePath('skill', id);
     const enable = (s.enable || []).map((x) => named('skill', x));
@@ -251,6 +268,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const famLinks = [...famSet.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([fn, c]) => link(p, 'fam', fn, fn) + '<span class="muted"> ' + c + ' 人</span>');
     const acq = data.skillAcquire && data.skillAcquire[id];
     const ACQ_LABEL = { obtainable: '可获取', quest: '仅师门随机传功', none: '无玩家入口' };
+    const TYPE_LABEL = { martial: '武学', knowledge: '知识', art: '艺术', technic: '技艺', fly: '飞行', poison: '毒技', special: '特技' };
     const acqHtml = acq ? '<h2>获取方式（逐条核对：' + esc(ACQ_LABEL[acq.cat] || acq.cat) + '）</h2><div class="note">' + acq.detail +
       ((acq.files && acq.files.length) ? '<p class="muted">依据：' + acq.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</p>' : '') +
       '</div><p class="muted">完整说明见' + guideLink(p, 'skill-acquire', '62 门武功获取方式核对') + '。</p>' : '';
@@ -279,8 +297,16 @@ export function writeStatic(data, gameId, out, opts = {}) {
         moveCols.map((k) => '<td class="n">' + (x[k] == null ? '—' : x[k] + (k === 'damage' || k === 'force' ? '%' : '')) + '</td>').join('') +
         '<td>' + esc(x.t || '') + '</td></tr>').join('') + '</tbody></table></div>' +
       '<p class="muted">来自源码静态 action 表；普通命中里 damage／force 是比例加成，不是最终伤害点数。全部武功的招式汇总见<a href="' + rel(p, 'rule/moves.html') + '">招式数值总表</a>。</p>' : '';
+    const sameName = Object.entries(data.skills).filter(([k2, s2]) => k2 !== id && s2.name === s.name);
+    const sameNameHtml = sameName.length ? '<h2>同名的另一门武功</h2><p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><p class="linklist">' + sameName.map(([k2]) => link(p, 'skill', k2, named('skill', k2)) + ' <code>' + esc(k2) + '</code>').join(' ') + '</p>' : '';
+    const skillPrompts = promptsByFile.get('/kungfu/skill/' + id) || [];
+    const skillSubPrompts = [];
+    const basePath = '/kungfu/skill/' + id + '/';
+    for (const [k2, arr] of promptsByFile) if (k2.startsWith(basePath)) for (const pr of arr) if (!skillSubPrompts.includes(pr)) skillSubPrompts.push(pr);
+    const allSkillPrompts = [...new Set([...skillPrompts, ...skillSubPrompts])];
+    const helpArts = (wf.helpSkillArts ? String(wf.helpSkillArts(id, s) || '') : '').replace(/href="#\/find\/([^"]*)"/g, (m, q) => 'href="' + rel(p, 'search.html?q=' + q) + '"').replace(/href="#\/([a-z]+)\/([^"]*)"/g, (m, k, rest) => 'href="' + rel(p, '?g=' + gameId + '#/' + k + '/' + rest) + '"').replace(/href="#\/([a-z]+)"/g, (m, k) => 'href="' + rel(p, '?g=' + gameId + '#/' + k) + '"');
     const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
-      rows([['类型', esc(s.type === 'knowledge' ? '知识' : '武学')], ['可激发为', enable.map(esc).join('、')],
+      rows([['类型', esc(TYPE_LABEL[s.type] || (s.type === 'knowledge' ? '知识' : '武学'))], ['可激发为', enable.map(esc).join('、')],
         ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['会教的人', (s.teach || []).length + ' 位'],
         ['源码', srcAnchor('/kungfu/skill/' + id + '.c', 'kungfu/skill/' + id + '.c')],
         ['修炼全书', '<a href="' + rel(p, 'training/index.html') + '">武学修炼与门派进阶全书</a>'],
@@ -291,10 +317,13 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (kt.length ? '<h2>做完任务才会教</h2>' + list(kt) : '') +
       (books.length ? '<h2>秘籍</h2>' + list(books) + '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
       (pfm.length ? '<h2>绝招</h2>' + list(pfm) + '<p class="muted">绝招用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' : '') +
+      (helpArts ? '<h2>游戏里的说法</h2>' + helpArts : '') +
+      promptSection('这门功夫的提示原文', allSkillPrompts, 40) +
+      sameNameHtml +
       relSkillHtml +
       pager(p, 'skill', skillOrder, id, (k) => named('skill', k)) + helpRefs(p, 'skill', id) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(id)) + '">打开武功详情</a>' +
-      '<a href="' + rel(p, '?g=' + gameId + '#/cmp?b=' + encodeURIComponent(id)) + '">武功对比</a></p>' +
+      (cmpSlugs.has(id) ? '<a href="' + rel(p, 'cmp/' + id + '.html') + '">武功对比</a>' : '') + '</p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(id)) + '">在百科里打开这一页 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: s.name + ' · 书剑江湖百科', description: desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
@@ -329,7 +358,39 @@ export function writeStatic(data, gameId, out, opts = {}) {
         n.guard.rooms.map((g) => '<li>' + link(p, 'room', g.f, named('room', g.f)) + (g.d && g.d.length ? '：' + g.d.map((d) => esc(DIRS[d] || d)).join('、') + ' 方向' : '') + '</li>').join('') + '</ul>'
       : '';
     const chatHtml = (n.chat || []).length ? '<h2>他会念叨的话</h2><ul class="plainlist">' + n.chat.map((c) => '<li>「' + esc(c) + '」</li>').join('') + '</ul>' : '';
-    const body = '<h1>' + esc(n.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
+    // 同名的另一个人
+    const nameSibs = Object.entries(data.npcs).filter(([f2, n2]) => f2 !== f && n2.name === n.name);
+    const sibHtml = nameSibs.length ? '<h2>同名的另一个人（' + nameSibs.length + '）</h2><p class="muted">资料里有 ' + nameSibs.length + ' 个同名 NPC，身份和位置可能不同：</p><p class="linklist">' + nameSibs.map(([f2, n2]) => link(p, 'npc', f2, n2.title ? n2.name + '（' + n2.title + '）' : n2.name)).join(' ') + '</p>' : '';
+    // 问他的话 / 能引出的事 / 提示原文
+    let askHtml = '';
+    try { askHtml = askTableHtml(n); } catch (e) { askHtml = ''; }
+    const storyHtml = (n.story || []).length ? '<h2>能引出的事（' + n.story.length + '）</h2><div class="tw"><table><thead><tr><th>条件</th><th>要什么 / 给什么</th></tr></thead><tbody>' + n.story.map((st) => {
+      const cond = (st.cond || []).length ? '要' + esc(st.cond.join('、')) : '不限条件';
+      const bits = [];
+      if (st.kind === 'give' && st.ob) bits.push('收 ' + (data.items[st.ob] ? link(p, 'item', st.ob, named('item', st.ob)) : '<code>' + esc(String(st.ob).split('/').pop()) + '</code>'));
+      if ((st.say || []).length) bits.push('「' + esc(String(st.say[0]).replace(/\$N|\$n/g, '你')) + '」');
+      if ((st.gifts || []).length) bits.push('给 ' + st.gifts.map((g) => data.items[g] ? link(p, 'item', g, named('item', g)) : '<code>' + esc(g) + '</code>').join('、'));
+      if ((st.learn || []).length) bits.push('教 ' + st.learn.map(esc).join('、'));
+      return '<tr><td>' + cond + '</td><td>' + (bits.join('；') || '<span class="muted">动作见剧情线</span>') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '';
+    const npcPrompts = promptsByFile.get(f) || [];
+    const powerHtml = n.exp ? (() => {
+      const top = Object.entries(n.sk || {}).filter(([k]) => data.skills[k] && data.skills[k].type === 'martial').sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const rank = Object.values(data.npcs).filter((x) => x.exp > n.exp).length + 1;
+      return rows([['游戏里看他', '<b>' + esc(toughOf(n.exp)) + '</b>（look 他时显示的评价，第 ' + (toughIdx(n.exp) + 1) + ' / ' + ((data.tough && data.tough.desc) || []).length + ' 档' + (n.expRange ? '，按本次抓到的那次数值' : '') + '）'],
+        ['经验排名', '全部 ' + Object.keys(data.npcs).length + ' 个 NPC 里第 ' + rank + ' · <a href="' + rel(p, 'tool/power.html') + '">同档的人</a>' + (n.expRange ? '（按本次抓到的经验排）' : '')],
+        ['最拿手', top.map(([k, v]) => link(p, 'skill', k, named('skill', k)) + ' ' + v).join('、') + (top.some(([k]) => n.skRange && n.skRange[k]) ? '（按本次抓到的等级排，实际等级见下面的区间）' : '')]]) ;
+    })() : '<p class="muted">源码没有给这个人战斗经验，属于非战斗人物（商人、路人或任务 NPC），不是数据缺失。</p>';
+    const skRows = Object.entries(n.sk || {}).sort((a, b) => b[1] - a[1]);
+    const skillHtml = skRows.length ? '<div class="tw"><table><thead><tr><th>武功</th><th class="n">等级</th></tr></thead><tbody>' + skRows.map(([k, v]) => '<tr><td>' + link(p, 'skill', k, named('skill', k)) + '</td><td class="n">' + ((n.skRange && n.skRange[k]) ? (n.skRange[k][0] + '–' + n.skRange[k][1]) : String(v)) + ' 级</td></tr>').join('') + '</tbody></table></div>' + (skRows.some(([k]) => n.skRange && n.skRange[k]) ? '<p class="muted">带区间的武功等级是每次生成时 random() 出来的。</p>' : '') : '';
+    const sellPriceHtml = (x) => { const v = n.sellPrice && n.sellPrice[x] != null ? n.sellPrice[x] : ((data.items[x] || {}).value || 0); return wf.money ? String(wf.money(v) || '—') : esc(String(v)); };
+    const sellHtml = (n.sell || []).length ? '<div class="tw"><table><thead><tr><th>卖的东西</th><th class="n">价格</th></tr></thead><tbody>' + n.sell.slice(0, 60).map((x) => '<tr><td>' + link(p, 'item', x, named('item', x)) + '</td><td class="n">' + sellPriceHtml(x) + '</td></tr>').join('') + '</tbody></table></div>' + (n.sellMissing ? '<p class="muted">源码里还登记了 ' + n.sellMissing + ' 样货，但物品文件已经找不到；游戏里的伙计也会跳过这些，实际买不到。</p>' : '') : '';
+    const invList = n.inv || [], invNpcList = n.invNpc || [];
+    const invHtml = (invList.length || invNpcList.length || n.invMissing) ? ((invList.length ? '<p class="linklist">' + [...new Set(invList)].map((x) => link(p, 'item', x, named('item', x))).join(' ') + '</p>' : '') + (invNpcList.length ? '<p class="muted">随身还带着（NPC）：' + invNpcList.map((x) => link(p, 'npc', x, named('npc', x))).join('、') + '</p>' : '') + (n.invMissing ? '<p class="muted">另有 ' + n.invMissing + ' 件随身物品对不上资料。</p>' : '')) : '';
+    const dropFb = Object.entries(data.items).filter(([, it]) => (it.fuben || []).some((x) => x.f.replace(/\.c$/, '') === f));
+    const dropHtml = (n.drop || []).length ? '<div class="tw"><table><thead><tr><th>掉落</th><th>条件</th></tr></thead><tbody>' + n.drop.map((i) => '<tr><td>' + link(p, 'item', i, named('item', i)) + '</td><td class="muted">' + esc((n.dropCond || {})[i] || '打倒后必掉') + '</td></tr>').join('') + '</tbody></table></div>' : (dropFb.length ? '<p class="muted">副本 random_ob 名单里的随机掉落：</p>' + dropFb.map(([k, it]) => '<div>' + link(p, 'item', k, named('item', k)) + ' <span class="muted">' + ((it.fuben.find((x) => x.f.replace(/\.c$/, '') === f) || {}).chance || '') + '%</span></div>').join('') : '');
+    const randGivesHtml = Array.isArray(n.randGives) && n.randGives.length ? '<p class="linklist">' + n.randGives.map((o) => link(p, 'item', o, named('item', o))).join(' ') + '</p><p class="muted">源码里这个人会从这批物品中随机取一件；触发条件、次数和概率看问话／剧情或对应文件。</p>' : '';
+    const body = '<h1>' + esc(n.name) + '</h1><p class="lead">' + esc(desc) + (n.nick ? ' 绰号「' + esc(n.nick) + '」。' : '') + '</p>' +
       rows([['门派', famCell], ['立场', stance], ['性别', esc(n.gender)], ['年龄', n.age ? String(n.age) : ''],
         ['经验', n.exp ? Number(n.exp).toLocaleString('en-US') : ''], ['气血', n.qi ? String(n.qi) : ''], ['精神', n.jing ? String(n.jing) : ''], ['内力', n.neili ? String(n.neili) : ''],
         ['收徒', n.teach && n.fam ? '可以拜师：<code>apprentice ' + esc(n.id || f.split('/').pop()) + '</code>' : ''],
@@ -344,7 +405,16 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (sell.length ? '<h2>卖什么</h2>' + list(sell) : '') +
       (drop.length ? '<h2>会掉什么</h2>' + list(drop) : '') +
       (n.long ? '<h2 id="desc">描述</h2><p>' + esc(cut(n.long, 600)) + '</p>' : '') +
-      chatHtml + guardHtml +
+      (askHtml ? '<h2>问他的话</h2>' + askHtml : '') +
+      storyHtml + chatHtml + guardHtml +
+      (npcPrompts.length ? promptSection('这个人的提示原文', npcPrompts, 30) : '') +
+      sibHtml +
+      '<h2>强弱</h2>' + powerHtml +
+      (skillHtml ? '<h2>武功</h2>' + skillHtml : '') +
+      (sellHtml ? '<h2>出售</h2>' + sellHtml : '') +
+      (invHtml ? '<h2>身上带着</h2>' + invHtml : '') +
+      (dropHtml ? '<h2>倒下会掉</h2>' + dropHtml : '') +
+      (randGivesHtml ? '<h2>他会随机给的东西</h2>' + randGivesHtml : '') +
       (siblings.length ? '<h2>同一门派的其他人物</h2>' + linkList(siblings.map((x) => link(p, 'npc', x, named('npc', x)))) : '') +
       ((n.story || []).length || (n.qa || []).length ? '<p class="muted">问话与剧情：' + ((n.story || []).length ? '<a href="' + rel(p, 'story/lines.html#' + hashSlug(f, 'line')) + '">人物剧情线里这一条</a>' : '') +
         ((n.qa || []).length ? (((n.story || []).length ? ' · ' : '')) + '<a href="' + rel(p, 'talk/region-' + (regSlugs[regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')] || slug(regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')) || 'other') + '.html#npc-' + hashSlug(f, 'talk')) + '">问话与回答（' + n.qa.length + ' 条）</a> · <a href="' + rel(p, '?g=' + gameId + '#/line/' + encodeURIComponent(f)) + '">交互版剧情线</a>' : '') + '</p>' : '') +
@@ -420,6 +490,19 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (i.dyn ? '<h2>动态产出</h2><p class="muted">' + esc(i.dyn.how || '按源码随机生成') + '（源码 <code>' + esc(i.dyn.f || '') + '</code>）。</p>' : '') +
       (i.killGive ? '<h2>打倒他会交出来</h2><p class="muted">打倒 ' + link(p, 'npc', i.killGive.npc, named('npc', i.killGive.npc)) + ((i.killGive.cond || []).length ? '，条件：' + esc(i.killGive.cond.join('；')) : '') + '。</p>' : '') +
       (i.marryGift ? '<h2>结婚时赠送</h2><p class="muted">有证婚人主持的婚礼上，证婚人会为两位新人各写一枚带名字的戒指直接放进对方身上；不是商店货，也不是打怪掉落。</p>' : '') +
+      (() => {
+        const r = recipeByF.get(f);
+        if (!r) return '';
+        const reqTxt = ((r.reqs || []).map(([sid, lv]) => (data.skills[sid] ? named('skill', sid) : sid) + ' ' + lv + ' 级').join(' · ') || '无技能门槛') + (r.min ? ' · 内功 ' + r.min : '');
+        return '<h2>药方（配药）</h2><p class="muted">' + esc(reqTxt) + '；耗内力 ' + r.neili + ' · 精力 ' + r.jing + ' · 需要 ' + r.time + ' 分' + (i.value ? ' · 成品值 ' + i.value : '') + '。配药流程见<a href="' + rel(p, 'guide/life.html') + '">生活技能</a>。</p><p class="linklist">' + r.herbs.map(([h, n]) => (data.items[h] ? link(p, 'item', h, named('item', h)) : '<code>' + esc(h) + '</code>') + ' <span class="muted">×' + n + '</span>').join(' ') + '</p>';
+      })() +
+      ((i.use || []).length ? '<h2>能配什么药（' + i.use.length + '）</h2><div class="tw"><table><thead><tr><th>成品</th><th>药材数</th><th>门槛</th></tr></thead><tbody>' + i.use.map((mf) => { const m = data.items[mf], r = recipeByF.get(mf); return '<tr><td>' + (m ? link(p, 'item', mf, m.name) : esc(mf)) + '</td><td class="n">' + (r ? r.herbs.length : '—') + '</td><td>' + (r ? esc(((r.reqs || []).map(([sid, lv]) => (data.skills[sid] ? named('skill', sid) : sid) + ' ' + lv + ' 级').join(' · ') || '无技能门槛') + (r.min ? ' · 内功 ' + r.min : '')) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+      (() => {
+        const sib = Object.entries(data.items).filter(([f2, j]) => f2 !== f && j.name === i.name);
+        if (!sib.length) return '';
+        return '<h2>同名的另一个文件（' + sib.length + '）</h2><p class="muted">源码里同一件东西写在几个文件里，数值可能不同：</p><p class="linklist">' + sib.slice(0, 60).map(([f2, j]) => link(p, 'item', f2, f2) + (j.value ? ' <span class="muted">' + esc(wf.money ? String(wf.money(j.value) || '') : String(j.value)) + '</span>' : '')).join(' ') + '</p>';
+      })() +
+      promptSection('这件东西的提示原文', promptsByFile.get(f) || [], 30) +
       relItemHtml +
       pager(p, 'item', itemOrder, f, (k) => named('item', k)) + helpRefs(p, 'item', f) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/item/' + encodeURIComponent(f)) + '">打开物品详情</a></p>' +
@@ -442,8 +525,6 @@ export function writeStatic(data, gameId, out, opts = {}) {
   }
   const howIn = data.howIn || {}, arranged = data.arranged || {}, roomActs = data.roomActs || {};
   const arenaSet = new Set(data.arena || []);
-  const promptsByFile = new Map();
-  for (const pr of (data.prompts || [])) for (const f2 of (pr.f || [])) { if (!promptsByFile.has(f2)) promptsByFile.set(f2, []); promptsByFile.get(f2).push(pr); }
   for (const [f, r] of Object.entries(data.rooms)) {
     const p = pagePath('room', f);
     const lvOf = (dir) => (r.lv || []).filter((g) => (g.d || []).includes(dir));
@@ -591,13 +672,33 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const s = data.skills[it.skillId], pf = it.pfm;
     const desc = cut(pf.name + '：书剑江湖武功「' + (s.name || it.skillId) + '」的绝招' + (pf.k ? '（' + pf.k + '）' : '') +
       ((pf.req || []).length ? '，条件：' + pf.req.join('、') : '') + '。', 150);
+    const cmd = wf.pfmCmd ? String(wf.pfmCmd(s, pf) || '') : '';
+    const eff = (data.pfmEffects || {})[pf.f] || {};
+    const effBits = [];
+    if (pf.dmg) effBits.push('伤害公式 <code>' + esc(pf.dmg) + '</code>');
+    if (pf.hit) effBits.push('命中条件 <code>' + esc(pf.hit) + '</code>');
+    if (pf.tbusy) effBits.push('目标忙乱 <code>' + esc(pf.tbusy) + '</code>');
+    if (eff.dmgTarget) effBits.push('对目标造成伤害／创伤');
+    if (eff.busyTarget) effBits.push('让目标忙乱');
+    if (eff.buff) effBits.push('自身临时加成（add_temp／set_temp）');
+    if (eff.heal) effBits.push('自身回复（疗伤／回气）');
+    if (eff.dmgSelf) effBits.push('自身也要付伤害代价');
+    if (eff.busySelf) effBits.push('自身忙乱');
+    if (eff.targetCond && eff.targetCond.length) effBits.push('目标状态：' + eff.targetCond.map(esc).join('、'));
+    if (pf.need) effBits.push('玩家要先学会这招（师父传授或奇遇）才能用');
+    const unlockHtml = (pf.unlock || []).length ? '<ul>' + pf.unlock.map((u) => '<li>' + (data.npcs[u] ? link(p, 'npc', u, named('npc', u)) : data.rooms[u] ? link(p, 'room', u, named('room', u)) : '<code>' + esc(u) + '</code>') + '</li>').join('') + '</ul><p class="muted">这些是源码里设置解锁标记的地点／人物；没标记时这招要在战斗里按条件解锁。完整名单见<a href="' + rel(p, 'tool/unlock.html') + '">绝招怎么解锁</a>。</p>' : '';
+    const pfmPrompts = promptsByFile.get(pf.f) || [];
     const body = '<h1>' + esc(pf.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['所属武功', link(p, 'skill', it.skillId, s.name || it.skillId)], ['使用方式', pf.k ? '<code>' + esc(pf.k) + '</code>' : ''],
+        ['游戏里怎么发', cmd ? '<code>' + esc(cmd) + '</code>' : ''],
         ['条件', (pf.req || []).length ? (pf.req || []).map(esc).join('；') : ''], ['内力消耗', pf.neili != null ? String(pf.neili) : ''],
         ['忙时', pf.busy != null ? String(pf.busy) : ''], ['已在运功时', pf.once ? esc(pf.once) : ''],
+        ['源码效果（静态归纳）', effBits.length ? effBits.join('；') : '文件里没有可直接归纳的伤害／状态／增益调用，看武功页原文'],
         ['源码', pf.f ? srcAnchor(pf.f, pf.f) : ''],
         ['所在列表', '<a href="' + rel(p, listPath('pfms.html')) + '">全部绝招</a>']]) +
-      '<p class="muted">绝招的基本用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' +
+      (unlockHtml ? '<h2>解锁与设置点</h2>' + unlockHtml : '') +
+      promptSection('这个绝招的提示原文', pfmPrompts, 30) +
+      '<p class="muted">绝招的基本用法见' + guideLink(p, 'pfms', '绝招总览') + '；效果对照见<a href="' + rel(p, 'rule/effects.html') + '">绝招效果总表</a>。</p>' +
       pager(p, 'pfm', pfmOrder, it.key, pfmLabel) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(it.skillId)) + '">打开所属武功</a>' +
       '<a href="' + rel(p, '?g=' + gameId + '#/pfm') + '">绝招索引</a></p>' +
@@ -660,7 +761,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
           '<td>' + esc((s.enable || []).map((x) => named('skill', x)).join('、') || '—') + '</td>' +
           '<td class="n">' + ((s.teach || []).length || '—') + '</td>' +
           '<td class="n">' + ((s.pfm || []).filter((x) => x.name).length || '—') + '</td></tr>').join('')) +
-      '<p class="muted">想按条件筛？到交互版的<a href="' + rel(p0, '?g=' + gameId + '#/skills') + '">武功页</a>或<a href="' + rel(p0, '?g=' + gameId + '#/combo') + '">组合筛</a>。秘籍读书见' + guideLink(p0, 'books', '秘籍与读书') + '。</p>';
+      '<p class="muted">同类对比见<a href="' + rel(p0, 'camp/index.html'.replace('camp','cmp')) + '">武功对比</a>；按条件组合筛选见<a href="' + rel(p0, 'tool/combo.html') + '">组合筛</a>。秘籍读书见' + guideLink(p0, 'books', '秘籍与读书') + '。</p>';
     writeList('skills.html', {title: '全部武功', desc: '书剑江湖全部武功列表，含类型、可激发栏位、会教人数和绝招。', crumbName: '全部武功', body, jsonLd: [itemListLd('全部武功', sorted.map(([id, s]) => [absUrl(pagePath('skill', id)), s.name]))]});
   }
 
@@ -673,7 +774,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
           const info = famInfo[fam];
           return '<tr><td>' + link(p0, 'fam', fam, fam) + '</td><td class="n">' + info.members.length + '</td><td class="n">' + info.teachers.length + '</td><td class="n">' + info.topSkills.length + '</td></tr>';
         }).join('')) +
-      '<p class="muted">逐门派看拜师条件、本门武功、竞技场和剧情见<a href="' + rel(p0, 'fam/index.html') + '">门派专题</a>；通用拜师和收徒条件见' + guideLink(p0, 'fams-learn', '门派与拜师') + '；交互版的<a href="' + rel(p0, '?g=' + gameId + '#/choose') + '">选门派对比</a>和<a href="' + rel(p0, '?g=' + gameId + '#/graph') + '">师承图</a>。</p>';
+      '<p class="muted">逐门派看拜师条件、本门武功、竞技场和剧情见<a href="' + rel(p0, 'fam/index.html') + '">门派专题</a>；通用拜师和收徒条件见' + guideLink(p0, 'fams-learn', '门派与拜师') + '；<a href="' + rel(p0, 'rule/choose.html') + '">选门派对比</a>和<a href="' + rel(p0, 'training/index.html') + '">师承图</a>。</p>';
     writeList('fams.html', {title: '门派一览', desc: '书剑江湖门派列表：人数、收徒人数和涉及武功。', crumbName: '门派一览', body, jsonLd: [itemListLd('门派一览', famKeys.map((fam) => [absUrl(pagePath('fam', fam)), fam]))]});
   }
 
@@ -710,7 +811,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const noneRow = none.length ? '<tr><td>无门派</td><td class="n">' + none.length + '</td><td><a href="' + rel(p0, listPath('npcs-none.html')) + '">看这 ' + none.length + ' 人</a></td></tr>' : '';
     const body = '<h1>人物</h1><p class="lead">' + Object.keys(data.npcs).length + ' 位人物按门派分成 ' + (famKeys.filter((fam) => byFam.has(fam)).length + (none.length ? 1 : 0)) + ' 组，点门派看名单。</p>' +
       table(['门派', '人物数', '名单'], famRows + noneRow) +
-      '<p class="muted">交互版可按<a href="' + rel(p0, '?g=' + gameId + '#/npcs') + '">经验、师父、卖货</a>筛选；师承关系见<a href="' + rel(p0, '?g=' + gameId + '#/tree') + '">师承</a>和<a href="' + rel(p0, '?g=' + gameId + '#/graph') + '">师承图</a>。</p>';
+      '<p class="muted">按经验、师父、掉落排序见<a href="' + rel(p0, 'tool/npcvalue.html') + '">NPC 经验与掉落</a>；师承关系见<a href="' + rel(p0, 'training/index.html') + '">修炼全书</a>。</p>';
     writeList('npcs.html', {title: '人物', desc: '书剑江湖人物列表，按门派分组查看全部 NPC。', crumbName: '人物', body});
     const famWithMembers = famKeys.filter((fam) => byFam.has(fam));
     for (const fam of famWithMembers) {
@@ -765,7 +866,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const body = '<h1>全部区域</h1><p class="lead">地图数据里的 ' + regionKeys.length + ' 个区域、' + Object.keys(data.rooms).length + ' 处地点，点区域看名单。</p>' +
       table(['区域', '地点数', '名单'],
         regionKeys.map((rk) => '<tr><td>' + esc(regionName(rk)) + '</td><td class="n">' + (((data.regions[rk] || {}).rooms) || []).length + '</td><td><a href="' + rel(p0, listPath('rooms-' + regSlugs[rk] + '.html')) + '">看这一带</a> · <a href="' + rel(p0, 'region/' + rk + '.html') + '">区域导览</a></td></tr>').join('')) +
-      '<p class="muted">交互版可以看<a href="' + rel(p0, '?g=' + gameId + '#/atlas') + '">全景图</a>、<a href="' + rel(p0, '?g=' + gameId + '#/cities') + '">城市一览</a>和<a href="' + rel(p0, '?g=' + gameId + '#/route') + '">路线规划</a>。</p>';
+      '<p class="muted">看地图可去<a href="' + rel(p0, 'region/index.html') + '">区域导览</a>（含离线全景图）、<a href="' + rel(p0, 'tool/cities.html') + '">城市一览</a>和<a href="' + rel(p0, 'tool/places.html') + '">哪一带有什么</a>。</p>';
     writeList('rooms.html', {title: '全部区域', desc: '书剑江湖地点按区域分页查看。', crumbName: '全部区域', body});
     const regWithRooms = regionKeys.filter((rk) => (((data.regions[rk] || {}).rooms) || []).some((f) => data.rooms[f]));
     for (const rk of regWithRooms) {

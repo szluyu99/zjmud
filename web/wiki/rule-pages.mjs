@@ -2,11 +2,11 @@
 // 直接复用 wiki.js 里的页面函数，保证和交互版同一份文案；渲染后把 #/ 链接改到静态页、去掉交互表单和按钮。
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { SITE, esc, cut, absUrl, KIND, layout, GITHUB_BLOB, withToc, hashSlug } from './static-shell.mjs';
 import { buildMaps } from './static.mjs';
 import { makeStaticRouter } from './static-links.mjs';
 import { helpSlugs } from './help-pages.mjs';
+import { cmpPagesOf } from './cmp-pages.mjs';
 
 // 组别仅用于索引页分组；顺序即索引顺序。
 export const RULE_GROUPS = [
@@ -37,44 +37,9 @@ export const RULE_PAGES = {
   poison: 'poisonPage',
 };
 
-// 复用 wiki.js 的渲染函数：在 Node 里用最小 DOM 桩跑一遍，取出页面函数。
-let CACHE = null;
-export function loadRenderers(extraNames = []) {
-  if (CACHE && extraNames.every((n) => CACHE.fns[n])) return CACHE;
-  const jsPath = new URL('./wiki.js', import.meta.url);
-  const js = fs.readFileSync(jsPath, 'utf8');
-  const marker = '\n  setup();';
-  const cutAt = js.lastIndexOf(marker);
-  if (cutAt < 0) throw new Error('wiki.js: setup() tail not found');
-  const names = [...new Set([...Object.values(RULE_PAGES), ...extraNames])].filter((n) => new RegExp('function\\s+' + n + '\\s*\\(').test(js));
-  const hook = '\n  globalThis.__RULE_FNS = { ' + names.map((n) => n + ':' + n).join(', ') + ' };\n' +
-    '  globalThis.__RULE_SETD = function (x) { D = x; };\n';
-  const mkEl = () => new Proxy({
-    style: { setProperty() {}, removeProperty() {} },
-    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-    dataset: {}, addEventListener() {}, removeEventListener() {},
-    querySelector: () => mkEl(), querySelectorAll: () => [],
-    getAttribute: () => null, setAttribute() {}, closest: () => null, focus() {}, remove() {}, appendChild() {}, insertAdjacentHTML() {},
-    textContent: '', innerHTML: '', hidden: true,
-  }, { set(t, k, v) { t[k] = v; return true; } });
-  const ctx = {
-    console, URLSearchParams, setTimeout, clearTimeout, setInterval, clearInterval, Promise, JSON, Math, Date,
-    encodeURIComponent, decodeURIComponent, Intl, Number, String, Array, Object, RegExp, Set, Map, parseInt, parseFloat, isNaN, Error, TypeError,
-    window: { WIKI_GAMES: [], addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }), scrollTo() {} },
-    location: { search: '?g=zjmud', hash: '', href: 'https://szluyu99.github.io/zjmud/wiki/?g=zjmud', reload() {} },
-    navigator: { clipboard: null, userAgent: 'node' },
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    document: { getElementById: () => mkEl(), querySelector: () => mkEl(), querySelectorAll: () => [], createElement: () => mkEl(), createDocumentFragment: () => mkEl(), addEventListener() {}, body: mkEl(), documentElement: mkEl(), head: mkEl() },
-    matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
-    addEventListener() {}, removeEventListener() {},
-    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }),
-  };
-  ctx.globalThis = ctx; ctx.self = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(js.slice(0, cutAt) + hook + '\n})();\n', ctx, { timeout: 15000 });
-  CACHE = { fns: ctx.__RULE_FNS, setD: ctx.__RULE_SETD };
-  return CACHE;
-}
+// 复用 wiki.js 的渲染函数（实现见 vm-render.mjs）
+export { loadRenderers } from './vm-render.mjs';
+import { loadRenderers } from './vm-render.mjs';
 
 const strip = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -93,13 +58,13 @@ export function linkSourceTokens(html, fileSet) {
   });
 }
 export function renderRulePages(data, gameId, guideSlugs, opts = {}) {
-  const { fns, setD } = loadRenderers();
+  const { fns, setD } = loadRenderers(Object.values(RULE_PAGES));
   setD(data);
   const { maps } = buildMaps(data);
   const toolSet = new Set(opts.toolSlugs || []);
   const cmdSet = new Set(Object.values(data.cmd || {}).map((c) => c.id));
   const regionPages = new Set(Object.keys(data.regions || {}).filter((k) => (((data.regions || {})[k] || {}).rooms || []).some((f) => data.rooms[f])));
-  const router = makeStaticRouter({ data, gameId, maps, guideSet: new Set(guideSlugs || []), ruleSet: new Set(Object.keys(RULE_PAGES)), toolSet, cmdSet, helpSlugMap: helpSlugs(data).map || {}, regionPages, slotPages: new Set(opts.slotKeys || []) });
+  const router = makeStaticRouter({ data, gameId, maps, guideSet: new Set(guideSlugs || []), ruleSet: new Set(Object.keys(RULE_PAGES)), toolSet, cmdSet, helpSlugMap: helpSlugs(data).map || {}, regionPages, slotPages: new Set(opts.slotKeys || []), cmpPages: new Set(Object.keys(cmpPagesOf(data))) });
   const out = {};
   for (const [slug, fn] of Object.entries(RULE_PAGES)) {
     const f = fns[fn];

@@ -108,7 +108,7 @@ export function writeTalkBook(data, gameId, out) {
     const body = '<h1>' + esc(name) + ' · 问话全集</h1><p class="lead">本区域 ' + list.length + ' 位可问话的 NPC，共 ' + list.reduce((s2, [, n]) => s2 + (n.qa || []).length, 0) + ' 条问话记录。点名字跳到该 NPC。</p>' +
       '<div class="chips"><a class="tag" href="index.html">对话全集目录</a><a class="tag" href="questions.html">按问题关键词查 →</a>' + (regSlugs[rk] ? '<a class="tag" href="' + rel(p, 'region/' + rk + '.html') + '">' + esc(name) + '区域导览 →</a>' : '') + '</div>' +
       '<div class="linklist">' + toc + '</div>' + sections +
-      '<h2>相关</h2><p class="linklist">' + guideLink(p, 'room-entry', '入口核对') + ' ' + inter(p, 'line?f=gap', '交互版问话缺口') + ' ' + inter(p, 'search/' + encodeURIComponent(name), '在交互版搜索本区域') + '</p>';
+      '<h2>相关</h2><p class="linklist">' + guideLink(p, 'room-entry', '入口核对') + ' ' + inter(p, 'line?f=gap', '交互版问话缺口') + ' ' + '<a href="' + rel(p, 'search.html?q=' + encodeURIComponent(name)) + '">在全站搜索本区域</a>' + '</p>';
     writePage('region-' + s + '.html', { title: name + ' · 问话全集', desc: name + '区域 ' + list.length + ' 位 NPC 的问话与回答，共 ' + list.reduce((s2, [, n]) => s2 + (n.qa || []).length, 0) + ' 条。', crumbs: [{ name: '对话全集', to: 'talk/index.html' }, { name }], body });
     index.push({ n: name + ' · 问话全集', k: '问话', p, d: list.length + ' 位 NPC · ' + list.reduce((s2, [, n]) => s2 + (n.qa || []).length, 0) + ' 条问话与回答' });
   }
