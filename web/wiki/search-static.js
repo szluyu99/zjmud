@@ -45,8 +45,15 @@
       var title = String(e.n || ''), tl = title.toLowerCase();
       var meta = isDoc ? String(e.k || '') : String(e.k || '') + ' ' + String(e.d || '');
       var body = isDoc ? String(e.x || '') : String(e.d || '');
-      var hay = tl + ' ' + t2s(meta).toLowerCase() + ' ' + t2s(body).toLowerCase();
-      for (var i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) < 0) return;
+      var py = String(e.py || '').toLowerCase();
+      var hay = tl + ' ' + t2s(meta).toLowerCase() + ' ' + t2s(body).toLowerCase() + (py ? ' ' + py : '');
+      for (var i = 0; i < terms.length; i++) {
+        var term = terms[i];
+        if (hay.indexOf(term) >= 0) continue;
+        // 纯字母查询按拼音首字母匹配（dgjj → 独孤九剑），只有名字带 py 的条目能命中
+        if (/^[a-z]+$/.test(term) && py && py.indexOf(term) >= 0) { hay += ' ' + term; continue; }
+        return;
+      }
       var sc = 0;
       if (tl === lowAll) sc += 200; else if (tl.indexOf(lowAll) === 0) sc += 120; else if (tl.indexOf(lowAll) >= 0) sc += 80;
       var tHit = 0;

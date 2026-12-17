@@ -26,7 +26,7 @@ export async function wikiRuleAndSearchChecks(browser, base, check) {
   for (const [slug, title] of Object.entries(ruleMap)) {
     const r = await get('wiki/rule/' + slug + '.html');
     const h = await r.text();
-    const main = (h.match(/<main>[\s\S]*<\/main>/) || [''])[0];
+    const main = (h.match(/<main[^>]*>[\s\S]*<\/main>/) || [''])[0];
     if (r.status !== 200 || !main.includes('<h1>') || !main.includes(title) || /<script|<form|<button/.test(main) || /href="#\//.test(main)) { ruleOk = false; ruleBad.push(slug); }
   }
   check('wiki: each static rule page renders its h1 and table content with no scripts/forms/interactive links', ruleOk, ruleBad.slice(0, 6));

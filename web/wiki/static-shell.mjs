@@ -110,6 +110,8 @@ footer .footlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
 .fbbtns{display:flex;flex-wrap:wrap;gap:8px}
 .fbbtns .btn{cursor:pointer;font:inherit}
 .pagefb{margin:18px 0 0;padding-top:10px;border-top:1px dashed #ded3bf;font-size:13px}
+.skip{position:absolute;left:-9999px;top:0;z-index:10;padding:8px 12px;background:#315f66;color:#fffdf8;border-radius:0 0 6px 0;text-decoration:none}
+.skip:focus{left:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px 8px;margin:10px 0}
 .chips a,.chips .on{display:inline-block;padding:2px 9px;border:1px solid #d7cbb5;border-radius:12px;font-size:13px;text-decoration:none;color:#315f66;background:#fbf7ee}
 .plainlist,.tight{padding-left:1.2em}.plainlist li,.tight li{margin:3px 0}
@@ -176,6 +178,38 @@ function crumbHtml(crumbs, rel, gameId) {
   }).join('') + '</nav>';
 }
 
+// 给长文静态页生成目录：正文里的 <h3> 加 id，页首插入 .toc 目录（与攻略页同样式）
+export function withToc(html, minSections = 3) {
+  let s = String(html || '');
+  const hs = [...s.matchAll(/<h3(\s[^>]*)?>([\s\S]*?)<\/h3>/g)];
+  if (hs.length < minSections) return s;
+  const items = [];
+  let i = 0;
+  s = s.replace(/<h3(\s[^>]*)?>([\s\S]*?)<\/h3>/g, (m, attr, inner) => {
+    const id = 'sec' + (i++);
+    const label = inner.replace(/<[^>]+>/g, '').trim();
+    items.push('<li><a href="#' + id + '">' + esc(label) + '</a></li>');
+    return '<h3' + (attr || '') + ' id="' + id + '">' + inner + '</h3>';
+  });
+  const toc = '<nav class="toc" aria-label="本文目录"><b>本文目录</b><ul>' + items.join('') + '</ul></nav>';
+  const h1 = s.indexOf('</h1>');
+  if (h1 >= 0) return s.slice(0, h1 + 5) + toc + s.slice(h1 + 5);
+  return toc + s;
+}
+
+export const GITHUB_BLOB = GITHUB_REPO + '/blob/main/games/zjmud/mudlib';
+export function srcUrl(f) {
+  let p = String(f || '').trim().replace(/^\/+/, '');
+  if (!p) return '';
+  if (!/\.(c|h)$/.test(p)) p += '.c';
+  return GITHUB_BLOB + '/' + p.split('/').map(encodeURIComponent).join('/');
+}
+
+export function srcAnchor(f, label) {
+  const u = srcUrl(f);
+  return u ? '<a class="srclink" href="' + u + '" target="_blank" rel="noopener">' + esc(label || f) + '</a>' : '';
+}
+
 export function breadcrumbLd(crumbs, gameId, canonical) {
   if (!crumbs || !crumbs.length) return null;
   return {
@@ -195,6 +229,7 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
     ['p/' + gameId + '/list/index.html', '分类归档'],
     ['guide/index.html', '攻略'],
     ['rule/index.html', '规则'],
+    ['tool/index.html', '工具'],
     ['prompts/index.html', '提示原文'],
     ['topic/index.html', '专题'],
     ['help/index.html', '帮助原文'],
@@ -209,6 +244,20 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
     '<a href="' + fbHref + '">反馈</a>' +
     '<a class="navgh" href="' + GITHUB_REPO + '" rel="noopener" target="_blank">GitHub</a></nav>';
   return '<header class="sitehead">' + nav + crumbHtml(crumbs, rel, gameId) + '</header>';
+}
+
+// 静态页表格语义：表头 <th> 加 scope="col"（表头行/thead 内）或 scope="row"（行首标签）
+export function addThScope(html) {
+  return String(html || '').replace(/<table\b[^>]*>[\s\S]*?<\/table>/g, (tbl) => {
+    let firstRow = true;
+    return tbl.replace(/<thead>[\s\S]*?<\/thead>|<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
+      if (/^<thead>/.test(row)) return row.replace(/<th>/g, '<th scope="col">');
+      const isHeaderRow = firstRow && !/<td\b/.test(row) && /<th>/.test(row);
+      firstRow = false;
+      if (isHeaderRow) return row.replace(/<th>/g, '<th scope="col">');
+      return row.replace(/<th>/g, '<th scope="row">');
+    });
+  });
 }
 
 export function layout(o) {
@@ -232,14 +281,16 @@ export function layout(o) {
     '<link rel="stylesheet" href="' + rel + 'p/style.css">' + head +
     lds.map((ld) => '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>').join('') +
     '</head><body>' +
+    '<a class="skip" href="#main">跳到正文</a>' +
     siteHeadHtml(crumbs, rel, gameId, o.navLinks, p) +
-    '<main>' + body + (p !== 'feedback.html' && p !== 'feedback-trad.html' ? '<p class="pagefb">发现这一页有错或缺少资料？<a href="' + rel + 'feedback.html?url=' + encodeURIComponent(canonical) + '">提交反馈</a> · <a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/feedback?url=' + encodeURIComponent(canonical) + '">在交互百科反馈</a></p>' : '') + '</main>' +
+    '<main id="main">' + addThScope(body) + (p !== 'feedback.html' && p !== 'feedback-trad.html' ? '<p class="pagefb">发现这一页有错或缺少资料？<a href="' + rel + 'feedback.html?url=' + encodeURIComponent(canonical) + '">提交反馈</a> · <a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/feedback?url=' + encodeURIComponent(canonical) + '">在交互百科反馈</a></p>' : '') + '</main>' +
     '<footer><div class="footlinks">' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
     '<a href="' + rel + 'p/' + gameId + '/index.html">资料总目录</a>' +
     '<a href="' + rel + 'p/' + gameId + '/list/index.html">分类归档</a>' +
     '<a href="' + rel + 'guide/index.html">攻略</a>' +
     '<a href="' + rel + 'rule/index.html">规则与机制</a>' +
+    '<a href="' + rel + 'tool/index.html">工具与索引</a>' +
     '<a href="' + rel + 'prompts/index.html">提示原文</a>' +
     '<a href="' + rel + 'updates/index.html">更新日志</a>' +
     '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/data">开放数据</a>' +

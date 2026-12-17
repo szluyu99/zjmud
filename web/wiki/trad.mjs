@@ -60,6 +60,7 @@ export function writeTrad(out) {
   addDir('training');
   addDir('rule');
   addDir('prompts');
+  addDir('tool');
   addDir('p/zjmud/skill');
   addDir('p/zjmud/npc');
   addDir('p/zjmud/item');

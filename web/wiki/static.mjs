@@ -2,7 +2,7 @@
 // 分类归档页、资料总目录。交互仍跳回百科；这些页不进 service worker 清单。
 import fs from 'node:fs';
 import path from 'node:path';
-import { SITE, esc, cut, slug, hashSlug, wikiRel, absUrl, KIND, STATIC_CSS, layout, fmtMade, madeTimeHtml } from './static-shell.mjs';
+import { SITE, esc, cut, slug, hashSlug, wikiRel, absUrl, KIND, STATIC_CSS, layout, fmtMade, madeTimeHtml, srcAnchor, withToc } from './static-shell.mjs';
 import { buildAtlas } from './atlas.mjs';
 import { makeItemSources } from './item-sources.mjs';
 
@@ -27,6 +27,25 @@ const itemKind = (i) => {
   if (i.water) return '饮水';
   if (i.material) return '材料';
   return '其他';
+};
+
+const DIRS = { north: '北', south: '南', east: '东', west: '西', northeast: '东北', northwest: '西北', southeast: '东南', southwest: '西南',
+  up: '上', down: '下', enter: '进', out: '出', northup: '北上', southup: '南上', eastup: '东上', westup: '西上',
+  northdown: '北下', southdown: '南下', eastdown: '东下', westdown: '西下' };
+const MED_K = { qi: '气血', jing: '精神', neili: '内力', max_qi: '气血上限', max_jing: '精神上限', max_neili: '内力上限', combat_exp: '实战经验', potential: '潜能', int: '先天悟性', str: '先天臂力', con: '先天根骨', dex: '先天身法', per: '先天容貌' };
+const MAT_K = { wood: '木质', cloth: '布料', bamboo: '竹子', meat: '肉', plant: '植物', iron: '铁', steel: '钢', copper: '铜', silver: '银', gold: '金', jade: '玉', stone: '石', paper: '纸', glass: '玻璃', leather: '皮革', silk: '丝绸', porcelain: '瓷', bone: '骨', shell: '贝壳', coral: '珊瑚' };
+const FLAG_K = { no_get: '不能捡起', no_drop: '不能丢下', no_sell: '商店不收', no_give: '不能给别人', no_put: '不能放进容器', no_steal: '偷不走' };
+const medBits = (m) => {
+  const out = [];
+  if (m.text) out.push(m.text);
+  if ((m.full || []).length) out.push((m.full || []).map((k) => MED_K[k] + '回满').join('、'));
+  if ((m.heal || []).length) out.push((m.heal || []).map(([k, v]) => '回复／治愈' + MED_K[k] + ' ' + v).join('、'));
+  if ((m.add || []).length) out.push((m.add || []).map(([k, v]) => MED_K[k] + ' +' + Number(v).toLocaleString('en-US')).join('、'));
+  if ((m.cure || []).length) out.push('解除 ' + m.cure.join('、'));
+  if (m.cooldown) out.push('同一颗药冷却 ' + m.cooldown + ' 秒');
+  if (m.noFight) out.push('战斗中不能用');
+  if (m.noBusy) out.push('忙的时候不能用');
+  return out;
 };
 
 export function buildMaps(data) {
@@ -192,6 +211,17 @@ export function writeStatic(data, gameId, out, opts = {}) {
     }
   }
   const recipeItems = new Set((data.recipes || []).map((r) => r.f));
+  // NPC 能教的武功与最高等级（来自武功详情的 teach/learn/kt 反查）
+  const npcTeach = new Map();
+  for (const [sid, sk] of Object.entries(data.skills)) {
+    for (const [kind, list] of [['teach', sk.teach || []], ['learn', sk.learn || []], ['kt', sk.kt || []]]) {
+      for (const [nf, lv] of list) {
+        if (!npcTeach.has(nf)) npcTeach.set(nf, []);
+        npcTeach.get(nf).push({ id: sid, lv, kind });
+      }
+    }
+  }
+  for (const arr of npcTeach.values()) arr.sort((a, b) => b.lv - a.lv || a.id.localeCompare(b.id));
 
   // ---------- 武功 ----------
   for (const [id, s] of Object.entries(data.skills)) {
@@ -227,11 +257,33 @@ export function writeStatic(data, gameId, out, opts = {}) {
     for (const e of (s.enable || [])) for (const id2 of (byEnable.get(e) || [])) if (id2 !== id && !relSkills.includes(id2)) relSkills.push(id2);
     const relSkillHtml = relSkills.length ? '<h2>同类武功</h2><p class="linklist">' + relSkills.slice(0, 12).map((x) => link(p, 'skill', x, named('skill', x))).join(' ') + '</p>' +
       '<p class="muted">按可激发栏位找同类武功，更多路线见<a href="' + rel(p, 'training/index.html') + '">武学修炼与门派进阶全书</a>。</p>' : '';
+    // 练习／演练门槛、招式表与内功线索（st 字段）
+    const st0 = s.st || {};
+    const COST_K = { qi: '气血', jing: '精', neili: '内力', jingli: '精力' };
+    const stRows = [['学的门槛', (st0.learn || []).length ? esc(st0.learn.join('；')) : ''],
+      ['练的门槛', (st0.prac || []).length ? esc(st0.prac.join('；')) : ''],
+      ['练一次花', st0.cost ? esc(Object.entries(st0.cost).map(([k, v]) => (COST_K[k] || k) + ' ' + v).join('、')) : ''],
+      ['不能学', st0.nolearn ? '源码只允许学或用：<code>learn</code>／绝招，不能靠练习涨' : ''],
+      ['不能练', st0.noprac ? '源码标了 <code>noprac</code>：不能 <code>practice</code>' : ''],
+      ['内力加成', st0.ni ? '每级给内力上限加成：<code>' + esc(st0.ni) + '</code>' : ''],
+      ['兼容内功', st0.vf === 'any' ? '不拦：任何内功都能接着学' : Array.isArray(st0.vf) && st0.vf.length ? '会了这门内功后，再学别的内功只放行：' + st0.vf.map((x) => link(p, 'skill', x, named('skill', x))).join('、') : '']];
+    const stHtml0 = stRows.some((x) => x[1]) ? '<h2>学习与练习门槛（源码）</h2>' + rows(stRows) +
+      '<p class="muted">门槛从源码 <code>valid_learn</code> / <code>practice_skill</code> 读出；「（有效）」指激发后的有效等级。完整规则见' + guideLink(p, 'train', '修炼与练功') + '和<a href="' + rel(p, 'rule/exp.html') + '">武功等级怎么涨</a>。</p>' : '';
+    const acts = st0.act || [];
+    const moveCols = ['damage', 'force', 'attack', 'dodge', 'parry'].filter((k) => acts.some((x) => x[k] != null));
+    const MH = { damage: 'damage%', force: 'force%', attack: '命中', dodge: '躲闪', parry: '招架' };
+    const moveHtml = acts.length ? '<h2>招式数值（' + acts.length + ' 招）</h2>' +
+      '<div class="tw"><table><thead><tr><th class="n">lvl</th><th>招式</th>' + moveCols.map((k) => '<th class="n">' + MH[k] + '</th>').join('') + '<th>类型</th></tr></thead><tbody>' +
+      acts.map((x) => '<tr><td class="n">' + (x.lvl == null ? '—' : x.lvl) + '</td><td>' + esc(x.n || '—') + '</td>' +
+        moveCols.map((k) => '<td class="n">' + (x[k] == null ? '—' : x[k] + (k === 'damage' || k === 'force' ? '%' : '')) + '</td>').join('') +
+        '<td>' + esc(x.t || '') + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<p class="muted">来自源码静态 action 表；普通命中里 damage／force 是比例加成，不是最终伤害点数。全部武功的招式汇总见<a href="' + rel(p, 'rule/moves.html') + '">招式数值总表</a>。</p>' : '';
     const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       rows([['类型', esc(s.type === 'knowledge' ? '知识' : '武学')], ['可激发为', enable.map(esc).join('、')],
         ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['会教的人', (s.teach || []).length + ' 位'],
+        ['源码', srcAnchor('/kungfu/skill/' + id + '.c', 'kungfu/skill/' + id + '.c')],
         ['修炼全书', '<a href="' + rel(p, 'training/index.html') + '">武学修炼与门派进阶全书</a>'],
-        ['所在列表', '<a href="' + rel(p, listPath('skills.html')) + '">全部武功</a>']]) + acqHtml +
+        ['所在列表', '<a href="' + rel(p, listPath('skills.html')) + '">全部武功</a>']]) + acqHtml + stHtml0 + moveHtml +
       (famLinks.length ? '<h2>哪些门派的人会教</h2><p class="linklist">' + famLinks.join(' ') + '</p>' : '') +
       (teach.length ? '<h2>谁会教</h2>' + list(teach) : '') +
       (learn.length ? '<h2>不收徒也能请教</h2>' + list(learn) : '') +
@@ -256,8 +308,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
   for (const [f, n] of Object.entries(data.npcs)) {
     const p = pagePath('npc', f);
     const at = (n.at || []).map((x) => link(p, 'room', x, named('room', x)));
-    const teach = Object.entries(n.map || {}).filter(([sk]) => data.skills[sk])
-      .sort((a, b) => (b[1] || 0) - (a[1] || 0)).map(([sk, lv]) => link(p, 'skill', sk, named('skill', sk)) + ' 到 ' + lv + ' 级');
+    const teach = (npcTeach.get(f) || []).filter((x) => x.kind === 'teach' && data.skills[x.id]).map((x) => link(p, 'skill', x.id, named('skill', x.id)) + ' 最高 ' + x.lv + ' 级');
+    const learnOnly = (npcTeach.get(f) || []).filter((x) => x.kind !== 'teach' && data.skills[x.id]).map((x) => link(p, 'skill', x.id, named('skill', x.id)) + (x.kind === 'kt' ? '（任务后）' : '') + ' 最高 ' + x.lv + ' 级');
     const sell = (n.sell || []).slice(0, 30).map((x) => link(p, 'item', x, named('item', x)));
     const drop = (n.drop || []).slice(0, 30).map((x) => link(p, 'item', x, named('item', x)));
     const famName = n.fam && n.fam.n;
@@ -267,15 +319,31 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const famCell = famName ? (maps.fam[famName] ? link(p, 'fam', famName, famName) : esc(famName)) : '';
     // 同一门派其他人物
     const siblings = famName && data.fams && data.fams[famName] ? data.fams[famName].filter((x) => x !== f && data.npcs[x]).slice(0, 30) : [];
+    const stance = typeof n.shen === 'number' ? (n.shen > 0 ? '正派' : n.shen < 0 ? '邪派' : '中立') : '';
+    const rcreq = ((n.rc && n.rc.req) || []).map((r) => r && r.t).filter(Boolean);
+    const learnSk = (n.learnSk || []).map((x) => link(p, 'skill', x, named('skill', x)));
+    const randAt = (n.randAt || []).map((x) => link(p, 'room', x, named('room', x)));
+    const guardHtml = n.guard && n.guard.rooms && n.guard.rooms.length
+      ? '<h2>守门</h2><p class="muted">带 <code>F_GUARDER</code>：在下列房间离开时会按门派拦路（本门放行，当前门派和出生门派都对不上就拒绝）。</p><ul>' +
+        n.guard.rooms.map((g) => '<li>' + link(p, 'room', g.f, named('room', g.f)) + (g.d && g.d.length ? '：' + g.d.map((d) => esc(DIRS[d] || d)).join('、') + ' 方向' : '') + '</li>').join('') + '</ul>'
+      : '';
+    const chatHtml = (n.chat || []).length ? '<h2>他会念叨的话</h2><ul class="plainlist">' + n.chat.map((c) => '<li>「' + esc(c) + '」</li>').join('') + '</ul>' : '';
     const body = '<h1>' + esc(n.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
-      rows([['门派', famCell], ['性别', esc(n.gender)], ['年龄', n.age ? String(n.age) : ''],
+      rows([['门派', famCell], ['立场', stance], ['性别', esc(n.gender)], ['年龄', n.age ? String(n.age) : ''],
         ['经验', n.exp ? Number(n.exp).toLocaleString('en-US') : ''], ['气血', n.qi ? String(n.qi) : ''], ['精神', n.jing ? String(n.jing) : ''], ['内力', n.neili ? String(n.neili) : ''],
+        ['收徒', n.teach && n.fam ? '可以拜师：<code>apprentice ' + esc(n.id || f.split('/').pop()) + '</code>' : ''],
+        ['拜师条件', rcreq.length ? esc(rcreq.join('；')) : ''],
+        ['不拜师能学', learnSk.length ? learnSk.join('、') + ' <span class="muted">（' + esc(n.learnGate ? '只传' + (n.learnGate === '同门' ? '同门' : n.learnGate) : 'recognize_apprentice 放行') + '）</span>' : ''],
+        ['源码', srcAnchor(f, f)],
         ['所在列表', '<a href="' + rel(p, listPath('npcs.html')) + '">全部人物</a>' + (famName && maps.fam[famName] ? ' · <a href="' + rel(p, listPath('npcs-' + maps.fam[famName] + '.html')) + '">' + esc(famName) + '人物列表</a>' : '')]]) +
       (at.length ? '<h2>在哪</h2>' + list(at) : '') +
-      (teach.length ? '<h2>教什么</h2>' + list(teach) + '<p class="muted">拜师和收徒条件见' + guideLink(p, 'fams-learn', '门派与拜师') + '。</p>' : '') +
+      (randAt.length ? '<h2>随机刷新位置</h2><p class="muted">这些房间每次加载从名单里随机刷出，不是固定位置。</p>' + list(randAt) : '') +
+      (teach.length ? '<h2>收徒教什么</h2>' + list(teach) + '<p class="muted">拜师和收徒条件见' + guideLink(p, 'fams-learn', '门派与拜师') + '。</p>' : '') +
+      (learnOnly.length ? '<h2>不收徒也能请教</h2>' + list(learnOnly) : '') +
       (sell.length ? '<h2>卖什么</h2>' + list(sell) : '') +
       (drop.length ? '<h2>会掉什么</h2>' + list(drop) : '') +
       (n.long ? '<h2 id="desc">描述</h2><p>' + esc(cut(n.long, 600)) + '</p>' : '') +
+      chatHtml + guardHtml +
       (siblings.length ? '<h2>同一门派的其他人物</h2>' + linkList(siblings.map((x) => link(p, 'npc', x, named('npc', x)))) : '') +
       ((n.story || []).length || (n.qa || []).length ? '<p class="muted">问话与剧情：' + ((n.story || []).length ? '<a href="' + rel(p, 'story/lines.html#' + hashSlug(f, 'line')) + '">人物剧情线里这一条</a>' : '') +
         ((n.qa || []).length ? (((n.story || []).length ? ' · ' : '')) + '<a href="' + rel(p, 'talk/region-' + (regSlugs[regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')] || slug(regionOf((n.at || [])[0] || (n.randAt || [])[0] || '')) || 'other') + '.html#npc-' + hashSlug(f, 'talk')) + '">问话与回答（' + n.qa.length + ' 条）</a> · <a href="' + rel(p, '?g=' + gameId + '#/line/' + encodeURIComponent(f)) + '">交互版剧情线</a>' : '') + '</p>' : '') +
@@ -325,6 +393,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
         ['类别', esc(itemKind(i))], ['武器伤害', i.dmg ? i.dmg.join('–') : ''], ['护甲', i.arm != null ? String(i.arm) : ''],
         ['读书', bkRow], ['食物/饮水', i.food ? String(i.food) : (i.water ? '可装水' : '')],
         ['获取方式', itemBookLinks.join(' · ')],
+        ['源码', srcAnchor(f, f)],
         ['所在列表', '<a href="' + rel(p, listPath('items.html')) + '">全部物品</a>']]) +
       (clearSet.has(f) ? '<div class="note">这件东西在每天 <b>18:00</b> 的特殊物品清理名单里：直接放在玩家背包第一层会被守护进程 <code>autonpc</code> 删掉。详见' + guideLink(p, 'clean-1800', '18:00 清包说明') + '。</div>' : '') +
       (() => { const m = mallByPath.get(f); return m ? '<div class="note">元宝商城商品：' + esc(m.name || i.name) + '，' + (m.noShop ? '不摆出来' : '商城列表可见') + '，' + (m.yuanbao != null ? m.yuanbao + ' 元宝' : '价格见商城') + '。' + (m.bind ? '绑定买家。' : '') + '</div>' : ''; })() +
@@ -336,6 +405,17 @@ export function writeStatic(data, gameId, out, opts = {}) {
         return orig.length ? '<h2>来源</h2>' + list(orig) : '';
       })() +
       (bk ? '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
+      (i.med ? '<h2>药效（源码）</h2><ul class="plainlist">' + medBits(i.med).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><p class="muted">按 <code>do_effect()</code> 里的字面值整理；完整丹药表见<a href="' + rel(p, 'rule/medicine.html') + '">丹药与药效</a>。</p>' : '') +
+      ((i.box || []).length ? '<h2>打开会得到什么</h2><p class="muted">箱子的打开函数里写死了一份名单，每次从里面随机取一件。</p><p class="linklist">' + i.box.map((x) => link(p, 'item', x, named('item', x)) || '<code>' + esc(x) + '</code>').join(' ') + '</p>' : '') +
+      ((i.acts || []).length ? '<h2>能打什么命令</h2><p class="linklist">' + i.acts.map((a) => '<code>' + esc(a) + '</code>').join(' ') + '</p>' : '') +
+      ((i.flags || []).length ? '<h2>不能做的事</h2><div class="tw"><table><thead><tr><th>限制</th><th>源码说明</th></tr></thead><tbody>' +
+        i.flags.map((x) => '<tr><td><b>' + esc(FLAG_K[x.k] || x.k) + '</b></td><td class="muted">' + (x.why ? esc(x.why) : '源码只标了 <code>' + esc(x.k) + '</code>') + '</td></tr>').join('') + '</tbody></table></div>' : '') +
+      ((i.fuben || []).length ? '<h2>副本掉落</h2><div class="tw"><table><thead><tr><th>来源</th><th class="n">概率</th></tr></thead><tbody>' +
+        i.fuben.map((x) => '<tr><td>' + esc(x.n) + '<br><span class="muted"><code>' + esc(x.f) + '</code> · ' + (x.kind === 'chest' ? '宝箱' : 'NPC') + '</span></td><td class="n">' + (x.chance ? x.chance + '%' : '—') + '</td></tr>').join('') + '</tbody></table></div>' : '') +
+      (i.questSpawn ? '<h2>任务生成</h2><p class="muted">' + esc(i.questSpawn === 'search' ? '寻找物品任务' : i.questSpawn === 'deliver' ? '送货任务' : i.questSpawn === 'explore' ? '探索任务' : '任务') + '的守护进程会创建这件任务物品。</p>' : '') +
+      (i.dyn ? '<h2>动态产出</h2><p class="muted">' + esc(i.dyn.how || '按源码随机生成') + '（源码 <code>' + esc(i.dyn.f || '') + '</code>）。</p>' : '') +
+      (i.killGive ? '<h2>打倒他会交出来</h2><p class="muted">打倒 ' + link(p, 'npc', i.killGive.npc, named('npc', i.killGive.npc)) + ((i.killGive.cond || []).length ? '，条件：' + esc(i.killGive.cond.join('；')) : '') + '。</p>' : '') +
+      (i.marryGift ? '<h2>结婚时赠送</h2><p class="muted">有证婚人主持的婚礼上，证婚人会为两位新人各写一枚带名字的戒指直接放进对方身上；不是商店货，也不是打怪掉落。</p>' : '') +
       relItemHtml +
       pager(p, 'item', itemOrder, f, (k) => named('item', k)) + helpRefs(p, 'item', f) +
       '<h2>在交互百科里</h2><p class="linklist"><a href="' + rel(p, '?g=' + gameId + '#/item/' + encodeURIComponent(f)) + '">打开物品详情</a></p>' +
@@ -350,9 +430,25 @@ export function writeStatic(data, gameId, out, opts = {}) {
   }
 
   // ---------- 地点 ----------
+  // 条件门（gated）反查：从哪间房出去会被拦、需要什么
+  const goutOf = new Map();
+  for (const [to, list] of Object.entries(data.gated || {})) for (const e of (list || [])) {
+    if (!goutOf.has(e.f)) goutOf.set(e.f, []);
+    goutOf.get(e.f).push({ to, d: e.d, c: e.c || '', r: e.r || [] });
+  }
+  const howIn = data.howIn || {}, arranged = data.arranged || {}, roomActs = data.roomActs || {};
+  const arenaSet = new Set(data.arena || []);
+  const promptsByFile = new Map();
+  for (const pr of (data.prompts || [])) for (const f2 of (pr.f || [])) { if (!promptsByFile.has(f2)) promptsByFile.set(f2, []); promptsByFile.get(f2).push(pr); }
   for (const [f, r] of Object.entries(data.rooms)) {
     const p = pagePath('room', f);
-    const exits = Object.entries(r.e || {}).map(([dir, to]) => esc(dir) + ' → ' + link(p, 'room', to, named('room', to)));
+    const lvOf = (dir) => (r.lv || []).filter((g) => (g.d || []).includes(dir));
+    const exits = Object.entries(r.e || {}).map(([dir, to]) => {
+      const gs = lvOf(dir);
+      return esc(dir) + ' → ' + link(p, 'room', to, named('room', to)) +
+        (gs.length ? ' <span class="muted">（会被拦下：' + esc(gs.map((g) => (g.m || '') + ((g.r || []).length ? '（需要 ' + g.r.join('、') + '）' : '')).filter(Boolean).join('；')) + '）</span>' : '') +
+        (!data.rooms[to] ? ' <span class="muted">（目标源码不存在）</span>' : '');
+    });
     for (const x of (r.x || [])) exits.push(esc(x.d || '特殊动作') + ' → ' + link(p, 'room', x.t, named('room', x.t)));
     const here = (r.n || []).map((x) => (data.npcs[x] ? link(p, 'npc', x, named('npc', x)) : data.items[x] ? link(p, 'item', x, named('item', x)) : esc(x)));
     const rk = regionOf(f);
@@ -364,12 +460,64 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const desc = cut(r.s + '：书剑江湖' + (regLabel || '场景') + '，' + exits.length + ' 个出口' +
       (r.nf ? '，禁止战斗' : '') + (r.o ? '，户外' : '') + '。', 150);
     const sib = ((reg && reg.rooms) || []).filter((x) => x !== f && data.rooms[x]).slice(0, 36);
+    const lookHtml = (r.d || []).length ? '<h2>可以看的</h2><ul class="plainlist">' + r.d.map(([k, v]) => '<li><b>' + esc(k) + '</b>：' + esc(cut(v, 400)) + '</li>').join('') + '</ul>' : '';
+    const actsHtml = (r.al || []).length ? '<h2>能做的事</h2><p class="linklist">' + r.al.map((a) => '<span class="tag">' + esc(a) + '</span>').join(' ') + '</p>' : '';
+    const actList = roomActs[f] || [];
+    const actHtml = actList.length ? '<h2>在这间屋能触发的动作</h2><div class="tw"><table><thead><tr><th>敲什么</th><th>会发生什么</th></tr></thead><tbody>' +
+      actList.map((a) => {
+        const bits = [];
+        if ((a.cond || []).length) bits.push('要' + esc(a.cond.join('、')));
+        if ((a.say || []).length) bits.push('说「' + esc(a.say[0]) + '」');
+        if ((a.give || []).length) bits.push('给' + a.give.map((g) => data.items[g] ? link(p, 'item', g, named('item', g)) : '<code>' + esc(g) + '</code>').join('、'));
+        if ((a.mark || []).length) bits.push('记下「' + esc(a.mark.join('、')) + '」');
+        if ((a.to || []).length) bits.push('送到' + a.to.map((t) => data.rooms[t] ? link(p, 'room', t, named('room', t)) : esc(t)).join('、'));
+        return '<tr><td><code>' + esc(a.v) + '</code></td><td>' + (bits.length ? bits.join('；') : '<span class="muted">只是句台词</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '';
+    const exitHelp = [];
+    for (const e of (howIn[f] || [])) {
+      const npc = data.npcs[e.f], ro = data.rooms[e.f];
+      const nm = npc ? link(p, 'npc', e.f, named('npc', e.f)) : ro ? link(p, 'room', e.f, named('room', e.f)) : '<code>' + esc(String(e.f || '').split('/').pop()) + '</code>';
+      if (e.k === 'open') exitHelp.push('跟 ' + nm + ' 打过招呼，他会开出一条往' + esc(DIRS[e.a] || e.a || '') + '的路');
+      else if (e.k === 'ask') exitHelp.push('对 ' + nm + ' 说 ' + esc(e.a || ''));
+      else if (e.k === 'do') exitHelp.push('找 ' + nm + ' 用 <code>' + esc(e.a || '') + '</code>');
+      else exitHelp.push('找 ' + nm + ' 带进去');
+    }
+    for (const e of (arranged[f] || [])) {
+      const nm = '<code>' + esc(String(e.f || '').split('/').pop()) + '</code>';
+      exitHelp.push(e.k === 'daemon' ? '由 ' + nm + ' 安排进场，不是走过去的' : e.k === 'startroom' ? '死后（或在阴曹地府重新登录）落在这里' : '副本：由 ' + nm + ' 按需生成');
+    }
+    if (arenaSet.has(f)) exitHelp.push('门派竞技场：在自己门派报名，每周固定时段到点自动进场');
+    const exitHelpHtml = exitHelp.length ? '<h2>怎么进来的</h2><ul>' + exitHelp.map((x) => '<li>' + x + '</li>').join('') + '</ul>' : '';
+    const gout = (goutOf.get(f) || []).map((e) => {
+      const cmd = String(e.c || '').replace(/^do_/, '');
+      return '往' + esc(DIRS[e.d] || e.d) + ' → ' + link(p, 'room', e.to, named('room', e.to)) + (cmd ? '：先 <code>' + esc(cmd) + '</code>' : '') + (e.r.length ? '（需要 ' + esc(e.r.join('、')) + '）' : '');
+    });
+    const goutHtml = gout.length ? '<h2>从这儿出去要先开门</h2><ul>' + gout.map((x) => '<li>' + x + '</li>').join('') + '</ul>' : '';
+    const ocEntries = Object.entries(r.oc || {});
+    const rnNpc = (r.rn || []).filter((o) => data.npcs[o]), rnItem = (r.rn || []).filter((o) => data.items[o]);
+    const refreshBits = [];
+    if (ocEntries.length) refreshBits.push('<p class="muted">固定刷新：</p><ul>' + ocEntries.map(([o, c]) => '<li>' + (data.npcs[o] ? link(p, 'npc', o, named('npc', o)) : data.items[o] ? link(p, 'item', o, named('item', o)) : '<code>' + esc(o) + '</code>') + '：' + esc(c) + '</li>').join('') + '</ul>');
+    if (rnNpc.length) refreshBits.push('<p class="muted">随机刷新人物：</p><p class="linklist">' + rnNpc.map((o) => link(p, 'npc', o, named('npc', o))).join(' ') + '</p>');
+    if (rnItem.length) refreshBits.push('<p class="muted">随机刷出物品：</p><p class="linklist">' + rnItem.map((o) => link(p, 'item', o, named('item', o))).join(' ') + '</p>');
+    if ((r.rand || []).length) refreshBits.push('<p class="muted">随机得到：</p><p class="linklist">' + r.rand.map((o) => link(p, 'item', o, named('item', o))).join(' ') + '</p>');
+    if ((r.fish || []).length) refreshBits.push('<p class="muted">能钓到：</p><p class="linklist">' + r.fish.map((o) => link(p, 'item', o, named('item', o))).join(' ') + '</p>');
+    if (refreshBits.length) refreshBits.push('<p class="muted">驱动按 <code>config.zj</code> 的 <code>time to reset</code>' + (data.resetSec ? '（' + data.resetSec + ' 秒，约 ' + Math.round(data.resetSec / 60) + ' 分钟）' : '') + '重置房间，被拿走或打倒的固定对象会补回来；随机名单每次加载抽一部分。</p>');
+    const refreshHtml = refreshBits.length ? '<h2>刷新与产出</h2>' + refreshBits.join('') : '';
+    const guardHtml2 = (r.guard || []).length ? '<h2>谁会把守</h2><ul>' + r.guard.map((g) => '<li>' + link(p, 'npc', g.n, named('npc', g.n)) + '：' + ((g.d || []).length ? esc(g.d.map((d) => DIRS[d] || d).join('、')) + ' 方向' : '不限方向') + '</li>').join('') + '</ul>' : '';
+    const rprompts = promptsByFile.get(f) || [];
+    const rpromptHtml = rprompts.length ? '<h2>这间房的提示原文（' + rprompts.length + ' 条）</h2><div class="tw"><table><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' +
+      rprompts.slice(0, 30).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
+      '</tbody></table></div><p class="muted">只列署名到本文件的提示；更多见<a href="' + rel(p, 'prompts/index.html') + '">提示原文索引</a>。</p>' : '';
     const body = '<h1>' + esc(r.s) + '</h1><p class="lead">' + esc(desc) + '</p>' +
-      rows([['区域', regLabel ? '<a href="' + rel(p, regPage) + '">' + esc(regLabel) + '</a>' : ''], ['出口', String(exits.length)], ['禁止战斗', r.nf ? '是' : ''], ['户外', r.o ? '是' : ''], ['所在列表', '<a href="' + rel(p, listPath('rooms.html')) + '">全部区域</a>']]) +
+      rows([['区域', regLabel ? '<a href="' + rel(p, regPage) + '">' + esc(regLabel) + '</a>' : ''], ['出口', String(exits.length)], ['禁止战斗', r.nf ? '是' : ''], ['户外', r.o ? '是' : ''],
+        ['源码', srcAnchor(f, f)], ['所在列表', '<a href="' + rel(p, listPath('rooms.html')) + '">全部区域</a>']]) +
       (regLabel && regSlugs[rk] ? '<p class="muted">区域枢纽页：<a href="' + rel(p, 'region/' + rk + '.html') + '">' + esc(regLabel) + ' 区域导览</a></p>' : '') +
       (r.lg ? '<h2 id="desc">描述</h2><p>' + esc(cut(r.lg, 800)) + '</p>' : '') +
+      lookHtml + actsHtml + actHtml +
       (exits.length ? '<h2>出口</h2>' + list(exits) : '') +
+      goutHtml + exitHelpHtml +
       (here.length ? '<h2>这里有什么</h2>' + list(here) : '') +
+      refreshHtml + guardHtml2 + rpromptHtml +
       (go ? '<h2>怎么去</h2><p><code>' + esc(go) + '</code></p>' : '') +
       (ent ? '<h2>入口核对（路线图外）</h2><div class="note"><b>' + esc(ent.label) + '</b>：' + esc(ent.short) +
         '<div>' + ent.detail + '</div>' +
@@ -438,6 +586,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       rows([['所属武功', link(p, 'skill', it.skillId, s.name || it.skillId)], ['使用方式', pf.k ? '<code>' + esc(pf.k) + '</code>' : ''],
         ['条件', (pf.req || []).length ? (pf.req || []).map(esc).join('；') : ''], ['内力消耗', pf.neili != null ? String(pf.neili) : ''],
         ['忙时', pf.busy != null ? String(pf.busy) : ''], ['已在运功时', pf.once ? esc(pf.once) : ''],
+        ['源码', pf.f ? srcAnchor(pf.f, pf.f) : ''],
         ['所在列表', '<a href="' + rel(p, listPath('pfms.html')) + '">全部绝招</a>']]) +
       '<p class="muted">绝招的基本用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' +
       pager(p, 'pfm', pfmOrder, it.key, pfmLabel) +
@@ -656,6 +805,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       card('region/index.html', '区域导览', '按区域看怎么去、特殊入口、师父、商店、地点和静态 SVG 地图') +
       card('story/index.html', '任务与剧情书', '随机任务、限时活动、奇遇传说、人物剧情线和暗线记号') +
       card('rule/index.html', '规则与机制', '90 篇玩法规则与数值机制静态页：内功、战斗、毒药、宝石、买卖、门派等') +
+      card('tool/index.html', '工具与索引', '常用命令卡、隐藏入口、今天能做什么、同名对照、房间细节、NPC 强弱、地图纠错等') +
       card('prompts/index.html', '提示原文索引', ((data.prompts || []).length) + ' 句源码 notify_fail 提示原文与出处，按目录分组') +
       card('item/index.html', '物品获取全书', '物品来源索引、商店清单、配方与采集、秘籍读书表') +
       card('talk/index.html', 'NPC 对话全集', talkNpcs + ' 位有问话记录的 NPC、全部问话与回答') +

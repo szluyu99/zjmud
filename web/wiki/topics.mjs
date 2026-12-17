@@ -9,7 +9,7 @@ const TOPICS = [
     slug: 'xinshou', title: '新手入门', desc: '第一次进《书剑江湖》该做什么：出生、武馆、拜师、第一笔钱和最容易踩的坑。',
     intro: '刚进江湖先看这一组：从出生选性格到武馆打杂，再到拜师和第一门武功。',
     guides: ['start', 'faq', 'fams-learn', 'clean-1800', 'roadmap'],
-    archives: [['p/zjmud/index.html', '资料总目录'], ['rule/index.html', '规则与机制'], ['prompts/index.html', '提示原文索引'], ['p/zjmud/list/index.html', '分类归档总览'], ['health.html', '数据体检报告']],
+    archives: [['p/zjmud/index.html', '资料总目录'], ['rule/index.html', '规则与机制'], ['tool/index.html', '工具与索引'], ['prompts/index.html', '提示原文索引'], ['p/zjmud/list/index.html', '分类归档总览'], ['health.html', '数据体检报告']],
     help: ['newbie/newbie1', 'newbie/newbie2', 'newbie/newbie3', 'newbie/gonglue1', 'newbie/character', 'newbie/cmds', 'faq', 'freequest'],
   },
   {
@@ -30,7 +30,7 @@ const TOPICS = [
     slug: 'ditu', title: '地图与出行', desc: '书剑江湖怎么赶路：全景图、fly 飞行、车马坐骑、侠客岛和梅庄路线。',
     intro: '认路、赶路、飞城市、坐马车、骑马，以及侠客岛和梅庄这种要按步骤进的地方。',
     guides: ['fly', 'mount', 'xiakedao', 'meizhuang', 'room-entry'],
-    archives: [['p/zjmud/list/rooms.html', '全部区域'], ['region/index.html', '区域导览'], ['dungeon/index.html', '副本与迷宫图解']],
+    archives: [['p/zjmud/list/rooms.html', '全部区域'], ['region/index.html', '区域导览'], ['tool/index.html', '工具与索引'], ['dungeon/index.html', '副本与迷宫图解']],
     help: ['maps', 'mapall', 'map_jt', 'map_yz', 'map_ws', 'map_xkd', 'map_mz', 'map_nh', 'map_gm', 'map_sl', 'map_wd'],
   },
   {

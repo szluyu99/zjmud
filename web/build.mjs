@@ -23,6 +23,7 @@ import { writeHealthReport } from './wiki/health.mjs';
 import { writeGuides } from './wiki/guides.mjs';
 import { writeRulePages } from './wiki/rule-pages.mjs';
 import { writePromptsBook } from './wiki/prompts-book.mjs';
+import { writeToolPages } from './wiki/tool-pages.mjs';
 import { writeNotFoundPage } from './wiki/not-found.mjs';
 import { writeUpdates } from './wiki/updates.mjs';
 import { writeHelpPages } from './wiki/help-pages.mjs';
@@ -211,7 +212,12 @@ for (const g of GAMES) {
   const today = new Date().toISOString().slice(0, 10);
   for (const g of GAMES.filter((x) => x.wiki)) {
     const t0 = Date.now();
-    const data = await genWiki({ driverDir, mudlibDir: gameDir(g, 'mudlib'), config: g.config, title: g.title });
+    const mudlibDir = gameDir(g, 'mudlib');
+    const data = await genWiki({ driverDir, mudlibDir, config: g.config, title: g.title });
+    const mudlibFiles = new Set();
+    try {
+      (function walk(d, rel) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else mudlibFiles.add(r); } })(mudlibDir, '');
+    } catch {}
     // 与上一版数据对比（本地有上次的包就用它，否则用仓库里的快照）
     let base = null;
     let baseFrom = '';
@@ -340,16 +346,18 @@ for (const g of GAMES) {
       const guideOut = writeGuides(data, g.id, out);
       fs.writeFileSync(path.join(wdir, g.id + '.guides.json'), JSON.stringify(guideOut.searchDocs || []));
       staticUrls.push(...guideOut.urls);
-      const ruleOut = writeRulePages(data, g.id, out, { guideSlugs: (guideOut.meta || []).map((x) => x.slug) });
+      const ruleOut = writeRulePages(data, g.id, out, { guideSlugs: (guideOut.meta || []).map((x) => x.slug), files: mudlibFiles });
       staticUrls.push(...ruleOut.urls);
       const promptsOut = writePromptsBook(data, g.id, out);
       staticUrls.push(...promptsOut.urls);
+      const toolOut = writeToolPages(data, g.id, out, { guideSlugs: (guideOut.meta || []).map((x) => x.slug), files: mudlibFiles });
+      staticUrls.push(...toolOut.urls);
       staticUrls.push(...writeTopics(data, g.id, out, { guidesMeta: guideOut.meta }).urls);
       staticUrls.push(...writeSearchPage(data, g.id, out, {
         guidesMeta: guideOut.meta,
         guideDocs: guideOut.searchDocs || [],
-        extraDocs: [...(famOut.docs || []), ...(storyOut.docs || []), ...(itemOut.docs || []), ...(talkOut.docs || []), ...(dungeonOut.docs || []), ...(trainingOut.docs || []), ...(ruleOut.docs || []), ...(promptsOut.docs || [])],
-        extraIndex: [...(famOut.index || []), ...(storyOut.index || []), ...(itemOut.index || []), ...(talkOut.index || []), ...(dungeonOut.index || []), ...(trainingOut.index || []), ...(ruleOut.index || []), ...(promptsOut.index || [])],
+        extraDocs: [...(famOut.docs || []), ...(storyOut.docs || []), ...(itemOut.docs || []), ...(talkOut.docs || []), ...(dungeonOut.docs || []), ...(trainingOut.docs || []), ...(ruleOut.docs || []), ...(promptsOut.docs || []), ...(toolOut.docs || [])],
+        extraIndex: [...(famOut.index || []), ...(storyOut.index || []), ...(itemOut.index || []), ...(talkOut.index || []), ...(dungeonOut.index || []), ...(trainingOut.index || []), ...(ruleOut.index || []), ...(promptsOut.index || []), ...(toolOut.index || [])],
       }).urls);
       let previousUpdates = [];
       try { previousUpdates = JSON.parse(fs.readFileSync(path.join(wdir, 'updates.json'), 'utf8')); } catch {}
@@ -400,6 +408,12 @@ for (const g of GAMES) {
       help: roleOf('help', '帮助目录：篇名和编号'),
       'help-text': roleOf('help-text', '帮助正文'),
       atlas: roleOf('atlas', '全景图布局，页面直接拿来画图'),
+      guides: roleOf('guides', '攻略与规则页的搜索文案（标题、摘要和分段正文）'),
+      health: { path: 'health.json', example: 'health.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'health.json')).size; } catch { return 0; } })(), what: '数据体检报告摘要：总量、覆盖、优先级与一致性审计结果' },
+      'search-index': { path: 'search-index.json', example: 'search-index.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'search-index.json')).size; } catch { return 0; } })(), what: '静态搜索名称索引（带拼音首字母 py）' },
+      'search-content': { path: 'search-content.json', example: 'search-content.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'search-content.json')).size; } catch { return 0; } })(), what: '静态搜索全文文档（攻略、帮助、入口、规则、描述等）' },
+      'search-prompts': { path: 'search-prompts.json', example: 'search-prompts.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'search-prompts.json')).size; } catch { return 0; } })(), what: '静态搜索的提示原文文档（notify_fail 原文，可按出处目录查）' },
+      s2t: { path: 's2t.json', example: 's2t.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 's2t.json')).size; } catch { return 0; } })(), what: '简繁转换词表（静态站繁体版和搜索繁体输入用）' },
     },
     deepLinks: {
       page: 'wiki/?g={game}#/{kind}/{key}',
@@ -421,7 +435,7 @@ for (const g of GAMES) {
           learn: '不收徒但能用 learn 请教的师父，格式同上',
           kt: '做完任务后才教的师父，格式同上',
           books: '能读到的秘籍：物品文件列表',
-          st: '练习／演练的门槛和消耗（源码推导）',
+          st: '源码推导：learn/prac 门槛、cost 消耗、act 招式表、ni 内力加成、vf 兼容内功、nolearn/noprac',
         },
       },
       npcs: {
@@ -430,8 +444,10 @@ for (const g of GAMES) {
           name: '中文名', id: '游戏里用于命令的 id', nick: '外号', title: '头衔',
           gender: '性别', age: '年龄', exp: '经验', qi: '气血', jing: '精神', neili: '内力',
           attr: '先天属性', tmp: '临时攻防', fam: '门派信息', sk: '武功等级', map: '可教武功与等级',
-          teach: '是否收徒', sell: '卖的东西', ask: '能问的话题', chat: '说的话',
+          teach: '是否收徒', sell: '卖的东西', ask: '能问的话题', qa: '问话记录（关键词、回答、条件、给物）', chat: '会念叨的台词',
           at: '固定所在地点', randAt: '随机出没地点', drop: '掉落物品', dropCond: '掉落条件原文',
+          rc: '收徒条件（req 条件原文与判定）', learnSk: '不收徒也能请教的武功', learnGate: '请教门槛',
+          shen: '立场（正派/邪派/中立）', guard: '守门方向', story: '能引出的事', dyn: '动态出现说明',
         },
       },
       items: {
@@ -440,15 +456,18 @@ for (const g of GAMES) {
           name: '中文名', ids: '可用的 id', unit: '单位', value: '价值', w: '重量', long: '描述',
           book: '读书记录（等级区间、经验要求、前置武功）', wp: '兵器原始数据', ap: '防具原始数据',
           dmg: '武器伤害区间', arm: '防具防御', food: '食物', water: '是否可装水',
-          sold: '哪里卖', found: '固定产出', randFound: '随机产出', drop: '谁掉', orig: '来源／合成',
+          sold: '哪里卖', carried: '谁身上带着', found: '固定产出', randFound: '随机产出', drop: '谁掉', orig: '来源／合成',
+          med: '丹药效果（do_effect 字面值）', box: '宝箱打开名单', acts: '物品动作命令', flags: '使用限制（如不能卖）',
+          fuben: '副本掉落来源与概率', questSpawn: '任务生成类型', dyn: '动态产出说明', recipe: '配药配方',
         },
       },
       rooms: {
         what: '房间。对象键是源码文件路径。',
         fields: {
           s: '房间名', e: '出口：方向 → 目标文件', n: '固定人物和物品', nf: '是否禁止战斗（1/0）',
-          o: '是否户外（1/0）', lg: '长描述', d: '可看的东西', al: '房间动作',
-          rand: '随机产出物品', rn: '随机刷新的人物或物品', go: '带路指令：fly 代号、逐条方向',
+          o: '是否户外（1/0）', lg: '长描述', d: '可看的东西（额外 look 条目）', al: '房间动作名', x: '特殊动作出口（动作 → 目标房间）',
+          oc: '常驻对象表：文件 → 每次刷新个数', lv: '离开时会被拦下的方向和原因', guard: '守门人（NPC → 拦住的方向）',
+          rand: '随机产出物品', rn: '随机刷新的人物或物品', fish: '能钓到的鱼', go: '带路指令：fly 代号、逐条方向',
         },
       },
       prompts: {
@@ -547,7 +566,7 @@ const manifest = {};
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
     if (e.isDirectory()) walk(p, r);
-    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== '404.html' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/search-prompts.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/') && !r.startsWith('wiki/rule/') && !r.startsWith('wiki/prompts/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== '404.html' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/search-prompts.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/') && !r.startsWith('wiki/rule/') && !r.startsWith('wiki/prompts/') && !r.startsWith('wiki/tool/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
   }
 })(out, '');
 fs.writeFileSync(path.join(out, 'sw.js'),

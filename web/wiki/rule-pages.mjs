@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { SITE, esc, cut, absUrl, KIND, layout } from './static-shell.mjs';
+import { SITE, esc, cut, absUrl, KIND, layout, GITHUB_BLOB, withToc } from './static-shell.mjs';
 import { buildMaps } from './static.mjs';
 
 // 组别仅用于索引页分组；顺序即索引顺序。
@@ -37,14 +37,14 @@ export const RULE_PAGES = {
 
 // 复用 wiki.js 的渲染函数：在 Node 里用最小 DOM 桩跑一遍，取出页面函数。
 let CACHE = null;
-function loadRenderers() {
-  if (CACHE) return CACHE;
+export function loadRenderers(extraNames = []) {
+  if (CACHE && extraNames.every((n) => CACHE.fns[n])) return CACHE;
   const jsPath = new URL('./wiki.js', import.meta.url);
   const js = fs.readFileSync(jsPath, 'utf8');
   const marker = '\n  setup();';
   const cutAt = js.lastIndexOf(marker);
   if (cutAt < 0) throw new Error('wiki.js: setup() tail not found');
-  const names = [...new Set(Object.values(RULE_PAGES))];
+  const names = [...new Set([...Object.values(RULE_PAGES), ...extraNames])].filter((n) => new RegExp('function\\s+' + n + '\\s*\\(').test(js));
   const hook = '\n  globalThis.__RULE_FNS = { ' + names.map((n) => n + ':' + n).join(', ') + ' };\n' +
     '  globalThis.__RULE_SETD = function (x) { D = x; };\n';
   const mkEl = () => new Proxy({
@@ -77,7 +77,18 @@ function loadRenderers() {
 const strip = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
-export function renderRulePages(data, gameId, guideSlugs) {
+export function linkSourceTokens(html, fileSet) {
+  if (!fileSet || !fileSet.size) return html;
+  return html.replace(/<code>([^<>]+)<\/code>/g, (m, raw) => {
+    const t = raw.trim();
+    if (!/\.(c|h)$/.test(t) || t.length > 100 || /[\s*]/.test(t)) return m;
+    const clean = t.replace(/^\.?\//, '');
+    if (!fileSet.has(clean)) return m;
+    const href = GITHUB_BLOB + '/' + clean.split('/').map(encodeURIComponent).join('/');
+    return '<code><a class="srclink" href="' + href + '" target="_blank" rel="noopener">' + raw + '</a></code>';
+  });
+}
+export function renderRulePages(data, gameId, guideSlugs, opts = {}) {
   const { fns, setD } = loadRenderers();
   setD(data);
   const { maps } = buildMaps(data);
@@ -128,6 +139,9 @@ export function renderRulePages(data, gameId, guideSlugs) {
     });
     // 页面里偶尔还有不带 #/ 的站内锚点，统一去掉空 href="#"
     html = html.replace(/\shref="#"/g, '');
+    // 源码路径 token 链回 GitHub（只有 mudlib 里确实存在的文件才加）
+    html = linkSourceTokens(html, opts.files);
+    html = withToc(html, 3);
     const desc = cut(strip(html).replace(title, '').trim(), 140);
     out[slug] = { title, desc, html };
   }
@@ -136,7 +150,7 @@ export function renderRulePages(data, gameId, guideSlugs) {
 
 export function writeRulePages(data, gameId, outDir, opts = {}) {
   const made = data.made || '';
-  const pages = renderRulePages(data, gameId, opts.guideSlugs);
+  const pages = renderRulePages(data, gameId, opts.guideSlugs, { files: opts.files });
   const dir = path.join(outDir, 'wiki', 'rule');
   fs.mkdirSync(dir, { recursive: true });
   const started = Date.now();

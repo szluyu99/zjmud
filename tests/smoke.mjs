@@ -60,6 +60,7 @@ import { wikiGithubFeedbackChecks } from './wiki-github-feedback.mjs';
 import { wikiHealthReportChecks } from './wiki-health-report.mjs';
 import { wikiGapFillChecks } from './wiki-gap-fill.mjs';
 import { wikiRuleAndSearchChecks } from './wiki-rule-and-search.mjs';
+import { wikiEntityToolPagesChecks } from './wiki-entity-tool-pages.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -223,6 +224,7 @@ if (GAMES.includes('zjmud')) {
   await wikiHealthReportChecks(browser, BASE, check);
   await wikiGapFillChecks(browser, BASE, check);
   await wikiRuleAndSearchChecks(browser, BASE, check);
+  await wikiEntityToolPagesChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------

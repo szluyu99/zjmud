@@ -6,11 +6,29 @@ import { buildMaps } from './static.mjs';
 import { helpSlugs } from './help-pages.mjs';
 import { TOPICS } from './topics.mjs';
 
+let PY_INIT = null;
+function pinyinInitials() {
+  if (PY_INIT) return PY_INIT;
+  try { PY_INIT = JSON.parse(fs.readFileSync(new URL('./pinyin-initials.json', import.meta.url), 'utf8')); } catch { PY_INIT = {}; }
+  return PY_INIT;
+}
+export function pyOf(name) {
+  const map = pinyinInitials();
+  let out = '';
+  for (const ch of String(name || '')) out += map[ch] || '';
+  return out;
+}
 export function writeSearchPage(data, gameId, out, opts = {}) {
   const { maps, pfmItems } = buildMaps(data);
   const made = data.made || '';
   const idx = [];
-  const push = (n, k, p, d) => { if (n) idx.push({ n: String(n), k, p, d: d ? String(d).slice(0, 90) : '' }); };
+  const push = (n, k, p, d) => {
+    if (!n) return;
+    const e = { n: String(n), k, p, d: d ? String(d).slice(0, 90) : '' };
+    const py = pyOf(n);
+    if (py) e.py = py;
+    idx.push(e);
+  };
   for (const [id, s] of Object.entries(data.skills)) {
     push(s.name || id, '武功', 'p/' + gameId + '/skill/' + maps.skill[id] + '.html',
       [id, (s.enable || []).map((x) => (data.skills[x] || {}).name || x).join('、')].filter(Boolean).join(' · '));
@@ -58,11 +76,13 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
   }
   // 地点与人物长描述也进全文索引（原样保留描述，静态页 #desc 可跳）
   for (const [f, r] of Object.entries(data.rooms || {})) {
-    const text = strip(r.lg || '');
+    const looks = (r.d || []).map(([k, v]) => k + ' ' + v).join(' ');
+    const text = strip([r.lg || '', looks].join(' '));
     if (text && maps.room[f]) docs.push({ n: (r.s || f) + ' · 地点描述', k: '地点', p: 'p/' + gameId + '/room/' + maps.room[f] + '.html#desc', x: text });
   }
   for (const [f, n] of Object.entries(data.npcs || {})) {
-    const text = strip(n.long || '');
+    const chat = (n.chat || []).join(' ');
+    const text = strip([n.long || '', chat].join(' '));
     if (text && maps.npc[f]) docs.push({ n: (n.name || f) + ' · 人物描述', k: '人物', p: 'p/' + gameId + '/npc/' + maps.npc[f] + '.html#desc', x: text });
   }
   // 归档与更新索引
