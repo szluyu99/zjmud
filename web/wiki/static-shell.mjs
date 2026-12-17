@@ -89,6 +89,8 @@ footer{padding:16px 16px 40px;color:#7a6c55;font-size:13px;border-top:1px solid 
 .sitenav a{text-decoration:none}
 .sitenav .navgh{font-weight:600}
 .sitenav .navplay{font-weight:600}
+.sitenav .navswitch{font-weight:600;padding:1px 8px;border:1px solid #b9aa8f;border-radius:12px;background:#fbf7ee;color:#315f66}
+.sitenav .navswitch:hover{background:#315f66;border-color:#315f66;color:#fbf7ee}
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 4px;padding-top:10px;border-top:1px solid #ded3bf;font-size:14px}
 .pager a{text-decoration:none}
 .pager .sp{flex:1}
@@ -142,6 +144,8 @@ code{background:#23261f;color:#e6dfd0}
 pre.helptext,.searchform input,.searchform button{background:#171a16;border-color:#3a3a32;color:#e6dfd0}
 .sresults li{border-color:#2c2c26}.sresults .sp,.sresults .sd{color:#a99f8c}
 header a,footer a{color:#d8a373}
+.sitenav .navswitch{background:#171a16;border-color:#3a3a32;color:#8fd0ff}
+.sitenav .navswitch:hover{background:#2d5a78;border-color:#2d5a78;color:#f2ead9}
 }
 .regmap{display:block;width:auto;height:auto;max-width:100%;max-height:72vh;margin:10px 0;background:#fbf7ee;border:1px solid #ded3bf;border-radius:8px}
 .regmap a rect{fill:#cfdcc6;stroke:#fbf7ee;stroke-width:1.2}
@@ -317,7 +321,7 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
   const fbHref = rel + 'feedback.html' + (pagePath && pagePath !== 'feedback.html' ? '?url=' + encodeURIComponent(absUrl(pagePath)) : '');
   const nav = '<nav class="sitenav" aria-label="站点导航">' +
     items.map(([to, label]) => '<a href="' + rel + to + '">' + esc(label) + '</a>').join('') +
-    '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '">交互百科</a>' +
+    '<a class="navswitch" href="' + rel + '?g=' + encodeURIComponent(gameId) + '" title="切回可交互、带搜索与地图的百科">交互百科</a>' +
     '<a class="navplay" href="' + rel + '../' + encodeURIComponent(gameId) + '/">进游戏</a>' +
     '<a href="' + fbHref + '">反馈</a>' +
     '<a class="navgh" href="' + GITHUB_REPO + '" rel="noopener" target="_blank">GitHub</a></nav>';

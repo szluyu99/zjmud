@@ -124,6 +124,36 @@ export async function wikiParityPagesChecks(browser, base, check) {
         const r = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent || '', ov: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
         check('wiki: ' + p + ' fits ' + width + 'px without horizontal overflow', r.h1.includes(expect) && r.ov <= 1 && errors.length === 0, r);
       }
+      // 静态站 ⇄ 交互百科：两边页头都有显眼的切换入口
+      await page.goto(base + 'wiki/?g=zjmud#/');
+      await page.waitForSelector('main .homebar', { timeout: 15000 });
+      const sw1 = await page.evaluate(() => {
+        const s = document.getElementById('static');
+        const r = s ? s.getBoundingClientRect() : null;
+        return { text: s?.textContent || '', href: s?.getAttribute('href') || '', visible: !!r && r.width > 0 && r.height > 0,
+          foot: [...document.querySelectorAll('#wikifoot a')].some((a) => a.getAttribute('href') === 'p/zjmud/index.html'),
+          ov: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      check('wiki: interactive header has a visible static-site switch at ' + width,
+        sw1.text === '静态站' && sw1.href === 'p/zjmud/index.html' && sw1.visible && sw1.foot && sw1.ov <= 1, sw1);
+      await page.click('#static');
+      await page.waitForSelector('h1', { timeout: 15000 });
+      await page.waitForLoadState('domcontentloaded');
+      const sw2 = await page.evaluate(() => {
+        const a = document.querySelector('.sitenav a.navswitch');
+        const r = a ? a.getBoundingClientRect() : null;
+        return { path: location.pathname, h1: document.querySelector('h1')?.textContent || '', text: a?.textContent || '',
+          href: a?.getAttribute('href') || '', resolved: a ? new URL(a.getAttribute('href'), location.href).pathname + new URL(a.getAttribute('href'), location.href).search : '',
+          visible: !!r && r.width > 0 && r.height > 0,
+          ov: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      check('wiki: static page links back to interactive wiki from the header at ' + width,
+        /\/wiki\/p\/zjmud\/index\.html$/.test(sw2.path) && /资料总目录/.test(sw2.h1) &&
+        sw2.text === '交互百科' && /\/wiki\/$/.test(sw2.resolved.split('?')[0]) && /g=zjmud/.test(sw2.resolved) && sw2.visible && sw2.ov <= 1, sw2);
+      await page.click('.sitenav a.navswitch');
+      await page.waitForSelector('main .homebar', { timeout: 15000 });
+      check('wiki: static-to-interactive switch lands on the interactive home at ' + width,
+        await page.evaluate(() => location.pathname.endsWith('/wiki/') && /g=zjmud/.test(location.search) && !!document.querySelector('main .homebar')), page.url());
       // 静态搜索能找到武功对比索引页，且搜「剑法」时武功对比不会淹没武功条目
       await page.goto(base + 'wiki/search.html?q=' + encodeURIComponent('武功对比'));
       await page.waitForFunction(() => document.querySelectorAll('#sres li a').length > 0, null, { timeout: 15000 });

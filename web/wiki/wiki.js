@@ -15356,6 +15356,8 @@ function changesPage() {
     addEventListener('hashchange', () => setNav(false));
     const play = $('#play');
     if (play) play.href = '../' + enc(game) + '/';
+    const st = $('#static');
+    if (st) st.href = 'p/' + enc(game) + '/index.html';
     // 配色主题：墨玉（默认暗）/ 宣纸（暖白）/ 青竹（竹青白）/ 樱白（淡粉白）/ 夜行（高对比暗）/ 海蓝（深蓝暗）
     const root = document.documentElement;
     const THEMES = {
@@ -15552,6 +15554,7 @@ function changesPage() {
       (c.rooms ? ' · ' + n(c.rooms) + ' 间房' : '') + (c.npcs ? ' · ' + n(c.npcs) + ' 个 NPC' : '') +
       (c.items ? ' · ' + n(c.items) + ' 件物品' : '') + (c.skills ? ' · ' + n(c.skills) + ' 门武功' : '') +
       ' · <a href="#/changes">版本变化</a> · <a href="#/gap">数据口径</a> · <a href="#/about">关于</a> · <a href="#/feedback">反馈</a>' +
+      ' · <a href="p/' + enc(game) + '/index.html">静态站</a>' +
       ' · <a href="' + GH_REPO + '" target="_blank" rel="noopener">GitHub</a>' +
       ' · 正文用字 <button type="button" class="linklike" id="han-toggle" aria-pressed="' + (HAN_TRAD ? 'true' : 'false') + '" title="把正文切成繁体显示；机器转换，专名可能有出入">' + (HAN_TRAD ? '繁体' : '简体') + '</button></p>';
     const hb = f.querySelector('#han-toggle');
