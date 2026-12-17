@@ -1,23 +1,12 @@
 // 静态站搜索页：一个页面 + 一份精简索引 JSON，落到静态站的读者也能按名字找条目。
 import fs from 'node:fs';
 import path from 'node:path';
-import { SITE, esc, absUrl, layout } from './static-shell.mjs';
+import { SITE, esc, absUrl, layout, pyOf } from './static-shell.mjs';
 import { buildMaps } from './static.mjs';
 import { helpSlugs } from './help-pages.mjs';
 import { TOPICS } from './topics.mjs';
 
-let PY_INIT = null;
-function pinyinInitials() {
-  if (PY_INIT) return PY_INIT;
-  try { PY_INIT = JSON.parse(fs.readFileSync(new URL('./pinyin-initials.json', import.meta.url), 'utf8')); } catch { PY_INIT = {}; }
-  return PY_INIT;
-}
-export function pyOf(name) {
-  const map = pinyinInitials();
-  let out = '';
-  for (const ch of String(name || '')) out += map[ch] || '';
-  return out;
-}
+export { pyOf };
 export function writeSearchPage(data, gameId, out, opts = {}) {
   const { maps, pfmItems } = buildMaps(data);
   const made = data.made || '';
@@ -99,14 +88,34 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
   push('专题', '专题', 'topic/index.html', '按主题聚合的攻略与帮助');
   push('反馈与纠错', '帮助', 'feedback.html', '提交资料错误、死链、缺漏或功能建议');
   push('数据体检报告', '归档', 'health.html', '数据质量、缺口与一致性审计摘要');
+  push('任务规划', '工具', 'plan/index.html', '每件物品和每门武功怎么拿的几步规划');
+  push('任务向导', '工具', 'ask/index.html', '每个 NPC 问话话题：问谁、说什么、前提与奖励');
+  push('战斗数值计算器', '工具', 'calc.html', '按源码 skill_power() 与普通攻击公式算命中率和伤害区间');
+  push('开放数据', '资料', 'data.html', '数据文件清单、字段说明、页面深链与 CSV 导出');
+  push('关于', '资料', 'about.html', '这份百科是什么、数据来源与结论依据');
+  push('全部页面', '资料', 'all.html', '按用途分组的全部页面入口');
+  push('版本变化', '资料', 'changes.html', '这一版数据和上一版的差异');
   for (const x of (opts.extraIndex || [])) {
     if (x && x.n && x.p) idx.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), d: String(x.d || '').slice(0, 90) });
   }
   for (const x of (opts.extraDocs || [])) {
     if (x && x.n && x.p && x.x) docs.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), x: String(x.x).slice(0, x.k === '提示原文' ? 400 : 4000) });
   }
-  const promptDocs = docs.filter((x) => x.k === '提示原文');
-  const coreDocs = docs.filter((x) => x.k !== '提示原文');
+  const dedupeDocs = (arr) => {
+    const seen = new Map();
+    for (const d of arr) {
+      const k = d.k + '|' + d.p + '|' + d.n;
+      const prev = seen.get(k);
+      if (!prev) { seen.set(k, { ...d }); continue; }
+      // 同名同页文档合并正文：保留更长的摘要，并把不同的片段接在后面（最多 4000 字）
+      const xs = String(prev.x || '').split(' … ');
+      for (const part of String(d.x || '').split(' … ')) if (part && !xs.includes(part)) xs.push(part);
+      prev.x = xs.join(' … ').slice(0, 4000);
+    }
+    return [...seen.values()];
+  };
+  const promptDocs = dedupeDocs(docs.filter((x) => x.k === '提示原文'));
+  const coreDocs = dedupeDocs(docs.filter((x) => x.k !== '提示原文'));
   fs.writeFileSync(path.join(out, 'wiki', 'search-index.json'), JSON.stringify(idx));
   fs.writeFileSync(path.join(out, 'wiki', 'search-content.json'), JSON.stringify(coreDocs));
   fs.writeFileSync(path.join(out, 'wiki', 'search-prompts.json'), JSON.stringify(promptDocs));

@@ -1,5 +1,5 @@
 (function () {
-  var idx = [], docs = [], hits = [], curK = '', terms = [];
+  var idx = [], docs = [], hits = [], curK = '', terms = [], fullLoaded = false, loadErr = false;
   var inp = document.getElementById('sq'), res = document.getElementById('sres'), cnt = document.getElementById('scount'),
     more = document.getElementById('smore'), form = document.getElementById('sform'), kindsEl = document.getElementById('skinds');
   var T2S = __T2S__;
@@ -36,11 +36,19 @@
     } catch (e) {}
   }
   function buildHits() {
-    var raw = inp.value.trim(); hits = [];
+    var raw = inp.value.trim(); hits = []; curKMap = {};
     if (!raw) { terms = []; return; }
     terms = raw.toLowerCase().split(/\s+/).filter(Boolean).map(function (t) { return t2s(t); });
     if (!terms.length) return;
     var lowAll = t2s(raw.toLowerCase());
+    // 同一个页面在名称索引和全文文档里各有一条时，合并成一条结果（名称条目为准，摘要用全文片段），
+    // 不再让「华山派」「扬州」这类查询出现两条一模一样的链接。
+    var byPK = {}, byPKN = {};
+    function mergeInto(h, e, sc) {
+      h.doc = true;
+      if (!h.e.x && e.x) h.e = { n: h.e.n, k: h.e.k, p: h.e.p, d: h.e.d, x: e.x };
+      if (sc > h.score) h.score = sc;
+    }
     function add(e, isDoc) {
       var title = String(e.n || ''), tl = title.toLowerCase();
       var meta = isDoc ? String(e.k || '') : String(e.k || '') + ' ' + String(e.d || '');
@@ -65,7 +73,23 @@
       }
       if (tHit === terms.length) sc += 50; else if (!tHit) sc -= 20;
       if (!isDoc) sc += 4;
-      hits.push({ e: e, doc: !!isDoc, score: sc });
+      var pk = e.k + '|' + e.p;
+      if (isDoc) {
+        var ex = byPKN[pk + '|' + title];
+        if (ex) { mergeInto(ex, e, sc); return; }
+        var group = byPK[pk];
+        if (group) {
+          for (var gi = 0; gi < group.length; gi++) {
+            var g = group[gi];
+            var gn = String(g.e.n || '');
+            if (title === gn || title.indexOf(gn + ' · ') === 0 || gn.indexOf(title + ' · ') === 0) { mergeInto(g, e, sc); return; }
+          }
+        }
+      }
+      var hit = { e: e, doc: !!isDoc, score: sc };
+      hits.push(hit);
+      byPKN[pk + '|' + title] = hit;
+      (byPK[pk] = byPK[pk] || []).push(hit);
     }
     for (var i = 0; i < idx.length; i++) add(idx[i], false);
     for (var i = 0; i < docs.length; i++) add(docs[i], true);
@@ -73,6 +97,7 @@
       return (b.score - a.score) || (String(a.e.n || '').length - String(b.e.n || '').length) || String(a.e.n || '').localeCompare(String(b.e.n || ''));
     });
   }
+  var curKMap = {};
   function renderKinds() {
     var total = hits.length;
     if (!total || !terms.length) { kindsEl.innerHTML = ''; return; }
@@ -88,7 +113,7 @@
     var raw = inp.value.trim();
     if (!raw || !terms.length) {
       res.innerHTML = ''; kindsEl.innerHTML = '';
-      cnt.textContent = '共 ' + idx.length + ' 条资料，输入名称开始搜索。'; more.textContent = '';
+      cnt.textContent = '共 ' + idx.length + ' 条资料' + (fullLoaded ? '' : '（全文索引载入中…）') + '，输入名称开始搜索。'; more.textContent = '';
       return;
     }
     var counts = {};
@@ -103,9 +128,10 @@
         : (e.d ? '<span class="sd">' + hl(e.d, terms) + '</span>' : (e.x ? '<span class="sd">' + hl(snip(e.x, terms), terms) + '</span>' : ''));
       return '<li><a href="' + esc(e.p) + '">' + hl(e.n, terms) + '</a><span class="sp">' + esc(e.k) + '</span>' + sub + '</li>';
     }).join('');
-    var base = curK ? ('找到 ' + list.length + ' 条（类别「' + curK + '」，全部 ' + hits.length + ' 条）') : ('找到 ' + hits.length + ' 条（名称和全文）');
+    var base = curK ? ('找到 ' + list.length + ' 条（类别「' + curK + '」，全部 ' + hits.length + ' 条）') : ('找到 ' + hits.length + ' 条' + (fullLoaded ? '（名称和全文）' : '（名称；全文索引载入中…）'));
     cnt.textContent = base + (list.length > shown.length ? '（只显示前 80 条）' : '');
-    more.textContent = list.length > shown.length ? '还有 ' + (list.length - shown.length) + ' 条，换更精确的关键词或按类别筛选。' : '';
+    if (!fullLoaded && !loadErr) more.textContent = '正在后台载入全文索引（攻略、帮助原文、地点与人物描述、提示原文），载入后自动补全结果。';
+    else more.textContent = list.length > shown.length ? '还有 ' + (list.length - shown.length) + ' 条，换更精确的关键词或按类别筛选。' : '';
   }
   function run() { buildHits(); render(); }
   form.addEventListener('submit', function (e) { e.preventDefault(); curK = ''; run(); syncUrl(); });
@@ -118,10 +144,18 @@
   var p0 = parseParams();
   if (p0.q) inp.value = p0.q;
   if (p0.k) curK = p0.k;
-  Promise.all([
-    fetch('search-index.json').then(function (r) { return r.json(); }),
-    fetch('search-content.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
-    fetch('search-prompts.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
-  ]).then(function (a) { idx = a[0] || []; docs = (a[1] || []).concat(a[2] || []); run(); })
-    .catch(function () { cnt.textContent = '索引载入失败，请刷新重试。'; });
+  if (p0.q) cnt.textContent = '正在载入名称索引…';
+  fetch('search-index.json').then(function (r) { return r.json(); }).then(function (a) {
+    idx = a || [];
+    run();
+    // 先出名称结果，再在后台补全文文档；全文到了再重算一遍
+    Promise.all([
+      fetch('search-content.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch('search-prompts.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+    ]).then(function (b) {
+      docs = (b[0] || []).concat(b[1] || []);
+      fullLoaded = true;
+      run();
+    }).catch(function () { loadErr = true; render(); });
+  }).catch(function () { cnt.textContent = '索引载入失败，请刷新重试。'; });
 })();

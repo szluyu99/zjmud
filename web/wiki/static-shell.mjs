@@ -1,5 +1,7 @@
 // 静态内容站（详情页、归档页、攻略页、更新页）共用的外壳与样式。
 // 所有页面的 <link rel="stylesheet"> 指向 /wiki/p/style.css，跨页共享一份缓存。
+import fs from 'node:fs';
+
 export const SITE = 'https://szluyu99.github.io/zjmud';
 export const GITHUB_REPO = 'https://github.com/szluyu99/zjmud';
 export const GITHUB_ISSUES = GITHUB_REPO + '/issues';
@@ -27,6 +29,20 @@ export const fmtMade = (s) => {
   const t = new Date(d.getTime() + 8 * 3600 * 1000);
   return t.toISOString().slice(0, 19).replace('T', ' ');
 };
+// 中文名字 → 拼音首字母（用于静态页文件名和搜索匹配）
+let PY_INIT = null;
+export function pyOf(name) {
+  if (!PY_INIT) {
+    try { PY_INIT = JSON.parse(fs.readFileSync(new URL('./pinyin-initials.json', import.meta.url), 'utf8')); } catch { PY_INIT = {}; }
+  }
+  const map = PY_INIT;
+  let out = '';
+  for (const ch of String(name || '')) out += map[ch] || '';
+  return out;
+}
+// 以名字为基础的稳定静态页文件名：拼音首字母 + 哈希，避免不同名字撞车
+export const nameSlug = (name, prefix) => hashSlug(String(name || ''), pyOf(name) || prefix || 'p');
+
 export const madeTimeHtml = (made) => '<time datetime="' + esc(made || '') + '">' + esc(fmtMade(made) || '未知') + '</time>';
 
 export const KIND = {
@@ -217,6 +233,32 @@ tr.top td{background:rgba(181,139,58,.08)}
 .backlink{display:inline-block;margin:14px 0 0;font-size:13px}
 .prose-cap{margin:4px 0}
 tr:target{background:#fbf1d6}
+/* 任务规划 / 任务向导 / 数值计算器 */
+ol.plan{list-style:none;margin:10px 0;padding:0}
+li.pstep{margin:0 0 10px;padding:10px 12px;background:#fbf7ee;border:1px solid #ded3bf;border-left:3px solid #315f66;border-radius:6px}
+li.pstep .ph{display:flex;gap:8px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+li.pstep .pw,li.pstep .pn,li.pstep .pc{margin-top:4px;font-size:14px;line-height:1.7}
+li.pstep .pn{color:#8a5a20}
+li.pstep .pc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pline{margin:8px 0;color:#5b5142}
+table.decision td{vertical-align:top;line-height:1.65}
+table.decision td:first-child{white-space:nowrap}
+.calcgrp{margin:10px 0 14px}
+.calcgrp>b{display:block;margin-bottom:6px}
+.calcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}
+.calcgrid label{display:grid;gap:4px;color:#5b5142;font-size:13px}
+.calcgrid input,.calcgrid select{width:100%;padding:6px 8px;border:1px solid #b9aa8f;border-radius:6px;background:#fffdf8;color:#2b2418;font:inherit}
+.calcgrid label.check{display:flex;align-items:center;gap:6px}
+.calcgrid label.check input{width:auto}
+.calc-out{margin:10px 0}
+.calc-out table.verify td,.calc-out table.verify th{white-space:nowrap}
+@media(max-width:520px){.calc-out table.verify td,.calc-out table.verify th{white-space:normal}table.decision td:first-child{white-space:normal}}
+@media(prefers-color-scheme:dark){
+li.pstep{background:#171a16;border-color:#3a3a32;border-left-color:#8fd0ff}
+li.pstep .pn{color:#d8a373}.pline{color:#b8ae9b}
+.calcgrid label{color:#a99f8c}
+.calcgrid input,.calcgrid select{background:#171a16;border-color:#3a3a32;color:#e6dfd0}
+}
 @media(prefers-color-scheme:dark){
 .row{border-color:#2c2c26}.row .r{color:#d8a373}.row .s{color:#a99f8c}
 .sayline{color:#e6dfd0}.alt,.need,.from,.lreq,.conf{color:#a99f8c}.need{color:#d8a373}
@@ -397,7 +439,7 @@ export function layout(o) {
     '<a href="' + rel + 'cmd/index.html">指令手册</a>' +
     '<a href="' + rel + 'prompts/index.html">提示原文</a>' +
     '<a href="' + rel + 'updates/index.html">更新日志</a>' +
-    '<a href="' + rel + '?g=' + encodeURIComponent(gameId) + '#/data">开放数据</a>' +
+    '<a href="' + rel + 'data.html">开放数据</a>' +
     '<a href="' + rel + '../' + encodeURIComponent(gameId) + '/">进游戏</a>' +
     '<a href="' + rel + 'feedback.html">反馈与纠错</a>' +
     '<a href="' + GITHUB_REPO + '" rel="noopener" target="_blank">GitHub</a>' +

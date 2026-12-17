@@ -11,7 +11,7 @@ import { helpSlugs } from './help-pages.mjs';
 import { cmpPagesOf } from './cmp-pages.mjs';
 
 // 这些页面/链接是交互版的入口说明，保持不动
-const KEEP = /在交互百科里打开|在百科里打开这一页|在交互百科里|打开(?:武功|人物|物品|地点|门派|所属武功|区域|入口房间)详情|打开区域页|提交反馈|在交互百科反馈|开放数据|交互百科$/;
+const KEEP = /在交互百科里打开|在百科里打开这一页|在交互百科里|打开(?:武功|人物|物品|地点|门派|所属武功|区域|入口房间)详情|打开区域页|提交反馈|在交互百科反馈|交互百科$/;
 
 export function relinkStatic(data, gameId, out) {
   const rooted = path.join(out, 'wiki');

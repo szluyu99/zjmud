@@ -35,6 +35,7 @@ import { writeTopics } from './wiki/topics.mjs';
 import { writeSearchPage } from './wiki/search-page.mjs';
 import { writeTrad } from './wiki/trad.mjs';
 import { relinkStatic } from './wiki/relink.mjs';
+import { writeExtraPages, writeDataPage } from './wiki/extra-pages.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -365,6 +366,8 @@ for (const g of GAMES) {
       const toolOut = writeToolPages(data, g.id, out, { guideSlugs, files: mudlibFiles });
       staticUrls.push(...toolOut.urls);
       staticUrls.push(...writeTopics(data, g.id, out, { guidesMeta: guideOut.meta }).urls);
+      const extraOut = writeExtraPages(data, g.id, out, { diff });
+      staticUrls.push(...extraOut.urls);
       staticUrls.push(...writeSearchPage(data, g.id, out, {
         guidesMeta: guideOut.meta,
         guideDocs: guideOut.searchDocs || [],
@@ -430,6 +433,11 @@ for (const g of GAMES) {
       'search-content': { path: 'search-content.json', example: 'search-content.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'search-content.json')).size; } catch { return 0; } })(), what: '静态搜索全文文档（攻略、帮助、入口、规则、描述等）' },
       'search-prompts': { path: 'search-prompts.json', example: 'search-prompts.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'search-prompts.json')).size; } catch { return 0; } })(), what: '静态搜索的提示原文文档（notify_fail 原文，可按出处目录查）' },
       s2t: { path: 's2t.json', example: 's2t.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 's2t.json')).size; } catch { return 0; } })(), what: '简繁转换词表（静态站繁体版和搜索繁体输入用）' },
+      'calc-data': { path: 'calc-data.json', example: 'calc-data.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'calc-data.json')).size; } catch { return 0; } })(), what: '静态战斗数值计算器用的精简数据（招式、带伤害公式的绝招、可战斗人物攻防）' },
+      'items.csv': { path: 'items.csv', example: 'items.csv', bytes: (() => { try { return fs.statSync(path.join(wdir, 'items.csv')).size; } catch { return 0; } })(), what: '物品表 CSV（UTF-8 BOM）' },
+      'skills.csv': { path: 'skills.csv', example: 'skills.csv', bytes: (() => { try { return fs.statSync(path.join(wdir, 'skills.csv')).size; } catch { return 0; } })(), what: '武功表 CSV（UTF-8 BOM）' },
+      'rooms.csv': { path: 'rooms.csv', example: 'rooms.csv', bytes: (() => { try { return fs.statSync(path.join(wdir, 'rooms.csv')).size; } catch { return 0; } })(), what: '地点表 CSV（UTF-8 BOM）' },
+      'npcs.csv': { path: 'npcs.csv', example: 'npcs.csv', bytes: (() => { try { return fs.statSync(path.join(wdir, 'npcs.csv')).size; } catch { return 0; } })(), what: '人物表 CSV（UTF-8 BOM）' },
     },
     deepLinks: {
       page: 'wiki/?g={game}#/{kind}/{key}',
@@ -496,6 +504,11 @@ for (const g of GAMES) {
     },
   };
   fs.writeFileSync(path.join(wdir, 'schema.json'), JSON.stringify(wikiSchema, null, 2));
+  // 开放数据页依赖 schema.json（列出文件和各字段说明），等 schema 写完再重写一次 data.html
+  {
+    const d0 = JSON.parse(fs.readFileSync(path.join(wdir, ((list[0] && list[0].id) || 'zjmud') + '.json'), 'utf8'));
+    writeDataPage(d0, (list[0] && list[0].id) || 'zjmud', wdir, wikiSchema);
+  }
 
   // 百科有单独的 manifest：从百科页「添加到主屏幕」直接打开百科，而不是站点选择页。
   // theme_color 交给页面里的动态 meta，换配色时地址栏颜色才跟得上。
@@ -582,7 +595,7 @@ const manifest = {};
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
     if (e.isDirectory()) walk(p, r);
-    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== '404.html' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/search-prompts.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/') && !r.startsWith('wiki/rule/') && !r.startsWith('wiki/prompts/') && !r.startsWith('wiki/tool/') && !r.startsWith('wiki/cmd/') && !r.startsWith('wiki/cmp/')) manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+    else if (e.isFile() && r !== 'sw.js' && r !== '.nojekyll' && r !== 'sitemap.xml' && r !== 'robots.txt' && r !== '404.html' && r !== 'wiki/updates.json' && r !== 'wiki/search.html' && r !== 'wiki/search-index.json' && r !== 'wiki/search-content.json' && r !== 'wiki/search-prompts.json' && r !== 'wiki/feedback.html' && r !== 'wiki/feedback-trad.html' && r !== 'wiki/health.html' && r !== 'wiki/health-trad.html' && r !== 'wiki/health.json' && !r.startsWith('wiki/p/') && !r.startsWith('wiki/guide/') && !r.startsWith('wiki/updates/') && !r.startsWith('wiki/topic/') && !r.startsWith('wiki/help/') && !r.startsWith('wiki/region/') && !r.startsWith('wiki/fam/') && !r.startsWith('wiki/story/') && !r.startsWith('wiki/item/') && !r.startsWith('wiki/talk/') && !r.startsWith('wiki/dungeon/') && !r.startsWith('wiki/training/') && !r.startsWith('wiki/rule/') && !r.startsWith('wiki/prompts/') && !r.startsWith('wiki/tool/') && !r.startsWith('wiki/cmd/') && !r.startsWith('wiki/cmp/') && !r.startsWith('wiki/plan/') && !r.startsWith('wiki/ask/') && r !== 'wiki/calc.html' && r !== 'wiki/calc-trad.html' && r !== 'wiki/calc-data.json' && r !== 'wiki/data.html' && r !== 'wiki/data-trad.html' && r !== 'wiki/about.html' && r !== 'wiki/about-trad.html' && r !== 'wiki/all.html' && r !== 'wiki/all-trad.html' && r !== 'wiki/changes.html' && r !== 'wiki/changes-trad.html' && r !== 'wiki/items.csv' && r !== 'wiki/skills.csv' && r !== 'wiki/rooms.csv' && r !== 'wiki/npcs.csv') manifest[r] = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
   }
 })(out, '');
 fs.writeFileSync(path.join(out, 'sw.js'),

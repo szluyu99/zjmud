@@ -127,8 +127,7 @@ export function writeCmpPages(data, gameId, outDir, opts = {}) {
     const p = 'cmp/index.html';
     const pg = pages._index;
     const body = '<article class="article">' + pg.html +
-      '<p class="muted">相关：<a href="../tool/index.html">工具与索引</a> · <a href="../rule/moves.html">招式数值总表</a> · <a href="../rule/effects.html">绝招效果总表</a>（共 ' + esc(String(slugs.length)) + ' 篇对比页）</p>' +
-      '<p class="go"><a class="btn" href="../?g=' + gameId + '#/cmp">在交互百科里打开武功对比 →</a></p></article>';
+      '<p class="muted">相关：<a href="../p/' + gameId + '/list/skills.html">全部武功</a> · <a href="../tool/index.html">工具与索引</a> · <a href="../rule/moves.html">招式数值总表</a> · <a href="../rule/effects.html">绝招效果总表</a>（共 ' + esc(String(slugs.length)) + ' 篇对比页）</p></article>';
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '武功对比 · 书剑江湖百科', description: '同类武功按静态招式数值对比。', url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
     fs.writeFileSync(path.join(outDir, 'wiki', p), layout({
       path: p, gameId, title: pg.title, desc: '书剑江湖武功对比：按激发类型列出同类武功的静态招式数值。', made,

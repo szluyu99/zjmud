@@ -2,9 +2,11 @@
 // 供规则页、工具页、指令页和静态站后处理共用；没有静态等价页时返回 null，调用方保留交互链接。
 import path from 'node:path';
 import { KIND, hashSlug } from './static-shell.mjs';
+import { planSlugMap } from './plan-ask.mjs';
+import { askSlugMap } from './ask-pages.mjs';
 
 // 明确写给交互版用的入口（「打开…详情」「交互版…」「在百科里打开这一页」等），后处理时保持原样
-const KEEP_CTA = /交互版|在百科里打开|在交互百科里|打开(?:武功|人物|物品|地点|门派|所属武功|区域|入口房间)详情|打开区域页|看全景图|提交反馈|在交互百科反馈|开放数据/;
+const KEEP_CTA = /交互版|在百科里打开|在交互百科里|打开(?:武功|人物|物品|地点|门派|所属武功|区域|入口房间)详情|打开区域页|看全景图|提交反馈|在交互百科反馈/;
 
 export function makeStaticRouter(ctx) {
   const { data, maps, gameId } = ctx;
@@ -15,6 +17,8 @@ export function makeStaticRouter(ctx) {
   const helpSlugMap = ctx.helpSlugMap || {};
   const slotPages = ctx.slotPages || new Set();
   const cmpPages = ctx.cmpPages || new Set();
+  const planMap = ctx.planSlugMap || (data ? planSlugMap(data) : new Map());
+  const askMap = ctx.askSlugMap || (data ? askSlugMap(data) : new Map());
   const atlasRegions = ctx.atlasRegions || {};
   const regionPages = ctx.regionPages || new Set(Object.keys(data.regions || {}).filter((k) => (((data.regions || {})[k] || {}).rooms || []).some((f) => data.rooms[f])));
   const famSlugs = (maps && maps.fam) || {};
@@ -102,6 +106,20 @@ export function makeStaticRouter(ctx) {
       }
       return 'cmp/index.html';
     }
+    if (kind === 'plan') {
+      if (!key) return 'plan/index.html';
+      return planMap.has(key) ? 'plan/' + planMap.get(key) + '.html' : 'plan/index.html';
+    }
+    if (kind === 'ask') {
+      if (!key) return 'ask/index.html';
+      return askMap.has(key) ? 'ask/' + askMap.get(key) + '.html' : 'ask/index.html';
+    }
+    if (kind === 'calc') return 'calc.html';
+    if (kind === 'topics') return toolSet.has('topics') ? 'tool/topics.html' : null;
+    if (kind === 'data') return 'data.html';
+    if (kind === 'about') return 'about.html';
+    if (kind === 'all') return 'all.html';
+    if (kind === 'changes') return 'changes.html';
     const SPECIAL = {
       fams: 'p/' + gameId + '/list/fams.html', npcs: 'p/' + gameId + '/list/npcs.html', items: 'p/' + gameId + '/list/items.html',
       skills: 'p/' + gameId + '/list/skills.html', rooms: 'p/' + gameId + '/list/rooms.html', pfm: 'p/' + gameId + '/list/pfms.html',

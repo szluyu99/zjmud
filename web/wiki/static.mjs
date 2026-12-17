@@ -255,9 +255,11 @@ export function writeStatic(data, gameId, out, opts = {}) {
       const nm = link(p, 'pfm', pk, pf.name);
       return nm + (pf.k ? '（' + esc(pf.k) + '）' : '') + ((pf.req || []).length ? '：' + esc(pf.req.join('、')) : '');
     }).filter(Boolean);
-    const desc = cut(s.name + '（' + id + '）：书剑江湖' + (s.type === 'knowledge' ? '知识' : '武学') +
+    const desc = cut(s.name + '（' + id + '）：书剑江湖' + (s.type === 'knowledge' ? '知识' : (s.type === 'martial' ? '武学' : (s.type || '武学'))) +
       (enable.length ? '，可激发为' + enable.join('、') : '') + (teach.length ? '，' + (s.teach || []).length + ' 位师父可教' : '') +
-      (books.length ? '，有秘籍可读' : '') + '。', 150);
+      (books.length ? '，有秘籍可读' : '') + ((s.pfm || []).filter((x) => x.name).length ? '，' + s.pfm.filter((x) => x.name).length + ' 个绝招' : '') +
+      ((s.kt || []).length ? '，' + s.kt.length + ' 位做完任务才教' : '') +
+      ((s.learn || []).length ? '，' + s.learn.length + ' 位不收徒也能请教' : '') + '。', 180);
     // 哪些门派的人会教
     const famSet = new Map();
     for (const [f] of (s.teach || [])) {
@@ -306,7 +308,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const allSkillPrompts = [...new Set([...skillPrompts, ...skillSubPrompts])];
     const helpArts = (wf.helpSkillArts ? String(wf.helpSkillArts(id, s) || '') : '').replace(/href="#\/find\/([^"]*)"/g, (m, q) => 'href="' + rel(p, 'search.html?q=' + q) + '"').replace(/href="#\/([a-z]+)\/([^"]*)"/g, (m, k, rest) => 'href="' + rel(p, '?g=' + gameId + '#/' + k + '/' + rest) + '"').replace(/href="#\/([a-z]+)"/g, (m, k) => 'href="' + rel(p, '?g=' + gameId + '#/' + k) + '"');
     const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
-      rows([['类型', esc(TYPE_LABEL[s.type] || (s.type === 'knowledge' ? '知识' : '武学'))], ['可激发为', enable.map(esc).join('、')],
+      rows([['类型', esc(s.type === 'knowledge' ? '知识' : (s.type === 'martial' ? '武学' : (s.type || '武学')))], ['可激发为', enable.map(esc).join('、')],
         ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['会教的人', (s.teach || []).length + ' 位'],
         ['源码', srcAnchor('/kungfu/skill/' + id + '.c', 'kungfu/skill/' + id + '.c')],
         ['修炼全书', '<a href="' + rel(p, 'training/index.html') + '">武学修炼与门派进阶全书</a>'],
@@ -326,10 +328,11 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (cmpSlugs.has(id) ? '<a href="' + rel(p, 'cmp/' + id + '.html') + '">武功对比</a>' : '') + '</p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/skill/' + encodeURIComponent(id)) + '">在百科里打开这一页 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: s.name + ' · 书剑江湖百科', description: desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
+    const ldCourse = { '@context': 'https://schema.org', '@type': 'Course', name: s.name, description: cut(desc, 200), inLanguage: 'zh-CN', url: absUrl(p), provider: { '@type': 'Organization', name: '书剑江湖百科' } };
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
       path: p, gameId, title: s.name, desc, made,
       crumbs: [{name: '书剑江湖百科', to: ''}, {name: '武功', to: listPath('skills.html')}, {name: s.name}],
-      body, jsonLd: [ld],
+      body, jsonLd: [ld, ldCourse],
     }));
     add(p);
   }
@@ -343,9 +346,10 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const sell = (n.sell || []).slice(0, 30).map((x) => link(p, 'item', x, named('item', x)));
     const drop = (n.drop || []).slice(0, 30).map((x) => link(p, 'item', x, named('item', x)));
     const famName = n.fam && n.fam.n;
-    const desc = cut(n.name + (n.title ? '（' + n.title + '）' : '') + '：书剑江湖' + (famName ? famName + '人物' : '人物') +
-      (at.length ? '，常在' + (n.at || []).map((x) => named('room', x)).slice(0, 3).join('、') : '') +
-      (teach.length ? '，可教 ' + teach.length + ' 门武功' : '') + '。', 150);
+    const desc = cut(n.name + (n.title ? '（' + n.title + '）' : '') + (n.nick ? '「' + n.nick + '」' : '') + '：书剑江湖' + (famName ? famName + '人物' : '人物') +
+      (at.length ? '，常在' + (n.at || []).map((x) => named('room', x)).slice(0, 2).join('、') : '') +
+      (teach.length ? '，可教 ' + teach.length + ' 门武功' : '') +
+      (n.long ? '。' + cut(n.long, 80) : (n.rc && n.rc.req && n.rc.req.length ? '。拜师条件：' + n.rc.req.map((r) => r.t).filter(Boolean).slice(0, 2).join('；') : '')) + '。', 180);
     const famCell = famName ? (maps.fam[famName] ? link(p, 'fam', famName, famName) : esc(famName)) : '';
     // 同一门派其他人物
     const siblings = famName && data.fams && data.fams[famName] ? data.fams[famName].filter((x) => x !== f && data.npcs[x]).slice(0, 30) : [];
@@ -428,10 +432,11 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (famName && maps.fam[famName] ? '<a href="' + rel(p, '?g=' + gameId + '#/fam/' + encodeURIComponent(famName)) + '">门派页</a>' : '') + '</p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/npc/' + encodeURIComponent(f)) + '">在百科里打开这一页 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: n.name + ' · 书剑江湖百科', description: desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
+    const ldPerson = { '@context': 'https://schema.org', '@type': 'Person', name: n.name, ...(n.nick ? { alternateName: n.nick } : {}), ...(n.title ? { jobTitle: n.title } : {}), ...(n.long ? { description: cut(n.long, 200) } : {}), url: absUrl(p) };
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
       path: p, gameId, title: n.name, desc, made,
       crumbs: [{name: '书剑江湖百科', to: ''}, {name: '人物', to: listPath('npcs.html')}, {name: n.name}],
-      body, jsonLd: [ld],
+      body, jsonLd: [ld, ldPerson],
     }));
     add(p);
   }
@@ -451,8 +456,9 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const drop = (i.drop || []).slice(0, 30).map((x) => link(p, 'npc', x, named('npc', x)));
     const orig = (i.orig || []).slice(0, 20).map(([k, x]) => (KIND[k] ? link(p, k, x, named(k, x)) : esc(x)));
     const bk = i.book;
-    const desc = cut(i.name + '：书剑江湖物品' + (i.value ? '，价值 ' + i.value : '') + (i.w ? '，重 ' + i.w : '') +
-      (bk ? '，可读到 ' + bk.min + '–' + bk.max + ' 级' : '') + '。', 150);
+    const desc = cut(i.name + '：书剑江湖' + (bk ? '秘籍' : itemKind(i)) + (i.value ? '，价值 ' + i.value : '') + (i.w ? '，重 ' + i.w : '') +
+      (bk ? '，可读到 ' + bk.min + '–' + bk.max + ' 级' : '') + (i.dmg ? '，伤害 ' + i.dmg.join('–') : '') + (i.arm != null ? '，护甲 ' + i.arm : '') +
+      (i.long ? '。' + cut(i.long, 80) : (i.ids && i.ids.length ? '，游戏 id：' + i.ids.join(' / ') : '')) + '。', 180);
     const bkRow = bk ? ('可读 ' + bk.min + '–' + bk.max + ' 级' + (bk.exp ? '，需经验 ' + Number(bk.exp).toLocaleString('en-US') : '') +
       (bk.s && data.skills[bk.s] ? '（' + link(p, 'skill', bk.s, named('skill', bk.s)) + '）' : '')) : '';
     const itemBookLinks = ['<a href="' + rel(p, 'item/where.html#src-' + hashSlug(f, 'isrc')) + '">来源索引</a>', '<a href="' + rel(p, 'item/index.html') + '">物品获取全书</a>'];
@@ -543,7 +549,9 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const go = r.go ? 'fly ' + r.go.fly + ' 后走 ' + ((r.go.steps || []).join(' ') || '（已在落脚点）') : '';
     const ent = data.roomEntry && data.roomEntry[f];
     const desc = cut(r.s + '：书剑江湖' + (regLabel || '场景') + '，' + exits.length + ' 个出口' +
-      (r.nf ? '，禁止战斗' : '') + (r.o ? '，户外' : '') + '。', 150);
+      (r.nf ? '，禁止战斗' : '') + (r.o ? '，户外' : '') +
+      ((r.d || []).length ? '，可以看' + (r.d || []).slice(0, 3).map((x) => x[0]).join('、') : '') +
+      (r.lg ? '。' + cut(r.lg, 70) : '') + '。', 180);
     const sib = ((reg && reg.rooms) || []).filter((x) => x !== f && data.rooms[x]).slice(0, 36);
     const lookHtml = (r.d || []).length ? '<h2>可以看的</h2><ul class="plainlist">' + r.d.map(([k, v]) => '<li><b>' + esc(k) + '</b>：' + esc(cut(v, 400)) + '</li>').join('') + '</ul>' : '';
     const actsHtml = (r.al || []).length ? '<h2>能做的事</h2><p class="linklist">' + r.al.map((a) => '<span class="tag">' + esc(a) + '</span>').join(' ') + '</p>' : '';
@@ -563,6 +571,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       const npc = data.npcs[e.f], ro = data.rooms[e.f];
       const nm = npc ? link(p, 'npc', e.f, named('npc', e.f)) : ro ? link(p, 'room', e.f, named('room', e.f)) : '<code>' + esc(String(e.f || '').split('/').pop()) + '</code>';
       if (e.k === 'open') exitHelp.push('跟 ' + nm + ' 打过招呼，他会开出一条往' + esc(DIRS[e.a] || e.a || '') + '的路');
+      else if (String(e.f || '').startsWith('/u/') || String(e.f || '').startsWith('/d/wizard/')) exitHelp.push('巫师测试房间（' + nm + '）里用 <code>' + esc(e.a || 'move') + '</code> 能挪到这边，普通玩家通常到不了');
       else if (e.k === 'ask') exitHelp.push('对 ' + nm + ' 说 ' + esc(e.a || ''));
       else if (e.k === 'do') exitHelp.push('找 ' + nm + ' 用 <code>' + esc(e.a || '') + '</code>');
       else exitHelp.push('找 ' + nm + ' 带进去');
@@ -621,12 +630,13 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (rk && data.regions && data.regions[rk] && atlasRegions[rk] ? '<a href="' + rel(p, '?g=' + gameId + '#/atlas/' + encodeURIComponent(rk)) + '">看全景图</a>' : '') + '</p>' +
       '<p class="go"><a class="btn" href="' + rel(p, '?g=' + gameId + '#/room/' + encodeURIComponent(f)) + '">在百科里打开这一页 →</a></p>';
     const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: r.s + ' · 书剑江湖百科', description: desc, url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
+    const ldPlace = { '@context': 'https://schema.org', '@type': 'Place', name: r.s, ...(r.lg ? { description: cut(r.lg, 200) } : {}), ...(regLabel ? { containedInPlace: { '@type': 'Place', name: regLabel } } : {}), url: absUrl(p) };
     const crumbs = [{name: '书剑江湖百科', to: ''}, {name: '地点', to: listPath('rooms.html')}];
     if (regLabel) crumbs.push({name: regLabel, to: regPage});
     crumbs.push({name: r.s});
     fs.writeFileSync(path.join(out, 'wiki', p), layout({
       path: p, gameId, title: r.s, desc, made, crumbs,
-      body, jsonLd: [ld],
+      body, jsonLd: [ld, ldPlace],
     }));
     add(p);
   }
@@ -925,6 +935,14 @@ export function writeStatic(data, gameId, out, opts = {}) {
       card('search.html', '搜索资料', '按名字、全文、类别搜索全部静态条目') +
       card('feedback.html', '反馈与纠错', '提交资料错误、死链、缺漏或功能建议到 GitHub Issue') +
       card('cmd/index.html', '指令手册', '普通玩家与巫师的全部指令：用法、源码说明和出处') +
+      card('cmp/index.html', '武功对比', '373 篇同类武功对比：按激发类型列静态招式数值') +
+      card('plan/index.html', '任务规划', '每件物品和每门武功怎么拿：步骤、位置和能复制的指令') +
+      card('ask/index.html', '任务向导', '每个问话话题问谁、说什么、前提和奖励') +
+      card('calc.html', '战斗数值计算器', '按源码公式算 ap/dp/pp、命中率和伤害区间') +
+      card('data.html', '开放数据', '数据文件、字段说明、JSON 与 CSV 导出') +
+      card('all.html', '全部页面', '按用途分组的页面入口清单') +
+      card('about.html', '关于', '这份百科是什么、数据怎么来的、结论的依据') +
+      card('changes.html', '版本变化', '这一版数据和上一版的差异') +
       card('health.html', '数据体检报告', '数据质量、缺口与一致性审计摘要，每次构建更新') +
       card('updates/index.html', '更新日志', '数据变化与百科更新记录（RSS）') +
       '</div>' +

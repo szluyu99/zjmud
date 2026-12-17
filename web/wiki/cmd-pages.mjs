@@ -102,7 +102,7 @@ export function writeCmdPages(data, gameId, outDir, opts = {}) {
     const pg = pages._index;
     const body = '<article class="article">' + pg.html +
       '<p class="muted">相关：<a href="../tool/quick.html">常用命令卡</a> · <a href="../rule/index.html">规则与机制</a> · <a href="../tool/index.html">工具与索引</a> · <a href="../prompts/index.html">提示原文</a></p>' +
-      '<p class="go"><a class="btn" href="../?g=' + gameId + '#/cmd">在交互百科里打开指令总表 →</a></p></article>';
+      '<p class="go"><a class="btn" href="../tool/quick.html">常用命令卡 →</a></p></article>';
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '指令手册 · 书剑江湖百科', description: '书剑江湖全部指令的用法、说明与源码出处。', url: absUrl(p), isPartOf: { '@type': 'WebSite', name: '书剑江湖百科', url: SITE + '/wiki/?g=' + gameId } };
     fs.writeFileSync(path.join(outDir, 'wiki', p), layout({
       path: p, gameId, title: pg.title, desc: '书剑江湖指令手册：' + ids.length + ' 条指令的用法、说明和提示原文。', made,

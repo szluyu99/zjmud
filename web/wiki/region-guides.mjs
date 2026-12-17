@@ -94,6 +94,7 @@ export function writeRegionGuides(data, gameId, out) {
       return '<tr><td>' + roomLink(p, f, r.s) + '<br><span class="muted"><code>' + esc(f) + '</code></span></td><td class="n">' + Object.keys(r.e || {}).length + '</td><td class="muted">' + esc(cut(r.lg || '', 50)) + '</td></tr>';
     }).join('');
     const related = [['地图与出行专题', 'topic/ditu.html'], ['入口核对总览', 'guide/room-entry.html'], ['飞行', 'guide/fly.html'], ['路线规划', '?g=' + gameId + '#/route?to=' + encodeURIComponent(rooms[0] || '')]];
+    if (data.scenes && data.scenes[rk]) related.unshift(['哪一带有什么（人物与门派分布）', 'tool/place-' + rk + '.html']);
     if (rk === 'fuben' || specials.some(([, e]) => e.group && e.group.startsWith('fuben_'))) related.push(['副本', 'guide/fuben.html']);
     if (rk === 'death' || specials.some(([, e]) => e.cat === 'system')) related.push(['死亡、通缉与惩罚', 'guide/death.html']);
     if (rk === 'pk' || specials.some(([, e]) => e.group === 'pk')) related.push(['PK 与竞技', 'guide/pvp.html']);

@@ -12,7 +12,9 @@ export function loadRenderers(extraNames = []) {
   const cutAt = js.lastIndexOf(marker);
   if (cutAt < 0) throw new Error('wiki.js: setup() tail not found');
   const names = [...new Set(extraNames)].filter((n) => new RegExp('(?:function\\s+' + n + '\\s*\\()|(?:const\\s+' + n + '\\s*=\\s*\\()').test(js));
-  const hook = '\n  globalThis.__RULE_FNS = { ' + names.map((n) => n + ':' + n).join(', ') + ' };\n' +
+  const needFmt = names.some((n) => ['aboutPage', 'changesPage'].includes(n)) && !/\bconst fmtMade\b/.test(js.slice(0, cutAt));
+  const hook = (needFmt ? '\n  const fmtMade = (s) => { const v = String(s == null ? "" : s); if (!v) return ""; if (/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return v; const d = new Date(v); if (isNaN(d.getTime())) return v; const t = new Date(d.getTime() + 8 * 3600 * 1000); return t.toISOString().slice(0, 19).replace("T", " "); };\n' : '') +
+    '\n  globalThis.__RULE_FNS = { ' + names.map((n) => n + ':' + n).join(', ') + ' };\n' +
     '  globalThis.__RULE_SETD = function (x) { D = x; };\n';
   const mkEl = () => new Proxy({
     style: { setProperty() {}, removeProperty() {} },

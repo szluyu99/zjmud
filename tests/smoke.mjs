@@ -63,6 +63,7 @@ import { wikiRuleAndSearchChecks } from './wiki-rule-and-search.mjs';
 import { wikiEntityToolPagesChecks } from './wiki-entity-tool-pages.mjs';
 import { wikiContentPagesChecks } from './wiki-content-pages.mjs';
 import { wikiParityPagesChecks } from './wiki-parity-pages.mjs';
+import { wikiExtraPagesChecks } from './wiki-extra-pages.mjs';
 
 const site = path.resolve(process.argv[2] || 'site');
 const only = process.argv.slice(3);
@@ -229,6 +230,7 @@ if (GAMES.includes('zjmud')) {
   await wikiEntityToolPagesChecks(browser, BASE, check);
   await wikiContentPagesChecks(browser, BASE, check);
   await wikiParityPagesChecks(browser, BASE, check);
+  await wikiExtraPagesChecks(browser, BASE, check);
 }
 
 // ---------- zjmud only: wiki overlay, wiki map, routes from the wiki ----------

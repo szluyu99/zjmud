@@ -81,7 +81,7 @@ export async function wikiRuleAndSearchChecks(browser, base, check) {
 
   // ---------- 4. 提示原文静态索引 ----------
   const pin = await text('wiki/prompts/index.html');
-  const pfiles = ['kungfu', 'cmds', 'd', 'clone', 'system'];
+  const pfiles = ['cmds', 'd', 'clone', 'system'];
   let pOk = true; const pBad = [], pCounts = {};
   for (const s of pfiles) {
     const r = await get('wiki/prompts/' + s + '.html'); const h = await r.text();
@@ -89,8 +89,21 @@ export async function wikiRuleAndSearchChecks(browser, base, check) {
     pCounts[s] = n;
     if (r.status !== 200 || n < 100 || !/blob\/main\/games\/zjmud\/mudlib/.test(h)) { pOk = false; pBad.push(s); }
   }
-  check('wiki: prompts book splits 4642 prompts across five static pages with source links',
-    pOk && pin.includes('4,642') && Object.values(pCounts).reduce((a, b) => a + b, 0) === (meta.prompts || []).length, { pCounts, pBad });
+  const kfIdx = await text('wiki/prompts/kungfu.html');
+  const kfSubs = [...new Set([...kfIdx.matchAll(/href="(kungfu-[a-z0-9-]+\.html)"/g)].map((m) => m[1]))].filter((x) => !x.endsWith('-trad.html'));
+  let kfOk = kfIdx.includes('按武功文件首字母分页') && kfSubs.length >= 20, kfTotal = 0, kfBad = [];
+  for (const s of kfSubs) {
+    const r = await get('wiki/prompts/' + s); const h = await r.text();
+    const n = (h.match(/<tr id="p\d+">/g) || []).length;
+    kfTotal += n;
+    if (r.status !== 200 || !n || !/blob\/main\/games\/zjmud\/mudlib/.test(h) || !/<h1>武功/.test(h)) { kfOk = false; kfBad.push(s); }
+  }
+  pCounts.kungfu = kfTotal;
+  check('wiki: prompts book splits 4642 prompts across group pages (kungfu by letter) with source links',
+    pOk && kfOk && pin.includes('4,642') && Object.values(pCounts).reduce((a, b) => a + b, 0) === (meta.prompts || []).length, { pCounts, pBad, kfSubs: kfSubs.length, kfBad: kfBad.slice(0, 5) });
+  const kfH = await text('wiki/prompts/kungfu-skill-h.html');
+  check('wiki: kungfu prompt subpage is smaller and links sibling letters and the group index',
+    kfH.length < 400000 && kfH.includes('kungfu.html') && kfH.includes('kungfu-skill-t.html') && kfH.includes('华山剑法'), kfH.length);
   const pcmds = await text('wiki/prompts/cmds.html');
   check('wiki: prompts page shows function/if guards and entity links where source files map to entries',
     pcmds.includes('if <code>') && /#L\d+/.test(pcmds) && /href="\.\.\/p\/zjmud\/(skill|item|npc)\//.test(pcmds), true);
@@ -159,7 +172,7 @@ export async function wikiRuleAndSearchChecks(browser, base, check) {
       // 静态搜索：搜地点描述、提示原文、规则
       for (const [q, hrefPart, kindText] of [
         ['小竹桥', 'room/d-baituo-bridge.html#desc', '地点'],
-        ['你使用的武器不对', 'prompts/kungfu.html#p', '提示原文'],
+        ['你使用的武器不对', 'prompts/kungfu-skill-', '提示原文'],
         ['query_neili_limit', 'rule/neili.html', '规则'],
       ]) {
         await page.goto(base + 'wiki/search.html?q=' + encodeURIComponent(q));

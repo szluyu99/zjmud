@@ -73,6 +73,7 @@ export function writeTrad(out) {
   if (fs.existsSync(path.join(wikiRoot, 'p/zjmud/index.html'))) simp.push('wiki/p/zjmud/index.html');
   if (fs.existsSync(path.join(wikiRoot, 'feedback.html'))) simp.push('wiki/feedback.html');
   if (fs.existsSync(path.join(wikiRoot, 'health.html'))) simp.push('wiki/health.html');
+  for (const f of ['calc.html', 'data.html', 'about.html', 'all.html', 'changes.html']) if (fs.existsSync(path.join(wikiRoot, f))) simp.push('wiki/' + f);
   const map = new Map(simp.map((s) => [s, tradPathOf(s)]));
   const tradUrls = [];
   for (const s of simp) {

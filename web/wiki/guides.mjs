@@ -440,7 +440,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
       '<p>' + built.intro + '</p>' +
       sections.map(([t, h], i) => '<h2 id="s' + i + '">' + esc(t) + '</h2>' + h).join('') +
       (built.related && built.related.length ? '<h2>相关条目</h2><p class="linklist">' + built.related.map(([label, t]) => t.startsWith('list:') ? C.arch(t.slice(5), label) : C.guide(t, label)).join(' ') + '</p>' : '') +
-      '<p class="go"><a class="btn" href="' + C.inter('#/') + '">打开交互式百科 →</a></p></article>';
+      '<p class="go"><a class="btn" href="' + C.rel('p/' + gameId + '/index.html') + '">回资料总目录 →</a></p></article>';
     const ld = {
       '@context': 'https://schema.org', '@type': 'Article',
       headline: g.title, description: g.desc, url: absUrl(p),
