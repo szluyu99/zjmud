@@ -40,7 +40,7 @@
 
   const GAME_ID = (location.pathname.match(/([^/]+)\/(?:index\.html)?$/) || [])[1] || '';
 
-  // ---------- 百科地图：游戏百科（../wiki/<游戏>.json）里有全部房间和出口 ----------
+  // ---------- 百科地图：游戏百科（../wiki/<游戏>.map.json，精简自 <游戏>.json）里有全部房间和出口 ----------
   // 认出自己在百科里的哪个房间（房间名 + 出口方向；同名的靠上一个房间和走的方向区分），
   // 就能把没去过的房间也画出来，点哪里都能走：连得上就一步步走，连不上就先 fly 再走。
   let W = null, wTried = false, wCur = null, wMode = false, wLast = null, wLastAt = 0;
@@ -48,7 +48,9 @@
   function wLoad() {
     if (W || wTried || !GAME_ID) return;
     wTried = true;
-    fetch('../wiki/' + encodeURIComponent(GAME_ID) + '.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
+    // 小地图只要房间/人物/物品的精简包（<game>.map.json，约 1.4MB）；没有再退回整份 dump
+    const gid = encodeURIComponent(GAME_ID);
+    fetch('../wiki/' + gid + '.map.json').then((r) => (r.ok ? r.json() : fetch('../wiki/' + gid + '.json').then((r2) => (r2.ok ? r2.json() : null)))).then((j) => {
       if (!j || !j.rooms) return;
       const byT = {};
       for (const f in j.rooms) (byT[j.rooms[f].s] ||= []).push(f);

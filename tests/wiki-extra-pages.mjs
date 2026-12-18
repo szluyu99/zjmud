@@ -118,6 +118,30 @@ export async function wikiExtraPagesChecks(browser, base, check) {
   const kedian = await text('wiki/p/zjmud/room/d-city-kedian.html');
   check('wiki: wizard test room entry is labelled instead of raw file path', !kedian.includes('找 <code>workroom</code>') && kedian.includes('巫师测试房间'), true);
 
+  // ---------- 4b. 站点瘦身：非百科游戏只留小地图精简包，小地图改读 map.json ----------
+  {
+    const mapZ = await (await get('wiki/zjrogue.map.json')).json();
+    const mapM = await (await get('wiki/zjmud.map.json')).json();
+    check('wiki: minimap map.json carries rooms/npcs/items/fly for both games',
+      Object.keys(mapZ.rooms || {}).length > 3000 && Object.keys(mapZ.npcs || {}).length > 1000 && Object.keys(mapZ.items || {}).length > 1000 &&
+      Array.isArray(mapZ.fly) && mapZ.fly.length > 20 && Object.keys(mapM.rooms || {}).length > 3000 &&
+      mapZ.rooms['/d/city/kedian'] && mapZ.rooms['/d/city/kedian'].e && mapZ.rooms['/d/city/kedian'].s === '宝昌客栈' &&
+      !('lg' in mapZ.rooms['/d/city/kedian']) && mapZ.npcs['/d/city/npc/xiaoer'] && mapZ.npcs['/d/city/npc/xiaoer'].name === '店小二',
+      { r: Object.keys(mapZ.rooms).length, n: Object.keys(mapZ.npcs).length, i: Object.keys(mapZ.items).length });
+    check('wiki: zjrogue wiki dump and shards are not published (only the slim map.json)',
+      (await get('wiki/zjrogue.json')).status === 404 && (await get('wiki/zjrogue.rooms.json')).status === 404 &&
+      (await get('wiki/zjrogue.meta.json')).status === 404 && (await get('wiki/zjrogue.npcs.json')).status === 404,
+      true);
+    const mm = await text('minimap.js');
+    check('wiki: in-game minimap loads map.json and falls back to the full dump',
+      mm.includes(".map.json") && mm.includes("'.json'") && mm.includes('function wLoad'), true);
+    const swTxt = await text('sw.js');
+    check('wiki: service worker manifest includes map.json for both games and no zjrogue dump',
+      swTxt.includes('"wiki/zjmud.map.json"') && swTxt.includes('"wiki/zjrogue.map.json"') && !swTxt.includes('"wiki/zjrogue.json"'), true);
+    const schema2 = await (await get('wiki/schema.json')).json();
+    check('wiki: schema documents the minimap map.json file', !!schema2.files.map && /小地图/.test(schema2.files.map.what), Object.keys(schema2.files).length);
+  }
+
   // ---------- 5. 浏览器：计算器交互、搜索结果去重与分步载入、手机不溢出 ----------
   for (const width of [390, 1280]) {
     const ctx = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block' });

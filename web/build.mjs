@@ -43,6 +43,22 @@ const driverDir = path.resolve(arg('--driver', process.env.FLUFFOS_WASM || path.
 const out = path.resolve(arg('--out', path.join(root, 'site')));
 const SITE = 'https://szluyu99.github.io/zjmud';
 
+// 游戏内小地图（web/minimap.js）从 ../wiki/<game>.json 里只读这些字段：房间名/出口/特殊出口/户外/带路指令、
+// 人物名和常驻位置、物品名和产出位置、fly 落脚点。不进百科页的游戏只写这一份精简包。
+export function minimapData(data) {
+  const rooms = {};
+  for (const [f, r] of Object.entries(data.rooms || {})) {
+    rooms[f] = { s: r.s, e: r.e || {}, ...(r.x && r.x.length ? { x: r.x } : {}), ...(r.o ? { o: r.o } : {}), ...(r.go ? { go: r.go } : {}) };
+  }
+  const npcs = {};
+  for (const [f, n] of Object.entries(data.npcs || {})) npcs[f] = { name: n.name, ...(n.at && n.at.length ? { at: n.at } : {}) };
+  const items = {};
+  for (const [f, i] of Object.entries(data.items || {})) {
+    items[f] = { name: i.name, ...(i.found && i.found.length ? { found: i.found } : {}), ...(i.sold && i.sold.length ? { sold: i.sold } : {}), ...(i.carried && i.carried.length ? { carried: i.carried } : {}) };
+  }
+  return { rooms, npcs, items, fly: data.fly || [] };
+}
+
 export const GAMES = [
   { id: 'zjmud', config: 'config.zj', title: '书剑江湖', desc: '指间争锋 MUD，图形按钮界面', zj: true, wiki: true },
   // 覆盖层：先拷 base 游戏，再把 games/<id>/ 里的文件盖上去（只放新增或改过的文件）
@@ -294,8 +310,13 @@ for (const g of GAMES) {
       return out;
     };
     const diff = dataDiff(base, data);
-    // 保留单包给下载/旧版 minimap；百科首屏改用 index + 按需 pack。
-    fs.writeFileSync(path.join(wdir, g.id + '.json'), JSON.stringify(data));
+    // 百科首屏改用 index + 按需 pack；整份包留给下载和 minimap。
+    // 不进百科页的游戏（wikiPage: false，如 zjrogue）只有游戏内小地图会读 <game>.json：
+    // 只写小地图用到的字段，省掉一份和 zjmud 几乎一样的 7.5MB 全量包和全套分片。
+    const wikiUi = g.wikiPage !== false;
+    if (wikiUi) fs.writeFileSync(path.join(wdir, g.id + '.json'), JSON.stringify(data));
+    // 游戏内小地图只读这个精简包（约 1.4MB，gzip 后 160KB），不再拉 7.5MB 的整份 dump
+    fs.writeFileSync(path.join(wdir, g.id + '.map.json'), JSON.stringify(minimapData(data)));
     const catalog = { skills: data.skills, npcs: data.npcs, items: data.items };
     const meta = Object.fromEntries(Object.entries(data).filter(([k]) => !['skills', 'npcs', 'items', 'rooms', 'title', 'made'].includes(k)));
     meta.diff = diff;
@@ -303,7 +324,7 @@ for (const g of GAMES) {
     // The short body is a readable fallback for a cached older wiki.js.
     meta.help = (data.help || []).map(({ k, t }) => ({ k, t, x: '帮助正文按需载入。请刷新百科后重新打开此篇，查看完整原文。' }));
     meta.helpTextPending = true;
-    fs.writeFileSync(path.join(wdir, g.id + '.help-text.json'), JSON.stringify({ help: data.help || [] }));
+    if (wikiUi) fs.writeFileSync(path.join(wdir, g.id + '.help-text.json'), JSON.stringify({ help: data.help || [] }));
     const counts = Object.fromEntries(Object.entries(data).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v)).map(([k, v]) => [k, Object.keys(v).length]));
     // 首页要在详情包到达前就显示绝招总数，别先写 0 再跳
     counts.pfm = Object.values(data.skills || {}).reduce((n, s) => n + (s.pfm || []).filter((p) => p.name).length, 0);
@@ -320,15 +341,17 @@ for (const g of GAMES) {
       take(pack, data[kind]);
     }
     sizes = { catalog: JSON.stringify(catalog).length, meta: JSON.stringify(meta).length, parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, JSON.stringify(v).length])) };
-    fs.writeFileSync(path.join(wdir, g.id + '.index.json'), JSON.stringify({ title: data.title, made: data.made, counts, sizes }));
-    fs.writeFileSync(path.join(wdir, g.id + '.catalog.json'), JSON.stringify(catalog));
-    for (const [k, v] of Object.entries(parts)) fs.writeFileSync(path.join(wdir, g.id + '.' + k + '.json'), JSON.stringify(v));
-    fs.writeFileSync(path.join(wdir, g.id + '.rooms.json'), JSON.stringify(data.rooms));
-    fs.writeFileSync(path.join(wdir, g.id + '.meta.json'), JSON.stringify(meta));
-    // 门派/武功/物品页要挂的 help 篇章正文（按需拉，不占首屏）
-    if (data.helpIdx) fs.writeFileSync(path.join(wdir, g.id + '.help.json'), JSON.stringify(data.helpIdx));
-    // 全景图的布局离线算好，页面只当图片画（几 KB，手机上也不卡）
-    fs.writeFileSync(path.join(wdir, g.id + '.atlas.json'), JSON.stringify({ ...buildAtlas(data), fam: buildFamPins(data) }));
+    if (wikiUi) {
+      fs.writeFileSync(path.join(wdir, g.id + '.index.json'), JSON.stringify({ title: data.title, made: data.made, counts, sizes }));
+      fs.writeFileSync(path.join(wdir, g.id + '.catalog.json'), JSON.stringify(catalog));
+      for (const [k, v] of Object.entries(parts)) fs.writeFileSync(path.join(wdir, g.id + '.' + k + '.json'), JSON.stringify(v));
+      fs.writeFileSync(path.join(wdir, g.id + '.rooms.json'), JSON.stringify(data.rooms));
+      fs.writeFileSync(path.join(wdir, g.id + '.meta.json'), JSON.stringify(meta));
+      // 门派/武功/物品页要挂的 help 篇章正文（按需拉，不占首屏）
+      if (data.helpIdx) fs.writeFileSync(path.join(wdir, g.id + '.help.json'), JSON.stringify(data.helpIdx));
+      // 全景图的布局离线算好，页面只当图片画（几 KB，手机上也不卡）
+      fs.writeFileSync(path.join(wdir, g.id + '.atlas.json'), JSON.stringify({ ...buildAtlas(data), fam: buildFamPins(data) }));
+    }
     if (g.wikiPage !== false) {
       list.push({ id: g.id, title: g.title });
       const helpStatic = writeHelpPages(data, g.id, out);
@@ -391,7 +414,7 @@ for (const g of GAMES) {
     console.log(`wiki ${g.id}: ${Object.keys(data.skills).length} skills, ${Object.keys(data.npcs).length} npcs, ${Object.keys(data.items).length} items, ${Object.keys(data.rooms).length} rooms (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }
   // 静态页里指向交互版、但已有静态等价页的链接改到静态页（在生成繁体版之前做，繁体版会跟着用）
-  for (const g of GAMES.filter((x) => x.wiki)) {
+  for (const g of GAMES.filter((x) => x.wiki && x.wikiPage !== false)) {
     try { const n = relinkStatic(JSON.parse(fs.readFileSync(path.join(wdir, g.id + '.json'), 'utf8')), g.id, out); console.log('relinked', n, 'interactive links for', g.id); } catch (e) { console.warn('relink skipped:', e.message); }
   }
   // ---------- 开放数据：机器可读的稳定说明，页面 #/data 直接读这份 ----------
@@ -420,6 +443,7 @@ for (const g of GAMES) {
       help: roleOf('help', '帮助目录：篇名和编号'),
       'help-text': roleOf('help-text', '帮助正文'),
       atlas: roleOf('atlas', '全景图布局，页面直接拿来画图'),
+      map: roleOf('map', '游戏内小地图用的精简包：房间名/出口/特殊出口/户外/带路指令、人物名字与常驻位置、物品名字与来源'),
       guides: roleOf('guides', '攻略与规则页的搜索文案（标题、摘要和分段正文）'),
       health: { path: 'health.json', example: 'health.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'health.json')).size; } catch { return 0; } })(), what: '数据体检报告摘要：总量、覆盖、优先级与一致性审计结果' },
       'search-index': { path: 'search-index.json', example: 'search-index.json', bytes: (() => { try { return fs.statSync(path.join(wdir, 'search-index.json')).size; } catch { return 0; } })(), what: '静态搜索名称索引（带拼音首字母 py）' },
