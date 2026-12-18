@@ -406,7 +406,7 @@ export function makeMoreGuides(ctx) {
         const gate = (J.arenas && J.arenas[0]) || { age: 18, exp: 200000 };
         const stages = [
           ['0 – 1 万', '出生、拜师入门、把一门内功和一门兵器武功学到能激发（<code>enable</code>），认路', '潜能少、门派还没拜', C.guide('start', '第一天怎么走')],
-          ['1 – 3 万', '师门任务从「送信」开始派；打坐涨内力上限；顺手挖矿攒材料', '这个档位的经验只够送信', C.guide('quest', '任务与师门任务')],
+          ['1 – 3 万', '师门任务从「送信」开始派；打坐涨内力上限；顺路挖矿攒材料', '这个档位的经验只够送信', C.guide('quest', '任务与师门任务')],
           ['3 – 5 万', '师父这一段<b>不派活</b>（源码写死），只能自己练：请教、读书、打坐、打怪', '全游戏最明显的空窗期，别死磕任务', C.guide('train', '修炼')],
           ['5 – 20 万', '师门任务换成「追杀」，奖励翻倍；开始能报名门派竞技场（' + gate.age + ' 岁、' + num(gate.exp) + ' 经验）', '追杀目标实力跟你的经验挂钩，先补一门像样的武功', C.guide('quest', '任务与师门任务') + '、' + C.guide('pvp', 'PK 与竞技')],
           ['20 – 50 万', '竞技场、门派比武、屠人赛都能玩；装备和宝石开始有投入价值', '护镖要 ' + num(E.perPlayer && E.perPlayer.expMin || 500000) + ' 经验 + 存款 ' + num(E.perPlayer && E.perPlayer.balanceMin || 1000000) + ' 文', C.guide('forge', '铸造与宝石')],
@@ -427,7 +427,7 @@ export function makeMoreGuides(ctx) {
           sections: [
             ['按经验分段', table(['经验', '这一段能做的事', '卡在哪', '看哪篇'], stages.map((r) => '<tr><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td><td class="muted">' + r[2] + '</td><td>' + r[3] + '</td></tr>').join(''))],
             ['武功按什么顺序练', table(['基本功', '为什么先练它', '入门来源'], basics) + '<p class="muted">顺序是：先把<b>基本内功</b>和一门<b>兵器／空手</b>武功学到能 <code>enable</code>，再补<b>轻功</b>和<b>招架</b>，然后去练本门的高级武功和绝招。详细练法见' + C.guide('train', '修炼') + '。</p>'],
-            ['几个容易踩的坑', ul([
+            ['容易出错的地方', ul([
               '经验到 <b>3 万到 5 万</b>之间，师门任务会停：师父会说「先去练功吧」，这不是 bug。',
               '技能自然成长的上限是 <b>EXP_LIMIT ' + num(F.expLimit || 20000000) + '</b>，过了这条线打怪不再涨功夫，只能靠丹药／秘籍／请教。',
               '护镖要 ' + num(E.perPlayer && E.perPlayer.expMin || 500000) + ' 经验、存款 ' + num(E.perPlayer && E.perPlayer.balanceMin || 1000000) + ' 文、队伍 2–4 人、每人一天 ' + (E.dailyJobs || 5) + ' 次。',
@@ -488,7 +488,7 @@ export function makeMoreGuides(ctx) {
     },
     {
       slug: 'commands', title: '常用命令与设置：299 条指令、开关和 alias',
-      desc: '书剑江湖命令与设置指南：指令分类、set 开关的语法与上限、alias、auto_say 的坑、常用命令分类速查。',
+      desc: '书剑江湖命令与设置指南：指令分类、set 开关的语法与上限、alias、auto_say 等命令的注意事项、常用命令分类速查。',
       build(C) {
         const cmds = data.cmd || [], st = data.settings || {};
         const labels = {};
@@ -498,7 +498,7 @@ export function makeMoreGuides(ctx) {
         const dom = st.domains || {};
         const domText = (k) => Object.keys(dom[k] || {}).map((x) => '<code>' + C.esc(x) + '</code>').join('、');
         return {
-          intro: '游戏里能用的指令有 <b>' + cmds.length + '</b> 条（含巫师命令），可设的环境开关有 <b>' + ((st.terms || []).length) + '</b> 项。这一篇按类别列常用入口，并讲清 <code>set</code> 的语法、上限和最常见的坑。',
+          intro: '游戏里能用的指令有 <b>' + cmds.length + '</b> 条（含巫师命令），可设的环境开关有 <b>' + ((st.terms || []).length) + '</b> 项。这一篇按类别列常用入口，并说明 <code>set</code> 的语法、上限和常见误区。',
           sections: [
             ['指令分类', table(['类别', '数量'], Object.entries(labels).sort((a, b) => b[1] - a[1]).map(([k, v]) => '<tr><td>' + C.esc(k) + '</td><td class="n">' + v + '</td></tr>').join('')) +
               '<p class="muted">全部指令及用法见' + C.inter('#/cmd', '指令手册') + '和' + C.inter('#/quick', '常用命令卡') + '。'],

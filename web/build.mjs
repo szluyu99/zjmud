@@ -394,13 +394,6 @@ for (const g of GAMES) {
   for (const g of GAMES.filter((x) => x.wiki)) {
     try { const n = relinkStatic(JSON.parse(fs.readFileSync(path.join(wdir, g.id + '.json'), 'utf8')), g.id, out); console.log('relinked', n, 'interactive links for', g.id); } catch (e) { console.warn('relink skipped:', e.message); }
   }
-  // 静态内容站的繁体版本（攻略/专题/归档/总目录/更新页/实体详情页/规则/提示原文/工具/指令/帮助）
-  staticUrls.push(...writeTrad(out));
-  // 站点 404 页（不在 sitemap；service worker 清单也跳过）
-  try {
-    const firstData = JSON.parse(fs.readFileSync(path.join(wdir, (list[0] && list[0].id || 'zjmud') + '.json'), 'utf8'));
-    writeNotFoundPage(firstData, (list[0] && list[0].id) || 'zjmud', out);
-  } catch (e) { console.warn('404 page skipped:', e.message); }
   // ---------- 开放数据：机器可读的稳定说明，页面 #/data 直接读这份 ----------
   const first = list[0] && list[0].id;
   const roleOf = (suffix, what) => {
@@ -504,12 +497,18 @@ for (const g of GAMES) {
     },
   };
   fs.writeFileSync(path.join(wdir, 'schema.json'), JSON.stringify(wikiSchema, null, 2));
-  // 开放数据页依赖 schema.json（列出文件和各字段说明），等 schema 写完再重写一次 data.html
   {
     const d0 = JSON.parse(fs.readFileSync(path.join(wdir, ((list[0] && list[0].id) || 'zjmud') + '.json'), 'utf8'));
     writeDataPage(d0, (list[0] && list[0].id) || 'zjmud', wdir, wikiSchema);
   }
 
+  // 静态内容站的繁体版本（攻略/专题/归档/总目录/更新页/实体详情页/规则/提示原文/工具/指令/帮助）
+  staticUrls.push(...writeTrad(out));
+  // 站点 404 页（不在 sitemap；service worker 清单也跳过）
+  try {
+    const firstData = JSON.parse(fs.readFileSync(path.join(wdir, (list[0] && list[0].id || 'zjmud') + '.json'), 'utf8'));
+    writeNotFoundPage(firstData, (list[0] && list[0].id) || 'zjmud', out);
+  } catch (e) { console.warn('404 page skipped:', e.message); }
   // 百科有单独的 manifest：从百科页「添加到主屏幕」直接打开百科，而不是站点选择页。
   // theme_color 交给页面里的动态 meta，换配色时地址栏颜色才跟得上。
   fs.writeFileSync(path.join(wdir, 'manifest.webmanifest'), JSON.stringify({

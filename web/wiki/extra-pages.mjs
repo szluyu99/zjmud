@@ -162,6 +162,7 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
       try { html = String(fns.planPage(name)); } catch (e) { continue; }
       if (!html || /没有叫「/.test(html)) continue;
       html = html.replace(/<h2[^>]*>任务规划<\/h2>/, '').replace(/<h3>([\s\S]*?)<\/h3>/, '<h1>怎么拿：$1</h1>');
+      html = html.replace(/<div class="muted">输入一件东西或一门武功[\s\S]*?<\/div>/, '<p class="muted">这一页把「' + esc(name) + '」的获取方式按源码拆成几步：从哪来、找谁、前提是什么。逐步指令可以直接复制到游戏里执行。</p>');
       html = clean(html, p);
       // 「看相关问话」这一类交互入口：有同名话题就指向静态话题页
       html = html.replace(/href="[^"]*#\/ask\/([^"]*)"/g, (m, k) => {
@@ -222,8 +223,10 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
       let html;
       try { html = String(fns.askDecisionPage(t.k)); } catch (e) { continue; }
       if (!html) continue;
-      html = html.replace(/<h2[^>]*>任务向导：问谁、说什么、下一步<\/h2>/, '<h1>任务向导：' + esc(t.k) + '</h1>')
-        .replace(/<div class="muted">把 NPC 的问话和剧情动作集中查。[^<]*<\/div>/, '');
+      html = html.replace(/<h2[^>]*>任务向导：问谁、说什么、下一步<\/h2>/, '<h1>任务向导：' + esc(t.k) + '</h1>');
+      const mHits = /找到 <b>(\d+)<\/b> 条相关线索/.exec(html);
+      const nHits = mHits ? Number(mHits[1]) : t.n;
+      html = html.replace(/<div class="muted">把 NPC 的问话和剧情动作集中查[\s\S]*?<\/div>/, '<p class="muted">「' + esc(t.k) + '」相关线索共 ' + nHits + ' 条，涉及 ' + t.people.size + ' 位 NPC：下表列出谁、问什么或做什么、前提和结果。</p>');
       html = clean(html, p);
       const title = '任务向导：' + t.k;
       const desc = cut('问「' + t.k + '」：' + t.people.size + ' 位 NPC 能回答，' + t.n + ' 条记录' + (t.gifts.size ? '，' + t.gifts.size + ' 样东西可拿' : '') + '；含前提、回答和人物位置。', 150);
@@ -316,6 +319,14 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
     html = html.replace(/<h2[^>]*>(.*?)<\/h2>/, '<h1>$1</h1>');
     html = html.replace(/<div class="tags">[\s\S]*?<\/div>/, '');
     html = html.replace(/想自己拿数据？[^<]*/, '想自己拿数据？下面有整份 JSON 和四张 CSV 的静态下载链接。');
+    html = html.replace(/<li>顶上那个框可以直接搜名字[\s\S]*?<\/li>/, '<li>静态站顶部有导航，也可以到<a href="search.html">搜索页</a>按名字和全文查；交互版还支持条件式搜索（例如「门派 少林」「教 独孤九剑」）。</li>');
+    html = html.replace(/<li>每个地点、人物、物品页都能「带我去」[\s\S]*?<\/li>/, '<li>每个地点、人物、物品页都有静态详情页；交互版还提供「带我去」指令，复制到游戏里可自动走过去。</li>');
+    html = html.replace(/<li>「全景图」把每个区域铺成小地图[\s\S]*?<\/li>/, '<li>区域导览页含静态 SVG 地图；交互版的全景图可以缩放、点格子查看房间。</li>');
+    html = html.replace(/<li>正文默认简体；页脚的「正文用字」可以切成繁体[\s\S]*?<\/li>/, '<li>静态页大多有繁体版本，页头可以切换簡繁；交互版页脚也能切换正文用字（机器转换，专名可能有出入）。</li>');
+    html = html.replace(/<li>装在手机上有离线缓存[\s\S]*?<\/li>/, '<li>交互版支持离线缓存；静态页适合直接阅读和被搜索引擎收录。</li>');
+    html = html.replace(/<h3>怎么做的<\/h3>/, '<h2>怎么做的</h2>');
+    html = html.replace(/<h2[^>]*>(每条结论的依据)<\/h2>/, '<h2>$1</h2>');
+    html = html.replace(/再在浏览器里渲染。/, '静态页在构建时生成，交互版在浏览器里按需渲染。');
     html = clean(html, p);
     html = html.replace(/(<h1>[\s\S]*?<\/h1>)/, '$1<p class="muted">关于这份百科、数据来源与使用依据。</p><p class="linklist"><a class="tag" href="data.html">开放数据</a><a class="tag" href="zjmud.json">整份 json</a><a class="tag" href="items.csv">物品表 csv</a><a class="tag" href="skills.csv">武功表 csv</a><a class="tag" href="rooms.csv">地点表 csv</a><a class="tag" href="npcs.csv">人物表 csv</a><a class="tag" href="health.html">数据体检报告</a><a class="tag" href="feedback.html">反馈与纠错</a></p>');
     const body = '<article class="article">' + html + '</article>';
@@ -333,6 +344,7 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
     let html = '';
     try { html = String(fns.allPages()); } catch (e) { html = ''; }
     html = html.replace(/<h2[^>]*>全部页面<\/h2>/, '<h1>全部页面</h1>');
+    html = html.replace(/共 (\d+) 条路由，按「你来干什么」分了 (\d+) 组。[^<]*/, '共 $1 个页面入口，按用途分为 $2 组，点击即可打开对应的静态页面。');
     html = clean(html, p);
     const body = '<article class="article">' + html + '<p class="muted">相关：<a href="p/' + gameId + '/index.html">资料总目录</a> · <a href="search.html">搜索资料</a></p></article>';
     fs.writeFileSync(path.join(wdir, p), layout({
@@ -349,6 +361,7 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
     let html = '';
     try { html = String(fns.changesPage()); } catch (e) { html = '<h2>版本变化</h2><p class="muted">没有差异报告。</p>'; }
     html = html.replace(/<h2[^>]*>版本变化<\/h2>/, '<h1>版本变化</h1>');
+    html = html.replace(/这时该在 <code>#\/verify<\/code> 里补一条实测，或者确认它确实下线了。/, '这时可以在<a href="tool/verify.html">实测记录</a>里补一条记录，或者确认它确实下线了。');
     html = clean(html, p);
     const body = '<article class="article">' + html + '<p class="muted">相关：<a href="updates/index.html">更新日志</a> · <a href="health.html">数据体检报告</a> · <a href="data.html">开放数据</a></p></article>';
     fs.writeFileSync(path.join(wdir, p), layout({

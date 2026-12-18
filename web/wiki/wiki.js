@@ -928,7 +928,7 @@
       '<a href="#/stats">更多数字 →</a></div>' + todayCard() +
       '<h3><span class="hseal">图</span>先看这三张图</h3><div class="cards">' +
       c('#/atlas', '江湖全景图', '每个房间一格，挨着的就能走过去') +
-      c('#/find', '寻物', '我要用的东西，去哪儿弄') +
+      c('#/find', '寻物', '我要用的东西在哪里拿') +
       c('#/secret', '隐藏入口', '丐帮狗洞、门派暗门与巨木旗机关') +
       c('#/fams', '门派', '谁收徒、谁教得最高') + '</div>' +
       '<h3><span class="hseal">事</span>想完成一件事</h3><div class="cards">' + c('#/ask', '任务向导', '问谁、说什么、下一步带什么') + '</div>' +
@@ -1408,7 +1408,7 @@
   // 「去拜师」：走到师父那里发 apprentice <id>，结果在游戏里显示
   function baiBtn(f, n, st, bad) {
     if (!f || !n.id) return '';
-    if (!(n.at || []).length) return '<div class="muted">不知道这位师父在哪个房间，没法带你去拜师。</div>';
+    if (!(n.at || []).length) return '<div class="muted">资料里没有这位师父所在的房间，无法提供带路去拜师的指令。</div>';
     if (st && st.master && st.master === n.id && st.fam === n.fam.n) return '<div class="muted">已经是你的师父了。</div>';
     const r = D.rooms[n.at[0]];
     const cmds = r && r.go ? ['fly ' + r.go.fly].concat(r.go.steps) : [];
@@ -1706,7 +1706,7 @@
         } else if (s2.k === 'rand') {
           steps.push({ title: '去' + roomName(s2.room) + '碰运气', kindLabel: PLAN_KIND.rand, where: roomLink(s2.room), cmd: 'goto ' + s2.room, cmdBtn: goBtn(s2.room, '去'), note: '源码里这个房间按随机数给；前提、次数和概率看房间页', hard: 1 });
         } else if (s2.k === 'inner') {
-          steps.push({ title: '先弄到' + D.items[s2.container].name + '，打开它', kindLabel: PLAN_KIND.inner, where: D.items[s2.container].found && D.items[s2.container].found[0] ? roomLink(D.items[s2.container].found[0]) : '', note: '容器里能开出这件东西', need: [] });
+          steps.push({ title: '先取得「' + D.items[s2.container].name + '」并打开它', kindLabel: PLAN_KIND.inner, where: D.items[s2.container].found && D.items[s2.container].found[0] ? roomLink(D.items[s2.container].found[0]) : '', note: '容器里能开出这件东西', need: [] });
         } else if (s2.k === 'quest') {
           const rareNote = sameFiles.some((k) => D.items[k].questRare) ? (sameFiles.length > 1 ? '其中一件在稀有档：第 50 轮约 3% 会发到这一档；' : '这件在稀有档：第 50 轮约 3% 会发到这一档；') : '';
           steps.push({ title: '把师门任务连做 50 轮', kindLabel: '师门任务', where: '<a href="#/quest">各门派掌门和任务类型</a>',
@@ -1722,7 +1722,7 @@
             note: '双方都到证婚人（红娘或西洋传教士）面前求婚并确认后，证婚人会按模板为两人各写一枚带名字的戒指；条件和冷却看婚配说明。', hard: 1 });
         } else if (s2.k === 'partof') {
           steps.push({ title: '从' + partLink(s2.part.f) + '上' + s2.part.v, kindLabel: PLAN_KIND.partof, where: partLink(s2.part.f),
-            note: '先弄到这件东西，再对它 cut 下这个部位；最好用刀剑类利器，空手需要基本内功 90 以上。', hard: 1 });
+            note: '先取得这件东西，再对它 cut 下这个部位；最好用刀剑类利器，空手需要基本内功 90 以上。', hard: 1 });
         } else if (s2.k === 'killgive') {
           const kg = s2.kg, kn = D.npcs[kg.npc] || {}, kat = kn.at && kn.at[0];
           steps.push({ title: '打倒' + (kn.name || kg.npc) + '，他会交出「' + (i.name || f) + '」', kindLabel: PLAN_KIND.killgive,
@@ -2010,7 +2010,7 @@
   }
   Object.assign(NPC_SPAWN, {
     '/d/fuben/qianchipu/npc/sldz': '千尺瀑副本选好挑战后，从几名试炼弟子里随机生成一个，放进副本房间和你对打；副本结束就消失。',
-    '/d/guanwai/npc/wolf': '在关外伐木场砍柴或停留时，30–229 秒后山坳可能窜出野狼（1–4 只，八成）或熊（一只，两成）；只在有玩家时触发。',
+    '/d/guanwai/npc/wolf': '在关外伐木场砍柴或停留时，30–229 秒后山坳可能窜出野狼（1–4 只，约 80%）或熊（1 只，约 20%）；只在有玩家时触发。',
     '/d/hangzhou/honghua/obj/horse': '红花会霍青桐创建时随身带着并骑乘；它不是独立站位的 NPC，跟着霍青桐出现。',
     '/adm/npc/ganjiang': '在「小屋」房间加载时调用 <code>come_here</code>，意图把它放到这里；mudlib 里找不到这个函数的定义，实际是否落位要在游戏里核对。',
     '/adm/npc/moye': '在「小屋」房间加载时调用 <code>come_here</code>，意图把它放到这里；mudlib 里找不到这个函数的定义，实际是否落位要在游戏里核对。',
@@ -2903,7 +2903,7 @@
     const vfText = (vf) => vf === 'any' ? '<b>不拦</b>：任何内功都能接着学'
       : (vf && vf.length) ? vf.map((k) => skLink(k)).join('、')
       : '<b>未写 valid_force</b>：除新内功自己「不拦」外，学别的内功前要先散功';
-    return '<h2>内功切换与遗忘</h2><div class="muted">换一门内功不是点一下就行：<code>enable force</code> 会把当前内力清零，学一门新内功还要先过你已经会的每一门内功的 <code>valid_force</code>。这一页把源码里的两道关和 <code>abandon</code> 的代价列清楚。</div>' +
+    return '<h2>内功切换与遗忘</h2><div class="muted">换一门内功需要按规则付出代价：<code>enable force</code> 会把当前内力清零，学一门新内功还要先过你已经会的每一门内功的 <code>valid_force</code>。这一页把源码里的两道关和 <code>abandon</code> 的代价列清楚。</div>' +
       section('换内功：当前内力清零，上限不降', '<ul class="plainlist">' +
         '<li><code>enable force &lt;内功&gt;</code> 成功后，游戏会提示「你改用另一种内功，内力必须重新锻练」，并把<b>当前内力</b>设为 0；已经练出的<b>最大内力</b>不变。</li>' +
         '<li><code>query_neili_limit()</code> 仍然取你会过的所有内功里最高的那一份，所以换一门系数低的内功不会立刻把上限砍下来；但 <code>query_current_neili_limit()</code> 只按新激发的内功算，可能会低于现有最大内力，北冥／吸星这时就吸不动。</li>' +
@@ -3033,13 +3033,13 @@
         '<li>报出的等级会按精度取整：<code>precise = 1000 ÷ 道听途说等级</code>，显示 <code>(等级 + precise÷2) ÷ precise × precise</code>；所以技能越低，数字越粗。</li>' +
         '<li>输出里带 <code>□</code> 表示这门技能正被目标激发；名字变色表示目标的熟练度已经够升下一级。</li>' +
         '<li>成功时若还能涨，道听途说熟练度 +<code>random(先天悟性)</code>。</li></ul>') +
-      section('注意', '<p>它只报随机一门，不是完整技能表；想知道师徒关系对象的完整技能，用 <code>skills|cha</code>。源码里没有给 <code>checking</code> 写 <code>practice_skill</code>，所以别指望用 <code>practice</code> 硬练。</p>' +
+      section('注意', '<p>它只报随机一门，不是完整技能表；想知道师徒关系对象的完整技能，用 <code>skills|cha</code>。源码里没有给 <code>checking</code> 写 <code>practice_skill</code>，因此无法用 <code>practice</code> 练习。</p>' +
         '<p class="muted">源码：<code>cmds/std/check.c</code>、<code>kungfu/skill/checking.c</code>、丐帮师父的 <code>set_skill("checking", …)</code>。</p>');
   }
 
   // 门派专属命令：哪些命令先查 family，以及段氏购买折扣没生效的源码 bug。
   function famCmdPage() {
-    return '<h2>门派专属命令</h2><div class="muted">游戏里有一批命令第一句就查门派：不是那家的人根本敲不动。下面按门派列出它们的作用、额外条件，以及详细页；最后一条是源码里<b>算了折扣却没扣</b>的 bug。</div>' +
+    return '<h2>门派专属命令</h2><div class="muted">游戏里有一批命令第一句就查门派：非本门玩家无法使用。下面按门派列出它们的作用、额外条件，以及详细页；最后一条是源码里<b>计算了折扣却没有扣除</b>的缺陷。</div>' +
       section('丐帮', '<div class="tw"><table class="cardtbl"><thead><tr><th>命令</th><th>条件 / 效果</th><th>详细页</th></tr></thead><tbody>' +
         '<tr><td data-l="命令"><code>gbeg &lt;人&gt;</code></td><td data-l="条件 / 效果">丐帮专属乞讨；不能对同门、巫师、正在打架的人用，房间里不能 <code>no_beg</code>／<code>no_fight</code>；对方身上要有钱。</td><td data-l="详细页"><a href="#/beg">乞讨</a></td></tr>' +
         '<tr><td data-l="命令"><code>check &lt;人&gt;</code>／<code>dating</code></td><td data-l="条件 / 效果">向屋里会说话的 NPC 打听别人技能；<code>checking</code> ≥10，目标不能同屋；一次只随机报一门。</td><td data-l="详细页"><a href="#/inspect">打探与道听途说</a></td></tr>' +
@@ -3126,7 +3126,7 @@
         '<li>拿在手上或放在地上的兵器／防具只清毒，不会变湿，也没有干燥等待。</li></ul>') +
       section('不上水也能看毒：look 的判定', '<ul class="plainlist">' +
         '<li>看兵器／防具时，若上面还有毒：你自己炼的毒会直接显示「你发现这上面还有你炼制的 X」；你亲手涂的则显示「这上面还有你亲手布下的 X」。</li>' +
-        '<li>不是你弄的毒，要先过 <code>random(4) &amp;&amp; random(毒技) &lt; 30</code> 这一关：两个条件同时成立就什么都看不出来；否则看到「泛着一些奇异荧光」。毒技 ≥120 时还会补一句「可能是 X」。</li>' +
+        '<li>不是自己施加的毒，要先过 <code>random(4) &amp;&amp; random(毒技) &lt; 30</code> 这一关：两个条件同时成立就什么都看不出来；否则看到「泛着一些奇异荧光」。毒技 ≥120 时还会补一句「可能是 X」。</li>' +
         '<li>看人时，身上淬了毒且（看自己，或 <code>random(毒技) &gt; 80</code>）会显示「身上现在（似乎）淬了 X」；看别人只会说「毒」，不报名字。</li>' +
         '<li>毒技越低越看不出来；<code>wash</code> 不看毒技，直接用水色告诉你大概还剩多少，是最稳的自检办法。</li></ul>' +
         '<p class="muted">往饮品里下毒是另一个命令 <code>pour 毒 in 容器</code>：要求毒带 <code>can_pour</code>、容器里还有 <code>liquid/remaining</code>，详见<a href="#/poison">毒药与涂毒</a>。出处：<code>cmds/std/fill.c</code>、<code>wash.c</code>、<code>daub.c</code>、<code>pour.c</code>、<code>cmds/std/look.c</code>、<code>inherit/armor/cloth.c</code>／<code>boots.c</code>，水源房间由 <code>web/wiki/gen.mjs</code> 扫描 <code>set("resource/water")</code> 得出。</p>');
@@ -3295,7 +3295,7 @@
         '<li>先过七道拦，任一条命中就拒绝：正在忙；<code>deep_inventory</code> 里还带着别的玩家；有伴侣（<code>marry</code>）；有帮会（<code>banghui</code>）；有玩家师父（<code>p_master/id</code>）；有玩家弟子（<code>p_dizi</code> 非空）；背着衣钵传承（<code>inherit_to</code> 或 <code>inherit_from</code>）。</li>' +
         '<li>还有一道硬上限：<b>实战经验超过 200,000 就不许删</b>，回「山穷水尽疑无路，柳暗花明又一村……你的经验超出范围」。所以老号想删也删不掉。</li>' +
         '<li><code>suicide</code> 不带参数只是弹确认，选「确定」实际执行的是 <code>suicide -f</code>；帮助里写的「<code>suicide</code> 重新投胎、<code>-f</code> 永远删除」与源码不符——两条都走永久删档。</li>' +
-        '<li>帮助说 <code>-f</code> 会要求输密码，源码并没有验：<code>check_password("YES", me, 1)</code> 进来先读 <code>ad_password</code>，却只拿 <code>passwd != "YES"</code> 做判断，读到的密码根本没参与。</li>' +
+        '<li>帮助说 <code>-f</code> 会要求输密码，源码并没有验：<code>check_password("YES", me, 1)</code> 进来先读 <code>ad_password</code>，却只拿 <code>passwd != "YES"</code> 做判断，读到的密码没有参与判断。</li>' +
         '<li>真正的保护是 <b>30 秒倒数</b>：每 5 秒提示还剩几秒，并给「停止自杀」按钮（<code>halt</code>），点了回「你打消了寻死的念头」。倒数期间掉线（<code>link_ob</code> 没了或不再 <code>interactive</code>）则不执行删除。</li>' +
         '<li>满 30 秒才生效：写 <code>log/static/suicide</code>、存一份 VIP 数据，房间看到「化作轻烟」，<code>combat_exp &gt; 0</code> 的还会发一条传闻「X 自杀了，以后你再也看不到这个人了」，最后 <code>UPDATE_D->remove_user(id)</code> 永久删角色。</li></ul>') +
       section('一张表', '<div class="tw"><table class="cardtbl"><thead><tr><th>情况</th><th>时限</th><th>结果</th></tr></thead><tbody>' +
@@ -3355,7 +3355,7 @@
       else p = Math.floor((s - 1100) / 16) + 200;
       return Math.min(p, 8000);
     };
-    return '<h2>精力、潜能与体会上限</h2><div class="muted">面板上有三个很容易被当成「练到顶了」的数字，其实都跟着别的属性走：<b>精力上限</b>看灵慧和悟性，<b>潜能上限</b>看悟性，<b>实战体会上限</b>看江湖阅历。它们都不是固定值，换个属性或换个房间就会变。</div>' +
+    return '<h2>精力、潜能与体会上限</h2><div class="muted">面板上有三个容易被当成「练到顶了」的数字，实际上都随其他属性变化：<b>精力上限</b>看灵慧和悟性，<b>潜能上限</b>看悟性，<b>实战体会上限</b>看江湖阅历。它们都不是固定值，换个属性或换个房间就会变。</div>' +
       section('精力上限：灵慧÷30 + 悟性×20', '<p><code>query_jingli_limit()</code> 先算底数：</p>' +
         '<p><code>limit = 灵慧（magic_points）÷30 + 悟性（int）×20</code></p>' +
         '<ul class="plainlist">' +
@@ -3378,7 +3378,7 @@
         '<tr><td data-l="江湖阅历">≥1,100</td><td data-l="还能再攒的体会"><code>(score − 1,100) ÷ 16 + 200</code>，封顶 8,000</td></tr>' +
         '</tbody></table></div>' +
         '<p class="muted">非宗师封顶 8,000，宗师 10,000；公式里的除法都向下取整。当前能攒的总量 = <code>learned_experience + 这一档</code>。几个点：阅历 0 → 0、100 → 50、300 → 100、1,100 → 200、5,000 → ' + n(expCap(5000)) + '、12,000 → ' + n(expCap(12000)) + '。完整推演规则和小黑屋见<a href="#/derive">推演</a>。</p>') +
-      section('还有两条别搞混', '<ul class="plainlist">' +
+      section('另外两条上限不在这些公式里', '<ul class="plainlist">' +
         '<li><b>内力上限</b>不是这条公式：它按基本内功等级、内功系数、任督二脉和灵慧另算，见<a href="#/neili">内功与内力上限</a>。</li>' +
         '<li><b>负重上限</b>按臂力算、<b>食物和饮水上限</b>按人物上限函数算，分别见<a href="#/weight">负重</a>和<a href="#/heal">恢复</a>。</li></ul>' +
         '<p class="muted">出处：<code>clone/user/user.c</code>（<code>query_jingli_limit</code>、<code>query_current_jingli_limit</code>、<code>query_potential_limit</code>、<code>query_experience_limit</code>、<code>can_improve_jingli</code>）、<code>cmds/skill/closed.c</code>（闭关涨 <code>improve/jingli</code>）、<code>cmds/skill/tuna.c</code>（吐纳 +1 上限）、<code>kungfu/skill/breakup.c</code>（元婴 <code>animaout</code>）。</p>');
@@ -3768,7 +3768,7 @@
     }).join('');
     const head = '<thead><tr><th>毒虫</th><th class="n">权重</th><th class="n">占比</th><th class="n">毒等级 × 上限</th></tr></thead>';
     return '<h2>毒虫与木鼎</h2><div class="muted">星宿派的木鼎是抓毒虫的：点着香料把虫引进鼎里，再 <code>liandu</code> 练毒或 <code>make du</code> 制毒丸。抓什么虫、抓到后值多少药力，全部由 <code>clone/misc/muding.c</code> 的权重表和每只虫的 <code>insect_poison</code> 决定。</div>' +
-      section('先把鼎和香料弄到手', '<ul class="plainlist">' +
+      section('先取得木鼎和香料', '<ul class="plainlist">' +
         '<li><b>木鼎</b>：' + roomLink('/d/xingxiu/cangku') + ' 固定放 2 只，价值 ' + ((D.items['/clone/misc/muding'] || {}).value || 2500) + ' 文，容量 600。</li>' +
         '<li><b>香料</b>：同一间储藏室地上有 200–299 份；星宿派弟子还能问' + npcLink('/kungfu/class/xingxiu/ding') + '「香料」（毒技 ≥40，每次给 100–149 份，自己忙 2 秒；名额每轮重置 5–14 次）。</li>' +
         '<li><b>神木王鼎</b>：' + npcLink('/kungfu/class/xingxiu/azi') + ' 身上，容量 700、标价 50000 文。她只在被同门打死时交出来：你要和她同门、实战经验 ≥500,000、神（shen）&lt; −10,000，而且鼎当时不在别人手里。</li>' +
@@ -4733,7 +4733,7 @@
       '<tr><td><b>④ 自制</b></td><td>自己命名、开光，属性比店货高</td><td>攒胚子和材料去铸剑室，流程见<a href="#/forge">铸造</a>；耐久掉光了要修，见<a href="#/life">生活技能</a>。</td></tr>' +
       '<tr><td><b>⑤ 套装与宝石</b></td><td>凑套装件数、往孔里镶宝石</td><td>四套套装按件数给加成（<a href="#/suit">套装</a>）；宝石链和镶嵌门槛见<a href="#/gem">宝石</a>。</td></tr>' +
       '</tbody></table></div><p class="muted">装备只决定打得多疼、挨得多疼；能不能打中、能不能躲开看武功和<a href="#/attr">属性</a>。</p>') : '';
-    const armHint = !f && !page ? section('指令 arm：一眼看全装备与攻防', '<ul class="plainlist">' +
+    const armHint = !f && !page ? section('指令 arm：查看全部装备与攻防', '<ul class="plainlist">' +
       '<li><code>arm</code> 不带参数看自己：列出头、护甲、衣服、手部、腰部、护腕、裤子、戒指、鞋子、盾牌十个防具位，以及右手、左手两把兵器。</li>' +
       '<li>同时给出战斗攻击力、战斗防御力、兵器伤害力（空手时是空手伤害力）、装备防护力、真气附加伤害。攻击取当前兵器或空手招式的 <code>skill_power</code>；防御是轻功加招架，空手时招架只按十分之一算。</li>' +
       '<li><code>arm &lt;别人&gt;</code> 也能看对方的装备位，但具体攻防数字只对巫师或你的孩子（<code>couple/child</code>）显示；其他人只看到装备名。</li>' +
@@ -4882,7 +4882,7 @@
     const garden = '/d/city/xiaohuayuan';
     const shop = '/d/city/huafang';
     const names = ['红玫瑰', '紫罗兰', '白茶花', '黄玫瑰', '蓝天鹅'];
-    let h = '<h2>小花园种花</h2><div class="muted">扬州聊天室往西有一片小花园，十万到十五万经验之间可以去种花：买花种、播种、培育、浇两次水，运气好能种出花，极小概率种出翡翠兰。整条线只有四个动作，但概率和状态标记有不少坑。</div>' +
+    let h = '<h2>小花园种花</h2><div class="muted">扬州聊天室往西有一片小花园，十万到十五万经验之间可以去种花：买花种、播种、培育、浇两次水，运气好能种出花，极小概率种出翡翠兰。整条线只有四个动作，但概率和状态标记有若干容易忽略之处。</div>' +
       section('地点与门槛', '<ul class="plainlist">' +
         '<li>花园在 ' + roomLink(garden) + ' ' + goBtn(garden, '去') + '，从聊天室往西进；西边的 ' + roomLink(shop) + ' ' + goBtn(shop, '去') + ' 有花农卖花种（20 只在售，标价 20 文）。</li>' +
         '<li>买种：<code>list</code> 看货，<code>buy hua zhong</code> 买一只。</li>' +
@@ -4902,7 +4902,7 @@
         '<li>进入无名花分支后再掷 <code>random(10000)==1</code>：中了就是<b>翡翠兰</b>，全服传闻，<b>+500 经验、+100–199 潜能</b>；没中则记作无名花，<b>+20–29 经验、+20–29 潜能</b>。</li>' +
         '</ul>' +
         '<p class="muted">按源码连乘，一次尝试出翡翠兰的概率约 <code>1/14 × 1/15 × 1/10000</code>，两百万分之一量级；普通花约 1/15。花本身只是物品，没有额外属性。</p>') +
-      section('源码里的三个坑', '<ul class="plainlist">' +
+      section('源码里的三处问题', '<ul class="plainlist">' +
         '<li><b>无名花分支没有发花、也没清状态</b>：<code>ob = new(hua2)</code> 之后没有 <code>move</code> 给你，也没删 <code>peiyu/jiaoshui/zhonghua</code>，所以还能继续 <code>jiaoshui</code> 再赌，直到掷出普通花或翡翠兰才清干净。</li>' +
         '<li><b>浇水的状态判断写成 <code>if (!peiyu == 1)</code></b>：实际是「没有 peiyu 时拦住」，恰好能用，但不是作者想写的比较。</li>' +
         '<li><b>翡翠兰和无名花都复用神龙岛的物品文件</b>（<code>/d/shenlong/obj/hua4.c</code>、<code>hua2.c</code>），不是小花园专属。</li>' +
@@ -4949,7 +4949,7 @@
         '<li>覆命工钱二选一：60% 给铜钱 <code>基本内功 ÷ 2 + 50</code> 文，否则给白银 <code>基本内功 ÷ 5 + 1</code> 两。</li>' +
         '<li>源码原意是经验 <code>基本内功 ÷ 3 + 50</code>、潜能 <code>基本内功 ÷ 3 + 10</code>，提示文字也按这个写。</li>' +
         '</ul>' +
-        '<p class="muted">但结算里调用的 <code>add_exp_combat()</code> 在全库<b>找不到定义</b>：这次调用会失败返回 0，扣掉 40 后只剩保底 <b>1 点潜能</b>，经验实际拿不到。也就是说武馆打杂现在主要赚工钱和练基本功夫，别指望经验。</p>') +
+        '<p class="muted">但结算里调用的 <code>add_exp_combat()</code> 在全库<b>找不到定义</b>：这次调用会失败返回 0，扣掉 40 后只剩保底 <b>1 点潜能</b>，经验实际拿不到。因此武馆打杂目前主要赚取工钱和练基本功夫，无法获得经验。</p>') +
       section('练武场：空手打沙袋、打木桩', '<div class="tw"><table class="verify"><thead><tr><th>地点</th><th>动作</th><th>练什么</th><th>上限</th></tr></thead><tbody>' +
         '<tr><td>' + roomLink('/d/city/wuguan/wuchang1') + ' 西武场</td><td><code>da zhuang</code></td><td>基本拳法 cuff</td><td>&lt; 20 级</td></tr>' +
         '<tr><td rowspan="4">' + roomLink('/d/city/wuguan/wuchang2') + ' 西练武场</td><td><code>chuo shadai</code></td><td>基本指法 finger</td><td>&lt; 20 级</td></tr>' +
@@ -4976,7 +4976,7 @@
       section('源码里没接上的两条支线', '<ul class="plainlist">' +
         '<li>周圻、沈城各有一段「<code>jobask</code> 为 2／3 时教你地理／战斗常识」的奖励，但全库没有任何地方设置 <code>jobask</code>，正常玩不会触发。</li>' +
         '<li>鲁坤在 <code>need_answer</code> 存在时，干满 5 次会把你转给「狄云兄弟」；<code>need_answer</code> 同样没有设置点，而且武馆里没有狄云这个 NPC（两个狄云分别在注册区和另一份新手区）。所以这条新手引导链在源码里是断的。</li>' +
-        '<li>木房那段的体力检查写成了 <code>jing &lt; costj || jing &lt; costq</code>，第二个应该看气血却仍看精神；只有木房有这个小毛病。</li>' +
+        '<li>木房那段的体力检查写成了 <code>jing &lt; costj || jing &lt; costq</code>，第二个应该看气血却仍看精神；只有木房存在这处缺陷。</li>' +
         '</ul>') +
       section('出处', '<p class="muted"><code>d/city/wuguan/dating.c</code>（鲁坤与工作问话）、<code>d/city/wuguan/npc/dizi1.c</code>（派活、覆命与奖励）、<code>d/city/wuguan/npc/dizi6.c</code>（发工具、收工具）、<code>d/city/wuguan/{mafang,mufang,chaifang,caiyuan,caidi,shuifang}.c</code>（六种动作与进度）、<code>d/city/wuguan/npc/obj/*.c</code>（六把工具）。</p>');
     return h;
@@ -5729,7 +5729,7 @@
     return '<h2>地图纠错</h2>' +
       '<div class="muted">数据里的通道不一定都能走：有的靠 knock、enter、swim 这类特殊动作，有的要走暗门。这里按「走不进去 / 画不全 / 费劲」三类列出来，方便判断哪些是真问题。出口目标是否存在等全库引用对账，见<a href="#/audit">一致性审计</a>。</div>' +
       '<div class="stats">' +
-      '<a href="#chk-oneway"><b>' + ow.length + '</b><span>单行道</span><i>走出去回不来，多半是跳崖、掉坑、单向门</i></a>' +
+      '<a href="#chk-oneway"><b>' + ow.length + '</b><span>单行道</span><i>走出去回不来，多半是跳崖、跌落、单向门</i></a>' +
       '<a href="#chk-dead"><b>' + dp.length + '</b><span>没出口</span><i>房间一个出口都没读到，可能被困住，也可能靠暗门</i></a>' +
       '<a href="#chk-dark"><b>' + dk.length + '</b><span>走不到</span><i>有出口，但从城里任何一处都走不过去；分布在 ' + regRows.length + ' 片区域，其中 ' + singles.length + ' 间是孤岛</i></a>' +
       '<a href="#chk-norm"><b>' + nd.length + '</b><span>重复出口</span><i>好几个方向通到同一间房，地图上会叠在一起</i></a>' +
@@ -6429,7 +6429,7 @@
     if (!o) return '<h2>帮会</h2><p class="muted">这版数据里没解析到帮会。</p>';
     const rm = (id) => (D.rooms && D.rooms[id]) ? '<a href="#/room/' + enc(id) + '">' + esc(D.rooms[id].name || id) + '</a>' : '<code>' + esc(id) + '</code>';
     const it = (id) => (D.items && D.items[id]) ? '<a href="#/item/' + enc(id) + '">' + esc(D.items[id].name || id) + '</a>' : '<code>' + esc(id) + '</code>';
-    let h = '<h2>帮会与同盟</h2><div class="muted">帮会是能玩的；<b>同盟（结义）在源码里根本没做完</b>——下面把两边都写清楚，包括哪些命令现在按不出来。</div>';
+    let h = '<h2>帮会与同盟</h2><div class="muted">帮会是能玩的；<b>同盟（结义）在源码里没有完成</b>——下面把两边都写清楚，包括哪些命令现在按不出来。</div>';
 
     h += section('建一个帮会', '<table class="verify"><tbody>' +
       '<tr><td class="n">去哪</td><td>' + rm(o.create.room) + '（扬州广场西北），玩家流程是 <code>banghui create</code></td></tr>' +
@@ -6500,7 +6500,7 @@
         (o.league.roomExists ? '存在' : '<b>在源码里根本不存在</b>') + '</td></tr>' +
       '<tr><td class="n">做了一半的东西</td><td>声望上限 ' + (+(o.league.fameCap || 0)).toLocaleString() + '、仇人上限 ' + (o.league.hatredCap || '100') +
         ' 人、逐日声望快照、背叛一次扣 10% 声望——逻辑都写了，就是没有入口</td></tr>' +
-      '</tbody></table><p class="muted">结论：想组固定队只能用 <a href="#/team">组队</a> 和好友，同盟这一层别指望。</p>');
+      '</tbody></table><p class="muted">结论：想组固定队只能用 <a href="#/team">组队</a> 和好友，同盟这一层目前无法使用。</p>');
 
     h += '<p class="muted">数据来源：<code>cmds/usr/banghui.c</code>、<code>adm/daemons/banghuid.c</code>、<code>adm/daemons/leagued.c</code>、<code>cmds/std/team/swear.c</code>。组队和跟随的规则见<a href="#/team">组队与跟随</a>。</p>';
     return h;
@@ -6681,7 +6681,7 @@
   const n2 = (x) => Number(x || 0).toLocaleString('en-US');
   const skillOf = (id) => (D.skills && D.skills[id] && D.skills[id].name) || id;
   return '<h2>偷窃：从 NPC 身上摸东西</h2>' +
-    '<p class="lead">源码里这条路只对 NPC 开一条缝——<b>玩家之间根本不允许偷</b>，命令会直接回你「禁止向玩家偷窃物品」。真正能得手的是野外的 NPC：先看成功率，再看被发现之后打不打得过。</p>' +
+    '<p class="lead">源码里这条路只对 NPC 开一条缝——<b>玩家之间不允许偷窃</b>，命令会直接回你「禁止向玩家偷窃物品」。真正能得手的是野外的 NPC：先看成功率，再看被发现之后打不打得过。</p>' +
     section('先说清楚三件事', '<ul class="tight">' +
       '<li>对象只能是 NPC：<code>if (userp(victim)) return notify_fail("禁止向玩家偷窃物品。");</code> 所以「偷玩家」在这是死路。</li>' +
       '<li>房间要允许：<code>no_fight</code> 或 <code>no_steal</code> 的房间一律「这里禁止行窃」。客栈、门派内堂大多禁偷。</li>' +
@@ -6973,7 +6973,7 @@ function changesPage() {
       section('和暗算、偷袭的关系', '<ul class="plainlist">' +
         '<li><code>ansuan</code> 在出手前就检查目标的 <code>guarded</code>：只要附近有守卫，直接回「X附近有帮手，不方便下手暗算」，根本不会扑过去。</li>' +
         '<li><code>touxi</code> 没有这道预检；但偷袭会 <code>kill_ob</code>，开打后守卫仍按守人规则加入。</li>' +
-        '<li>所以守人是防隔房间暗算最直接的办法；守物是防人顺手拿走地上东西；守路用来堵逃跑路线或拦路。侠客岛雇来的帮手也是用这套守人规则，见<a href="#/hire">侠客岛雇帮手</a>。</li></ul>' +
+        '<li>所以守人是防隔房间暗算最直接的办法；守物是防止他人拿走地上的物品；守路用来堵逃跑路线或拦路。侠客岛雇来的帮手也是用这套守人规则，见<a href="#/hire">侠客岛雇帮手</a>。</li></ul>' +
         '<p class="muted">出处：<code>cmds/std/guard.c</code>、<code>feature/attack.c</code>（守卫加入与「不能杀你要保护的人」）、<code>feature/damage.c</code>（守物／守路每跳耗精）、<code>feature/move.c</code>（移动解除）、<code>cmds/std/go.c</code>（守路判定）、<code>cmds/std/get.c</code>／<code>eat.c</code>／<code>drink.c</code>／<code>apply.c</code>／<code>use.c</code>／<code>ride.c</code>／<code>unride.c</code>（<code>delele_temp</code> 拼写错误）、<code>adm/daemons/questd.c</code>（<code>no_guard</code>）。</p>');
   }
 
@@ -7059,7 +7059,7 @@ function changesPage() {
         '</ul>' +
         '<p>杀你的人：只有在他实战经验比你低时才 +1 实战经验，另有 1/20 机率掉一个初级宝箱。</p>' +
         '<p><b>替身傀儡</b>（<code>tishen kuilei</code>，元宝商城 ' + F.kuileiYuanbao + ' 元宝一个）是唯一的免单方式：真死那一下自动消耗 1 个，公告「使用了替身傀儡免去了死亡惩罚」，以上损失一条都不结算，也不进鬼门关、不留尸体、死亡次数不 +1；人被送回 <a href="#/room/' + encodeURIComponent(F.kuileiRoom) + '">扬州武庙</a>，气血和精神仍然是 1。傀儡不能丢、给、卖。</p>' +
-        '<p class="muted">至于「死亡保护」：源码在死亡时写入 <b>' + F.dieProtect + ' 小时</b>的 <code>die_protect</code>，但攻击判定要求「上次死亡 + ' + F.dieProtect + ' 小时 &gt; 现在 + ' + (F.dieProtectGrace / 3600) + ' 小时」，算下来净保护期只有 <b>' + Math.max(0, F.dieProtect - F.dieProtectGrace / 3600) + ' 小时</b>——按现在的源码等于没有保护。而且玩家一旦对别人动手，还会顺手删掉自己的保护字段。PK 时别指望它。</p>') +
+        '<p class="muted">至于「死亡保护」：源码在死亡时写入 <b>' + F.dieProtect + ' 小时</b>的 <code>die_protect</code>，但攻击判定要求「上次死亡 + ' + F.dieProtect + ' 小时 &gt; 现在 + ' + (F.dieProtectGrace / 3600) + ' 小时」，算下来净保护期只有 <b>' + Math.max(0, F.dieProtect - F.dieProtectGrace / 3600) + ' 小时</b>——按现在的源码等于没有保护。而且玩家一旦对别人动手，还会同时删掉自己的保护字段。PK 时该字段不起作用。</p>') +
       section('熟练度什么时候涨', '<p>打比自己经验高的对手才可能涨：命中判定里 <code>random(悟性) &gt; 12</code>（挨打方）或 <code>&gt; 14</code>（躲闪方）才算「顿悟」，并且双方经验都要低于 <b>' + n(F.expLimit) + '</b>。潜能满了（<code>potential ≥ 潜能上限</code>）也不再涨。</p>') +
       section('出处', '<p class="muted"><code>' + esc(F.files.combat) + '</code>（躲闪/招架/伤害/经验奖励、PVP ' + F.pvpDamage + '%、死亡惩罚与击杀奖励）、<code>' + esc(F.files.damage) + '</code>（死亡、尸体、鬼魂、鬼门关、保护字段与替身傀儡）、<code>' + esc(F.files.user) + '</code>（死亡保护判定）、<code>' + esc(F.files.kuilei) + '</code>（替身傀儡）、<code>' + esc(F.files.go) + '</code>（逃跑判定与强闯）、<code>' + esc(F.files.yanwu) + '</code>、<code>' + esc(F.files.shexiang) + '</code>（强制脱身道具）、<code>' + esc(F.files.attribute) + '</code>（臂力/身法进到攻击与防御）。</p>');
   }
@@ -7088,7 +7088,7 @@ function changesPage() {
         '<table class="verify"><thead><tr><th>押哪门</th><th>赔率</th><th>命中概率</th><th>每押 100 拿回</th><th>庄家抽水</th></tr></thead><tbody>' + diceRows + '</tbody></table>' +
         '<ul class="plainlist">' + C.dice.kinds.map((k) => '<li><b>' + esc(k.name) + '</b>：' + esc(k.note) + '</li>').join('') + '</ul>' +
         '<p>每注最多 ' + n(C.dice.maxCoins) + ' 枚钱、总价不超过 ' + n(C.dice.maxValue / 10000) + ' 两黄金，只收<b>现银</b>（钱庄里的不算），一局只能押一门；还没开盅就走出房间，押的钱直接不要了。</p>' +
-        '<p>赔率最高的头彩其实是抽水最狠的门之一（' + ((1 - 25 / 36) * 100).toFixed(1) + '%），因为它是 1/36 的机会却只赔 25 倍。四个门里最好的是双对和七星（各抽 ' + ((1 - 10 * 3 / 36) * 100).toFixed(1) + '%），最差的是散星。</p>') +
+        '<p>赔率最高的头彩实际是抽水比例最高的投注门之一（' + ((1 - 25 / 36) * 100).toFixed(1) + '%），因为它是 1/36 的机会却只赔 25 倍。四个门里最好的是双对和七星（各抽 ' + ((1 - 10 * 3 / 36) * 100).toFixed(1) + '%），最差的是散星。</p>') +
       section('挂着招牌却打不开的两处', '<table class="verify"><thead><tr><th>地方</th><th>情况</th></tr></thead><tbody>' +
         C.dead.map((d) => '<tr><td><a href="#/room/' + encodeURIComponent(d.room) + '">' + esc(d.short) + '</a></td><td>' + (d.playable ? '能玩' : '房间源码里没有任何赌局动作，只有 NPC 站在里面；扬州二楼那块牌子自己写着「拱猪房正处于测试阶段」') + '</td></tr>').join('') +
         '</tbody></table>') +
@@ -7485,7 +7485,7 @@ function changesPage() {
           '</tbody></table></div>' +
           '<p class="muted">顺序是：先把<b>基本内功</b>和一门<b>兵器／空手</b>武功学到能 <code>enable</code>，再补<b>轻功</b>和<b>招架</b>，然后去练本门的高级武功和绝招。基本功用 <code>enable</code> 挂上高级武功后，高级武功涨、基本功也跟着涨；具体系数见<a href="#/exp">武功升级</a>，读书和请教怎么选见<a href="#/train">修炼</a>。入门条件按门派看<a href="#/fams">门派</a>页，绝招门槛见<a href="#/pfm">绝招</a>。</p>';
       })()) +
-      section('几个容易踩的坑', '<ul class="plainlist">' +
+      section('容易出错的地方', '<ul class="plainlist">' +
         '<li>经验到 <b>3 万到 5 万</b>之间，师门任务会停：师父会说「先去练功吧」，这不是 bug。</li>' +
         '<li>技能自然成长的上限是 <b>' + esc('EXP_LIMIT ' + n(cap)) + '</b>，过了这条线打怪不再涨功夫，只能靠丹药/秘籍/请教。</li>' +
         '<li>护镖不是随时能接：要 ' + n(E.perPlayer ? E.perPlayer.expMin : 500000) + ' 经验、存款 ' + n(E.perPlayer ? E.perPlayer.balanceMin : 1000000) + ' 文、队伍 2–4 人、每人一天 5 次。</li>' +
@@ -7659,7 +7659,7 @@ function changesPage() {
         (F.saturdayClear ? '<li>每周六清空<b>首席弟子</b>记录。</li>' : '') +
         (F.sundayClear ? '<li>每周日清空<b>五绝</b>记录。</li>' : '') +
         '</ul>') +
-      section('顺带：好友系统还没开放', '<p><code>friends</code> 是整套好友＋离线留言＋好友申请，写得挺完整，但入口第一句就是：</p>' +
+      section('顺带：好友系统还没开放', '<p><code>friends</code> 包含完整的好友、离线留言和好友申请逻辑，但入口首先判断的是：</p>' +
         '<p><code>if (!wizardp(me) &amp;&amp; me->query("id") != "' + esc(fr.onlyId || 'luoyun') + '")</code> → 「' + esc((fr.lockMsg || '').replace(/\\n$/, '')) + '」</p>' +
         '<p>也就是只有巫师和 id 为 <code>' + esc(fr.onlyId || 'luoyun') + '</code> 的账号能用。设计里的参数：好友上限 <b>' + fr.limit + '</b> 人、单条消息 ' + '1–' + fr.msgMin + ' 个字（源码提示写「1-30 个汉字」，实际 <code>sizeof</code> 按字符算，上限是 60）、每人最多留 <b>' + fr.smsCap + '</b> 条聊天记录。命令表：</p>' +
         '<div class="tw"><table class="verify"><thead><tr><th>输入</th><th>作用</th></tr></thead><tbody>' + cmdRows + '</tbody></table></div>' +
@@ -7772,7 +7772,7 @@ function changesPage() {
         '</tbody></table></div>') +
       section('变成鬼魂之后', '<p>人被送到 <a href="#/room/' + encodeURIComponent(F.deathRoom) + '">鬼门关</a>，气血和精神都压到 <b>1</b>；尸体留在原地，身上穿的装备在尸体里，可以捡回来。杀死你的人只有在实战经验比你低时才 +1 实战经验，另有 1/20 机率掉一个初级宝箱。</p>') +
       section('替身傀儡：唯一的免单方式', '<p>' + esc('tishen kuilei') + '（元宝商城 <b>' + F.kuileiYuanbao + ' 元宝</b>一个）在真死那一下自动消耗 1 个，公告「使用了替身傀儡免去了死亡惩罚」：经验、威望、阅历、体会、潜能、武功、装备耐久一条都不扣，也不进鬼门关、不留尸体、死亡次数不 +1；人被送回 <a href="#/room/' + encodeURIComponent(F.kuileiRoom) + '">扬州武庙</a>，气血和精神仍然是 1。傀儡不能丢、给、卖。</p>') +
-      section('死亡保护其实等于没有', '<p>源码在死亡时写入 <b>' + F.dieProtect + ' 小时</b>的 <code>die_protect</code>，只在玩家之间生效、屠人场里不算；判定写的是「上次死亡 + ' + F.dieProtect + ' 小时 &gt; 现在 + ' + (F.dieProtectGrace / 3600) + ' 小时」，净保护期只有 <b>' + Math.max(0, F.dieProtect - F.dieProtectGrace / 3600) + ' 小时</b>，等于挡不住。而且主动对别人动手还会删掉自己的保护字段，PK 时别指望它。</p>') +
+      section('死亡保护实际不起作用', '<p>源码在死亡时写入 <b>' + F.dieProtect + ' 小时</b>的 <code>die_protect</code>，只在玩家之间生效、屠人场里不算；判定写的是「上次死亡 + ' + F.dieProtect + ' 小时 &gt; 现在 + ' + (F.dieProtectGrace / 3600) + ' 小时」，净保护期只有 <b>' + Math.max(0, F.dieProtect - F.dieProtectGrace / 3600) + ' 小时</b>，等于挡不住。而且主动对别人动手还会删掉自己的保护字段，PK 时该字段不起作用。</p>') +
       section('出处', '<p class="muted"><code>' + esc(F.files.damage) + '</code>（死亡、尸体、鬼魂、鬼门关、保护字段）、<code>' + esc(F.files.kuilei) + '</code>（替身傀儡）、<code>' + esc(F.files.combat) + '</code>（死亡惩罚与击杀奖励）、<code>' + esc(F.files.user) + '</code>（死亡保护判定）。完整战斗公式见<a href="#/fight">打斗</a>页。</p>');
   }
 
@@ -7977,7 +7977,7 @@ function changesPage() {
         '<tr><td>门派血债</td><td>NPC 带 <code>vendetta_mark</code>，而你身上有对应的 <code>vendetta/&lt;标记&gt;</code>（杀过带这个标记的人就会记下）</td><td>按「血债」自动开打</td></tr>' +
         '<tr><td>主动型</td><td>NPC 的 <code>attitude</code> 是 <code>aggressive</code>，且对方<b>不是玩家</b></td><td>只打 NPC／怪物，不会因此主动打玩家</td></tr>' +
         '</tbody></table></div>' +
-        '<p class="muted">所以「主动型」NPC 对玩家其实不主动；玩家被 NPC 先打，通常是你在杀它、身上有血债，或者被通缉。</p>') +
+        '<p class="muted">所以「主动型」NPC 对玩家并不主动；玩家被 NPC 先打，通常是你在杀它、身上有血债，或者被通缉。</p>') +
       section('被通缉：捕快会来抓', '<ul class="plainlist">' +
         '<li>你杀玩家、或者打晕玩家后被官府通缉，会背上 <code>killer</code> 状态；状态值会随再次犯案累加。</li>' +
         '<li>状态超过 <b>' + n(A.catcherThreshold) + '</b> 时，捕快（火手判官张召重）会找上门，直接把你拎进大牢。</li>' +
@@ -9498,7 +9498,7 @@ function changesPage() {
 
     h += section('设了也没人读的几项', '<p>下面这些在 <code>set</code> 的白名单里，但全库除了 <code>set.c</code> 自己<b>没有任何地方读它们</b>：</p>' +
       '<p>' + dead.map((t) => '<code>' + esc(t.name) + '</code>').join('、') + '</p>' +
-      '<p class="muted">还有 <code>sign3</code>／<code>sign4</code> 看着是 0，其实是被 <code>sprintf("env/sign%d", i)</code> 这种循环动态读的，属于误判。</p>');
+      '<p class="muted">还有 <code>sign3</code>／<code>sign4</code> 看着是 0，实际上是由 <code>sprintf("env/sign%d", i)</code> 这种循环动态读取的，属于误判。</p>');
 
     h += section('`sign5`：每 2 秒自动跑的命令组', '<p>这一项最有用：<code>set sign5 命令1;命令2;命令3</code> 会用分号拆开，<b>最多执行前 5 条</b>，由 <code>inherit/char/char.c</code> 的心跳（2 秒一拍）调 <code>auto_cmd()</code> 逐条 <code>force_me</code> 跑一遍。</p>' +
       '<p><b>但前置条件是必须先设 <code>sign1</code></b>——源码第一句是 <code>if (!me->query("env/sign1") || !stringp(str = me->query("env/sign5"))) return 1;</code>，没设签名档一，命令组一条都不会执行。这也是为什么很多人「设了没反应」。</p>' +
@@ -9576,7 +9576,7 @@ function changesPage() {
     h += section('全服频道一览', '<div class="tw"><table class="verify"><thead><tr><th>打什么</th><th>显示成</th><th>谁能用</th><th>备注</th></tr></thead><tbody>' +
       pub.map((c) => '<tr><td><code>' + esc(c.id) + ' 内容</code></td><td>' + esc(c.sample) + '</td><td>' + how(c) + '</td><td>' + note(c) + '</td></tr>').join('') +
       '</tbody></table></div>' +
-      '<p class="muted">源码里其实还有 <code>sys</code>、<code>wiz</code>、<code>debug</code> 三条巫师专用线，玩家打不出去。</p>');
+      '<p class="muted">源码里还有 <code>sys</code>、<code>wiz</code>、<code>debug</code> 三条巫师专用线，玩家打不出去。</p>');
 
     h += section('频道是「说过才订」', '<ul class="plainlist">' +
       '<li>第一次在某个频道说话，会自动订上，并提示「<b>你打开了X频道</b>」。订了才收得到别人的消息。</li>' +
@@ -9795,7 +9795,7 @@ function changesPage() {
       '<li>扣成负数时<b>掉一级</b>，并把熟练度补回 <code>(等级+1)² + 1</code> 那一档。</li>' +
       '<li>掉到 1 级以下就直接从技能表里删掉。</li>' +
       '</ul>' +
-      '<p class="muted">所以 ' + n(E.deathMinExp) + ' 经验以下随便死；以上每死一次都实打实掉等级，越高级的武功掉得越疼（平方关系）。</p>');
+      '<p class="muted">所以 ' + n(E.deathMinExp) + ' 经验以下死亡不掉等级；超过这个经验后每死一次都会掉等级，武功等级越高降得越多（平方关系）。</p>');
 
     h += section('忘掉武功（`abandon`）的另一套规则', '<p><code>abandon</code> 不走上面那套熟练度，而是<b>直接把等级砍到 ' + E.expellMinLv + ' 级</b>（原本就低于 ' + E.expellMinLv + ' 级的直接删掉）。另外对 <code>parry</code>／<code>dodge</code>／<code>throwing</code>／<code>force</code> 这几类基本技能是整门删除，不留 ' + E.expellMinLv + ' 级。</p>' +
       '<p class="muted">花 1,000,000 经验以上的人还忘不掉实战经验，见 <a href="#/vip">VIP</a>。</p>');
@@ -10079,7 +10079,7 @@ function changesPage() {
     let h = '<h2>推演：把实战体会换成武学修养</h2>' +
       '<p class="muted">打怪、做任务攒下来的是<b>实战体会</b>，它自己不会变成武功。要把体会变成<b>武学修养</b>（所有武学的基础加成），得手动推演。而且体会攒太多不下会出事——这一页把规则和小黑屋讲清楚。</p>';
 
-    h += section('三个数，别搞混', '<table class="verify"><tbody>' +
+    h += section('三个概念的区别', '<table class="verify"><tbody>' +
       '<tr><td class="n">实战体会 <code>experience</code></td><td>打怪、任务、吃书攒到的总量。<code>score</code> 里的「实战体会」就是它</td></tr>' +
       '<tr><td class="n">已吸收 <code>learned_experience</code></td><td>已经被推演消耗掉的部分</td></tr>' +
       '<tr><td class="n">还能再攒多少</td><td><b>上限 = 已吸收 + ' + n(L.cap) + ' 以内的一档</b>。也就是说<b>吸收得越多，能再攒的上限越高</b>；一直不吸收，很快撞天花板</td></tr>' +
@@ -10127,7 +10127,7 @@ function changesPage() {
       '<li>小黑屋里这些命令全被禁用：' + V.jail.blocked.slice(0, 12).map((x) => '<code>' + esc(x) + '</code>').join('、') + ' 等 ' + V.jail.blocked.length + ' 条，包括 <b><code>derive</code> 自己</b>。</li>' +
       '<li>只能向南走到申述室（<code>' + esc(V.jail.appeal) + '</code>）找东方明申诉。</li>' +
       '</ul>' +
-      '<p class="muted">换句话说：<b>攒到 66 万体会不吸收就会被打入冷宫</b>，而这时候连推演都不让你用。规律很简单——攒到七八成就去推演一次。</p>');
+      '<p class="muted">也就是说：<b>体会攒到 66 万而不吸收会被送入小黑屋</b>，此时连推演也无法使用。建议在接近上限前就进行一次推演。</p>');
 
     h += section('和别的页面怎么连起来', '<p>练功拿潜能 → <a href="#/exp">武功升级</a> 把潜能变等级 → 这一页把战斗攒的体会变武学修养（再反过来加快练功）→ <a href="#/breakup">任督二脉</a> 把潜能赌成永久属性。</p>' +
       '<p class="muted">出处：' + V.files.map((x) => '<code>' + esc(x) + '</code>').join('、') + '。</p>');
@@ -10180,7 +10180,7 @@ function changesPage() {
       '<table class="verify"><thead><tr><th class="n">体质</th><th class="n">判定成功率</th><th class="n">有 50% 把握约要烧掉的潜能</th></tr></thead><tbody>' +
       [20, 30, 40, 50, 60].map((c) => '<tr><td class="n">' + c + '</td><td class="n">' + (c / bu.roll * 100).toFixed(3) + '%</td><td class="n">' + n(odds(c)) + '</td></tr>').join('') +
       '</tbody></table>' +
-      '<p class="muted">这张表就是「为什么有人闭关一晚上什么都没成」：判定概率本身很低，体质越高越容易成功，所以想打通任督二脉，先把自己体质弄高是值得的。</p>');
+      '<p class="muted">这张表就是「为什么有人闭关一晚上什么都没成」：判定概率本身很低，体质越高越容易成功，所以想打通任督二脉，先提高自身体质是有意义的。</p>');
 
     h += section('成了之后到底多了什么', '<p>成功那一刻会给一条全服传闻，然后<b>立刻重算人物属性</b>。实际加成（都在源码里逐条对得上）：</p>' +
       '<table class="verify"><tbody>' +
@@ -10538,7 +10538,7 @@ function changesPage() {
   function schoolPage() {
     const K = D.school;
     if (! K) return notFound();
-    return '<h2>师徒</h2><div class="muted">拜师不是点一下就好：师门有辈分，换门派要「判师」，被开除会把武功砍掉一大截。这一页把三条路（拜师、脱离、被逐）各自的代价写清楚。</div>' +
+    return '<h2>师徒</h2><div class="muted">拜师有师门辈分的限制，更换门派需要「判师」，被开除会扣除大量武功。这一页把三条路（拜师、脱离、被逐）各自的代价写清楚。</div>' +
       section('拜师：apprentice|bai <某人>', '<ul class="plainlist">' +
         '<li>对方必须有门派（<code>family</code>），而且<b>不能是玩家</b>——玩家之间只能通过 <code>recruit</code> 收徒。</li>' +
         '<li>同门之内不能拜辈分比自己低或相同的人；不同门派则要过「判师」那一关。</li>' +
@@ -10682,7 +10682,7 @@ function changesPage() {
         '<p class="muted">表里是<b>活人</b>的全额。源码的 <code>heal_up()</code> 里还有个 <code>scale</code>：<code>living()</code> 为真时是 1，玩家变成鬼魂／非活人时是 <b>4</b>，NPC 非活人是 <b>8</b>——鬼魂状态整套回复只有四分之一。</p>' +
         '<p class="muted">断水断粮是分先后卡的：每轮先扣 1 点水，扣完水 &lt; 1 就直接返回，<b>精神和气血都不回</b>（水只剩 1 点时这一轮就停了）；食物同理，扣到 0 以后<b>精力、内力不回</b>，但精神、气血这轮已经回过了。</p>') +
       section('上限也在慢慢补', '<p>受伤之后「气血」会先恢复，但<b>气血上限（eff_qi）</b>每轮只 +1 地往回爬，精神上限同理。所以重伤之后就算血看起来回满了，上限没回来之前还是很虚。</p>') +
-      section('运功疗伤：heal / recover / regenerate', '<p class="muted">三条 <code>exert</code> 命令都要求先 <code>enable force</code> 激发一门内功，忙的时候也用不了。最容易被搞混的一点：<b>疗伤（heal）修的是气血上限，当前气血要等每轮自然恢复慢慢补上去。</b></p>' +
+      section('运功疗伤：heal / recover / regenerate', '<p class="muted">三条 <code>exert</code> 命令都要求先 <code>enable force</code> 激发一门内功，忙的时候也用不了。最容易混淆的一点：<b>疗伤（heal）修的是气血上限，当前气血要等每轮自然恢复慢慢补上去。</b></p>' +
         '<ul class="plainlist">' +
         '<li><b><code>exert heal</code>（疗伤）</b>：每轮（约 ' + (H.exert.beatMs || 2000) / 1000 + ' 秒心跳）把气血上限补 <code>' + H.exert.cureBase + ' + 内功等级÷' + H.exert.cureDiv + '</code>（打通任督 ×' + H.exert.cureMul + '），同时扣 ' + H.exert.healCost + ' 点内力，补满或内力不足 ' + H.exert.healNeiliMin + ' 就停。粗略算还要几轮：<code>缺口 ÷（' + H.exert.cureBase + '＋内功等级÷' + H.exert.cureDiv + '）</code>，每轮 ' + H.exert.healCost + ' 点内力。开练要求：激发的内功 ≥ ' + H.exert.forceMin + ' 级、内力 ≥ ' + H.exert.healNeiliMin + '、气血上限不低于上限的 1/' + H.exert.dangerDiv + '（伤太重会被拒绝）。中途 <code>halt</code> 会再扣 ' + H.exert.haltCost + ' 点内力（不够就扣光）。</li>' +
         '<li><b><code>exert recover</code></b>：只能给自己用，把当前气血补到气血上限；缺口不到 ' + H.exert.recoverMinGap + ' 点会提示「气力充沛」。耗内力大约 <code>缺口×' + H.exert.recDiv + '÷内功等级</code>（内功等级到 ' + H.exert.recGateSkill + ' 级以后换成 <code>缺口÷' + H.exert.recHighDiv + ' − 缺口×内功等级÷' + H.exert.recHighForceDiv + '</code>），最低 ' + H.exert.recMinCost + ' 点；内力少于 ' + H.exert.recNeiliMin + ' 点直接失败，够这个数但不够消耗时按手头内力少回。打通任督后消耗 ×' + (H.exert.recBreakupPct / 100) + '。</li>' +
@@ -10836,7 +10836,7 @@ function changesPage() {
         '<tr><td>附带</td><td>顺手检查一次节日礼包（见下）</td></tr>' +
         '</tbody></table>' +
         '<p>两处签到<b>共用一个 <code>last_day_sign</code></b>：武庙签完会把它写成当前时间，当天再打 <code>daysign</code>／<code>getreward -daysign</code> 就会被「今天已签过到了」挡回；反过来先连签，武庙也会认为你今天签过。想清楚要哪一份再动手。</p>' +
-        '<p class="muted">按「几号」判断带来两个坑：<b>跨月的同一个号会被误判</b>（比如上月 5 号和本月 5 号算同一天）；存档里还没有记录时 <code>last = 0</code>，按 1970-01-01 算号数正好是 1，所以<b>每月 1 号第一次签到的角色会被直接告知「今天已签过」</b>。</p>') +
+        '<p class="muted">按「几号」判断会带来两个问题：<b>跨月的同一个号会被误判</b>（比如上月 5 号和本月 5 号算同一天）；存档里还没有记录时 <code>last = 0</code>，按 1970-01-01 算号数正好是 1，所以<b>每月 1 号第一次签到的角色会被直接告知「今天已签过」</b>。</p>') +
       section('连续签到（攒天数的那一份）', '<p>打 <code>daysign</code>（或者 <code>getreward -daysign</code>）。它记的是「连着签了几天」：</p>' +
         '<table class="verify"><thead><tr><th>项目</th><th>规则</th></tr></thead><tbody>' +
         '<tr><td>奖励</td><td>经验与潜能各 <code>random(' + f2(S.roll) + ') + ' + f2(S.base) + ' + 连续天数 × ' + f2(S.perDay) + '</code></td></tr>' +
@@ -10872,7 +10872,7 @@ function changesPage() {
       const ex = b.to == null ? f(b.needFrom) + '（' + b.from + ' 级）' : (b.from === b.to ? f(b.needFrom) : f(b.needFrom) + '（' + b.from + ' 级）→ ' + f(b.needTo) + '（' + b.to + ' 级）');
       return '<tr><td>' + range + '</td><td><code>' + eq + '</code></td><td>' + ex + '</td></tr>';
     }).join('');
-    return '<h2>等级与经验</h2><div class="muted">等级<b>不会自己涨</b>。实战经验攒够当前等级的门槛以后，要你自己打一次 <code>uplv -l</code>。<b>升级不扣实战经验</b>——源码里那个「清零」分支其实走不到：内层判断和外层用的是同一个条件（等级还没加），所以同一批经验可以连着升好几级。</div>' +
+    return '<h2>等级与经验</h2><div class="muted">等级<b>不会自己涨</b>。实战经验攒够当前等级的门槛以后，要你自己打一次 <code>uplv -l</code>。<b>升级不扣实战经验</b>——源码里那个「清零」分支不会被执行到：内层判断和外层用的是同一个条件（等级还没加），所以同一批经验可以连着升好几级。</div>' +
       section('每一级要多少实战经验', '<table class="verify"><thead><tr><th>等级</th><th>门槛公式</th><th>这一级要的经验</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         '<p class="muted">规律很硬：前五级只要一千出头，第 5 级一下跳到两万；第 59 级跳到一百多万；第 109 级直接要五亿。等级越高，「同一段时间能升几级」掉得越快。</p>') +
       section('升一级给什么', '<table class="verify"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>' +
@@ -10888,7 +10888,7 @@ function changesPage() {
       section('为什么源码里写了「清零」却没清', '<p><code>improve_level()</code> 的结构是：外层先判 <code>exp_num &gt;= level_max_exp(me)</code>，加完内力/精神上限后，内层又判一次一模一样的条件。两次判断之间等级还没加，<code>level_max_exp()</code> 读的还是同一个等级，所以内层永远为真，后面那个 <code>else { me->set("combat_exp", 0); me->add("level", 1); }</code> 是死代码。</p>' +
         '<p>实测（本地 wasm，测试号先 <code>wizlian exp 2000</code>）：0 级时 <code>2000/1000(up)</code>，打一次 <code>uplv -l</code> 到 1 级还是 <code>2000/1010(up)</code>，再打一次到 2 级仍是 <code>2000/1020(up)</code>。经验一直是 2000，连着升了两级。</p>' +
         '<p class="muted">所以「升一级重新攒」是旧说法；真实规则是「攒够门槛就能升，经验留着继续冲下一级」。</p>') +
-      section('树屋与神秘商人', '<p><a href="#/room/' + encodeURIComponent('/d/city/level_up') + '">树屋</a> 就在扬州广场的大榕树上，里面是神秘商人——他回收多余的套装和书籍换「兑换点」，也卖武当真武套装与几种丹药。树上的 <code>level_up</code> 菜单点下去其实没有反应：源码里只注册了这个动作，函数本身没写，所以升级还是直接用 <code>uplv -l</code>。</p>') +
+      section('树屋与神秘商人', '<p><a href="#/room/' + encodeURIComponent('/d/city/level_up') + '">树屋</a> 就在扬州广场的大榕树上，里面是神秘商人——他回收多余的套装和书籍换「兑换点」，也卖武当真武套装与几种丹药。树上的 <code>level_up</code> 菜单选项实际没有反应：源码里只注册了这个动作，函数本身没写，所以升级还是直接用 <code>uplv -l</code>。</p>') +
       section('出处', '<p class="muted"><code>' + esc(L.files.level) + '</code>（门槛公式、每级 +' + L.perLevel.neili + ' 内力 +' + L.perLevel.jingli + ' 精神、技能点/天赋点）、<code>' + esc(L.files.cmd) + '</code>（<code>uplv -l/-s/-t</code>）、<code>' + esc(L.files.room) + '</code> 与 <code>' + esc(L.files.npc) + '</code>（树屋与神秘商人）。</p>');
   }
 
@@ -10978,7 +10978,7 @@ function changesPage() {
         '<li>对方善恶和你差得极远时，普通人会「突然转过头来瞪你一眼」，<b>结义兄弟不会</b>。</li>' +
         '<li>杀了自己的结拜兄弟，<b>威望直接掉一成</b>（<code>weiwang -10%</code>）。</li>' +
         '<li>结拜、散伙都会发一条全服传闻。</li>' +
-        '<li>除此之外没有属性加成。源码里本来有一段「只有师徒/夫妻/结拜/同盟才能看别人技能」的限制，但那几行是<b>注释掉的</b>，所以别指望靠结义多学东西。</li>' +
+        '<li>除此之外没有属性加成。源码里本来有一段「只有师徒/夫妻/结拜/同盟才能看别人技能」的限制，但那几行是<b>注释掉的</b>，因此结义不会带来额外学武的途径。</li>' +
         '</ul>') +
       section('怎么散', '<p>打 <code>brothers out &lt;对方的 id&gt;</code>，第一次只是问你确不确定，<b>再打一次同样的命令</b>才真的割袍断义。散了之后双方存档里的这条关系都会清掉，同样会发一条传闻。</p>') +
       section('出处', '<p class="muted"><code>' + esc(W.files.swear) + '</code>（提议、答应、' + W.minAge + ' 岁与同族限制、上限、称号与传闻）、<code>' + esc(W.files.brothers) + '</code>（查看、两次确认散伙）。</p>');
@@ -11022,7 +11022,7 @@ function changesPage() {
     return '<h2>排行榜（tops）</h2><div class="muted">榜由当前游戏的 TOP_D 按已采集的角色数据排序；百科不存真实名次，只写清楚每个榜按什么排、门槛多少、什么时候更新。浏览器单机版不是跨玩家的公共服务器榜。</div>' +
       '<div class="card"><div class="cardt">游戏里怎么看</div><p>输入 <code>tops</code> 会弹出榜单菜单（普通玩家五项，巫师多一个充值榜）；想看某一榜的第二页用 <code>tops 修为 2</code>。每页 10 名。</p></div>' +
       section('六个榜', '<table class="verify"><thead><tr><th>榜</th><th>按什么排</th><th>上榜门槛</th><th>命令</th><th>相关</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        '<p class="muted">修为榜的门槛最高，经验不到 10 万根本不会进榜；其它五个榜只要求那个数字大于 10。财富榜数的是<b>随身带着的钱</b>（零钱、银子、金子都按文折算后加总），存在钱庄或银票里的不算。</p>') +
+        '<p class="muted">修为榜的门槛最高，经验不到 10 万不会进榜；其它五个榜只要求那个数字大于 10。财富榜数的是<b>随身带着的钱</b>（零钱、银子、金子都按文折算后加总），存在钱庄或银票里的不算。</p>') +
       section('在线十大高手（topten）', '<p>还有一套完全独立、只算<b>当前在线玩家</b>的榜：<code>topten</code>。它不读 <code>TOP_D</code>、不落盘，每次现算。源码文件名是 <code>topten.c</code>，可文件里的帮助文字还写着旧指令名 <code>top</code>；而 <code>top</code> 另有一份巫师用的 <code>cmds/usr/top.c</code>（门派与结义声望榜），别混。</p>' +
         '<table class="verify"><thead><tr><th>项目</th><th>规则</th></tr></thead><tbody>' +
         '<tr><td>谁能上榜</td><td>在线、非巫师、当前在一个房间里、战斗经验<b>大于 3,000</b> 的玩家；离线人物和巫师都不进榜</td></tr>' +
@@ -11689,8 +11689,8 @@ function changesPage() {
 
     // ---- 对不上的地方 ----
     h += section('源码里对不上的两处', '<table class="verify"><thead><tr><th>现象</th><th>说明</th></tr></thead><tbody>' +
-      '<tr><td><code>clone/misc/baoshi.c</code> 那套彩色宝石</td><td>' + G.colored.count + ' 种（' + G.colored.colors.join('/') + ' × 细碎/粗糙/标准/精致/完美），规则写得很全（3 合 1、掉落概率、镶嵌上限 5 颗），' +
-        '但<b>全库 ' + G.colored.refs + ' 处引用</b>——没有任何东西 new 它。掉不出来，也买不到，等于不存在</td></tr>' +
+      '<tr><td><code>clone/misc/baoshi.c</code> 那套彩色宝石</td><td>' + G.colored.count + ' 种（' + G.colored.colors.join('/') + ' × 细碎/粗糙/标准/精致/完美），规则定义完整（3 合 1、掉落概率、镶嵌上限 5 颗），' +
+        '但<b>全库 ' + G.colored.refs + ' 处引用</b>——没有任何东西 new 它。既无法掉落也无法购买，实际不会出现</td></tr>' +
       '<tr><td><code>SAN_PER_IMBUE ' + G.san.sanPerImbue + '</code></td><td><code>itemd.c</code> 里定义了「每次浸入要圣化 ' + G.san.sanPerImbue + ' 次」，但整个文件里没有一处用它，实际是圣化一次就能浸一次</td></tr>' +
       '</tbody></table>');
     return h;
@@ -13231,7 +13231,7 @@ function changesPage() {
       (list ? section('是不是想找这些', list) : '') +
       section('几个常去的地方', '<div class="cards2">' +
         '<a class="c2" href="#/"><b>首页</b><span>按「想干什么」给的入口</span></a>' +
-        '<a class="c2" href="#/find"><b>寻物</b><span>这门武功去哪学、这件东西去哪弄</span></a>' +
+        '<a class="c2" href="#/find"><b>寻物</b><span>这门武功去哪学、这件东西去哪拿</span></a>' +
         '<a class="c2" href="#/cmd"><b>指令</b><span>所有玩家命令的用法</span></a>' +
         '<a class="c2" href="#/today"><b>今天能做什么</b><span>每天、每周的固定时刻</span></a>' +
         '</div>') +

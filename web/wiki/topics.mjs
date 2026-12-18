@@ -6,7 +6,7 @@ import { helpSlugs } from './help-pages.mjs';
 
 const TOPICS = [
   {
-    slug: 'xinshou', title: '新手入门', desc: '第一次进《书剑江湖》该做什么：出生、武馆、拜师、第一笔钱和最容易踩的坑。',
+    slug: 'xinshou', title: '新手入门', desc: '第一次进《书剑江湖》该做什么：出生、武馆、拜师、第一笔钱和常见误区。',
     intro: '刚进江湖先看这一组：从出生选性格到武馆打杂，再到拜师和第一门武功。',
     guides: ['start', 'faq', 'fams-learn', 'clean-1800', 'roadmap'],
     archives: [['p/zjmud/index.html', '资料总目录'], ['rule/index.html', '规则与机制'], ['tool/index.html', '工具与索引'], ['cmd/index.html', '指令手册'], ['prompts/index.html', '提示原文索引'], ['p/zjmud/list/index.html', '分类归档总览'], ['health.html', '数据体检报告']],
