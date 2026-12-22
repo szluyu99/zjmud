@@ -376,6 +376,11 @@ export function skillStats(mudlibDir, skillIds, skName) {
     if (acts.length) e.act = acts.slice(0, 40).map((x) => { if (x.a) x.a = sayable(x.a); return x; });
     const vl = fnBody(src, 'valid_learn');
     if (vl) { const g = gates(vl, skName); if (g.length) e.learn = g; }
+    // 这两份 valid_learn 有条件豁免和或分支，不能拆成相互独立的硬门槛。
+    if (id === 'jiuyang-shengong') e.learn = ['基本内功 ≥ 100','悟性 ≥ 25','根骨 ≥ 29','无性角色在本功超过 49 级后受限'];
+    if (id === 'jiuyin-shengong') e.learn = ['光明磊落','武学修养 ≥ 50','未转世时经验 ≥ 3000000',
+      '先天膂力 ≥ 22 或后天膂力 ≥ 63','无性角色在本功超过 199 级后受限',
+      '未转世且武学修养不足 300 时，修养不能低于本功','对应基本功不能低于本功（心法除外）'];
     // 内功每级给内力上限的加成公式；同一门内功可能只允许挂到特定内功上。
     const ni = fnBody(src, 'query_neili_improve');
     if (ni) {

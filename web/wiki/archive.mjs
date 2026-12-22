@@ -1,4 +1,5 @@
 // 阅读专题只使用本次导出的世界数据。源码摘录单独生成，避免把整本原文塞进首屏数据。
+import { editions, writeCollections } from './collections.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { esc, cut, layout, absUrl, GITHUB_REPO } from './static-shell.mjs';
@@ -17,7 +18,7 @@ const group = (list, key) => {
   }
   return [...groups].sort(([x],[y]) => x.localeCompare(y,'zh'));
 };
-const routes = { index:'江湖藏书阁', people:'人物志', arts:'武学大典', relics:'源码考古', prose:'原文选集' };
+const routes = { index:'江湖藏书阁', people:'人物志', arts:'武学大典', relics:'源码考古', prose:'原文选集', ...Object.fromEntries(Object.entries(editions).map(([k,[title]])=>[k,title])) };
 const volumes = Object.entries(routes).map(([k,t]) => a(k+'.html',t)).join('　');
 const clean = t => t.replace(/\\n/g,'\n').replace(/\\t/g,' ').replace(/\$[A-Z]+\$/g,'').trim();
 
@@ -88,7 +89,7 @@ export function writeArchive(d, gameId, out, mudlib) {
     pupils.map(x=>entry(x.label+' · '+npc(x.to),quote(d.npcs[x.to].long))).join('');
   const variants = group(people.filter(([,n])=>!n.rand),([,n])=>n.name).filter(([,v])=>v.length>1);
   const same = variants.find(([name])=>name==='张翠山')?.[1] || [];
-  page('people',routes.people,'翻读人物原文，沿门派、师承和同名档案寻找另一面。每个名字都通往人物详页。',wudang+
+  page('people',routes.people,'翻读人物原文，沿门派、师承和同名档案寻找另一面。每个名字都通往人物详页。',row(a('portraits.html','江湖人物小榜'),'从实战经验到武学与问答记录')+wudang+
     '<h2>两处张翠山</h2><p>一份在武当人物目录，另一份在扬刀立威的剧情目录。同名脚本分别保留，不能据此推断故事先后。</p>'+
     same.map(([f,n])=>entry(npc(f),quote(n.long)+src(f+'.c'))).join('')+
     '<h2>家人与师承</h2><p>沿人物描述里明写的称谓往下读。点开名字可查同场人物和问答。同门、同名或在对白中被提到，单凭这些线索无法确认亲属或师承。</p>'+
@@ -169,10 +170,10 @@ export function writeArchive(d, gameId, out, mudlib) {
   }
   if(inscriptions.length) page('stone','碑刻与题字','从可以细看的房间物件中，按名称选录匾额、碑文、楹联与告示。',inscriptions.join(''));
   page('prose',routes.prose,'把文字游戏当作一本游记来读。长描述与对白来自游戏导出，原始换行和异体写法尽量保留。点击终端配色，可切换深色等宽排版。',
-    '<h2>人物与天时</h2>'+faces+voices+row(a('sky.html','一日与四时'),'午夜、晨光、正午与四季的风雨')+
+    '<h2>人物与天时</h2>'+row(a('poem.html','一首诗的二十四间石室'),'按石室编号读侠客行')+row(a('injury.html','一剑之后'),'战斗与伤势的分档描写')+faces+voices+row(a('sky.html','一日与四时'),'午夜、晨光、正午与四季的风雨')+
     (inscriptions.length?row(a('stone.html','碑刻与题字'),inscriptions.length+' 件房间细节'):'')+
     row(a('../talk/index.html','问答全集'),'按地区读人物问答的不同分支')+row(a('arts.html','出招与招架'),'武学卷中的战斗文字模板')+
-    '<h2>山川与街巷</h2>'+scenery.join(''));
+    '<h2>山川与街巷</h2><p><a href="world.html">按地方志看人物、货架与建筑</a></p>'+scenery.join(''));
   const relics=[];
   for(const [type,title,list] of [
     ['room','未找到静态入口的房间',Object.keys(d.roomEntry).filter(f=>d.roomEntry[f].cat==='none')],
@@ -207,14 +208,16 @@ export function writeArchive(d, gameId, out, mudlib) {
       '<details><summary>查看颜色标记</summary><pre>'+esc(read(welcome))+'</pre></details>')+
     notices.map((f,i)=>entry(i?'公告节选':'新玩家提示',quote(clean(read(f).split('\n').find(x=>x.includes('欢迎'))||''))+src(f))).join(''));
   page('relics',routes.relics,'对照代码和游戏文字，读一处机关、一个异名和一场奇遇。下列行号对应本次构建，仓库主分支可能继续变化。',
+    row(a('design.html','江湖如何运转'),'货币、死亡、关系与时间的设计')+
     row(a('welcome.html','欢迎画面里的旧名字'),'指间 MUD、终极地狱和唐门 MUD，见三份不同的文本文件。')+
     caseStudy('屏风背后的五秒钟','/d/xiakedao/dating.c',/n >= 100|exits\/south|deletet|call_out\("close"|set\("neili"/,'屏风后的路由脚本临时添入，五秒后撤去。留意成功分支里拼作 deletet 的调用，不能仅凭参数就认定扣了内力。')+
     caseStudy('总决式，还是总诀式？','/kungfu/skill/lonely-sword/jue.c',/query_name|总诀式/,'同一个文件，名称函数与演练提示用了不同的字。武学卷按原样保留两种写法。')+
     caseStudy('九阳神功如何选中一个人','/adm/daemons/story/jiuyang.c',/combat_exp|random\(sizeof|set_skill|jiuyangid/,'奇遇先筛选经验在十万到一百五十万之间（不含上限）的候选人，还要核对武功、身份和经历。脚本先找带标记的人，后备名单才随机抽取。')+
     '<h2>开发痕迹</h2>'+row(a('marks.html','文件开头的旧注'),signatures.length+' 条署名与修改线索')+
     '<h2>未接通的江湖</h2>'+relics.join('')+row(a('../health.html','数据体检报告'),'查看引用异常与统计口径'));
+  writeCollections({d,page,entry,row,link,a,quote,src,read});
   page('index',routes.index,'书剑江湖是一款用文字描绘世界的中文 MUD。选一卷，从游戏中的一句话读到写下它的代码。',
-    [['people','武当七侠的出场白与两处张翠山'],['arts','在独孤九剑里辨认五岳剑招'],['prose','沿着街巷和山路，读一日风雨'],['relics','写在文件开头的署名与失去入口的房间']].map(([k,t])=>entry(a(k+'.html',routes[k]),'<p>'+t+'</p>')).join('')+
+    [...Object.entries(editions).map(([k,[,intro]])=>[k,intro]),['people','武当七侠的出场白与两处张翠山'],['arts','在独孤九剑里辨认五岳剑招'],['prose','沿着街巷和山路，读一日风雨'],['relics','写在文件开头的署名与失去入口的房间']].map(([k,t])=>entry(a(k+'.html',routes[k]),'<p>'+t+'</p>')).join('')+
     '<p>人物、物件和武学以此版本的游戏设定为准。对白中的说法属于角色，未必符合原著。终端配色为阅读模拟。</p>');
   // 每次翻阅只需下载一小份，按步长分散相邻地区的记录。
   for(let i=0;i<32;i++) {

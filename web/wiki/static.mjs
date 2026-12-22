@@ -1,3 +1,4 @@
+import { cabinet } from './collections.mjs';
 import { portraits } from './archive.mjs';
 // 给搜索引擎和读者看的静态内容站：详情页（武功/人物/物品/地点/门派/绝招）、
 // 分类归档页、资料总目录。交互仍跳回百科；这些页不进 service worker 清单。
@@ -247,7 +248,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
   for (const [id, s] of Object.entries(data.skills)) {
     const p = pagePath('skill', id);
     const enable = (s.enable || []).map((x) => named('skill', x));
-    const teach = (s.teach || []).slice(0, 40).map(([f, lv]) => link(p, 'npc', f, named('npc', f)) + ' 最高 ' + lv + ' 级');
+    const masters = (s.teach || []).filter(([f])=>data.npcs[f]?.teach);
+    const teach = masters.slice(0, 40).map(([f, lv]) => link(p, 'npc', f, named('npc', f)) + ' 最高 ' + lv + ' 级');
     const learn = (s.learn || []).slice(0, 20).map(([f, lv]) => link(p, 'npc', f, named('npc', f)) + ' 最高 ' + lv + ' 级');
     const kt = (s.kt || []).slice(0, 20).map(([f, lv]) => link(p, 'npc', f, named('npc', f)));
     const books = (s.books || []).map((b) => link(p, 'item', b, named('item', b)));
@@ -258,13 +260,13 @@ export function writeStatic(data, gameId, out, opts = {}) {
       return nm + (pf.k ? '（' + esc(pf.k) + '）' : '') + ((pf.req || []).length ? '：' + esc(pf.req.join('、')) : '');
     }).filter(Boolean);
     const desc = cut(s.name + '（' + id + '）：书剑江湖' + (s.type === 'knowledge' ? '知识' : (s.type === 'martial' ? '武学' : (s.type || '武学'))) +
-      (enable.length ? '，可激发为' + enable.join('、') : '') + (teach.length ? '，' + (s.teach || []).length + ' 位师父可教' : '') +
+      (enable.length ? '，可激发为' + enable.join('、') : '') + (teach.length ? '，' + masters.length + ' 位收徒者有此武功' : '') +
       (books.length ? '，有秘籍可读' : '') + ((s.pfm || []).filter((x) => x.name).length ? '，' + s.pfm.filter((x) => x.name).length + ' 个绝招' : '') +
-      ((s.kt || []).length ? '，' + s.kt.length + ' 位做完任务才教' : '') +
+      ((s.kt || []).length ? '，' + s.kt.length + ' 位有特殊传授条件' : '') +
       ((s.learn || []).length ? '，' + s.learn.length + ' 位不收徒也能请教' : '') + '。', 180);
     // 哪些门派的人会教
     const famSet = new Map();
-    for (const [f] of (s.teach || [])) {
+    for (const [f] of masters) {
       const n = data.npcs[f];
       const fn = n && n.fam && n.fam.n;
       if (fn && maps.fam[fn]) famSet.set(fn, (famSet.get(fn) || 0) + 1);
@@ -312,14 +314,14 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
       '<p><a href="' + rel(p, 'archive/art-'+s.pageSlug+'.html') + '">武学大典 · 出招原文与人物记录</a></p>' +
       rows([['类型', esc(s.type === 'knowledge' ? '知识' : (s.type === 'martial' ? '武学' : (s.type || '武学')))], ['可激发为', enable.map(esc).join('、')],
-        ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['会教的人', (s.teach || []).length + ' 位'],
+        ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['有此武功的收徒者', masters.length + ' 位'],
         ['源码', srcAnchor('/kungfu/skill/' + id + '.c', 'kungfu/skill/' + id + '.c')],
         ['修炼全书', '<a href="' + rel(p, 'training/index.html') + '">武学修炼与门派进阶全书</a>'],
         ['所在列表', '<a href="' + rel(p, listPath('skills.html')) + '">全部武功</a>']]) + acqHtml + stHtml0 + moveHtml +
       (famLinks.length ? '<h2>哪些门派的人会教</h2><p class="linklist">' + famLinks.join(' ') + '</p>' : '') +
       (teach.length ? '<h2>谁会教</h2>' + list(teach) : '') +
       (learn.length ? '<h2>不收徒也能请教</h2>' + list(learn) : '') +
-      (kt.length ? '<h2>做完任务才会教</h2>' + list(kt) : '') +
+      (id==='jiuyin-shengong' ? '<h2>传授条件</h2><p>黄裳要求光明磊落且为大宗师，九阴神功达到 180 级后不再传授。</p>'+list(kt) : kt.length ? '<h2>做完任务才会教</h2>' + list(kt) : '') +
       (books.length ? '<h2>秘籍</h2>' + list(books) + '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
       (data.journeys?.[id] ? '<p>' + guideLink(p, 'path-' + id, '查看分步攻略与通行条件') + '</p>' : '') +
       (pfm.length ? '<h2>绝招</h2>' + list(pfm) + '<p class="muted">绝招用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' : '') +
@@ -401,6 +403,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const randGivesHtml = Array.isArray(n.randGives) && n.randGives.length ? '<p class="linklist">' + n.randGives.map((o) => link(p, 'item', o, named('item', o))).join(' ') + '</p><p class="muted">源码里这个人会从这批物品中随机取一件；触发条件、次数和概率看问话／剧情或对应文件。</p>' : '';
     const body = '<h1>' + esc(n.name) + '</h1><p class="lead">' + esc(desc) + (n.nick ? ' 绰号「' + esc(n.nick) + '」。' : '') + '</p>' +
       '<p><a href="' + rel(p, 'archive/people.html') + '">江湖人物志</a>' +
+      (n.story?.length ? ' · <a href="' + rel(p,'archive/encounters.html') + '#' + n.pageSlug + '">人物支线</a>' : '') +
       (n.long ? ' · <a href="' + rel(p, 'archive/faces.html') + '#' + n.pageSlug + '">人物白描</a>' : '') +
       (n.chat?.length ? ' · <a href="' + rel(p, 'archive/voices.html') + '#' + n.pageSlug + '">闲言碎语</a>' : '') + '</p>' +
       (ties.has(f) ? '<h2>人物原文中的亲属与师承</h2>' + list(ties.get(f).map(x=>esc(x.label)+' · '+link(p,'npc',x.to,named('npc',x.to))+'　「'+esc(x.evidence)+'」')) : '') +
@@ -477,6 +480,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const relItems = (itemsByKind.get(itemKind(i)) || []).filter((x) => x !== f).slice(0, 12);
     const relItemHtml = relItems.length ? '<h2>同类物品</h2><p class="linklist">' + relItems.map((x) => link(p, 'item', x, named('item', x))).join(' ') + '</p>' : '';
     const body = '<h1>' + esc(i.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
+      '<p><a href="' + rel(p,'archive/'+cabinet(f,i)+'.html')+'#'+i.pageSlug+'">器物馆 · 查阅同类藏品</a></p>' +
       rows([['游戏 id', (i.ids || []).map(esc).join('、')], ['价值', i.value ? String(i.value) : ''], ['重量', i.w != null ? String(i.w) : ''],
         ['类别', esc(itemKind(i))], ['武器伤害', i.dmg ? i.dmg.join('–') : ''], ['护甲', i.arm != null ? String(i.arm) : ''],
         ['读书', bkRow], ['食物/饮水', i.food ? String(i.food) : (i.water ? '可装水' : '')],
@@ -612,6 +616,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       rprompts.slice(0, 30).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
       '</tbody></table></div><p class="muted">只列署名到本文件的提示；更多见<a href="' + rel(p, 'prompts/index.html') + '">提示原文索引</a>。</p>' : '';
     const body = '<h1>' + esc(r.s) + '</h1><p class="lead">' + esc(desc) + '</p>' +
+      '<p><a href="' + rel(p,'archive/world-'+f.split('/')[2]+'.html')+'">读本地风物与人物</a></p>' +
       rows([['区域', regLabel ? '<a href="' + rel(p, regPage) + '">' + esc(regLabel) + '</a>' : ''], ['出口', String(exits.length)], ['禁止战斗', r.nf ? '是' : ''], ['户外', r.o ? '是' : ''],
         ['源码', srcAnchor(f, f)], ['所在列表', '<a href="' + rel(p, listPath('rooms.html')) + '">全部区域</a>']]) +
       (regLabel && regSlugs[rk] ? '<p class="muted">区域枢纽页：<a href="' + rel(p, 'region/' + rk + '.html') + '">' + esc(regLabel) + ' 区域导览</a></p>' : '') +
@@ -923,6 +928,10 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<input type="search" name="q" placeholder="搜索武功、人物、物品、地点、攻略、问话或任务…" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
       '<p class="muted">支持繁简通搜、类别筛选和全文高亮；也可以直接打开<a href="' + rel(p, 'search.html') + '">静态搜索页</a>。</p>' +
       '<h2>江湖藏书阁</h2><div class="cards">' +
+      card('archive/world.html','江湖世界志','各地的建筑、商贩与风物') +
+      card('archive/tales.html','剧情档案','传说与人物支线') +
+      card('archive/museum.html','器物博物馆','兵器、秘籍、日用与珍玩') +
+      card('archive/novels.html','金庸作品对照','从十五部小说读游戏') +
       card('archive/people.html','人物志','武当七侠的出场白与两处张翠山') +
       card('archive/arts.html','武学大典','招式、招架、绝招与文字模板') +
       card('archive/prose.html','原文选集','山川、街巷、人物与四季') +

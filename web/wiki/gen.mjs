@@ -5,6 +5,7 @@
 //
 //   import { genWiki } from './wiki/gen.mjs';
 //   const data = await genWiki({ driverDir, mudlibDir, config: 'config.zj' });
+import { storySequence } from './collections.mjs';
 import fs from 'node:fs';
 import { recruitInfo, apprenticeAccepts, learnSkills, learnFamily } from './recruit.mjs';
 import { SKILL_ACQUIRE } from './skill-acquire.mjs';
@@ -466,7 +467,12 @@ function regionNames(mudlibDir) {
   const f = path.join(mudlibDir, 'adm/daemons/mapd.c');
   const names = {};
   if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/"([a-z0-9_]+)"\s*:\s*"([^"]+)"/g)) names[m[1]] ??= m[2];
-  return names;
+  // mapd 的两座山同名，room 还会误取马厩路径。按实际目录和房间分别标注。
+  return Object.assign(names, {
+    henshan:'衡山', hengshan:'恒山', room:'宅院', death:'冥府与天堂', gaibang:'丐帮暗道',
+    huanggon:'皇宫', jinshe:'金蛇洞', newbie:'初入江湖', register:'创建角色', wizard:'巫师居所',
+    pk:'屠人场', fuben:'副本', lunjian:'华山论剑', tulong:'屠龙与倚天',
+  });
 }
 
 // 房间源码里 set("objects", ([ __DIR__"npc/x" : 1, "/path/y" : 2 ])) 写死的对象；
@@ -616,8 +622,7 @@ function mythTable(mudlibDir, npcSet) {
     const key = file.replace(/\.c$/, '');
     let src = '';
     try { src = fs.readFileSync(path.join(sdir, file), 'utf8'); } catch (e) { continue; }
-    const arr = /mixed\s*\*\s*story\s*=\s*\(\{([\s\S]*?)\}\)\s*;/.exec(src);
-    const lines = arr ? [...arr[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\n/g, ' ').replace(/\$[Nn]/g, '你').trim()).filter((x) => x.length > 1 && !/^[A-Za-z_]\w*$/.test(x)) : [];
+    const lines = storySequence(src).filter(x=>x.text).map(x=>x.text.replace(/\$[Nn]/g,'你'));
     const gifts = [], seen = new Set();
     const add = (k, v, n) => { const id = k + '|' + v; if (seen.has(id)) return; seen.add(id); gifts.push({ k, v, n: n || '' }); };
     for (const m of src.matchAll(/STORY_D->give_gift\(\s*"([^"]+)"\s*(?:,\s*([^,)]+))?/g)) if (!/\/$/.test(m[1])) add('item', norm(m[1]), m[2] ? (m[2].trim() + ' 份') : '');
@@ -632,7 +637,7 @@ function mythTable(mudlibDir, npcSet) {
     for (const m of src.matchAll(/give_gift\s*,\s*"(\w+)"/g)) { const p = '/kungfu/class/misc/' + m[1]; if (!npcSet || npcSet.has(p)) add('npc', p, ''); }
     for (const m of src.matchAll(/add\(\s*"(potential|combat_exp|weiwang|score|con|int|str|dex)"\s*,\s*(-?\d+)/g)) add('stat', m[1], m[2]);
     const iv = /int\s+interval\s*\(\s*\)\s*\{\s*return\s+([^;]+);/.exec(src);
-    stories.push({ key, name: titles[key] || (src.match(/^\/\/\s*story:\w+\s+(.+)$/m) || [])[1]?.trim() || key, lines: lines.slice(0, 12), gifts, interval: iv ? iv[1].trim() : '', source: '/adm/daemons/story/' + key });
+    stories.push({ key, name: titles[key] || (src.match(/^\/\/\s*story:\w+\s+(.+)$/m) || [])[1]?.trim() || key, lines, gifts, interval: iv ? iv[1].trim() : '', source: '/adm/daemons/story/' + key });
   }
 
   return {

@@ -165,6 +165,7 @@ export function writeStoryBook(data, gameId, out) {
       const gifts = (st.gifts || []).map((g) => (g.k === 'skill' || g.k === 'perform') ? skillLink(p, g.v, (data.skills[g.v] || {}).name || g.v) + (g.n ? ' ' + esc(g.n) : '')
         : g.k === 'item' ? itemLink(p, g.v, (data.items[g.v] || {}).name || g.v) + (g.n ? ' ' + esc(g.n) : '') : esc((g.v || '') + ' ' + (g.n || ''))).join('、');
       return '<h2 id="' + id + '">' + esc(st.name || st.key) + '</h2>' +
+        '<p><a href="../archive/legend-'+esc(st.key)+'.html">看原始戏文与程序分支</a></p>' +
         '<p class="muted">' + (st.interval ? '触发间隔：' + esc(String(st.interval)) + ' · ' : '') + (st.source ? '源码：<code>' + esc(st.source) + '</code>' : '') + '</p>' +
         (lines ? '<blockquote>' + lines + '</blockquote>' : '<p class="muted">源码里没有抽出对白。</p>') +
         (gifts ? '<div class="note"><b>给的东西：</b>' + gifts + '</div>' : '');

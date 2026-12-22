@@ -976,7 +976,11 @@
       '<div class="ink-gates">' + c('archive/people.html','壹　江湖人物志','从武当七侠的出场白读起') +
       c('archive/arts.html','贰　武学大典','在独孤九剑里辨认五岳剑法') +
       c('archive/prose.html','叁　原文选集','街巷、山川、对白与四时') +
-      c('archive/relics.html','肆　源码考古','文件里的署名和遗失的入口') + '</div>' +
+      c('archive/relics.html','肆　源码考古','文件里的署名和遗失的入口') +
+      c('archive/world.html','伍　江湖世界志','读各地的山门、渡口与货架') +
+      c('archive/tales.html','陆　剧情档案','沿着旁白与分支读到结局') +
+      c('archive/museum.html','柒　器物博物馆','两把倚天剑与刀剑中的秘密') +
+      c('archive/novels.html','捌　金庸作品对照','十五部小说在游戏里留下什么') + '</div>' +
       '<div class="ink-pick" data-excerpt><a href="archive/land-city.html">扬州 · 中央广场</a><blockquote>中央有一棵大榕树，据传已有千年的树龄，是这座城市的历史见证。</blockquote><button class="mini">随机翻一页</button></div>' +
       '<h3>沿着线索读</h3><div class="cards">' + c('archive/art-lonely-sword.html','一剑五岳','风清扬的剑法里藏了哪些招式') +
       c('archive/welcome.html','旧欢迎画面','三份文本里留下的游戏名字') + c('archive/sky.html','一日与四时','从午夜到晨光，听四季风雨') + c('#/atlas','江湖舆图','沿山路、城门和渡口看世界') +
@@ -1184,14 +1188,14 @@
           pl.slice(0, 40).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
           '</tbody></table></div>' + (pl.length > 40 ? '<p class="muted">另有 ' + (pl.length - 40) + ' 条，去<a href="#/prompts">提示原文索引</a>搜文件路径。</p>' : ''));
       })() +
-      section('哪里学（会这门功夫的师父，按远近和等级）', s.teach.length ? (() => {
+      section('人物武学记录（按远近和等级）', s.teach.length ? (() => {
         const rows = s.teach.map(([f, lv]) => ({ f, lv, n: D.npcs[f], e: D.npcs[f] && D.npcs[f].at[0] ? near(D.npcs[f].at[0]) : null }))
           .sort((a, b) => (a.e ? a.e.n : 9999) - (b.e ? b.e.n : 9999) || b.lv - a.lv);
         const best = Math.max(...s.teach.map(([, lv]) => lv));
         const bs = Math.min(...s.teach.map(([, lv]) => lv));
         const top = rows.filter((r) => r.lv === best).slice(0, 3);
         const close = [...rows].sort((a, b) => ((a.e ? a.e.n : 9999) - (b.e ? b.e.n : 9999)) || b.lv - a.lv)[0];
-        return '<div class="muted">教的等级从 ' + bs + ' 到 ' + best + ' 级。最高：' + top.map((r) => npcLink(r.f) + '（' + esc(nearOrSpot(r.n, r.e)) + '）').join('、') +
+        return '<div class="muted">人物身上的等级从 ' + bs + ' 到 ' + best + ' 级，能否传授另看收徒和请教条件。最高：' + top.map((r) => npcLink(r.f) + '（' + esc(nearOrSpot(r.n, r.e)) + '）').join('、') +
           (close && close.lv !== best ? '；离得最近：' + npcLink(close.f) + '（' + close.lv + ' 级，' + esc(nearOrSpot(close.n, close.e)) + '）' : '') + '</div>' +
           '<table>' + rows.slice(0, 40).map(({ f, lv, n, e }) => {
             const at = n && n.at[0];
@@ -1212,7 +1216,8 @@
             '<td class="n">' + lv + ' 级<br><span class="muted">' + esc(nearOrSpot(n, e)) + '</span></td><td>' + (n && n.at[0] ? goBtn(n.at[0], '去') : '') + '</td></tr>').join('') +
           '</table>' + (rows.length > 30 ? '<p class="muted">另有 ' + (rows.length - 30) + ' 位，用搜索找名字。</p>' : '');
       })()) : '') +
-      ((s.kt || []).length ? section('做完任务后才会教', (() => {
+      ((s.kt || []).length ? section(id === 'jiuyin-shengong' ? '黄裳的传授条件' : '做完任务后才会教', (() => {
+        if (id === 'jiuyin-shengong') return npcLink('/kungfu/class/ultra/huang') + '要求光明磊落且为大宗师，九阴神功达到 180 级后不再传授。';
         const rows = s.kt.map(([f, lv]) => ({ f, lv, n: D.npcs[f], e: D.npcs[f] && D.npcs[f].at[0] ? near(D.npcs[f].at[0]) : null }))
           .sort((a, b) => (a.e ? a.e.n : 9999) - (b.e ? b.e.n : 9999) || b.lv - a.lv);
         return '<div class="muted">源码用 <code>can_learn</code> 标记放行：先完成这个人的任务／剧情，之后用 <code>learn</code> 请教才会教；没做过任务时会被拒绝。</div>' +
@@ -13413,6 +13418,10 @@ function changesPage() {
     const recentBox = recent.length ? '<div class="recent"><span class="muted">最近搜过</span> ' +
       recent.map((x) => '<a class="tag" href="#/search/' + enc(x) + '">' + esc(x) + '</a>').join(' ') + '</div>' : '';
     const volumes = [
+      ['world','江湖世界志','地方志 城市 建筑 商旅 渡口 地理'],
+      ['tales','剧情档案','故事 奇遇 传说 事件 结局'],
+      ['museum','器物博物馆','器物 收藏 物件 神兵 倚天剑'],
+      ['novels','金庸作品对照','原著 小说 书剑恩仇录 射雕英雄传 笑傲江湖 天龙八部 倚天屠龙记 飞狐外传 雪山飞狐 连城诀 白马啸西风 鹿鼎记 神雕侠侣 侠客行 碧血剑 鸳鸯刀 越女剑'],
       ['people','人物志','武当七侠 张翠山 同名 师承 亲属'],
       ['arts','武学大典','出招原文 战斗描写 招架 模板'],
       ['relics','源码考古','旧注 未接通 遗失 署名'],
