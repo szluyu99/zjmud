@@ -97,18 +97,22 @@ void do_skill(string f)
 	if (! ob) return;
 	for (i = 0; i < sizeof(usages); i++)
 		if (catch(ob->valid_enable(usages[i])) == 0 && ob->valid_enable(usages[i])) en += ({ usages[i] });
-	ents = get_dir(f + "/", -1);
-	if (arrayp(ents))
-		for (i = 0; i < sizeof(ents); i++)
-		{
-			string n = ents[i][0], qn;
-			object p;
-			if (ents[i][1] == -2 || strlen(n) < 3 || n[<2..] != ".c") continue;
-			n = n[0..<3];
-			if (catch(p = load_object(f + "/" + n)) || ! p) continue;
-			qn = p->query_name();
-			pf += ({ n + "\t" + (stringp(qn) ? qn : "") + "\t" + (function_exists("perform", p) ? "perform" : function_exists("exert", p) ? "exert" : "") });
-		}
+	// 内功兼有外招时，脚本按调用方式分目录；命令仍使用文件名。
+	foreach (string sub in ({ "/", "/perform/", "/exert/" }))
+	{
+		ents = get_dir(f + sub, -1);
+		if (arrayp(ents))
+			for (i = 0; i < sizeof(ents); i++)
+			{
+				string n = ents[i][0], qn;
+				object p;
+				if (ents[i][1] == -2 || strlen(n) < 3 || n[<2..] != ".c") continue;
+				n = n[0..<3];
+				if (catch(p = load_object(f + sub + n)) || ! p) continue;
+				qn = p->query_name();
+				pf += ({ sub[1..] + n + "\t" + (stringp(qn) ? qn : "") + "\t" + (function_exists("perform", p) ? "perform" : function_exists("exert", p) ? "exert" : "") });
+			}
+	}
 	m["id"] = id;
 	m["name"] = to_chinese(id);
 	m["type"] = ob->type();

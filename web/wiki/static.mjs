@@ -73,12 +73,12 @@ export function buildMaps(data) {
     }
     maps[kind] = m;
   }
-  // 绝招：按武功 + 绝招 id 编一个稳定的键
+  // 绝招：使用相对源码路径区分同名外招和内功。
   const pfmItems = [];
   for (const [sid, s] of Object.entries(data.skills)) {
     (s.pfm || []).forEach((p, j) => {
       if (!p.name) return;
-      const key = sid + '/' + (p.id || ('p' + j));
+      const key = p.key || sid + '/' + (p.id || ('p' + j));
       const s2 = (slug(sid) || 'skill') + '-' + (slug(p.id || ('p' + j)) || String(j + 1));
       pfmItems.push({ key, skillId: sid, pfm: p, slugBase: s2 });
     });
@@ -114,7 +114,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
 
   const { maps, pfmItems, pfmByKey, famKeys, regionKeys, regSlugs } = buildMaps(data);
   // 复用交互版 wiki.js 的渲染片段（问话表、强弱评价、提示原文等），保证静态页同源
-  const { fns: wf, setD: setWikiD } = loadRenderers(['askTable', 'npcPower', 'skillTable', 'helpSkillArts', 'pfmCmd', 'money', 'pfmTable', 'skillMoves']);
+  const { fns: wf, setD: setWikiD } = loadRenderers(['askTable', 'storyReplies', 'npcPower', 'skillTable', 'helpSkillArts', 'pfmCmd', 'money', 'pfmTable', 'skillMoves']);
   setWikiD(data);
   const askTableHtml = (n) => String(wf.askTable(n) || '').replace(/<div class="ask-sim">[\s\S]*?<\/div>/, '').replace(/<input\b[^>]*>/g, '')
     .replace(/href="#\/ask\/([^"]*)"/g, 'href="../../../search.html?q=$1"')
@@ -251,7 +251,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const books = (s.books || []).map((b) => link(p, 'item', b, named('item', b)));
     const pfm = (s.pfm || []).map((pf, j) => {
       if (!pf.name) return '';
-      const pk = id + '/' + (pf.id || ('p' + j));
+      const pk = pf.key || id + '/' + (pf.id || ('p' + j));
       const nm = link(p, 'pfm', pk, pf.name);
       return nm + (pf.k ? '（' + esc(pf.k) + '）' : '') + ((pf.req || []).length ? '：' + esc(pf.req.join('、')) : '');
     }).filter(Boolean);
@@ -318,6 +318,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (learn.length ? '<h2>不收徒也能请教</h2>' + list(learn) : '') +
       (kt.length ? '<h2>做完任务才会教</h2>' + list(kt) : '') +
       (books.length ? '<h2>秘籍</h2>' + list(books) + '<p class="muted">读书的条件和读法见' + guideLink(p, 'books', '秘籍与读书') + '。</p>' : '') +
+      (data.journeys?.[id] ? '<p>' + guideLink(p, 'path-' + id, '查看分步攻略与通行条件') + '</p>' : '') +
       (pfm.length ? '<h2>绝招</h2>' + list(pfm) + '<p class="muted">绝招用法见' + guideLink(p, 'pfms', '绝招总览') + '。</p>' : '') +
       (helpArts ? '<h2>游戏里的说法</h2>' + helpArts : '') +
       promptSection('这门功夫的提示原文', allSkillPrompts, 40) +
@@ -372,7 +373,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
       const cond = (st.cond || []).length ? '要' + esc(st.cond.join('、')) : '不限条件';
       const bits = [];
       if (st.kind === 'give' && st.ob) bits.push('收 ' + (data.items[st.ob] ? link(p, 'item', st.ob, named('item', st.ob)) : '<code>' + esc(String(st.ob).split('/').pop()) + '</code>'));
-      if ((st.say || []).length) bits.push('「' + esc(String(st.say[0]).replace(/\$N|\$n/g, '你')) + '」');
+      const replies = wf.storyReplies(st);
+      if (replies) bits.push(replies);
       if ((st.gifts || []).length) bits.push('给 ' + st.gifts.map((g) => data.items[g] ? link(p, 'item', g, named('item', g)) : '<code>' + esc(g) + '</code>').join('、'));
       if ((st.learn || []).length) bits.push('教 ' + st.learn.map(esc).join('、'));
       return '<tr><td>' + cond + '</td><td>' + (bits.join('；') || '<span class="muted">动作见剧情线</span>') + '</td></tr>';
@@ -617,7 +619,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
         if (!iss.length) return '';
         return '<h2>资料里对不上的地方（一致性审计）</h2><ul>' + iss.map((x) => '<li>' + (x.kind === 'exit' ? '往' + esc(DIRS[x.d] || x.d || '') + ' → <code>' + esc(x.target) + '</code>' : '常驻对象 <code>' + esc(x.target) + '</code>') + '：' + esc(x.why) + '</li>').join('') + '</ul><p class="muted">数据表之间对不上，不代表游戏里一定走不通或缺东西；全库清单见<a href="' + rel(p, 'tool/audit.html') + '">一致性审计</a>。</p>';
       })() +
-      (go ? '<h2>怎么去</h2><p><code>' + esc(go) + '</code></p>' : '') +
+      '<h2>怎么去</h2><p><a href="' + rel(p, '?g=' + gameId + '#/route?to=' + encodeURIComponent(f)) + '">规划到这里</a> · <a href="' + rel(p, '?g=' + gameId + '#/route?from=' + encodeURIComponent(f)) + '">从这里出发</a></p>' +
+      (go ? '<p><code>' + esc(go) + '</code></p>' : '') +
       (ent ? '<h2>入口核对（路线图外）</h2><div class="note"><b>' + esc(ent.label) + '</b>：' + esc(ent.short) +
         '<div>' + ent.detail + '</div>' +
         ((ent.files || []).length ? '<p class="muted">依据：' + ent.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</p>' : '') +
@@ -922,6 +925,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
       card('guide/index.html', '攻略', '按主题整理的新手指南、门派、武学、任务、物品和地图攻略') +
       card('topic/index.html', '专题', '按玩法方向聚合的攻略、归档和帮助原文') +
       card('fam/index.html', '门派专题', '按门派看拜师条件、收徒师父、本门武功、竞技场、任务和剧情') +
+      card('guide/path-lonely-sword.html', '独孤九剑分步攻略', '上华山、请教风清扬、练总诀式与破式') +
+      card('guide/path-blades.html', '王盘山到万安寺', '开船时间、两场挑战和刀剑对砍') +
       card('region/index.html', '区域导览', '按区域看怎么去、特殊入口、师父、商店、地点和静态 SVG 地图') +
       card('story/index.html', '任务与剧情书', '随机任务、限时活动、奇遇传说、人物剧情线和暗线记号') +
       card('rule/index.html', '规则与机制', '90 篇玩法规则与数值机制静态页：内功、战斗、毒药、宝石、买卖、门派等') +

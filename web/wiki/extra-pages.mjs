@@ -158,11 +158,10 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
       const name = names[i];
       const slug = planMap.get(name);
       const p = 'plan/' + slug + '.html';
-      let html;
-      try { html = String(fns.planPage(name)); } catch (e) { continue; }
+      let html = String(fns.planPage(name));
       if (!html || /没有叫「/.test(html)) continue;
       html = html.replace(/<h2[^>]*>任务规划<\/h2>/, '').replace(/<h3>([\s\S]*?)<\/h3>/, '<h1>怎么拿：$1</h1>');
-      html = html.replace(/<div class="muted">输入一件东西或一门武功[\s\S]*?<\/div>/, '<p class="muted">这一页把「' + esc(name) + '」的获取方式按源码拆成几步：从哪来、找谁、前提是什么。逐步指令可以直接复制到游戏里执行。</p>');
+      html = html.replace(/<div class="muted">输入一件东西或一门武功[\s\S]*?<\/div>/, '<p class="muted">这一页把「' + esc(name) + '」的获取方式按源码拆成几步：从哪来、找谁、前提是什么。多种途径可按需选择。先到室外使用 fly，落地后按顺序走，遇到门禁先满足条件。</p>');
       html = clean(html, p);
       // 「看相关问话」这一类交互入口：有同名话题就指向静态话题页
       html = html.replace(/href="[^"]*#\/ask\/([^"]*)"/g, (m, k) => {
@@ -174,6 +173,7 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
         (prevName ? '<a href="' + planMap.get(prevName) + '.html" rel="prev">← ' + esc(prevName) + '</a>' : '<span></span>') + '<span class="sp"></span>' +
         (nextName ? '<a href="' + planMap.get(nextName) + '.html" rel="next">' + esc(nextName) + ' →</a>' : '<span></span>') + '</nav>';
       const body = '<article class="article">' + html +
+        '<p><a data-interactive href="../?g=' + gameId + '#/plan/' + encodeURIComponent(name) + '">在交互百科里打开规划</a></p>' +
         '<p class="muted">相关：<a href="index.html">任务规划索引</a> · <a href="' + rel(p, 'tool/topics.html') + '">问话主题总表</a> · <a href="' + rel(p, 'ask/index.html') + '">任务向导</a> · <a href="' + rel(p, 'p/' + gameId + '/index.html') + '">资料总目录</a></p>' + pager + '</article>';
       const title = '怎么拿：' + name;
       const desc = cut(name + ' 怎么拿：按源码拆成先去哪、说什么、还差什么几步；步骤、位置和能复制的指令。', 150);
@@ -220,8 +220,7 @@ export function writeExtraPages(data, gameId, out, opts = {}) {
     for (const t of topics) {
       const slug = askMap.get(t.k);
       const p = 'ask/' + slug + '.html';
-      let html;
-      try { html = String(fns.askDecisionPage(t.k)); } catch (e) { continue; }
+      let html = String(fns.askDecisionPage(t.k));
       if (!html) continue;
       html = html.replace(/<h2[^>]*>任务向导：问谁、说什么、下一步<\/h2>/, '<h1>任务向导：' + esc(t.k) + '</h1>');
       const mHits = /找到 <b>(\d+)<\/b> 条相关线索/.exec(html);

@@ -406,11 +406,11 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     const noatRef = Object.values(npcs).filter((n) => !(n.at || []).length && !(n.randAt || []).length && (n.orig || []).length).length;
     const noatMk = Object.values(npcs).filter((n) => !(n.at || []).length && !(n.randAt || []).length && (n.orig || []).some((o) => o[3])).length;
     const deadNpcIds = new Set(Object.entries(npcs).filter(([, n]) => !(n.at || []).length && !(n.orig || []).length && !(n.randAt || []).length && !n.dyn && !n.refAny).map(([f]) => f));
-    const noatZero = Object.values(npcs).filter((n) => !(n.at || []).length && !(n.orig || []).length && !(n.randAt || []).length && !n.refAny).length;
+    const noatZero = deadNpcIds.size;
     await page.goto(base + 'wiki/?g=zjmud#/npcs?f=noat');
     await page.waitForFunction(() => document.querySelector('main .chips a.on')?.textContent === '没有固定位置', null, {timeout: 12000});
     const noatTxt = await page.locator('main').innerText();
-    const noatM = noatTxt.match(/这 (\d+) 人里，(\d+) 人只可能在某些房间随机刷新，(\d+) 人有源码出处（其中 (\d+) 人明确写了创建调用，(\d+) 人只是被提到、没识别到生成），(\d+) 人有别处引用，(\d+) 人全库零引用/);
+    const noatM = noatTxt.match(/这 (\d+) 人里，(\d+) 人只可能在某些房间随机刷新，(\d+) 人有源码出处（其中 (\d+) 人明确写了创建调用，(\d+) 人只是被提到、没识别到生成），(\d+) 人有动态生成记录或其他引用，(\d+) 人全库零引用/);
     check('wiki: the no-position NPC list separates randomly spawned, explicitly created, mentioned and unreferenced people honestly',
       !!noatM && Number(noatM[1]) === noatAll && Number(noatM[2]) === noatRand && Number(noatM[3]) === noatRef && Number(noatM[4]) === noatMk &&
       Number(noatM[5]) === noatRef - noatMk && Number(noatM[6]) === noatAll - noatRand - noatRef - noatZero && Number(noatM[7]) === noatZero,
@@ -1209,7 +1209,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     await page.goto(base + 'wiki/?g=zjmud#/plan/' + encodeURIComponent('信纸'));
     await page.waitForFunction(() => /任务规划/.test(document.querySelector('main')?.innerText || '') && /信纸/.test(document.querySelector('main')?.innerText || ''), null, {timeout: 15000});
     const paperPlan = await page.locator('main').innerText();
-    check('wiki: a room action is shown on the plan with its command', /房间机关/.test(paperPlan) && /goto \/d\/huashan\/buwei2/.test(paperPlan) && !/房间线索/.test(paperPlan), paperPlan.slice(0, 300));
+    check('wiki: a room action is shown on the plan with its command', /房间机关/.test(paperPlan) && /到达后/.test(paperPlan) && !paperPlan.includes('goto /') && await page.locator('main .pstep a[href="#/room/%2Fd%2Fhuashan%2Fbuwei2"]').count() > 0 && !/房间线索/.test(paperPlan), paperPlan.slice(0, 300));
     await page.goto(base + 'wiki/?g=zjmud#/item/' + encodeURIComponent('/d/heimuya/npc/obj/letter'));
     await page.waitForFunction(() => /^信$/.test(document.querySelector('main h2')?.textContent?.trim() || ''), null, {timeout: 15000});
     const letterText = await page.locator('main').innerText();
@@ -1264,8 +1264,8 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     await page.waitForFunction(() => /任务规划/.test(document.querySelector('main')?.innerText || '') && /石室/.test(document.querySelector('main')?.innerText || ''), null, {timeout: 15000});
     await page.waitForSelector('main .pstep', {timeout: 15000});
     const roomPlan = await page.locator('main').innerText();
-    check('wiki: a room-only item gets a goto step instead of a dead end',
-      /石室/.test(roomPlan) && /房间线索/.test(roomPlan) && /goto \/d\/mingjiao\/mishi/.test(roomPlan), roomPlan.slice(0, 260));
+    check('wiki: a room-only item links the destination and describes the player route',
+      /石室/.test(roomPlan) && /房间线索/.test(roomPlan) && /入口提示|飞行后/.test(roomPlan) && !roomPlan.includes('goto /') && await page.locator('main .pstep a[href="#/room/%2Fd%2Fmingjiao%2Fmishi"]').count() > 0, roomPlan.slice(0, 260));
     await page.goto(base + 'wiki/?g=zjmud#/plan/' + encodeURIComponent('「九阳真经」'));
     await page.waitForFunction(() => /任务规划/.test(document.querySelector('main')?.innerText || '') && /情节页/.test(document.querySelector('main')?.innerText || ''), null, {timeout: 15000});
     const storyPlan = await page.locator('main').innerText();

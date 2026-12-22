@@ -730,7 +730,7 @@
     };
     for (const [f, r] of Object.entries(D.rooms || {})) {
       for (const [dir, to] of Object.entries(r.e || {})) add(f, to, { kind: 'walk', cmd: dir, label: DIRS[dir] || dir, note: '' });
-      for (const x of r.x || []) add(f, x.t, { kind: 'walk', cmd: x.d ? x.c + ' ' + x.d : (x.c || '特殊动作'), label: x.c || '特殊动作', note: '' });
+      for (const x of r.x || []) add(f, x.t, { kind: 'special', cmd: '', label: [x.c, x.d].filter(Boolean).join(' → ') || '特殊动作', note: '' });
     }
     for (const [to, arr] of Object.entries(D.gated || {})) for (const g of arr) {
       const cmd = (g.c || '').replace(/^do_/, ''), cond = (g.r || []).filter(Boolean).join('、');
@@ -748,12 +748,13 @@
     RGRAPH = adj;
     return adj;
   }
-  function routeSearch(from, to, allowSpecial) {
+  function routeSearch(from, to, allowSpecial, safe) {
     if (!D.rooms[from] || !D.rooms[to]) return null;
     const adj = routeGraph(), prev = new Map([[from, null]]), via = new Map(), q = [from];
     for (let i = 0; i < q.length && !prev.has(to); i++) {
       const cur = q[i];
       for (const e of adj.get(cur) || []) {
+        if (safe && routeRisk(cur, e)) continue;
         if (!allowSpecial && e.kind !== 'walk') continue;
         if (prev.has(e.to)) continue;
         prev.set(e.to, cur); via.set(e.to, e); q.push(e.to);
@@ -765,13 +766,13 @@
     path.unshift(from);
     return { path, edges, special: edges.some((e) => e.kind === 'special') };
   }
-  function routePlanFromFly(to) {
+  function routePlanFromFly(to, safe) {
     const adj = routeGraph(), dist = new Map(), q = [];
-    for (const p of D.fly || []) if (D.rooms[p.room] && !dist.has(p.room)) { dist.set(p.room, { fly: p.key, start: p.room, prev: null, edge: null }); q.push(p.room); }
+    for (const p of D.fly || []) if (D.rooms[p.room] && !dist.has(p.room) && !(safe && (D.rooms[p.room].n || []).some(f => D.npcs[f]?.hostile))) { dist.set(p.room, { fly: p.key, start: p.room, prev: null, edge: null }); q.push(p.room); }
     for (let i = 0; i < q.length && !dist.has(to); i++) {
       const cur = q[i], d = dist.get(cur);
       for (const e of adj.get(cur) || []) {
-        if (dist.has(e.to)) continue;
+        if (dist.has(e.to) || (safe && routeRisk(cur, e))) continue;
         dist.set(e.to, { fly: d.fly, start: d.start, prev: cur, edge: e });
         q.push(e.to);
       }
@@ -786,8 +787,6 @@
     return { fly: info.fly, start: info.start, path, edges, special: edges.some((e) => e.kind === 'special') };
   }
   const infoKey = (dist, cur) => dist.get(cur);
-  const ROUTE_EXEC = /^[a-z][a-z0-9 _-]*$/i;
-  const routeCmdOf = (e) => e.kind === 'walk' || ROUTE_EXEC.test(e.cmd || '') ? e.cmd : '';
   const routeStepHtml = (e) => e.kind === 'special'
     ? '<span class="greq">特殊</span> <code>' + esc(e.label || '特殊入口') + '</code>' + (e.note ? ' <span class="muted">' + esc(e.note) + '</span>' : '')
     : '<code>' + esc(e.cmd || e.label || '走') + '</code>';
@@ -799,9 +798,9 @@
       return '<div class="go">特殊入口路线：先 <code>fly ' + esc(plan.fly) + '</code>' +
         (plan.path.length > 1 ? '，再走 ' + plan.edges.length + ' 步：<br><span class="steps">' + steps.join(' → ') + '</span>' : '，就在落脚点。') +
         '<div class="muted">' + esc(ent.label) + ' · ' + esc(ent.short) + '</div>' +
-        (hasSpecial ? '<div class="greq">含特殊步骤：请按上面的动作/条件手动操作，按钮只带普通出口。</div>' : '') +
+        (hasSpecial ? '<div class="greq">含特殊步骤：请按上面的动作/条件手动操作，确认到达后再复制下一段。</div>' : '') +
         '<br><a class="btn" href="#/route?from=' + enc(plan.start) + '&amp;to=' + enc(f) + '">在路线规划里看</a>' +
-        (() => { const cs = plan.edges.map(routeCmdOf).filter(Boolean); return cs.length ? ' <button data-copy="' + esc([plan.fly ? 'fly ' + plan.fly : ''].concat(cs).filter(Boolean).join(';')) + '">复制普通步骤</button>' : ''; })() +
+        routeSegments(plan, true) +
         '</div>';
     }
     if (ent.cat === 'none') return '<div class="go muted">资料里没有找到静态入口（' + esc(ent.label) + ' · ' + esc(ent.short) + '），详见下方「入口核对」。</div>';
@@ -819,12 +818,12 @@
     GOBOX.set(f, html);
     return html;
   }
-  function goBoxHtml(f, r) {
+  function goBoxHtml(f, r, commands = false) {
     const cmds = ['fly ' + r.go.fly].concat(r.go.steps);
     // 路上有「先 unlock 再 east」这种要做动作的门时，把要什么写在后头
     const at = r.go.at || [];
     const parts = r.go.steps.map((d, i) => {
-      if (DIRS[d]) return esc(DIRS[d]);
+      if (DIRS[d]) return commands ? '<code>' + esc(d) + '</code>' : esc(DIRS[d]);
       // 这一步是从 at[i] 这间屋出去的，看它的门要什么
       const g = goutOf(at[i] || '').find((e) => {
         const base = (e.c || '').replace(/^do_/, '');
@@ -842,7 +841,7 @@
       (wl.length ? '<div class="gwarn">路上有 ' + wl.length + ' 处会拦人：<br>' + wl.join('<br>') + '</div>' : '') +
       (r.go.alt && r.go.alt.steps.length ? (() => {
         const acmds = ['fly ' + r.go.alt.fly].concat(r.go.alt.steps);
-        const asteps = r.go.alt.steps.map((d) => (DIRS[d] ? esc(DIRS[d]) : '<b class="gcmd">' + esc(d) + '</b>')).join(' → ');
+        const asteps = r.go.alt.steps.map((d) => (commands ? '<code>' + esc(d) + '</code>' : DIRS[d] ? esc(DIRS[d]) : '<b class="gcmd">' + esc(d) + '</b>')).join(' → ');
         const more = r.go.alt.steps.length - r.go.steps.length;
         return '<div class="galt">换个走法（' + (more > 0 ? '多 ' + more + ' 步，' : '') + '不碰禁地）：<br><span class="steps">' + asteps + '</span>' +
           '<br><button data-file="' + esc(f) + '" data-go="' + esc(acmds.join(';')) + '">走这条</button></div>';
@@ -917,10 +916,58 @@
     bits.push('<a href="#/today">今天的活动 →</a>');
     return '<div class="todaycard">' + bits.join('') + '</div>';
   }
+  function journeyPage(id) {
+    if (!id) return '<h2>分步攻略</h2><p>按目标选路线。每个步骤都可手动勾选，打开书架可以继续阅读。</p><div class="cards">' +
+      Object.entries(D.journeys).map(([k,j]) => '<a href="#/journey/' + enc(k) + '"><b>' + esc(j.title) + '</b><span>' +
+        j.steps.length + ' 步 · ' + esc(j.steps[0][0]) + '</span></a>').join('') + '</div>';
+    const j = D.journeys[id], s = D.skills[id];
+    if (!j?.steps) return notFound();
+    const list = j.steps.map(([label,note,ref,cmd],i) => {
+      const n = D.npcs[ref], room = n ? n.at?.[0] : ref;
+      return '<li id="stage-' + i + '" data-stage-key="' + i + '"><b>' + esc(label) + '</b><p>' + esc(note) + '</p>' +
+        (n ? npcLink(ref) + ' ' : '') +
+        (D.rooms[room] ? roomLink(room) + ' <a class="mini" href="#/route?to=' + enc(room) + '">规划到这里</a>' + planRoute(room) : '') +
+        (cmd ? '<div class="routecmd"><code>' + esc(cmd) + '</code><button data-copy="' + esc(cmd) + '">复制指令</button></div>' : '') + '</li>';
+    });
+    return '<h2>' + esc(j.title) + ' · 分步攻略</h2><p><a href="#/journey">全部路线</a> · <a href="guide/' + j.guide + '.html">专题原文</a> · 按源码整理，进度由你勾选</p>' +
+      '<ol class="trail-flow">' + j.steps.map(([t],i) => '<li><button class="mini" data-stage="' + i + '">' + esc(t) + '</button></li>').join('') +
+      '</ol><ol class="trail">' + list.join('') + '</ol>' +
+      (s ? section('传授与激发', skLink(id) + ' · ' + (s.enable || []).map(skLink).join(' / ') +
+        '<p>' + s.teach.filter(([f]) => D.npcs[f]?.teach).map(([f]) => npcLink(f)).join('、') + '</p>') + section('绝招与门槛',pfmTable(s)) : '');
+  }
+  function staticPath(kind,key) {
+    const bucket = {skill:'skills',npc:'npcs',room:'rooms',item:'items'}[kind];
+    if (bucket && D[bucket]?.[key]?.pageSlug) return 'p/' + game + '/' + kind + '/' + D[bucket][key].pageSlug + '.html';
+    if (kind === 'fam' && D.famSlugs?.[key]) return 'fam/' + D.famSlugs[key] + '.html';
+    if (kind === 'plan' && D.planSlugs?.[key]) return 'plan/' + D.planSlugs[key] + '.html';
+    if (kind === 'journey' && D.journeys?.[key]?.steps) return 'guide/path-' + key + '.html';
+    if (kind === 'atlas' && D.regions?.[key]) return 'region/' + key + '.html';
+    if (kind === 'search') return 'search.html?q=' + enc(key);
+    return '';
+  }
+  function queryIntent(q) {
+    const text = t2s(q).trim().replace(/[？?。]+$/,'');
+    const trip = text.match(/^从(.+?)到(.+?)(?:怎么走|怎么去)?$/);
+    if (trip) return linkToRoute(trip[1],trip[2]);
+    const learn = text.match(/^(?:我想学会?|怎么学会?|如何学会?|哪里能学|怎么获得|哪里能买到)(.+)$/) ||
+      text.match(/^(.+?)(?:怎么学|如何学|找谁学|哪里学|怎么获得|怎么拿|哪儿买|哪里买|在哪买)$/);
+    if (learn) {
+      const name = learn[1].trim();
+      const path = Object.entries(D.journeys || {}).find(([,j]) => j.title === name);
+      return '<div class="note">查找「' + esc(name) + '」 · ' + (path ? link('journey',path[0],'分步攻略') + ' · ' : '') +
+        link('plan',name,'获取途径与前提') + ' · ' + link('search',name,'全部资料') + '</div>';
+    }
+    const where = text.match(/^(.+?)(?:在哪里|在哪儿|在哪|怎么去)$/);
+    if (where) return '<div class="note">' + link('search',where[1],'查找「'+where[1]+'」的位置') + ' · ' + linkToRoute('',where[1]) + '</div>';
+    return '';
+  }
+  const linkToRoute = (a,b) => '<a class="btn" href="#/route?from=' + enc(a) + '&amp;to=' + enc(b) + '">规划到' + esc(b) + '的路线</a>';
+
   function home() {
     const c = (h, t, n) => '<a href="' + h + '"><b>' + t + '</b><span>' + n + '</span></a>';
     const cnt = (n, key) => key && D.counts ? (D.counts[key] || 0).toLocaleString() : Object.keys(n || {}).length.toLocaleString();
     return '<div class="home phead"><h2>' + esc(D.title) + ' 百科</h2><p>数据直接从游戏文件里读出来，离线也能查。点人物、物品、地点之间的链接可以互相跳转；地点页给出从最近的飞行点走过去的路线，可以一键复制成指令。</p>' +
+      '<div class="cards">' + c('#/start','初入江湖','出生、入门与生存') + c('#/journey','武学与奇遇','八条分步路线，随时续读') + c('#/route','出行规划','途经点、避险和机关') + c('#/shelf','我的书架','收藏与最近阅读') + '</div><div data-bookshelf></div>' +
       '<div class="homebar">' +
       '<a href="#/rooms"><b>' + cnt(D.rooms, 'rooms') + '</b>间房</a><a href="#/npcs"><b>' + cnt(D.npcs, 'npcs') + '</b>个人</a>' +
       '<a href="#/items"><b>' + cnt(D.items, 'items') + '</b>件东西</a><a href="#/skills"><b>' + cnt(D.skills, 'skills') + '</b>门武功</a>' +
@@ -1107,6 +1154,7 @@
     return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
       (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : ['beiming-shengong', 'xixing-dafa', 'huagong-dafa', 'douzhuan-xingyi'].includes(id) ? '<p class="muted">挨打免伤、吸取内力的判定、吸星后患和斗转的反弹见<a href="#/absorb">吸功与斗转</a>。</p>' : id === 'persuading' ? '<p class="muted">这门技能没有正常学习入口，只能在成功劝架时上涨；判定与收益见<a href="#/persuade">渡世济人</a>。</p>' : id === 'drawing' ? '<p class="muted">画地图的经验公式、纸张作画的三档效果见<a href="#/paint">绘画与地图</a>。</p>' : id === 'checking' ? '<p class="muted">丐帮 <code>check</code> 的耗神、判定和精度见<a href="#/inspect">打探与道听途说</a>。</p>' : (s.st && s.st.ni) ? '<p class="muted">这门内功每级给内力上限的加成和各门内功的排行见<a href="#/neili">内功与内力上限</a>；换内功的代价与兼容判断见<a href="#/switchforce">内功切换与遗忘</a>。</p>' : '') +
+      (D.journeys?.[id] ? '<p>' + link('journey', id, '从入门到绝招 · 分步攻略 →') + '</p>' : '') +
       section('游戏里的说法', helpSkillArts(id, s)) +
       (sameName.length ? section('同名的另一门武功', '<p class="muted">源码里还有 ' + sameName.length + ' 门武功同样叫「' + esc(s.name) + '」，但 id、会教的人和秘籍是分开的，不是同一门：</p><div class="tags">' + sameName.map(([k2]) => skLink(k2).replace('<a ', '<a class="tag" ') + ' <code>' + esc(k2) + '</code>').join('') + '</div>') : '') +
       section('门派', Object.keys(fams).length ? '<div class="tags">' + Object.keys(fams).map((n) => link('fam', n, n).replace('<a ', '<a class="tag" ')).join('') + '</div>' : '') +
@@ -1200,11 +1248,11 @@
     const noatOrig = f === 'noat' ? es.filter(([, n]) => !(n.randAt || []).length && (n.orig || []).length).length : 0;
     const noatMk = f === 'noat' ? es.filter(([, n]) => !(n.randAt || []).length && npcHasMk(n)).length : 0;
     const noatMention = f === 'noat' ? es.filter(([, n]) => !(n.randAt || []).length && (n.orig || []).length && !npcHasMk(n)).length : 0;
-    const noatZero = f === 'noat' ? es.filter(([, n]) => !(n.orig || []).length && !(n.randAt || []).length && !n.refAny).length : 0;
+    const noatZero = f === 'noat' ? es.filter(([, n]) => !(n.orig || []).length && !(n.randAt || []).length && !n.dyn && !n.refAny).length : 0;
     const noatKnown = f === 'noat' ? es.filter(([k]) => NPC_SPAWN_SHORT[k]).length : 0;
     const noatKnownExtra = Math.max(0, noatKnown - noatMk);
     const noatNoEntry = f === 'noat' ? es.filter(([k]) => NPC_NO_ENTRY_SHORT[k]).length : 0;
-    const noatNote = f === 'noat' ? '<p class="muted">这 ' + es.length + ' 人里，<b>' + noatRand + '</b> 人只可能在某些房间随机刷新，<b>' + noatOrig + '</b> 人有源码出处（其中 <b>' + noatMk + '</b> 人明确写了创建调用，<b>' + noatMention + '</b> 人只是被提到、没识别到生成），<b>' + (es.length - noatRand - noatOrig - noatZero) + '</b> 人有别处引用，<b>' + noatZero + '</b> 人全库零引用（多半是残留模板，见<a href="#/npcs?f=dead">残留模板</a>）；有引用的会写在行末的出处里。' + (noatKnown ? '其中 <b>' + noatKnown + '</b> 人的出现场景已单独核对' + (noatKnownExtra ? '（<b>' + noatKnownExtra + '</b> 人由房间、剧情或系统脚本按需加载／生成，没有算进 <code>new</code>／<code>clone_object</code> 创建）' : '') + '，行末写了具体触发场景' + (noatNoEntry ? '；另有 <b>' + noatNoEntry + '</b> 人只有被注释或未启用的引用，未找到入口' : '') + '。' : '') + '</p>' : '';
+    const noatNote = f === 'noat' ? '<p class="muted">这 ' + es.length + ' 人里，<b>' + noatRand + '</b> 人只可能在某些房间随机刷新，<b>' + noatOrig + '</b> 人有源码出处（其中 <b>' + noatMk + '</b> 人明确写了创建调用，<b>' + noatMention + '</b> 人只是被提到、没识别到生成），<b>' + (es.length - noatRand - noatOrig - noatZero) + '</b> 人有动态生成记录或其他引用，<b>' + noatZero + '</b> 人全库零引用（多半是残留模板，见<a href="#/npcs?f=dead">残留模板</a>）；有引用的会写在行末的出处里。' + (noatKnown ? '其中 <b>' + noatKnown + '</b> 人的出现场景已单独核对' + (noatKnownExtra ? '（<b>' + noatKnownExtra + '</b> 人由房间、剧情或系统脚本按需加载／生成，没有算进 <code>new</code>／<code>clone_object</code> 创建）' : '') + '，行末写了具体触发场景' + (noatNoEntry ? '；另有 <b>' + noatNoEntry + '</b> 人只有被注释或未启用的引用，未找到入口' : '') + '。' : '') + '</p>' : '';
     const deadNote = f === 'dead' ? '<p class="muted">除文件自身外，源码里没有创建或引用这些人物文件（注释除外），也没有固定位置、随机刷新或生成记录；多半是残留模板或旧版本文件，也不排除动态拼接路径。零引用不等于游戏里绝对见不到，但没有静态入口可核。</p>' : '';
     const anyStatRange = es.some(([, n]) => varyR(n.expRange) || varyR(n.qiRange) || varyR(n.neiliRange));
     const sortStat = (n) => sort === 'qi' ? '气血 ' + statText(n.qi, n.qiRange) : sort === 'neili' ? '内力 ' + statText(n.neili, n.neiliRange) : '经验 ' + expText(n);
@@ -1446,6 +1494,10 @@
   }
 
   function askTable(n) {
+    const dynamic = n.dynamicAsk ? '<div class="note"><b>动态回答</b>（<code>accept_ask</code>） · ' + esc(n.dynamicAsk) + '</div>' : '';
+    return dynamic + (dynamic && !n.qa?.length && !n.ask?.length ? '' : fixedAskTable(n));
+  }
+  function fixedAskTable(n) {
     const qa = (n.qa || []).filter((e) => e && e.k);
     // 资料里查不到问话的 NPC：说明白是「没有」还是「查不到」，别让人以为百科漏了
     if (!qa.length && !(n.ask || []).length) return noAskNote(n);
@@ -1478,10 +1530,10 @@
       if (!ans.length && !(e.cond || []).length) body = '<span class="muted">这一问由源码里的 ' + (e.fn ? '<code>ask_' + esc(e.fn.replace(/^ask_/, '')) + '</code> ' : '函数') + '回答，答案要看他当时的情形（多半跟你的任务进度有关）。</span>';
       return '<tr><td class="kw">' + esc(e.ks[0]) + (e.ks.length > 1 ? '<div class="muted">' + e.ks.slice(1).map((x) => esc(x)).join(' / ') + '</div>' : '') + '</td><td>' + body + '</td></tr>';
     }).join('');
-    const id = n.id || (n.id ? n.id : '');
+    const id = n.id || '';
     const first = qa[0] ? qa[0].k : (n.ask && n.ask[0] ? n.ask[0][0] : '…');
     return '<div class="ask-sim"><label>问话模拟 <input data-ask-filter type="search" placeholder="输入关键词筛问法" autocomplete="off"></label><span class="muted">输入关键词后只显示匹配的话题；下面是源码中可能的回答和前提。</span></div>' +
-      '<table class="ask">' + rows + '</table><p class="muted">游戏里直接说「ask ' + esc(Array.isArray(id) ? id[0] : id || '…') + ' ' + esc(first) + '」。</p>';
+      '<table class="ask">' + rows + '</table><p class="muted">游戏里直接说「ask ' + esc(Array.isArray(id) ? id[0] : id || '…') + ' about ' + esc(first) + '」。</p>';
   }
 
   // 一句话说清这个 NPC 为什么没有问话
@@ -1505,6 +1557,13 @@
   }
 
   // ---------- 问话/任务决策：把所有 NPC 的话头、前提和奖励聚合成下一步 ----------
+  function storyReplies(st) {
+    const lines = (st.lines?.length ? st.lines : st.say || []).map((x) => oneLine(x).replace(/\$[Nn]/g, '你'));
+    if (!lines.length) return '';
+    return '「' + esc(lines[0]) + '」' + (lines.length > 1
+      ? '<details><summary>其他可能的回应（' + (lines.length - 1) + '）</summary>' +
+        lines.slice(1).map((x) => '<p>' + esc(oneLine(x)) + '</p>').join('') + '</details>' : '');
+  }
   function askDecisionPage(query) {
     const q = String(query || '').trim().toLowerCase();
     const iname = (x) => ((D.items[x] || {}).name || '');
@@ -1513,12 +1572,13 @@
     for (const [f, n] of Object.entries(D.npcs || {})) {
       const sect = (n.fam && n.fam.n) || '';
       const place = atOf(f) ? roomName(atOf(f)) : randWhereText(f);
+      if (n.dynamicAsk) cand.push({ f, n, e: { k: '动态问话', a: n.dynamicAsk }, kind: 'ask', hay: [n.name, sect, place, n.dynamicAsk].join(' ').toLowerCase() });
       for (const e of (n.qa || []).filter((x) => x && x.k)) {
         const hay = [n.name, sect, place, e.k, e.a, ...(e.ans || []), ...(e.cond || []), ...(e.give || []), ...(e.items || []), ...(e.items || []).map(iname)].join(' ').toLowerCase();
         cand.push({ f, n, e, kind: 'ask', hay });
       }
       for (const st of (n.story || [])) {
-        const hay = [n.name, sect, place, st.say, st.fn, st.ob, iname(st.ob), ...(st.cond || []), ...(st.gifts || []), ...(st.gifts || []).map(iname), ...(st.learn || [])].join(' ').toLowerCase();
+        const hay = [n.name, sect, place, st.lines || st.say, st.fn, st.ob, iname(st.ob), ...(st.cond || []), ...(st.gifts || []), ...(st.gifts || []).map(iname), ...(st.learn || [])].join(' ').toLowerCase();
         cand.push({ f, n, e: st, kind: 'story', hay });
       }
     }
@@ -1535,12 +1595,13 @@
     }
     const rows = hits.slice(0, 160).map(({ f, n, e, kind }) => {
       const topic = kind === 'ask' ? e.k : (e.ob ? '交 ' + (iname(e.ob) || String(e.ob).split('/').pop()) : '剧情动作');
-      const ans = (e.ans && e.ans.length ? e.ans[0] : e.a || (e.say && e.say[0]) || '').replace(/\$[Nn]/g, '你');
+      const replies = (e.ans?.length ? e.ans : e.lines?.length ? e.lines : e.say?.length ? e.say : [e.a]).filter(Boolean);
+      const answers = storyReplies({ lines: replies }) || '<span class="muted">源码函数回答，取决于当前进度</span>';
       const cond = (e.cond || []).slice(0, 4).map((x) => condHtml(x)).join('、');
       const give = [...(e.give || e.gifts || []), ...(e.items || [])].slice(0, 4).map((x) => D.items[x] ? itemLink(x) : '<span class="tag">' + esc(String(x).split('/').pop()) + '</span>').join('、');
       const learn = (e.learn || []).slice(0, 3).map((x) => D.skills[x] ? skLink(x) : esc(x)).join('、');
-      return '<tr><td>' + npcLink(f) + '<br><span class="muted">' + (whereHtml(f) || '不固定位置') + '</span></td><td><code>' + esc(topic) + '</code><br>' + (ans ? '「' + esc(ans) + '」' : '<span class="muted">源码函数回答，取决于当前进度</span>') + '</td><td>' +
-        (cond ? '<div class="need">前提：' + cond + '</div>' : '<span class="muted">无静态前提</span>') + (give ? '<div>得到：' + give + '</div>' : '') + (learn ? '<div>学到：' + learn + '</div>' : '') +
+      return '<tr><td>' + npcLink(f) + '<br><span class="muted">' + (whereHtml(f) || '不固定位置') + '</span></td><td><code>' + esc(topic) + '</code><br>' + answers + '</td><td>' +
+        (cond ? '<div class="need">前提：' + cond + '</div>' : '<span class="muted">未提取到固定前提</span>') + (give ? '<div>得到：' + give + '</div>' : '') + (learn ? '<div>学到：' + learn + '</div>' : '') +
         '</td><td><a class="mini" href="#/npc/' + enc(f) + '">看人物</a></td></tr>';
     }).join('');
     return '<h2>任务向导：问谁、说什么、下一步</h2><div class="muted">把 NPC 的问话和剧情动作集中查。输入物品、武功、任务关键词，会同时搜话题、回答、前提和奖励；点人物页看完整剧情线。想按话题本身浏览，见<a href="#/topics">问话主题总表</a>。</div>' +
@@ -1613,27 +1674,53 @@
     return out;
   }
   const PLAN_KIND = { buy: '买', carry: '身上有', kill: '打倒他掉', room: '地上捡', roomref: '房间线索', inner: '装在别的东西里', item: '别的物品里出', rand: '随机产出', npcrand: '随机给', roomact: '房间机关', story: '剧情给', quest: '任务奖励', questobj: '任务相关', questspawn: '任务生成', daily: '连续签到', planbuy: '计划购买', marry: '婚礼赠送', partof: '分割获得', killgive: '打倒交出', recipe: '药方', fish: '钓鱼', points: '积分兑换', gem: '宝石', mall: '商城', box: '宝箱里开', fuben: '副本掉落', npc: 'NPC 给', event: '活动发放', sysref: '系统线索' };
+  // 每种来源都有自己的目的地。路线和到达后才能做的动作分别展示。
+  function planRoute(f) {
+    if (!f) return '';
+    const room = D.rooms[f], entry = D.roomEntry?.[f];
+    if (!room) return '<div class="muted">尚未收录目的地。</div>';
+    if (!room.go) {
+      const hint = entry ? entry.label + ' · ' + entry.short : '暂无固定路线';
+      return '<div class="pw">入口提示：' + esc(hint) + ' · ' + roomLink(f) + '</div>' +
+        (entry?.detail ? '<details class="plan-route"><summary>查看入口和条件</summary>' + entry.detail + '</details>' : '');
+    }
+    return '<details class="plan-route" open><summary>前往' + esc(roomName(f)) + ' · 飞行后 ' +
+      room.go.steps.length + ' 步' + (room.go.warn?.length ? ' · 有通行条件' : '') +
+      '</summary>' + goBoxHtml(f, room, true) + '</details>';
+  }
   function planStepHtml(step, idx) {
     return '<li class="pstep"><div class="ph"><b>' + idx + '. ' + esc(step.title) + '</b><span class="conf ' + (step.hard ? 'mid' : 'ok') + '">' + esc(step.kindLabel || '') + '</span></div>' +
       (step.where ? '<div class="pw">在哪：' + step.where + '</div>' : '') +
       (step.need && step.need.length ? '<div class="pn">前提：' + step.need.map((x) => condHtml(x)).join('、') + '</div>' : '') +
-      (step.cmd ? '<div class="pc"><code>' + esc(step.cmd) + '</code>' + (step.cmdBtn || '') + '</div>' : '') +
+      planRoute(step.dest) +
+      (step.cmd ? '<div class="pc">' + (step.dest ? '到达后' : '指令') + ' <code>' + esc(step.cmd) + '</code> <button class="mini" data-copy="' + esc(step.cmd) + '">复制指令</button></div>' : '') +
+      (step.acquireId ? acquireNote(step.acquireId) : '') +
       (step.note ? '<div class="muted">' + esc(step.note) + '</div>' : '') + '</li>';
   }
-  function planPage(q) {
+  function planPage(q, kind = '') {
     const key = String(q || '').trim();
     const form = '<form id="plan-form" class="routeform"><label>我想要 <input id="plan-q" type="search" value="' + esc(key) + '" placeholder="物品或武功名，例如：绣花鞋、九阴真经、玄铁剑" autofocus></label><button class="btn">怎么拿</button></form>';
-    const head = '<h2>任务规划</h2><div class="muted">输入一件东西或一门武功，把它拆成「先去哪儿、说什么、还差什么」的几步。依赖按「先拿这个，才能拿那个」分层；有游戏开着时，前提会按你的角色逐条打勾。</div>';
+    const head = '<h2>任务规划</h2><div class="muted">输入一件东西或一门武功，把它拆成「先去哪儿、说什么、还差什么」的几步。同一目标可能有多种途径，按需选择。先到室外使用 fly，落地后依次走，遇到门禁先满足条件。</div>';
     if (!key) {
       const hot = ['绣花鞋', '九阴真经', '玄铁剑', '叫化鸡', '倚天剑'].filter((x) => Object.values(D.items).some((i) => i.name === x));
       return head + form + (hot.length ? '<div class="note">试试：' + hot.map((x) => '<a class="tag" href="#/plan/' + enc(x) + '">' + esc(x) + '</a>').join('') + '</div>' : '');
     }
-    // 先认东西：物品名 / 物品名的一部分 / 武功名
+    // 物品与武功按同一匹配规则排序，完全同名时展示两种用途。
     const lk = key.toLowerCase();
     const rank = (nm, id) => (nm === key ? 0 : nm.indexOf(key) === 0 ? 1 : nm.indexOf(key) > 0 ? 2 : id.toLowerCase().indexOf(lk) >= 0 ? 3 : 9);
     const items = Object.entries(D.items).filter(([f, i]) => rank(i.name, f) < 9).sort((a, b) => rank(a[1].name, a[0]) - rank(b[1].name, b[0]));
     const skills = Object.entries(D.skills).filter(([id, s]) => rank(s.name, id) < 9).sort((a, b) => rank(a[1].name, a[0]) - rank(b[1].name, b[0]));
-    if (items.length && skills.length && rank(skills[0][1].name, skills[0][0]) < rank(items[0][1].name, items[0][0])) skills.length = 0;
+    if (items.length && skills.length) {
+      const itemRank = rank(items[0][1].name, items[0][0]);
+      const skillRank = rank(skills[0][1].name, skills[0][0]);
+      if (!kind && itemRank === 0 && skillRank === 0) {
+        const sectionOf = (type, label) => '<h4>' + label + '</h4>' + planPage(key, type);
+        return head + form + '<h3>' + esc(key) + '</h3><p class="muted">物品和武功同名，请分别查看。</p>' +
+          sectionOf('skill', '武功学法') + sectionOf('item', '物品来源');
+      }
+      if (kind === 'skill' || (!kind && skillRank < itemRank)) items.length = 0;
+    }
+    const intro = (name) => kind ? '' : head + form + '<h3>' + esc(name) + '</h3>';
     if (!items.length && !skills.length) {
       return head + form + '<div class="note">没有叫「' + esc(key) + '」的东西。换成游戏里显示的名字试试，或者去<a href="#/items">物品</a>、<a href="#/skills">武功</a>里找。</div>';
     }
@@ -1672,7 +1759,7 @@
       for (const p2 of pre.slice(0, 4)) {
         const n = D.npcs[p2.who] || {};
         steps.push({ title: '先拿到' + D.items[p2.f].name, kindLabel: '前置', where: planWhere(p2.who, n.at && n.at[0]),
-          cmd: n.at && n.at[0] ? 'goto ' + n.at[0] : '', cmdBtn: n.at && n.at[0] ? goBtn(n.at[0], '去') : '',
+          dest: n.at?.[0],
           note: '带着它去找' + (n.name || p2.who) + '：' + String(p2.why).slice(0, 40), need: [] });
         idx++;
       }
@@ -1681,7 +1768,7 @@
         const at = n.at && n.at[0];
         steps.push({ title: g.via === 'ask' ? '问' + (n.name || g.npc) + '「' + g.topic + '」' : '找' + (n.name || g.npc) + '走这条剧情',
           kindLabel: g.via === 'ask' ? '问话' : PLAN_KIND.story, where: planWhere(g.npc, at),
-          cmd: at ? 'goto ' + at + (g.via === 'ask' ? '\nask ' + (n.id || '') + ' about ' + g.topic : '') : '', cmdBtn: at ? goBtn(at, '去') : '',
+          dest: at, cmd: g.via === 'ask' && n.id ? 'ask ' + n.id + ' about ' + g.topic : '',
           need: (g.st.cond || []).slice(0, 5), note: g.via === 'ask' ? '把该带的带上，问完他会给你' : '完整线索见人物页的「剧情线」', hard: 1 });
         idx++;
       }
@@ -1696,15 +1783,15 @@
         if (s2.ref && D.npcs[s2.ref]) { const n2 = D.npcs[s2.ref], a2 = n2.at && n2.at[0];
           const kl = s2.k === 'npc' && s2.mk ? 'NPC 生成' : (PLAN_KIND[s2.k] || s2.k);
           steps.push({ title: (n2.name || s2.ref) + '：' + kl, kindLabel: kl, where: planWhere(s2.ref, a2),
-            cmd: a2 ? 'goto ' + a2 : '', cmdBtn: a2 ? goBtn(a2, '去') : '', hard: 1 }); idx++; continue; }
+            dest: a2, hard: 1 }); idx++; continue; }
         if (s2.ref && D.rooms[s2.ref]) { steps.push({ title: '去' + roomName(s2.ref) + '看看', kindLabel: PLAN_KIND[s2.k] || s2.k, where: roomLink(s2.ref),
-            cmd: 'goto ' + s2.ref, cmdBtn: goBtn(s2.ref, '去'), note: s2.k === 'roomref' ? '源码里这间房提到这件东西；具体触发（搜索、开容器等）看房间页。' : '', hard: 1 }); idx++; continue; }
+            dest: s2.ref, note: s2.k === 'roomref' ? '源码里这间房提到这件东西；具体触发（搜索、开容器等）看房间页。' : '', hard: 1 }); idx++; continue; }
         const n = s2.npc ? D.npcs[s2.npc] : null;
         const at = n && n.at && n.at[0];
         if (s2.k === 'room') {
-          steps.push({ title: '去' + roomName(s2.room) + '捡', kindLabel: PLAN_KIND.room, where: roomLink(s2.room), cmd: 'goto ' + s2.room, cmdBtn: goBtn(s2.room, '去'), note: '地上就摆着（get ' + (i.id || i.name) + '）' });
+          steps.push({ title: '去' + roomName(s2.room) + '捡', kindLabel: PLAN_KIND.room, where: roomLink(s2.room), dest: s2.room, note: '地上就摆着（get ' + (i.id || i.name) + '）' });
         } else if (s2.k === 'rand') {
-          steps.push({ title: '去' + roomName(s2.room) + '碰运气', kindLabel: PLAN_KIND.rand, where: roomLink(s2.room), cmd: 'goto ' + s2.room, cmdBtn: goBtn(s2.room, '去'), note: '源码里这个房间按随机数给；前提、次数和概率看房间页', hard: 1 });
+          steps.push({ title: '去' + roomName(s2.room) + '碰运气', kindLabel: PLAN_KIND.rand, where: roomLink(s2.room), dest: s2.room, note: '源码里这个房间按随机数给；前提、次数和概率看房间页', hard: 1 });
         } else if (s2.k === 'inner') {
           steps.push({ title: '先取得「' + D.items[s2.container].name + '」并打开它', kindLabel: PLAN_KIND.inner, where: D.items[s2.container].found && D.items[s2.container].found[0] ? roomLink(D.items[s2.container].found[0]) : '', note: '容器里能开出这件东西', need: [] });
         } else if (s2.k === 'quest') {
@@ -1726,7 +1813,7 @@
         } else if (s2.k === 'killgive') {
           const kg = s2.kg, kn = D.npcs[kg.npc] || {}, kat = kn.at && kn.at[0];
           steps.push({ title: '打倒' + (kn.name || kg.npc) + '，他会交出「' + (i.name || f) + '」', kindLabel: PLAN_KIND.killgive,
-            where: planWhere(kg.npc, kat), cmd: kat ? 'goto ' + kat : '', cmdBtn: kat ? goBtn(kat, '去') : '',
+            where: planWhere(kg.npc, kat), dest: kat,
             need: kg.cond || [], note: '源码写在 accept_kill 里：满足条件时打倒他，他会把东西给你；不满足条件可能只挨一顿打。', hard: 1 });
         } else if (s2.k === 'recipe') {
           const r = recipeOf(f);
@@ -1734,7 +1821,7 @@
             note: r ? '要 ' + r.herbs.length + ' 味药材，' + reqText(r) + '；配药入口和细节看物品页。' : '按物品页的药方配。', hard: 1 });
         } else if (s2.k === 'fish') {
           steps.push({ title: '去' + roomName(s2.room) + '钓鱼', kindLabel: PLAN_KIND.fish, where: roomLink(s2.room),
-            cmd: 'goto ' + s2.room, cmdBtn: goBtn(s2.room, '去'), note: '要带钓竿和鱼饵（<code>diao gan</code>、<code>yu er</code>）；这个房间的鱼名单里有它。', hard: 1 });
+            dest: s2.room, note: '要带钓竿和鱼饵（<code>diao gan</code>、<code>yu er</code>）；这个房间的鱼名单里有它。', hard: 1 });
         } else if (s2.k === 'points') {
           const at = D.rooms[s2.shop.f];
           steps.push({ title: '在' + (at ? roomName(s2.shop.f) : npcName(s2.shop.f)) + '用' + s2.shop.v + '兑换', kindLabel: PLAN_KIND.points,
@@ -1766,7 +1853,7 @@
         } else if (s2.k === 'roomref') {
           const rm = D.rooms[s2.ref];
           steps.push({ title: rm ? '去' + rm.s + '看看' : '去这间房看看', kindLabel: PLAN_KIND.roomref, where: roomLink(s2.ref),
-            cmd: rm ? 'goto ' + s2.ref : '', cmdBtn: rm ? goBtn(s2.ref, '去') : '',
+            dest: s2.ref,
             note: '源码里这间房提到这件东西；具体触发（搜索、开容器等）看房间页。', hard: 1 });
         } else if (s2.k === 'story') {
           steps.push({ title: '等奇遇／剧情发放' + (s2.t ? '：' + s2.t : ''), kindLabel: PLAN_KIND.story, where: '<a href="#/story">情节页</a>',
@@ -1785,17 +1872,17 @@
         } else if (s2.k === 'roomact') {
           const rm = D.rooms[s2.room];
           steps.push({ title: rm ? '在' + rm.s + '敲「' + s2.act + '」' : '在房间敲「' + s2.act + '」', kindLabel: PLAN_KIND.roomact,
-            where: roomLink(s2.room), cmd: rm ? 'goto ' + s2.room + '\n' + s2.act : '', cmdBtn: rm ? goBtn(s2.room, '去') : '',
+            where: roomLink(s2.room), dest: s2.room, cmd: s2.act,
             note: '源码里这间房执行这个动作会给出这件东西；前提和次数看房间页或对应文件', hard: 1 });
         } else if (s2.k === 'npcrand') {
           steps.push({ title: (n ? n.name : s2.npc) + '：随机给', kindLabel: PLAN_KIND.npcrand, where: planWhere(s2.npc, at),
-            cmd: at ? 'goto ' + at : '', cmdBtn: at ? goBtn(at, '去') : '',
+            dest: at,
             note: '源码里这个人会从一批东西里随机给一件；触发条件、次数和概率看人物页', hard: 1 });
         } else if (s2.k === 'carry' || s2.k === 'drop' || s2.k === 'kill' || s2.k === 'buy') {
           const verb = s2.k === 'buy' ? '买' : s2.k === 'carry' ? '身上带着，打倒他拿' : '倒下会掉';
           const sp = s2.k === 'buy' && n && n.sellPrice && n.sellPrice[f] != null ? n.sellPrice[f] : null;
           steps.push({ title: (n ? n.name : s2.npc) + '：' + verb, kindLabel: PLAN_KIND[s2.k], where: planWhere(s2.npc, at),
-            cmd: at ? 'goto ' + at : '', cmdBtn: at ? goBtn(at, '去') : '', hard: s2.k !== 'buy',
+            dest: at, hard: s2.k !== 'buy',
             note: sp != null ? '标价 ' + money(sp) + (i.value && sp !== i.value ? '，物品底价 ' + money(i.value) : '') : '' });
         } else {
           steps.push({ title: '从' + (s2.t || String(s2.ref).split('/').pop()) + '里拿', kindLabel: PLAN_KIND[s2.k] || s2.k, where: esc(s2.ref), note: '源码里这件东西出现在这里，具体条件看对应文件或人物页', hard: 1 });
@@ -1809,27 +1896,24 @@
       for (const a2 of askers.slice(0, 4)) {
         const at = a2.n.at && a2.n.at[0];
         steps.push({ title: '问' + a2.n.name + '「' + a2.e.k + '」', kindLabel: '问话线索', where: planWhere(a2.nf, at),
-          cmd: at ? 'goto ' + at + '\nask ' + (a2.n.id || '') + ' about ' + a2.e.k : '', cmdBtn: at ? goBtn(at, '去') : '',
+          dest: at, cmd: a2.n.id ? 'ask ' + a2.n.id + ' about ' + a2.e.k : '',
           need: (a2.e.cond || []).slice(0, 4), note: (a2.e.a || (a2.e.ans || [])[0] || '').replace(/\$[Nn]/g, '你').slice(0, 60), hard: 1 });
       }
       const mall = sameFiles.map(mallOf).find((m) => m && !m.noShop) || mallOf(f);
       if (mall && !mall.noShop) steps.push({ title: '元宝商城买「' + i.name + '」', kindLabel: '商城', where: '随时输入 myshop 就能打开，不用走到店铺',
         cmd: 'myshop', note: mall.yuanbao + ' 元宝' + (D.mall && D.mall.discount ? '；每年 ' + D.mall.discount.month + ' 月 ' + D.mall.discount.days[0] + '–' + D.mall.discount.days[1] + ' 日 ' + D.mall.discount.fix + '% 价' : '') });
-      if (!steps.length) steps.push({ title: '获取方式待查', kindLabel: '缺口', note: '当前提取结果没有给出生成／获取线索，不等于游戏里没有。请继续核对动态路径、生成逻辑或其他入口（见缺口说明）。' });
+      if (!steps.length) steps.push({ title: sameFiles.every((id) => D.gap?.items?.dead?.some((x) => x.f === id)) ? '全库零引用，未发现游戏内来源' : '获取方式待查', kindLabel: '缺口', note: '当前提取结果没有给出生成／获取线索，不等于游戏里没有。请继续核对动态路径、生成逻辑或其他入口（见缺口说明）。' });
       // 同一个「问谁+问什么」可能同时从问话表和剧情里冒出来，只留一条
       const seenStep = new Set();
-      const uniq = steps.filter((x) => { const k = (x.title || '') + '|' + (x.cmd || '') + '|' + (x.where || ''); if (seenStep.has(k)) return false; seenStep.add(k); return true; });
-      // 一键复制：只拼能直接 goto 的那些
-      const seq = uniq.map((x) => x.cmd).filter(Boolean);
+      const uniq = steps.filter((x) => { const k = (x.title || '') + '|' + (x.dest || '') + '|' + (x.cmd || '') + '|' + (x.where || ''); if (seenStep.has(k)) return false; seenStep.add(k); return true; });
       const from = [...new Set(srcs.filter((x) => !(x.k === 'npc' && (askNpcs.has(x.ref) || randNpcs.has(x.ref))) && !(x.k === 'roomref' && actRooms.has(x.ref))).map((x) => (x.k === 'npc' && x.mk ? 'NPC 生成' : (PLAN_KIND[x.k] || x.k))))];
       if (givers.length) from.push('问话／剧情给');
       if (mall && !mall.noShop) from.push('元宝商城');
       const sameNote = sameFiles.length > 1 ? '<p class="muted">资料里有 ' + sameFiles.length + ' 个同名文件，下面的来源合并展示；具体是哪一件、数值有没有差别，看物品页。</p>' : '';
       const randCand = sameFiles.some((k) => D.items[k].book && (D.items[k].book.many || []).length > 1);
       const randNote = sameFiles.some((k) => D.items[k].rand) ? '<p class="muted">这件东西的名字每次生成会随机取，页面按抓到的一次显示；' + (randCand ? '可能抽到的书名看物品页。' : '判定依据和说明看物品页。') + '</p>' : '';
-      return head + form + '<h3>' + esc(i.name) + '</h3>' + kv([['类型', itemKindText(i)], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '文（按重量算）' : (i.value ? money(i.value) : '')], ['从哪来', from.length ? from.join('、') : '资料里没写']]) + randNote + sameNote +
+      return intro(i.name) + kv([['类型', itemKindText(i)], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '文（按重量算）' : (i.value ? money(i.value) : '')], ['从哪来', from.length ? from.join('、') : '资料里没写']]) + randNote + sameNote +
         '<ol class="plan">' + uniq.map((x, n2) => planStepHtml(x, n2 + 1)).join('') + '</ol>' +
-        (seq.length > 1 ? '<p class="muted">能直接走的命令（复制到游戏里逐条发）：</p><div class="routecmd"><code>' + esc(seq.join('\n')) + '</code><button class="btn" data-copy>复制</button></div>' : '') +
         '<p class="muted"><a class="btn" href="#/item/' + enc(f) + '">看这件东西的完整页 →</a> <a class="btn" href="#/ask/' + enc(key) + '">看相关问话 →</a></p>';
     }
     const [sid, sk] = skills[0];
@@ -1838,6 +1922,7 @@
     const sameSkills = Object.entries(D.skills).filter(([, s2]) => s2.name === sk.name);
     const teachMap = new Map();
     for (const [, s2] of sameSkills) for (const [nf, lv] of (s2.teach || [])) {
+      if (!D.npcs[nf]?.teach) continue;
       const prev = teachMap.get(nf);
       if (!prev || prev.lv < lv) teachMap.set(nf, { nf, lv });
     }
@@ -1846,12 +1931,12 @@
     for (const t2 of teach.slice(0, 4)) {
       const req = ((t2.n.rc && t2.n.rc.req) || []).map((r) => r.t).filter(Boolean);
       steps.push({ title: '拜' + t2.n.name + '（教到 ' + t2.lv + ' 级）', kindLabel: '拜师', where: roomLink(t2.n.at[0]),
-        cmd: 'goto ' + t2.n.at[0], cmdBtn: goBtn(t2.n.at[0], '去'), need: req, note: '到地方发 apprentice ' + (t2.n.id || '') });
+        dest: t2.n.at[0], cmd: t2.n.id ? 'apprentice ' + t2.n.id : '', need: req });
     }
     const sameBooks = [...new Set(sameSkills.flatMap(([, s2]) => s2.books || []))];
     for (const b of sameBooks.slice(0, 3)) steps.push({ title: '读「' + D.items[b].name + '」', kindLabel: '秘籍', where: D.items[b].sold[0] ? npcName(D.items[b].sold[0]) + ' 有卖' : D.items[b].found[0] ? roomLink(D.items[b].found[0]) : '', note: D.items[b].book ? D.items[b].book.min + ' → ' + D.items[b].book.max + ' 级' : '' });
     const learnMap = new Map();
-    for (const [, s2] of sameSkills) for (const [nf, lv] of (s2.learn || [])) {
+    for (const [id, s2] of sameSkills) for (const [nf, lv] of [...(s2.learn || []), ...s2.teach.filter(([f]) => !D.npcs[f]?.teach && D.npcs[f]?.learnSk?.includes(id))]) {
       const prev = learnMap.get(nf);
       if (!prev || prev.lv < lv) learnMap.set(nf, { nf, lv });
     }
@@ -1860,7 +1945,7 @@
       if (!ln) continue;
       const lat = ln.at && ln.at[0];
       steps.push({ title: '找' + ln.name + '请教（不拜师，教到 ' + lv + ' 级）', kindLabel: '请教', where: planWhere(nf, lat),
-        cmd: lat ? 'goto ' + lat : '', cmdBtn: lat ? goBtn(lat, '去') : '', note: ln.learnGate ? '只传' + ln.learnGate : '源码 recognize_apprentice 放行' });
+        dest: lat, note: ln.learnGate ? '只传' + ln.learnGate : '源码 recognize_apprentice 放行' });
     }
     const ktMap = new Map();
     for (const [, s2] of sameSkills) for (const [nf, lv] of (s2.kt || [])) {
@@ -1871,8 +1956,18 @@
       const kn = D.npcs[nf];
       if (!kn) continue;
       const kat = kn.at && kn.at[0];
+      if (nf === '/kungfu/class/ultra/huang' && sameSkills.some(([id]) => id === 'jiuyin-shengong')) {
+        steps.push({ title: '向黄裳请教九阴神功', kindLabel: '请教', where: planWhere(nf, kat),
+          dest: kat, note: '须光明磊落，达到大宗师，九阴神功 180 级起不再传授' });
+        continue;
+      }
       steps.push({ title: '先做' + kn.name + '的任务，再请教（教到 ' + lv + ' 级）', kindLabel: '任务后请教', where: planWhere(nf, kat),
-        cmd: kat ? 'goto ' + kat : '', cmdBtn: kat ? goBtn(kat, '去') : '', note: '源码用 can_learn 标记放行；没做过对应任务时会被拒绝' });
+        dest: kat, note: '源码用 can_learn 标记放行；没做过对应任务时会被拒绝' });
+    }
+    for (const [id] of sameSkills) {
+      const source = D.skillAcquire?.[id];
+      if (!source) continue;
+      steps.push({ title: source.cat === 'quest' ? '师门任务万分之一传功' : source.short, kindLabel: ACQ_LABEL[source.cat], acquireId: id, hard: source.cat !== 'obtainable' });
     }
     if (!steps.length && sk.questBonus) steps.push({ title: '做师门任务碰万分之一传功', kindLabel: '师门任务', where: '<a href="#/quest">任务页</a>',
       note: '按时完成师门任务时约有 0.01% 会把一门尚未学会的武功直接赋到 50 级；奖池共 ' + ((D.quests && D.quests.skillRewards || []).length) + ' 门，不是稳定学习途径。', hard: 1 });
@@ -1884,7 +1979,7 @@
     if (!steps.length) steps.push({ title: '没人教、也没秘籍', kindLabel: '缺口', note: (sk.orig && SK_WHY[sk.orig.why] ? SK_WHY[sk.orig.why][0] + '：' + SK_WHY[sk.orig.why][1] : '资料里没写怎么学。') });
     const sameNote = sameSkills.length > 1
       ? '<p class="muted">源码里有 ' + sameSkills.length + ' 门武功都叫「' + esc(sk.name) + '」（' + sameSkills.map(([k2]) => '<code>' + esc(k2) + '</code>').join('、') + '），不是同一门；下面的拜师、秘籍和请教是合并列的。</p>' : '';
-    return head + form + '<h3>' + esc(sk.name) + '</h3>' + sameNote + kv([['类型', TYPE[sk.type] || sk.type], ['能当', (sk.enable || []).map(skName).join('、')]]) +
+    return intro(sk.name) + (D.journeys?.[sid] ? '<p>' + link('journey',sid,'查看分步攻略 →') + '</p>' : '') + sameNote + kv([['类型', TYPE[sk.type] || sk.type], ['能当', (sk.enable || []).map(skName).join('、')]]) +
       '<ol class="plan">' + steps.map((x, n2) => planStepHtml(x, n2 + 1)).join('') + '</ol>' +
       '<p class="muted"><a class="btn" href="#/skill/' + enc(sid) + '">看这门武功的完整页 →</a></p>';
   }
@@ -2081,7 +2176,7 @@
       section('能引出的事', (n.story || []).length ? '<table class="story">' + n.story.map((st) => '<tr><td>' +
         ((st.cond || []).length ? '要' + st.cond.map((x) => condHtml(x)).join('、') : '不限条件') + '</td><td>' +
         ((st.kind === 'give' && st.ob) ? '收' + (D.items[st.ob] ? itemLink(st.ob) : esc(String(st.ob).split('/').pop())) + '，' : '') +
-        ((st.say || []).length ? '「' + esc(st.say[0].replace(/\$N|\$n/g, '你')) + '」' : '') +
+        storyReplies(st) +
         ((st.gifts || []).length ? (st.kind === 'give' && st.ob ? '给' : '　给') + st.gifts.map((g) => (D.items[g] ? itemLink(g) : esc(g))).join('、') : '') +
         ((st.learn || []).length ? '　' + st.learn.join('、') : '') + '</td></tr>').join('') + '</table>' : '') +
       section('他会念叨的话', (n.chat || []).length ? '<div class="chats">' + n.chat.map((c) => '<div>「' + esc(c) + '」</div>').join('') + '</div>' : '') +
@@ -4093,8 +4188,8 @@
     const nOrig = nNo.filter((f) => !(N[f].randAt || []).length && (N[f].orig || []).length).length;
     const nMk = nNo.filter((f) => !(N[f].randAt || []).length && npcHasMk(N[f])).length;
     // 全库零引用的无位置人物同样单列，不算进「待核对」的分母。
-    const nZero = nNo.filter((f) => !(N[f].orig || []).length && !(N[f].randAt || []).length && !N[f].refAny).length;
-    const nRefOnly = nNo.filter((f) => !(N[f].randAt || []).length && !(N[f].orig || []).length && N[f].refAny).length;
+    const nZero = nNo.filter((f) => !(N[f].orig || []).length && !(N[f].randAt || []).length && !N[f].dyn && !N[f].refAny).length;
+    const nDynamicOrRef = nNo.filter((f) => !(N[f].randAt || []).length && !(N[f].orig || []).length && (N[f].dyn || N[f].refAny)).length;
     const nKnown = nNo.filter((f) => NPC_SPAWN_SHORT[f]).length;
     const nNoEntry = nNo.filter((f) => NPC_NO_ENTRY_SHORT[f]).length;
     // 内功、轻功、招架本来就没有静态 action 表，不该算进「招式表缺失」的分母；
@@ -4120,10 +4215,11 @@
       '<table id="coverage-table" class="board"><thead><tr><th scope="col">哪一类</th><th scope="col">示意</th><th scope="col" class="r">覆盖</th><th scope="col" class="r">条数</th><th scope="col">待核对</th></tr></thead><tbody>' +
       bar('物品：直接来源／产出', itCovered, itBase, itUnresolved ? '#/items?f=nosrc' : '#/items?f=traced', itUnresolved ? '看待核对' : '查看', num(itTraced) + ' 件只反查到代码引用，不计入覆盖率' + (itTraceNote ? '（' + itTraceNote + '）' : '') + (itUnresolved ? '；另有 ' + num(itUnresolved) + ' 件没有任何线索' : '') + '；分子含商店、商城、问话/剧情、随机产出、房间机关、配方、源码生成、任务生成、师门奖励、连续签到、计划购买、婚礼赠送、打倒交出、钓鱼、宝石' + (itDeadN ? '；另 ' + num(itDeadN) + ' 件全库零引用（残留模板）已单列' : '')) +
       bar('武功：教学／赋值线索', sCovered, sBase, '#/gap', '核对获取方式', '按教学、请教、秘籍、赋值字段统计' + (sNpcClosed ? '；其中 ' + num(sNpcClosed) + ' 门已核对为只有 NPC 会、持有门派无收徒入口（<a href="#/skills?f=npc">单独看</a>）' : '') + (sCondTeach ? '；' + num(sCondTeach) + ' 门要完成任务后才教' : '') + (sDeadN ? '；另 ' + num(sDeadN) + ' 门全库零引用（残留模板）<a href="#/skills?f=dead">单独列出</a>' : '')) +
-      bar('人物：位置／引用记录', nReach + nOrig + nRand + nRefOnly, nf.length - nZero, '#/npcs?f=noat', '核对动态位置', nNo.length + ' 人没固定位置：' + num(nRand) + ' 人只在随机房间刷新，' + num(nKnown) + ' 人已核对出现场景（其中 ' + num(nMk) + ' 人有明确创建调用）' + (nNoEntry ? '，' + num(nNoEntry) + ' 人入口被注释' : '') + (nZero ? '；另 ' + num(nZero) + ' 人全库零引用（残留模板）<a href="#/npcs?f=dead">单独列出</a>' : '')) +
-      bar('房间：有路线线索', reach, rf.length, '#/check', '核对入口', '走不到的成片房间多为副本／活动场景；单独一间多为暗门，详见地图纠错') +
+      bar('人物：位置／引用记录', nReach + nOrig + nRand + nDynamicOrRef, nf.length - nZero, '#/npcs?f=noat', '核对动态位置', nNo.length + ' 人没固定位置：' + num(nRand) + ' 人只在随机房间刷新，' + num(nKnown) + ' 人已核对出现场景（其中 ' + num(nMk) + ' 人有明确创建调用）' + (nNoEntry ? '，' + num(nNoEntry) + ' 人入口被注释' : '') + (nZero ? '；另 ' + num(nZero) + ' 人全库零引用（残留模板）<a href="#/npcs?f=dead">单独列出</a>' : '')) +
+      bar('房间：有路线线索', reach, rf.length, '#/check', '核对入口', '按飞行点出发的常规路线统计。另有 ' + Object.values(D.roomEntry || {}).filter((e) => e.cat !== 'none').length + ' 间有特殊入口或条件线索，详见地图纠错') +
       bar('武学：静态招式表', sAtkMoves, sAtk.length, '#/skills?f=martial', '', '只计可当攻击技能用的武功；内功／轻功本就没有招式表；剩余 ' + (sAtk.length - sAtkMoves) + ' 门是源码只写绝招、没写普通出招表的暗器功夫') +
-      bar('绝招：门槛／内力记录', pReq, pAll, '#/pfm', '', '0 消耗也算有记录') +
+      (D.pfmCoverage ? bar('绝招：脚本收录', D.pfmCoverage.included, D.pfmCoverage.total, '#/pfm', '查看', '按武功目录及 perform、exert 子目录下的脚本路径统计') : '') +
+      bar('绝招：门槛／内力记录', pReq, pAll, '#/pfm', '', '仅统计已收录绝招的字段，0 消耗也算有记录') +
       bar('师父：拜师解析记录', tRc, tNpc.length, '#/npcs?f=teach', '', '含无额外条件的解析结果') +
       bar('人物：有问话记录', nAsk, nDlg, '', '', '只计有 inquiry／accept_ask 入口的 NPC' + (nDynAsk ? '，其中 ' + num(nDynAsk) + ' 人动态回答' : '') + (nDeadAsk ? '；另有 ' + num(nDeadAsk) + ' 人把键写成 inqiry，问不出来' : '')) +
       (ver ? bar('实测：抽样通过率', ver.pass, ver.total, '#/verify', '看实测结果', '仅针对抽样，不代表全库') : '') +
@@ -6201,7 +6297,7 @@
       section('能做的事', (r.al || []).length ? '<div class="tags">' + r.al.map((a) => '<span class="tag">' + esc(a) + '</span>').join('') + '</div>' : '') +
       section('在这儿能做什么', ((D.roomActs || {})[f] || []).length ? actRows(((D.roomActs || {})[f] || []).map((a) => ({ f, a }))) : '') +
       (ex.length ? '' : section('出口', '')));
-    const right = (gobx ? section('怎么去', gobx) : '') + section('出口', exitHtml);
+    const right = section('怎么去', '<p><a href="#/route?to=' + enc(f) + '">规划到这里</a> · <a href="#/route?from=' + enc(f) + '">从这里出发</a></p>' + (gobx || '')) + section('出口', exitHtml);
     const sibs = r.s ? Object.keys(D.rooms).filter((k) => k !== f && (D.rooms[k].s || '') === r.s) : [];
     return '<div class="phead"><h2>' + esc(r.s) + '</h2><div class="muted">' + link('region', rg, regionName(rg)) + (r.nf ? ' · 禁止战斗' : '') +
       (near(f) ? '' : ' · <span title="资料里没有一条能走过来的路">走不到</span>') +
@@ -6545,7 +6641,7 @@
     h += section('怎么走到铸剑室',
       '<table class="verify"><tbody>' +
       '<tr><td class="n">路线</td><td>苏州城 <code>青石官道</code> → <code>东</code> 小径 → <code>东</code> 铸剑室（<code>/d/item/xiaowu</code>）</td></tr>' +
-      '<tr><td class="n">一步到位</td><td><code>goto /d/item/xiaowu</code></td></tr>' +
+      '<tr><td class="n">前往小屋</td><td>' + roomLink('/d/item/xiaowu') + planRoute('/d/item/xiaowu') + '</td></tr>' +
       '<tr><td class="n">屋里是谁</td><td>莫邪（报价、收钱、问你要打什么）、干将（动手打、让你命名）。两个都不在就没法做——莫邪会直接说「干将呢？他不在，没办法做了…你改天再来吧。」</td></tr>' +
       '<tr><td class="n">实测</td><td>房间描述「屋角有一个炉子，里面燃着熊熊火光」；进屋莫邪会说「你好，你是想打造道具吗？」，头顶菜单直接给出 <code>武器命名</code>／<code>设定描述</code>／<code>装上描述</code>／<code>放下描述</code>／<code>结束设定</code></td></tr>' +
       '</tbody></table>');
@@ -6869,7 +6965,7 @@ function changesPage() {
       '<tr><td class="n">骑兽</td><td><code>ride 马</code> / <code>qi 马</code> 骑上，<code>xia</code> 下来（源码有个 <code>delele_temp</code> 拼写错误，实测不影响下马）；只能骑带 <code>ridable</code> 的活物</td></tr>' +
       '<tr><td class="n">驯兽</td><td>驭兽术 ≥ 10 级时 <code>train 野兽</code>，成功后它认你当主人，名字里带「马驴骡驼牛象狮虎豹鹿鲨雕」之一的会变成可骑</td></tr>' +
       '<tr><td class="n">带人</td><td>你驯服的跟班（非玩家、由 <code>come</code> 跟着你）会和你一起上车，2 秒后一起到</td></tr>' +
-      '<tr><td class="n">实测</td><td><code>goto /d/city/majiu</code> 进屋就看见白龙马、血色马、青云马和马夫，墙上挂着【牌子】；<code>ride ziliu ma</code> 能直接骑上（<code>ride ma</code> 会先撞上马夫，因为马夫的 id 就是 <code>ma</code>），<code>xia</code> 提示「你从青云马上飞身跳下。」（<code>unride.c</code> 里有个 <code>delele_temp</code> 拼写错误，实测不影响下马）；<code>goto beijing</code> 上车 2 秒后「你到了北京，下了车。」</td></tr>' +
+      '<tr><td class="n">实测</td><td>进入' + roomLink('/d/city/majiu') + '就看见白龙马、血色马、青云马和马夫，墙上挂着【牌子】；<code>ride ziliu ma</code> 能直接骑上（<code>ride ma</code> 会先撞上马夫，因为马夫的 id 就是 <code>ma</code>），<code>xia</code> 提示「你从青云马上飞身跳下。」（<code>unride.c</code> 里有个 <code>delele_temp</code> 拼写错误，实测不影响下马）；<code>goto beijing</code> 上车 2 秒后「你到了北京，下了车。」</td></tr>' +
       '</tbody></table>');
 
     const placeOf = {};
@@ -8493,7 +8589,7 @@ function changesPage() {
       if (p.tbusy) cost.push('目标忙 <code>' + esc(p.tbusy) + '</code>');
       return '<tr class="pfx-row" data-s="' + esc((x.s.name + ' ' + p.name + ' ' + (p.req || []).join(' ') + ' ' + ((x.e.targetCond || []).concat(x.e.selfCond || []).join(' '))).toLowerCase()) + '">' +
         '<td><b>' + esc(p.name) + '</b><br><a href="#/skill/' + enc(x.k) + '">' + esc(x.s.name) + '</a> <span class="muted">' + (p.k === 'exert' ? '运功' : '招式') + '</span></td>' +
-        '<td data-l="需求">' + ((p.req || []).length ? esc(p.req.join('；')) : '<span class="muted">无静态前提</span>') + '</td>' +
+        '<td data-l="需求">' + ((p.req || []).length ? esc(p.req.join('；')) : '<span class="muted">未提取到固定前提</span>') + '</td>' +
         '<td data-l="消耗／忙乱">' + (cost.length ? cost.join(' · ') : '<span class="muted">—</span>') + '</td>' +
         '<td data-l="源码里的效果">' + effectCell(x) + '</td></tr>';
     }).join('');
@@ -12026,6 +12122,7 @@ function changesPage() {
     const skillIds = Object.keys(sks).sort((a, b) => sks[b] - sks[a]);
     const skillTxt = skillIds.length ? skillIds.slice(0, 10).map(skLink).join('、') + (skillIds.length > 10 ? ' 等 ' + skillIds.length + ' 门' : '') : '资料里没有本门师父的特殊武功记录';
     return '<h2>' + esc(k) + '</h2>' + famNote +
+      (D.famSlugs?.[k] ? '<p><a href="fam/' + esc(D.famSlugs[k]) + '.html">本门进阶清单与各代师父 →</a></p>' : '') +
       section('游戏里的门派介绍', famArt || npcArt) +
       section('人物简介（游戏原文）', famArt && npcArt ? npcArt : '') +
       section('从入门到出师', '<ol class="plainlist">' +
@@ -12540,7 +12637,7 @@ function changesPage() {
   function atlasPage(reg, focus) {
     focus = focus || '';
     if (!AT) {
-      loadAtlas(() => { if (/^#\/atlas\b/.test(location.hash)) route(); });
+      if (!AT_ERR) loadAtlas(() => { if (/^#\/atlas\b/.test(location.hash)) route(); });
       return AT_ERR ? '<p class="muted">全景图没载入（' + esc(AT_ERR) + '）。</p>' : '<p class="muted">正在载入全景图…</p>';
     }
     if (!reg) return atlasIndex();
@@ -12579,6 +12676,8 @@ function changesPage() {
     const names = cells.map((c) => D.rooms[c.f] ? D.rooms[c.f].s : c.f.split('/').pop());
     // 每块地上有什么：人物 / 卖货 / 能拜师 —— 用来在图上一层一层标出来
     const marks = new Map();
+    const visited = window.WikiReading?.visits(game) || new Set();
+    const books = new Set(Object.values(D.items).filter(it => it.book).flatMap(it => it.found || []));
     for (const c of cells) {
       const r = D.rooms[c.f] || {};
       const m = { npc: 0, shop: 0, teach: 0 };
@@ -12589,7 +12688,11 @@ function changesPage() {
         if (n.sell && n.sell.length) m.shop++;
         if (n.teach) m.teach++;
       }
-      if (m.npc) marks.set(c.f, m);
+      m.book = books.has(c.f) || (r.n || []).some(f => D.npcs[f]?.sell?.some(id => D.items[id]?.book));
+      m.quest = (r.n || []).some(f => D.npcs[f]?.story?.length || D.quests?.families?.some(x => x.file?.replace(/\.c$/, '') === f));
+      m.loot = r.rand?.length || r.rn?.some(f => D.items[f]);
+      m.visited = visited.has(c.f);
+      marks.set(c.f, m);
     }
     window.__atlas = { key: k, cells, names, a, marks, focus };
     return '<div class="atlaswrap">' +
@@ -12601,7 +12704,7 @@ function changesPage() {
       '<div class="atlasmain">' +
       '<div class="atlasbar"><b>' + esc(a.n) + '</b><span class="muted">' + a.r + ' 处 · ' + esc(TERN[a.t] || '') + ' · 路画全了 ' + a.k + '% · 随机刷新不计入「有人」</span>' +
       '<span class="layers">' +
-      [['npc', '有人'], ['teach', '能拜师'], ['shop', '卖东西'], ['fam', '门派']].map(([k2, t]) =>
+      [['npc', '有人'], ['teach', '能拜师'], ['shop', '卖东西'], ['fam', '门派'], ['book', '秘籍'], ['quest', '剧情'], ['loot', '随机产出'], ['visited', '已探索 ' + cells.filter(c => visited.has(c.f)).length + '/' + cells.length]].map(([k2, t]) =>
         '<button class="mini lb' + (ACL.layers[k2] ? ' on' : '') + '" data-layer="' + k2 + '" title="把这类地点标在图上">' + t + '</button>').join('') +
       '</span>' +
       '<span class="legend"><i class="lo"></i>户外<i class="ln"></i>安全区<i class="li"></i>屋里<i class="lx"></i>走不到 ' + cells.filter((c) => D.rooms[c.f] && !D.rooms[c.f].go).length + '</span>' +
@@ -12742,6 +12845,10 @@ function changesPage() {
         if (ACL.layers.teach && m.teach) on.push(light ? '#2f8a5a' : '#6ee7a8');
         if (ACL.layers.shop && m.shop) on.push(light ? '#b06d00' : '#ffc46b');
         if (ACL.layers.npc && m.npc && !(ACL.layers.teach && m.teach) && !(ACL.layers.shop && m.shop)) on.push(light ? '#1f6f9e' : '#8fd3ff');
+        if (ACL.layers.book && m.book) on.push('#ac77dd');
+        if (ACL.layers.quest && m.quest) on.push('#df596a');
+        if (ACL.layers.loot && m.loot) on.push('#de921a');
+        if (ACL.layers.visited && m.visited) on.push('#14b5ad');
         if (!on.length) continue;
         const r2 = Math.max(1.6, v.s * 0.13);
         on.forEach((col, i) => {
@@ -12804,6 +12911,8 @@ function changesPage() {
     // 随机刷新出来的样本不算这间房的常驻；问话和卖货也只看固定住户。
     const residents = (r.n || []).filter((o) => D.npcs[o] && !(D.npcs[o].randAt || []).includes(f));
     p.innerHTML = '<h3>' + esc(r.s) + '</h3><div class="muted">' + esc(regionName(region)) + ' · ' + esc(f) + '</div>' +
+      '<a class="btn" href="#/route?to=' + enc(f) + '">规划到这里</a> <a class="btn" href="#/route?from=' + enc(f) + '">从这里出发</a>' +
+      '<p>' + [['book','秘籍'],['quest','剧情'],['loot','随机产出'],['visited','已探索']].filter(([k]) => window.__atlas.marks.get(f)?.[k]).map(x => x[1]).join(' · ') + '</p>' +
       (residents.length ? '<div class="apn">' + residents.slice(0, 8).map((o) => npcLink(o)).join('、') + '</div>' : '') +
       ((r.rn || []).some((o) => D.npcs[o]) ? '<div class="apn"><b>可能随机刷新</b> ' + r.rn.filter((o) => D.npcs[o]).slice(0, 8).map((o) => npcLink(o)).join('、') + '</div>' : '') +
       ((r.rn || []).some((o) => D.items[o]) ? '<div class="apn"><b>可能随机刷出</b> ' + r.rn.filter((o) => D.items[o]).slice(0, 8).map((o) => itemLink(o)).join('、') + '</div>' : '') +
@@ -13382,7 +13491,7 @@ function changesPage() {
     return helpTextLoading;
   }
   // 哪些列表要显示名字以外的信息（数值、门派、在哪），就先补详情
-  const DETAIL_KINDS = ['skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'graph', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'unconnected', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao', 'faq', 'errors', 'quick', 'prompts' ];
+  const DETAIL_KINDS = ['journey', 'route', 'skill', 'learnskill', 'start', 'npc', 'item', 'room', 'npcs', 'items', 'skills', 'rooms', 'refresh', 'life', 'economy', 'fams', 'fam', 'power', 'learn', 'shops', 'find', 'gear', 'slot', 'pfm', 'search', 'plan', 'me', 'verify', 'quest', 'tree', 'graph', 'route', 'story', 'line', 'net', 'walk', 'mark', 'place', 'check', 'gates', 'stats', 'ask', 'combo', 'labels', 'about', 'atlas', 'region', 'rank', 'jj', 'meridian', 'org', 'trade', 'gem', 'cmd', 'forge', 'mount', 'penalty', 'auto', 'gap', 'cmp', 'tops', 'sale', 'swear', 'marry', 'title', 'level', 'daily', 'suit', 'fight', 'train', 'heal', 'school', 'attr', 'mall', 'pk', 'shimen', 'casino', 'escort', 'reborn', 'roadmap', 'dead', 'today', 'vip', 'invent', 'league', 'deep', 'fame', 'news', 'chat', 'settings', 'exp', 'nature', 'gift', 'steal', 'breakup', 'derive', 'beg', 'mentor', 'birth', 'wuguan', 'flower', 'tulong', 'arena', 'river', 'snow', 'meizhuang', 'secret', 'yaowang', 'poison', 'combine', 'fuben', 'vocation', 'death', 'services', 'money', 'glossary', 'web', 'weight', 'age', 'aggro', 'guard', 'afk', 'internal', 'status', 'panel', 'jiali', 'topics', 'moves', 'effects', 'npcvalue', 'choose', 'timecost', 'calc', 'weapon', 'gossip', 'looks', 'oldnew', 'unconnected', 'medicine', 'special', 'food', 'questmap', 'cities', 'sameitems', 'samenpcs', 'samerooms', 'fishing', 'books', 'muding', 'idclash', 'mail', 'music', 'oddjobs', 'archery', 'zuoyou', 'qiankun', 'absorb', 'neili', 'unlock', 'switchforce', 'pretend', 'persuade', 'meditate', 'paint', 'inspect', 'famcmd', 'sleep', 'scholar', 'guardcmd', 'water', 'mine', 'weiwang', 'cap', 'hire', 'logout', 'shen', 'fly', 'beast', 'cheat', 'lonely', 'xiakedao', 'faq', 'errors', 'quick', 'prompts' ];
 
   // ---------- 组合筛：下拉框拼条件，结果直接跳到搜索 ----------
   function comboPage() {
@@ -13507,7 +13616,7 @@ function changesPage() {
     if (st.cond.length) where.push('前提：' + esc(st.cond.join('、')));
     if (st.t === 'ask') {
       return head + '问他「<code>' + esc(st.k) + '</code>」' + (where.length ? '<div class="lreq">' + where.join('；') + '</div>' : '') +
-        (st.ans.length ? '<div class="long">「' + esc(oneLine(st.ans[0])) + '」' + (st.ans.length > 1 ? '<span class="muted">（也可能说：' + st.ans.slice(1, 3).map((x) => '「' + esc(oneLine(x)) + '」').join('、') + '）</span>' : '') + '</div>' : '') +
+        (st.ans.length ? '<div class="long">「' + esc(oneLine(st.ans[0])) + '」' + (st.ans.length > 1 ? '<span class="muted">（也可能说：' + st.ans.slice(1).map((x) => '「' + esc(oneLine(x)) + '」').join('、') + '）</span>' : '') + '</div>' : '') +
         (st.give.length ? '<div>教给你：' + st.give.map((x) => '<span class="tag">' + esc(x) + '</span>').join(' ') + '</div>' : '') +
         ((st.items || []).length ? '<div>给：' + st.items.map((x) => itemLink(x)).join('、') + '</div>' : '');
     }
@@ -14037,58 +14146,81 @@ function changesPage() {
     }).join('');
   }
 
-  function routePage(from, to) {
-    if (!AT) loadAtlas(() => { if (/^#\/route\b/.test(location.hash)) route(); });
-    const R = D.rooms || {};
-    const names = Object.entries(R).map(([f, r]) => [f, r.s || f]).sort((a, b) => a[1].localeCompare(b[1], 'zh'));
-    const chooser = (id, val, label) => '<label>' + label + ' <input id="route-' + id + '" list="route-rooms" value="' + esc(val || '') + '" placeholder="输入房间名或路径"></label>';
-    const shown = names.slice(0, 1000);
-    const seenOpt = new Set(shown.map(([f]) => f));
-    for (const x of names) if (D.roomEntry && D.roomEntry[x[0]] && !seenOpt.has(x[0])) { shown.push(x); seenOpt.add(x[0]); }
-    const datalist = '<datalist id="route-rooms">' + shown.map(([f, n]) => '<option value="' + esc(f) + '">' + esc(n) + '</option>').join('') + '</datalist>';
-    const resolve = (v) => { if (!v) return ''; if (R[v]) return v; const low = v.toLowerCase(); return names.find(([f, n]) => n.toLowerCase() === low || f.toLowerCase().includes(low))?.[0] || ''; };
-    const a = resolve(from), b = resolve(to);
-    const renderPlan = (plan, title, fromFly) => {
-      const path = plan.path, edges = plan.edges;
-      const specialCount = edges.filter((e) => e.kind === 'special').length;
-      const cs = edges.map(routeCmdOf).filter(Boolean);
-      const full = (fromFly && plan.fly ? ['fly ' + plan.fly] : []).concat(cs);
-      const copy = full.join(';');
-      const specialList = edges.map((e, i) => e.kind === 'special' ? '<li>' + roomLink(path[i]) + ' → ' + routeStepHtml(e) + '</li>' : '').filter(Boolean).join('');
-      return '<h3>' + esc(title) + '</h3>' +
-        (specialCount ? '<div class="note">这条路线含 <b>' + specialCount + '</b> 个特殊步骤：复制和普通指令只包含普通出口及能直接敲的动作，标「特殊」的步骤要按提示和条件手动完成。' +
-          (specialList ? '<ul class="plainlist">' + specialList + '</ul>' : '') + '</div>' : '') +
-        (copy ? '<div class="routecmd"><code>' + esc(copy) + '</code><button class="mini" data-copy="' + esc(copy) + '">复制指令</button></div>' : '<div class="note">没有可直接复制的普通指令，按下面步骤手动走。</div>') +
-        routeMap(path) +
-        '<ol class="route">' + path.map((f, i) => '<li>' + roomLink(f) + (i ? ' ' + routeStepHtml(edges[i - 1]) : ' <span class="muted">起点</span>') + '</li>').join('') + '</ol>';
+  function routeRisk(from, edge) {
+    const r = D.rooms[from], dest = D.rooms[edge.to];
+    const messages = (r.lv || []).filter(x => x.d.some(d => d.startsWith('!') ? d.slice(1) !== edge.cmd : d === edge.cmd)).map(x => x.m);
+    for (const g of r.guard || []) if (!g.d.length || g.d.includes(edge.cmd)) messages.push(npcName(g.n) + ' 把守');
+    for (const f of dest.n || []) if (D.npcs[f]?.hostile) messages.push(npcName(f) + ' 可能主动攻击');
+    return messages.join('／');
+  }
+  // 仅复制连续可走的一段。跨越机关或守卫须确认角色仍在预期房间。
+  function routeSegments(plan, fly) {
+    let cmds = fly ? ['fly ' + plan.fly] : [], out = '';
+    const flush = () => {
+      if (!cmds.length) return;
+      const text = esc(cmds.join(';'));
+      out += '<div class="routecmd"><code>' + text + '</code><button class="mini" data-copy="' + text + '">复制指令</button></div>';
+      cmds = [];
     };
-    let result = '';
-    if (from && to) {
-      if (!a || !b) result = '<div class="note">起点或终点没有匹配到房间。可以输入完整路径（例如 <code>/d/city/guangchang</code>），或者输入房间短名。</div>';
-      else if (a === b) result = '<div class="note">起点和终点是同一个房间。</div>';
-      else {
-        const normal = routeSearch(a, b, false);
-        if (normal) result = renderPlan(normal, '路线（' + normal.edges.length + ' 步）');
-        else {
-          const sp = routeSearch(a, b, true);
-          if (sp) result = renderPlan(sp, '路线（' + sp.edges.length + ' 步，含特殊入口）');
-          else {
-            const fp = routePlanFromFly(b);
-            if (fp) result = '<div class="note">从「' + esc(R[a].s || a) + '」没有可走的路线到「' + esc(R[b].s || b) + '」；下面是从飞行点出发的方案，可在游戏里先 <code>fly ' + esc(fp.fly) + '</code>。</div>' +
-              renderPlan(fp, '路线（先 fly ' + fp.fly + '，再 ' + fp.edges.length + ' 步）', true);
-            else {
-              const ent = D.roomEntry && D.roomEntry[b];
-              if (ent) result = '<div class="note"><b>' + esc(ent.label) + '</b> · ' + esc(ent.short) + '<div>' + ent.detail + '</div>' +
-                ((ent.files || []).length ? '<div class="muted">依据：' + ent.files.map((f) => '<code>' + esc(f) + '</code>').join('、') + '</div>' : '') +
-                '<p class="muted">这间房没有从飞行点一路走进去的固定路线，按上面的入口方式进入。</p></div>';
-              else result = '<div class="note">这两个房间在当前地图数据里走不到。可能需要飞行、任务机关或特殊条件门；先分别打开两边的房间页看「怎么去」。</div>';
-            }
-          }
-        }
+    plan.edges.forEach((edge,i) => {
+      const risk = routeRisk(plan.path[i], edge);
+      if (edge.kind === 'walk' && !risk && edge.cmd) { cmds.push(edge.cmd); return; }
+      flush();
+      out += '<div class="note">第 ' + (i+1) + ' 步 · 在 ' + roomLink(plan.path[i]) + ' 手动完成 ' + routeStepHtml(edge) +
+        (risk ? ' · ' + esc(risk) : '') + '。到达 ' + roomLink(edge.to) + ' 后再继续。</div>';
+    });
+    flush();
+    return out;
+  }
+  function routePage(from, to, prm) {
+    if (to && !AT && !AT_ERR) loadAtlas(() => { if (/^#\/route\b/.test(location.hash)) route(); });
+    const R = D.rooms, safe = prm.get('safe') === '1';
+    const names = Object.keys(R).map(f => {
+      const people = (R[f].n || []).filter(n => D.npcs[n]).map(npcName);
+      return { f, name: R[f].s, label: roomLabel(f) + (people.length ? ' · ' + people.slice(0,3).join('、') : ''), hay: [roomLabel(f),f,...people].join(' ').toLowerCase() };
+    }).sort((a,b) => a.label.localeCompare(b.label,'zh'));
+    const options = '<datalist id="route-rooms">' + names.map(x => '<option value="' + esc(x.f) + '">' + esc(x.label) + '</option>').join('') + '</datalist>';
+    const stops = [from, ...prm.getAll('via').filter(Boolean), to];
+    const chooser = (s,i) => {
+      const name = !i ? 'from' : i === stops.length-1 ? 'to' : 'via';
+      return '<label>' + ({from:'起点',to:'终点',via:'途经'})[name] + (R[s] ? ' · ' + esc(roomLabel(s)) : '') +
+        '<input id="route-' + (name === 'via' ? name+i : name) + '" name="' + name + '" list="route-rooms" placeholder="房间、区域、人物或路径" value="' + esc(s) + '"></label>';
+    };
+    const problems = [];
+    const resolved = stops.map((s,i) => {
+      if (!s || Object.hasOwn(R,s)) return s;
+      const exact = names.filter(x => x.name === s || roomLabel(x.f) === s);
+      const hits = exact.length ? exact : names.filter(x => s.toLowerCase().split(/\s+/).every(t => x.hay.includes(t)));
+      if (hits.length === 1) return hits[0].f;
+      problems.push('<div class="note">「' + esc(s) + '」' + (hits.length ? '有 ' + hits.length + ' 个匹配，请选定地点。' : '没有匹配地点。') +
+        '<div class="stop-options">' + hits.map(x => {
+          const p = new URLSearchParams(prm);
+          if (!i || i === stops.length-1) p.set(i ? 'to' : 'from', x.f);
+          else { p.delete('via'); stops.slice(1,-1).forEach((v,j) => p.append('via',j+1===i ? x.f : v)); }
+          return '<a class="row" href="#/route?' + esc(p.toString()) + '">' + esc(x.label) + '<small>' + esc(x.f) + '</small></a>';
+        }).join('') + '</div></div>');
+      return '';
+    });
+    let result = problems.join('');
+    if (!result && to) for (let i = 1; i < resolved.length; i++) {
+      const a = resolved[i-1], b = resolved[i];
+      if (a === b) { result += '<p>起点和终点是同一个房间。</p>'; continue; }
+      const walk = a && (routeSearch(a,b,false,safe) || routeSearch(a,b,true,safe));
+      const plan = walk || routePlanFromFly(b,safe);
+      result += '<h3>第 ' + i + ' 段 · ' + (a ? roomLink(a) : '最近飞行点') + ' → ' + roomLink(b) + '</h3>';
+      if (!plan) {
+        const ent = D.roomEntry?.[b];
+        result += '<div class="note">' + (safe ? '未找到符合避险条件的路线。可取消避险再查。' : '没有固定路线。') + (ent?.detail || '') + '</div>';
+        break;
       }
+      result += '<p>路线（' + (walk ? '' : '先到允许飞行的室外，飞抵后再走 ') + plan.edges.length + ' 步' + (plan.special ? '，含特殊入口' : '') + '）</p>' +
+        routeSegments(plan,!walk) + routeMap(plan.path) +
+        '<ol class="route">' + plan.path.map((f,j) => '<li>' + roomLink(f) + (j ? ' ' + routeStepHtml(plan.edges[j-1]) : ' · 起点') + '</li>').join('') + '</ol>';
     }
-    return '<h2>路线规划</h2><div class="muted">输入两个房间，百科会在普通出口、机关、条件门和已核对的特殊入口里找最短路线。普通路线直接给指令；特殊入口会标出条件和动作，不会把条件门假装成普通步行。</div>' +
-      '<form id="route-form" class="routeform">' + chooser('from', from, '从') + chooser('to', to, '到') + '<button class="btn">规划</button></form>' + datalist + result;
+    return '<h2>路线规划</h2><p class="muted">覆盖 ' + names.length + ' 间房。起点留空从飞行点出发。多个途经点按填写顺序走，清空即可移除。避险会绕开已知守卫、通行限制和主动攻击线索，仍需留意现场变化。</p>' +
+      '<form id="route-form" class="routeform">' + stops.map(chooser).join('') +
+      '<button type="button" class="mini" id="add-stop">＋ 途经点</button><label class="risk-toggle"><input type="checkbox" name="safe" value="1"' + (safe?' checked':'') + '> 避险</label>' +
+      '<button class="btn">规划</button></form>' + options + result;
   }
 
   function walkPage(key) {
@@ -14707,10 +14839,10 @@ function changesPage() {
   // 哪些页面顶部挂「本页目录」（列表页和全景图不挂）
   const PAGENAV = { feedback: 1, room: 1, npc: 1, item: 1, skill: 1, fam: 1, fams: 1, quest: 1, start: 1, about: 1, check: 1, stats: 1, gates: 1, weapon: 1, systems: 1, audit: 1, calc: 1, timecost: 1,
     story: 1, line: 1, mark: 1, walk: 1, route: 1, tree: 1, make: 1, events: 1, myth: 1, refresh: 1, life: 1, economy: 1, fuben: 1, shops: 1, learn: 1, me: 1, help: 1, rules: 1, power: 1, verify: 1, ask: 1, rank: 1, jj: 1, meridian: 1, org: 1, trade: 1, gem: 1, cmd: 1, team: 1, forge: 1, mount: 1, penalty: 1, auto: 1, tops: 1, sale: 1, swear: 1, marry: 1, title: 1, level: 1, daily: 1, suit: 1, fight: 1, train: 1, heal: 1, school: 1, attr: 1, mall: 1, pk: 1, shimen: 1, casino: 1, escort: 1, vip: 1, invent: 1, league: 1, deep: 1, fame: 1, news: 1, chat: 1, settings: 1, exp: 1, nature: 1, gift: 1, steal: 1, breakup: 1, derive: 1, beg: 1, poison: 1, combine: 1, all: 1, reborn: 1, roadmap: 1, dead: 1, today: 1, gap: 1, cmp: 1, changes: 1, vocation: 1, death: 1, services: 1, money: 1, glossary: 1, web: 1, weight: 1, age: 1, aggro: 1, status: 1, jiali: 1, gossip: 1, looks: 1, oldnew: 1, unconnected: 1, medicine: 1, special: 1, food: 1, questmap: 1, cities: 1, sameitems: 1, samenpcs: 1 };
-  const TABS = { feedback: '反馈', prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', graph: '师承图', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', unconnected: '未接通内容库', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
+  const TABS = { journey: '分步攻略', shelf: '书架', feedback: '反馈', prompts: '提示原文', '': '首页', me: '我的角色', start: '新手指引', birth: '出生', wuguan: '武馆', flower: '种花', atlas: '全景图', find: '寻物', skills: '武功', pfm: '绝招', gear: '装备', npcs: '人物', samenpcs: '同名人物', samerooms: '同名地点', items: '物品', sameitems: '同名物品', shops: '补给', rooms: '地点', cities: '城市一览', refresh: '刷新', life: '生活', economy: '物价', learn: '收徒', tree: '师承', graph: '师承图', fams: '门派', make: '配药', medicine: '丹药效果', yaowang: '药王庄', special: '天赋特技', food: '食物饮水', fishing: '钓鱼', books: '秘籍与读书', muding: '毒虫与木鼎', idclash: '同名 id', mail: '驿站与信箱', music: '琴箫与曲谱', oddjobs: '冷门手艺', archery: '弓箭与射击', zuoyou: '左右互搏', qiankun: '乾坤大挪移', quest: '任务', questmap: '任务链', events: '限时', tulong: '屠龙', myth: '奇遇', fuben: '副本', meizhuang: '梅庄', check: '地图纠错', help: '帮助', about: '关于', story: '情节', place: '哪一带', mark: '记号', line: '剧情线', net: '线索网', walk: '攻略链', route: '路线规划', secret: '隐藏入口', faq: '常见问题', errors: '常见提示', quick: '命令卡', stats: '统计', slot: '装备对比', power: '强弱', rules: '规则', verify: '实测', ask: '任务向导', plan: '任务规划', combo: '组合筛', labels: '一键贴记号', rank: '名号', jj: '门派竞技', arena: '擂台', meridian: '经脉', org: '帮会', trade: '买卖', gem: '宝石', cmd: '指令', team: '组队', forge: '铸造', mount: '车马坐骑', river: '松花江', snow: '雪地', penalty: '通缉悬赏', auto: '挂机', tops: '排行', sale: '寄售', swear: '结义', marry: '婚配', title: '称号', level: '等级', daily: '每日', suit: '套装', fight: '打斗', train: '修炼', lonely: '独孤九剑', xiakedao: '侠客岛', heal: '恢复', school: '师徒', mentor: '玩家导师', attr: '属性', mall: '元宝商城', all: '全部页面', pk: '屠人赛', shimen: '师门任务', casino: '赌场', escort: '护镖', vip: 'VIP', invent: '自创武功', league: '结义同盟', deep: '练功之外', fame: '门派声望', news: '新闻', chat: '聊天', gossip: '江湖闲话', looks: '房间细节', oldnew: '旧版对照', unconnected: '未接通内容库', settings: '设置', exp: '武功升级', nature: '天时', gift: '节日礼包', steal: '偷窃', breakup: '任督二脉', derive: '推演', poison: '毒药', combine: '组合拳术', reborn: '转世', roadmap: '成长路线', dead: '没接上的功能', today: '今天', gap: '缺口说明', cmp: '武功对比', changes: '版本变化', vocation: '身份', death: '死亡', services: '办事', money: '赚钱', glossary: '名词', web: '浏览器版', weight: '负重', age: '年龄', aggro: '先动手', status: '状态', panel: '面板', jiali: '加力', systems: '源码系统', audit: '一致性审计', calc: '数值计算器', topics: '问话总表', moves: '招式数值', effects: '绝招效果', npcvalue: 'NPC收益', choose: '选门派', timecost: '时间账', weapon: '兵器适配', data: '开放数据' };
   // 顶栏采用「分类行」：不隐藏、不悬停、不需要再点一次，所有入口始终可见。
   const NAVBAR = [
-    { label: '常用', items: [['', '首页'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
+    { label: '常用', items: [['', '首页'], ['journey', '分步攻略'], ['shelf', '书架'], ['find', '寻物'], ['chat', '聊天'], ['settings', '设置'], ['ask', '向导'], ['plan', '规划'], ['me', '角色']] },
     { label: '江湖', items: [['atlas', '全景图'], ['fly', '飞行'], ['mount', '坐骑'], ['route', '路线'], ['place', '哪一带'], ['rooms', '地点'], ['samerooms', '同名地点'], ['cities', '城市'], ['guard', '守门'], ['guardcmd', '护卫堵路'], ['services', '办事'], ['mail', '驿站信箱'], ['check', '地图纠错'], ['gates', '进不去']] },
     { label: '人物', items: [['npcs', '人物'], ['samenpcs', '同名人物'], ['power', '强弱'], ['fams', '门派'], ['vocation', '身份'], ['age', '年龄'], ['aggro', '先动手'], ['rank', '名号'], ['shen', '正神侠义'], ['weiwang', '威望'], ['hire', '雇帮手'], ['school', '师徒'], ['tree', '师承'], ['graph', '师承图'], ['attr', '属性'], ['special', '天赋特技'], ['mall', '元宝商城'], ['invent', '自创武功'], ['learn', '收徒'], ['line', '剧情线'], ['story', '情节'], ['mark', '记号'], ['net', '线索网'], ['walk', '攻略链']] },
     { label: '武功', items: [['skills', '武功'], ['books', '秘籍'], ['music', '琴箫曲谱'], ['zuoyou', '左右互搏'], ['qiankun', '乾坤大挪移'], ['absorb', '吸功与斗转'], ['neili', '内力上限'], ['switchforce', '内功切换'], ['pretend', '易容'], ['persuade', '渡世济人'], ['meditate', '门派静修'], ['paint', '绘画与地图'], ['inspect', '打探'], ['famcmd', '门派命令'], ['sleep', '睡觉'], ['scholar', '识字算术梵文'], ['unlock', '绝招解锁'], ['pfm', '绝招'], ['jiali', '加力'], ['cmp', '武功对比'], ['meridian', '经脉'], ['gear', '装备'], ['slot', '装备对比'], ['gem', '宝石'], ['make', '配药'], ['deep', '练功之外']] },
@@ -14993,7 +15125,9 @@ function changesPage() {
       case 'line': html = key ? linePage(key) : linesIndex(prm.get('f') === 'gap'); break;
       case 'net': html = netPage(key); break;
       case 'walk': html = walkPage(key); break;
-      case 'route': html = routePage(prm.get('from') || '', prm.get('to') || ''); break;
+      case 'shelf': html = '<h2>我的书架</h2><p>仅保存在此浏览器。星标收藏和勾选进度独立保存，最近阅读保留 40 条。</p><div data-bookshelf></div>'; break;
+      case 'journey': html = journeyPage(key); break;
+      case 'route': html = routePage(prm.get('from') || '', prm.get('to') || '', prm); break;
       case 'secret': html = secretPage(); break;
     case 'gates': html = gatesPage(); break;
       case 'stats': html = statsPage(); break;
@@ -15178,7 +15312,7 @@ function changesPage() {
         const exact = search(key).filter((e) => e[2] === key.trim());
         if (exact.length === 1 && !page && !(exact[0][0] === 'cmd' && exact[0][1] === 'help')) { location.replace('#/' + exact[0][0] + '/' + enc(exact[0][1])); return; }
       }
-        html = searchPage(key, page, prm); if ($('#q').value !== key) $('#q').value = key; break;
+        html = queryIntent(key) + searchPage(key, page, prm); if ($('#q').value !== key) $('#q').value = key; break;
       default: html = kind ? notFoundPage(kind, key) : home();
     }
     const tab = TABS[kind] !== undefined ? kind : TAB_OF[kind] || (kind === 'search' ? 'x' : '');
@@ -15193,6 +15327,10 @@ function changesPage() {
     }
     if (NAV_APPLY) NAV_APPLY();
     renderContent(html, kind);
+    const counterpart = staticPath(kind,key);
+    if ($('#static')) $('#static').href = counterpart || 'p/' + game + '/index.html';
+    window.WikiReading?.mount(main, kind, counterpart);
+    for (const btn of main.querySelectorAll('[data-stage]')) btn.onclick = () => document.getElementById('stage-' + btn.dataset.stage)?.scrollIntoView({block:'center'});
     if (kind === 'npc') {
       const af = main.querySelector('[data-ask-filter]');
       if (af) af.addEventListener('input', () => {
@@ -15200,6 +15338,12 @@ function changesPage() {
         for (const tr of main.querySelectorAll('table.ask tr')) tr.hidden = !!q2 && !tr.textContent.toLowerCase().includes(q2);
       });
     }
+    if (kind === 'route') $('#add-stop').onclick = () => {
+      const label = document.createElement('label');
+      label.innerHTML = '途经<input name="via" list="route-rooms" placeholder="留空移除">';
+      $('#route-to').parentNode.before(label);
+      label.lastChild.focus();
+    };
     if (kind === 'atlas' && key) atlasBind();
     if (kind === 'net' && !key) bindNetGraph();
     if (kind === 'about') bindAbout();
@@ -15504,8 +15648,10 @@ function changesPage() {
       if (plan) { e.preventDefault(); location.hash = '#/plan/' + enc(plan.querySelector('#plan-q')?.value || ''); return; }
       const form = e.target.closest('#route-form');
       if (!form) return;
-      e.preventDefault(); const a = form.querySelector('#route-from')?.value || '', b = form.querySelector('#route-to')?.value || '';
-      location.hash = '#/route?from=' + enc(a) + '&to=' + enc(b);
+      e.preventDefault();
+      const params = new URLSearchParams();
+      for (const [k,v] of new FormData(form)) if (v.trim()) params.append(k,v.trim());
+      location.hash = '#/route?' + params;
     });
     main.addEventListener('click', (e) => {
       const retry = e.target.closest('button[data-retry]');

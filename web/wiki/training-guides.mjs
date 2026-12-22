@@ -104,7 +104,7 @@ export function writeTrainingGuides(data, gameId, out) {
       it.maxTeach = it.teachBy.length ? it.teachBy[0][1] : 0;
       it.maxLearn = it.learnBy.length ? it.learnBy[0][1] : 0;
       it.books = BOOK_SKILLS.get(it.sid) || [];
-      it.pfms = (it.s.pfm || []).map((pf, j) => ({ ...pf, j, key: it.sid + '/' + (pf.id || ('p' + j)) })).filter((pf) => pf.name);
+      it.pfms = (it.s.pfm || []).map((pf, j) => ({ ...pf, j, key: pf.key || it.sid + '/' + (pf.id || ('p' + j)) })).filter((pf) => pf.name);
     }
     const famSkillList = [...famSkills.values()].sort((a, b) => (Math.max(b.maxTeach, b.maxLearn) - Math.max(a.maxTeach, a.maxLearn)) || String(a.s.name).localeCompare(String(b.s.name), 'zh'));
 

@@ -236,6 +236,11 @@ tr:target{background:#fbf1d6}
 /* 任务规划 / 任务向导 / 数值计算器 */
 ol.plan{list-style:none;margin:10px 0;padding:0}
 li.pstep{margin:0 0 10px;padding:10px 12px;background:#fbf7ee;border:1px solid #ded3bf;border-left:3px solid #315f66;border-radius:6px}
+li.pstep, li.pstep code, .decision details { overflow-wrap: anywhere; }
+.plan-route { margin: 8px 0; font-size: 14px; line-height: 1.7; }
+.plan-route summary, .decision summary { cursor: pointer; font-weight: 600; }
+.plan-route .go { margin-top: 4px; }
+.plan-route .steps { white-space: normal; }
 li.pstep .ph{display:flex;gap:8px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
 li.pstep .pw,li.pstep .pn,li.pstep .pc{margin-top:4px;font-size:14px;line-height:1.7}
 li.pstep .pn{color:#8a5a20}
@@ -425,6 +430,7 @@ export function layout(o) {
     '<link rel="alternate" type="application/rss+xml" title="书剑江湖百科 · 更新" href="' + SITE + '/wiki/updates/feed.xml">' +
     '<link rel="stylesheet" href="' + rel + 'p/style.css">' + head +
     lds.map((ld) => '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>').join('') +
+    '<link rel="stylesheet" href="' + rel + 'reading.css"><script defer data-static src="' + rel + 'reading.js"></script>' +
     '</head><body>' +
     '<a class="skip" href="#main">跳到正文</a>' +
     siteHeadHtml(crumbs, rel, gameId, o.navLinks, p) +

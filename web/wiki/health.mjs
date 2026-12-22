@@ -51,6 +51,7 @@ export function buildHealthReport(data) {
     builtAt: data.made || '',
     totals: { rooms: totalRooms, npcs: totalNpcs, items: totalItems, skills: totalSkills },
     coverage: {
+      pfm: data.pfmCoverage,
       roomEntry: { total: noRouteRooms, byCat: cats, noEntry: noEntry.length },
       skillAcquire: { total: Object.keys(acq).length, byCat: acqCats, missing: missingAcq.length, noneGroups: acqNoneGroups },
       deadBooks,
@@ -103,7 +104,7 @@ export function writeHealthReport(data, gameId, out) {
   const catRows = Object.entries(s.coverage.roomEntry.byCat).sort((a, b) => b[1] - a[1]).map(([k, n]) => '<tr><td>' + esc(catNames[k] || k) + '</td><td class="n">' + fmtN(n) + '</td><td>' + (k === 'none' ? '<span class="pill">优先</span>' : '<span class="muted">—</span>') + '</td></tr>').join('');
   const acqRows = Object.entries(r.acqCats).sort((a, b) => b[1] - a[1]).map(([k, n]) => '<tr><td>' + esc(acqNames[k] || k) + '</td><td class="n">' + fmtN(n) + '</td></tr>').join('');
   const auditRows = r.checks.map((c) => '<tr><td>' + esc(c.name) + '</td><td class="n">' + fmtN(c.total) + '</td><td class="n">' + (c.bad ? '<b>' + fmtN(c.bad) + '</b>' : '0') + '</td><td class="muted">' + esc(c.note || '') + (c.samples && c.samples.length ? '<br>' + c.samples.slice(0, 3).map(esc).join('<br>') : '') + '</td></tr>').join('');
-  const noneRows = r.noEntry.slice(0, 60).map((x) => '<tr><td>' + roomLink(x.room) + '<br><span class="muted"><code>' + esc(x.room) + '</code></span></td><td>' + esc(x.label || '') + '</td><td>' + esc(x.short || '') + '</td></tr>').join('');
+  const noneRows = r.noEntry.map((x) => '<tr><td>' + roomLink(x.room) + '<br><span class="muted"><code>' + esc(x.room) + '</code></span></td><td>' + esc(x.label || '') + '</td><td>' + esc(x.short || '') + '</td></tr>').join('');
   const deadNotes = data.deadNotes || { npc: {}, item: {} };
   const deadSkillRows = r.deadSkills.slice(0, 400).map((x) => '<tr><td>' + skillLink(x.id, x.name) + '</td><td>' + esc(x.type || '') + '</td></tr>').join('');
   const deadNpcRows = r.deadNpcs.slice(0, 400).map((x) => '<tr><td>' + npcLink(x.f, x.name) + '<br><span class="muted"><code>' + esc(x.f) + '</code></span></td><td>' + (r.deadNpcAlts[x.f] && r.deadNpcAlts[x.f].length ? '有同名替代：' + r.deadNpcAlts[x.f].slice(0, 2).map((f) => npcLink(f)).join('、') : '无替代') + (deadNotes.npc && deadNotes.npc[x.f] ? '<br><span class="muted">' + esc(deadNotes.npc[x.f]) + '</span>' : '') + '</td></tr>').join('');
@@ -117,17 +118,19 @@ export function writeHealthReport(data, gameId, out) {
     '<a class="card" href="?g=' + gameId + '#/audit"><b>交互版一致性审计</b><span>查看逐项对账</span></a>' +
     '</div>' +
     '<h2>概览</h2><div class="tw"><table class="kv">' +
-    '<tr><th>房间</th><td>' + fmtN(s.totals.rooms) + ' 间（无路线房间 ' + fmtN(noRouteRooms(r)) + ' 间）</td></tr>' +
+    '<tr><th>房间</th><td>' + fmtN(s.totals.rooms) + ' 间（无常规路线房间 ' + fmtN(noRouteRooms(r)) + ' 间）</td></tr>' +
     '<tr><th>人物</th><td>' + fmtN(s.totals.npcs) + ' 位</td></tr>' +
     '<tr><th>物品</th><td>' + fmtN(s.totals.items) + ' 件</td></tr>' +
     '<tr><th>武功</th><td>' + fmtN(s.totals.skills) + ' 门</td></tr>' +
+    (s.coverage.pfm ? '<tr><th>绝招脚本</th><td>' + s.coverage.pfm.included + ' / ' + s.coverage.pfm.total +
+      (s.coverage.pfm.missing.length ? '<details><summary>未收录脚本</summary>' + s.coverage.pfm.missing.map((f) => '<code>' + esc(f) + '</code>').join('<br>') + '</details>' : '') + '</td></tr>' : '') +
     '<tr><th>一致性审计</th><td>检查 ' + fmtN(s.coverage.audit.checked) + ' 项，问题 ' + fmtN(s.coverage.audit.bad) + ' 项</td></tr>' +
     '<tr><th>机器可读</th><td><a href="health.json">health.json</a></td></tr>' +
     '</table></div>' +
     '<h2 id="priorities">优先处理项</h2>' + table(['问题', '数量', '优先级', '明细'], priorityRows) +
     '<h2 id="room-none">无静态入口房间（' + s.coverage.roomEntry.noEntry + '）</h2>' +
     '<p class="muted">按入口核对分类：</p>' + table(['分类', '数量', '备注'], catRows) +
-    table(['房间', '分组', '结论'], noneRows) + (r.noEntry.length > 60 ? '<p class="muted">只列前 60 间，完整见<a href="guide/unconnected.html">未接通内容库</a>。</p>' : '') +
+    table(['房间', '分组', '结论'], noneRows) +
     '<h2 id="skill-none">武功获取缺口</h2><h3 id="skill-quest">按获取类别</h3>' + table(['类别', '数量'], acqRows) +
     '<h3>无玩家入口武功按原因</h3>' + table(['原因', '数量'], Object.entries(s.coverage.skillAcquire.noneGroups || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
       '<tr><td>' + esc(({ sect: '门派/门派 NPC 无收徒入口', template: '生成 NPC 模板专属', npc_only: '仅 NPC 持有、无教学/秘籍', unplaced: '持有者未放置/前置不可达', system: '系统槽位/类型/无持有者' })[k] || k) + '</td><td class="n">' + fmtN(n) + '</td></tr>').join('')) +

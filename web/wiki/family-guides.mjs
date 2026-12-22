@@ -182,6 +182,27 @@ export function writeFamilyGuides(data, gameId, out) {
 
     const lead = cut(fam + ' 门派专题：' + members.length + ' 位门中人物，' + teachers.length + ' 位收徒师父，涉及 ' + skills.length + ' 门武功' +
       (arenas.length ? '，有门派竞技场' : '') + (storyMembers.length ? '，' + storyMembers.length + ' 位门人有剧情线' : '') + '。', 150);
+    // 辈分只作索引，收徒与否仍以各人的条件为准。
+    const generations = new Map();
+    for (const [f, n] of teachers) {
+      const g = Number(n.fam?.g) || 0;
+      if (!generations.has(g)) generations.set(g, []);
+      generations.get(g).push([f, n]);
+    }
+    const stages = [...generations].sort(([a], [b]) => b - a).map(([g, group]) => {
+      const best = new Map();
+      for (const [, n] of group) for (const [sid, level] of Object.entries(n.sk || {})) {
+        if (data.skills[sid]?.pfm?.length) best.set(sid, Math.max(level, best.get(sid) || 0));
+      }
+      const focus = [...best].sort((a,b) => b[1] - a[1]).slice(0, 4);
+      return '<li><b>' + (g ? '第 ' + g + ' 代' : '辈分未记') + '</b>　' +
+        group.map(([f,n]) => npcLink(p,f) + (n.at?.[0] ? ' · <a href="' + rel(p, '?g=' + gameId + '#/route?to=' + encodeURIComponent(n.at[0])) + '">路线</a>' : '')).join('、') +
+        (focus.length ? '<p>可重点查 ' + focus.map(([sid]) => skillLink(p, sid)).join('、') + '</p>' : '') + '</li>';
+    });
+    const study = stages.length ? '<h2>入门与进阶清单</h2><p>按辈分从晚到早列出可收徒者。先看下方收徒条件，选符合要求的师父，不必逐代改拜。武功按师父身上的等级排序，实际可学上限还受角色条件限制。</p>' +
+      '<ol class="trail">' + stages.join('') + '</ol><p>入门后先练对应基本功，再查绝招门槛。' +
+      (qf.length ? '本门任务发放人见下方师门任务。' : '未查到本门任务发放人。') +
+      '离开前先看' + inter(p, 'school', '出师与改拜代价') + '，避免丢失秘学。</p>' : '';
     const body = '<h1>' + esc(fam) + ' · 门派专题</h1><p class="lead">' + esc(lead) + '</p>' +
       '<div class="tw"><table class="kv">' +
       '<tr><th>门中人物</th><td>' + members.length + ' 位（' + (teachers.length ? teachers.length + ' 位收徒' : '暂无登记收徒师父') + '）</td></tr>' +
@@ -200,7 +221,8 @@ export function writeFamilyGuides(data, gameId, out) {
           '<h3>为什么没有收徒入口</h3><p class="muted">' + esc(FAM_NO_TEACHER_NOTE[fam] || '这些成员在源码里只设置了门派归属和武功，没有 attempt_apprentice 收徒函数；部分成员的 attempt_apprentice 只写拒绝回话。') + '</p>' +
             '<p class="muted">相关：' + guideLink(p, 'skill-acquire', '无入口武功核对') + ' · ' + '<a href="' + rel(p, 'guide/unconnected.html') + '">未接通内容库</a> · ' + '<a href="' + rel(p, 'health.html') + '">数据体检报告</a></p>') +
       (learnerRows ? '<h3>不收徒也能请教（' + learnerOnly.length + ' 位）</h3>' + table(['人物', '可请教的武功'], learnerRows) : '') +
-      '<h2>本门武功（' + skills.length + ' 门）</h2>' +
+      '<p><a data-interactive href="' + rel(p, '?g=' + gameId + '#/fam/' + encodeURIComponent(fam)) + '">在交互百科里打开门派</a></p>' +
+      study + '<h2>本门武功（' + skills.length + ' 门）</h2>' +
       (skillRows ? table(['武功', '最高等级', '谁教', '方式', '秘籍', '绝招'], skillRows) + (skills.length > 80 ? '<p class="muted">这里只列前 80 门，其余可按武功页里的门派反查。</p>' : '') : '<p class="muted">源码里没有找到门中人物教武功的记录。</p>') +
       '<h2>门中人物（' + members.length + ' 位）</h2>' + (memberRows ? table(['人物', '辈分／身份', '位置', '经验'], memberRows) : '<p class="muted">没有记录。</p>') +
       (storyLinks ? '<h2>门中剧情线（' + storyMembers.length + ' 位）</h2><p class="linklist">' + storyLinks + '</p>' : '') +

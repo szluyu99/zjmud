@@ -406,16 +406,13 @@ export function skillStats(mudlibDir, skillIds, skName) {
 // 绝招：kungfu/skill/<id>/[perform|exert/]xxx.c
 export function pfmStats(mudlibDir, skills, skName) {
   const out = {};
-  const base = path.join(mudlibDir, 'kungfu/skill');
-  for (const [id, s] of Object.entries(skills)) {
+  for (const s of Object.values(skills)) {
     for (const p of s.pfm || []) {
-      const cands = [id + '/' + p.id, id + '/perform/' + p.id, id + '/exert/' + p.id];
-      let src = '', rel = '';
-      for (const c of cands) { src = rd(path.join(base, c + '.c')); if (src) { rel = '/kungfu/skill/' + c; break; } }
+      let src = rd(path.join(mudlibDir, p.f + '.c'));
       if (!src) continue;
       src = stripCmt(src);
       const body = fnBody(src, p.k === 'exert' ? 'exert' : 'perform') || src;
-      const e = { f: rel };
+      const e = {};
       // 绝招文件里真正的解锁标记；有的绝招 id 和标记名不同（chuan → chuankong），
       // 也有的只查整门武功（lonely-sword），必须从函数体里读。
       const mk = /can_perform\/([\w-]+)(?:\/(\w+))?/.exec(body);
@@ -424,6 +421,18 @@ export function pfmStats(mudlibDir, skills, skName) {
       // 有些门槛写成 (skill = me->query_skill("x", 1)) < 60，gates() 只认直接比较，会漏。
       for (const m of body.matchAll(/\(\s*\w+\s*=\s*[^()]*query_skill\(\s*"([\w-]+)"\s*,\s*1\s*\)\s*\)\s*<\s*(\d+)/g))
         if (+m[2] > 0) req.push(skName(m[1]) + ' ≥ ' + m[2]);
+      // 只认玩家本人的基础等级，且低于阈值时必须直接拒绝。忽略重新赋值后的比较。
+      const levels = new Map();
+      const statements = body.replace(/\)\s*\{?\s*return\s+notify_fail\s*\(/g, ') return notify_fail(');
+      for (const line of statements.split('\n')) {
+        const set = /^\s*(?:int\s+)?(\w+)\s*(?:[+*/%-]?=(?!=)|\+\+|--)/.exec(line);
+        if (set) levels.delete(set[1]);
+        const read = /^\s*(?:int\s+)?(\w+)\s*=\s*(?:\(int\)\s*)?me->query_skill\(\s*"([\w-]+)"\s*,\s*1\s*\)\s*;/.exec(line);
+        if (read) levels.set(read[1], read[2]);
+        const gate = /\bif\s*\(\s*(?:!\s*(\w+)\s*\|\|\s*)?(\w+)\s*<\s*(\d+)\s*\) return notify_fail\(/.exec(line);
+        if (gate && (!gate[1] || gate[1] === gate[2]) && levels.has(gate[2]) && +gate[3] > 0)
+          req.push(skName(levels.get(gate[2])) + ' ≥ ' + gate[3]);
+      }
       if (/query_temp\(\s*"hmg_dzjm"\s*\)/.test(body)) req.push('先用蛤蟆功「倒转经脉」蓄力');
       if (/query_temp\(\s*"handing"\s*\)/.test(body)) req.push('手里要有暗器');
       if (/query_amount\(\)\s*<\s*1|weapon->query_amount/.test(body)) req.push('暗器还有剩余');
@@ -446,7 +455,7 @@ export function pfmStats(mudlibDir, skills, skName) {
       if (hit) e.hit = hit[1].replace(/\s+/g, ' ').trim();
       const tm = /query_temp\(\s*"[\w\/]*"\s*\)[\s\S]{0,30}notify_fail\("([^"]{4,40})/.exec(body);
       if (tm && /已经|正在/.test(tm[1])) e.once = tm[1].replace(/\\n$/, '');
-      out[id + '/' + p.id] = e;
+      out[p.key] = e;
     }
   }
   return out;

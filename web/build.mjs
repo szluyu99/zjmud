@@ -10,7 +10,9 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { fileURLToPath } from 'node:url';
 import { genWiki } from './wiki/gen.mjs';
 import { buildAtlas, buildFamPins } from './wiki/atlas.mjs';
-import { writeStatic } from './wiki/static.mjs';
+import { journeys } from './wiki/journeys.mjs';
+import { planSlugMap } from './wiki/plan-ask.mjs';
+import { writeStatic, buildMaps } from './wiki/static.mjs';
 import { writeRegionGuides } from './wiki/region-guides.mjs';
 import { writeFamilyGuides } from './wiki/family-guides.mjs';
 import { writeStoryBook } from './wiki/story-book.mjs';
@@ -226,7 +228,7 @@ for (const g of GAMES) {
 {
   const wdir = path.join(out, 'wiki');
   fs.mkdirSync(wdir, { recursive: true });
-  for (const f of ['wiki.js', 'wiki.css', 'og.png', 's2t.json']) fs.copyFileSync(path.join(root, 'web/wiki', f), path.join(wdir, f));
+  for (const f of ['wiki.js', 'wiki.css', 'reading.js', 'reading.css', 'og.png', 's2t.json']) fs.copyFileSync(path.join(root, 'web/wiki', f), path.join(wdir, f));
   const list = [];
   const wikiMeta = {};
   const staticUrls = [];
@@ -236,10 +238,24 @@ for (const g of GAMES) {
     const t0 = Date.now();
     const mudlibDir = gameDir(g, 'mudlib');
     const data = await genWiki({ driverDir, mudlibDir, config: g.config, title: g.title });
+    if (g.wikiPage !== false) {
+      data.journeys = journeys;
+      const { maps } = buildMaps(data);
+      for (const [kind, field] of Object.entries({ room: 'rooms', skill: 'skills', npc: 'npcs', item: 'items' })) {
+        for (const [key, value] of Object.entries(data[field])) value.pageSlug = maps[kind][key];
+      }
+      data.famSlugs = maps.fam;
+      data.planSlugs = Object.fromEntries(planSlugMap(data));
+    }
     const mudlibFiles = new Set();
     try {
       (function walk(d, rel) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else mudlibFiles.add(r); } })(mudlibDir, '');
     } catch {}
+    // 按脚本路径独立统计，避免漏扫目录时仍显示收录完整。
+    const scripts = [...mudlibFiles].filter((f) => /^kungfu\/skill\/[^/]+\/(?:perform\/|exert\/)?[^/]+\.c$/.test(f));
+    const indexed = new Set(Object.values(data.skills).flatMap((s) => s.pfm.map((p) => p.f + '.c')));
+    const missing = scripts.filter((f) => !indexed.has('/' + f));
+    data.pfmCoverage = { total: scripts.length, included: scripts.length - missing.length, missing };
     // 与上一版数据对比（本地有上次的包就用它，否则用仓库里的快照）
     let base = null;
     let baseFrom = '';

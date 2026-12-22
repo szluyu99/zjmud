@@ -147,17 +147,21 @@ export function writeTalkBook(data, gameId, out) {
     const famCount = new Map();
     for (const [, n] of talkNpcs) { const fn = n.fam && n.fam.n; if (fn) famCount.set(fn, (famCount.get(fn) || 0) + 1); }
     const famRows = [...famCount.entries()].sort((a, b) => b[1] - a[1]).map(([fn, c]) => '<tr><td>' + (maps.fam[fn] ? '<a href="../fam/' + maps.fam[fn] + '.html">' + esc(fn) + '</a>' : esc(fn)) + '</td><td class="n">' + c + '</td></tr>').join('');
+    const dynamicRows = Object.entries(data.npcs).filter(([, n]) => n.dynamicAsk)
+      .map(([f, n]) => '<tr><td>' + npcLink(p, f) + '</td><td>' + esc(n.dynamicAsk) + '</td></tr>').join('');
     const body = '<h1>NPC 问话与对话全集</h1><p class="lead">' + talkNpcs.length + ' 位有问话记录的 NPC、' + totalRecords + ' 条问话/回答、' + qIndex.size + ' 个问题关键词，按区域分页收录（全文已进全站搜索）。</p>' +
       '<div class="cards">' +
       '<a class="card" href="questions.html"><b>问题关键词索引</b><span>' + qIndex.size + ' 个可问关键词，按出现次数排</span></a>' +
-      '<a class="card" href="' + rel(p, 'story/lines.html') + '"><b>人物剧情线</b><span>50 个带交物/动作剧情的 NPC 连成一条线</span></a>' +
+      '<a class="card" href="' + rel(p, 'story/lines.html') + '"><b>人物剧情线</b><span>按人物查看交物、动作和剧情线</span></a>' +
       '<a class="card" href="' + rel(p, 'search.html') + '"><b>全站搜索</b><span>按台词原文、物品名或 NPC 名查</span></a>' +
       '<a class="card" href="' + rel(p, 'p/' + gameId + '/index.html') + '"><b>资料总目录</b><span>回到全书入口</span></a>' +
       '</div>' +
+      '<h2>动态问话</h2><p>以下人物会按话题或角色进度回应。这里单列问法，不计入固定关键词数。</p>' +
+      table(['人物', '问法与条件'], dynamicRows) +
       '<h2>按区域看问话</h2>' + table(['区域', '可问话 NPC', '问话条数', '有谁'], regRows) +
       (famRows ? '<h2>按门派看（有门派归属的 NPC）</h2>' + table(['门派', '可问话人数'], famRows) : '') +
       '<h2>相关攻略与交互页</h2><p class="linklist">' + guideLink(p, 'fams-learn', '门派与拜师') + ' ' + guideLink(p, 'quest', '任务与师门任务') + ' ' + inter(p, 'line?f=gap', '交互版只有问话的人') + ' ' + inter(p, 'net', '线索关系网') + ' ' + inter(p, 'search/' + encodeURIComponent('问话'), '搜索问话') + '</p>' +
-      '<p class="muted">这里有问话记录的是源码里写了 `ask`/`ask_object` 等处理的 NPC；没有记录的 NPC 不在本表。</p>';
+      '<p class="muted">区域和门派表统计有固定问话记录的人物。动态问法单独列出，具体回应取决于游戏进度。</p>';
     writePage('index.html', { title: 'NPC 问话与对话全集', desc: '书剑江湖 NPC 对话全集：' + talkNpcs.length + ' 位 NPC、' + totalRecords + ' 条问话与回答、' + qIndex.size + ' 个关键词，按区域查。', crumbs: [{ name: '目录' }], body });
     addDoc('NPC 问话与对话全集 · 目录', '问话', p, body);
     index.unshift({ n: 'NPC 问话与对话全集', k: '问话', p, d: talkNpcs.length + ' 位 NPC · ' + totalRecords + ' 条问话 · ' + qIndex.size + ' 个关键词' });

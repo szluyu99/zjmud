@@ -106,6 +106,7 @@ export function makeStaticRouter(ctx) {
       }
       return 'cmp/index.html';
     }
+    if (kind === 'journey' && data.journeys?.[key]?.steps) return 'guide/path-' + key + '.html';
     if (kind === 'plan') {
       if (!key) return 'plan/index.html';
       return planMap.has(key) ? 'plan/' + planMap.get(key) + '.html' : 'plan/index.html';

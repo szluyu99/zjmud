@@ -1,3 +1,4 @@
+import { journeyGuides } from './journeys.mjs';
 // 攻略文章（静态页）：从源码规则和游戏数据整理的指南，输出到 /wiki/guide/。
 // 每篇都有独立 URL、Article 结构化数据、目录、相关条目和回交互百科的链接。
 import fs from 'node:fs';
@@ -426,6 +427,7 @@ export function writeGuides(data, gameId, out, opts = {}) {
   guides.push(...makeMoreGuides({ data, code, table, ul, callout, esc, skillName, npcName, itemName, roomName, regionOf }));
 
   const urls = [];
+  guides.push(...journeyGuides(data));
   const list = [];
   const meta = [];
   const searchDocs = [];
@@ -437,8 +439,9 @@ export function writeGuides(data, gameId, out, opts = {}) {
     const toc = sections.length >= 2 ? '<nav class="toc" aria-label="目录"><b>本文目录</b><ul>' +
       sections.map(([t], i) => '<li><a href="#s' + i + '">' + esc(t) + '</a></li>').join('') + '</ul></nav>' : '';
     const body = '<article class="article"><h1>' + esc(g.title) + '</h1><p class="lead">' + esc(g.desc) + '</p>' + toc +
+      (g.slug.startsWith('path-') ? '<p><a data-interactive href="' + C.inter('#/journey/' + g.slug.slice(5)) + '">在交互百科里打开分步攻略</a></p>' : '') +
       '<p>' + built.intro + '</p>' +
-      sections.map(([t, h], i) => '<h2 id="s' + i + '">' + esc(t) + '</h2>' + h).join('') +
+      sections.map(([t, h], i) => '<h2 id="s' + i + '"' + (i < built.stageCount ? ' data-stage-key="' + i + '"' : '') + '>' + esc(t) + '</h2>' + h).join('') +
       (built.related && built.related.length ? '<h2>相关条目</h2><p class="linklist">' + built.related.map(([label, t]) => t.startsWith('list:') ? C.arch(t.slice(5), label) : C.guide(t, label)).join(' ') + '</p>' : '') +
       '<p class="go"><a class="btn" href="' + C.rel('p/' + gameId + '/index.html') + '">回资料总目录 →</a></p></article>';
     const ld = {

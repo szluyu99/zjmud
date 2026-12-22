@@ -92,7 +92,7 @@ export async function wikiContentSiteChecks(browser, base, check) {
     (famsList.match(/href="\.\.\/fam\/[^"]+\.html"/g) || []).length === 38, true);
   const pfmsList = await text('wiki/p/zjmud/list/pfms.html');
   const pfmLinks = (pfmsList.match(/href="\.\.\/pfm\/[^"]+\.html"/g) || []).length;
-  check('wiki: the pfm archive links every pfm page', pfmLinks === 309, pfmLinks);
+  check('wiki: the pfm archive links every pfm page', pfmLinks === 359, pfmLinks);
   const itemsList = await text('wiki/p/zjmud/list/items.html');
   const itemLinks = (itemsList.match(/href="\.\.\/item\/[^"]+\.html"/g) || []).length;
   check('wiki: the item archive lists every item', itemLinks === 1594, itemLinks);

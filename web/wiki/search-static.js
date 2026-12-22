@@ -38,6 +38,8 @@
   function buildHits() {
     var raw = inp.value.trim(); hits = []; curKMap = {};
     if (!raw) { terms = []; return; }
+    raw = t2s(raw).replace(/[？?。]+$/,'').replace(/^(?:我想学会?|怎么学会?|如何学会?|哪里能学|怎么获得|哪里能买到)/,'')
+      .replace(/(?:怎么学|如何学|找谁学|哪里学|怎么获得|怎么拿|哪儿买|哪里买|在哪买|在哪里|在哪儿|在哪|怎么去)$/,'').trim() || raw;
     terms = raw.toLowerCase().split(/\s+/).filter(Boolean).map(function (t) { return t2s(t); });
     if (!terms.length) return;
     var lowAll = t2s(raw.toLowerCase());

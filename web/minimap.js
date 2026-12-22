@@ -82,6 +82,9 @@
       const reg = wCur.split('/')[2], same = cands.filter((x) => x.split('/')[2] === reg);
       if (same.length === 1) f = same[0];
     }
+    if (f && f !== wCur && GAME_ID) {
+      try { localStorage.setItem('wiki-visit:' + GAME_ID + ':' + f, '1'); } catch {}
+    }
     wCur = f;
   }
   // 百科图里从 from 到 to 的最短出口序列

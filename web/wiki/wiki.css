@@ -889,6 +889,11 @@ table.verify td code { font-size: 11px; }
 /* 任务规划：一个目标拆成能照着做的几步 */
 ol.plan { list-style: none; margin: 10px 0; padding: 0; counter-reset: pstep; }
 li.pstep { margin: 0 0 10px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--line2); border-left: 3px solid var(--accent); border-radius: var(--r-sm); }
+li.pstep, li.pstep code, .decision details { overflow-wrap: anywhere; }
+.plan-route { margin: 8px 0; font-size: 14px; line-height: 1.7; }
+.plan-route summary, .decision summary { cursor: pointer; font-weight: 600; }
+.plan-route .go { margin-top: 4px; }
+.plan-route .steps { white-space: normal; }
 li.pstep .ph { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
 li.pstep .pw, li.pstep .pn, li.pstep .pc { margin-top: 4px; font-size: 14px; line-height: 1.7; }
 li.pstep .pn { color: var(--gold); }

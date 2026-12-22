@@ -1464,6 +1464,7 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     const appt = n.teach ? apprenticeAccepts(mudlibDir, f) : 0;
     const ni = nameInfo(f);
     npcs[f] = {
+      hostile: /\bset\s*\(\s*(?:"aggressive"\s*,\s*[1-9]|"attitude"\s*,\s*"aggressive")/.test(stripComments(fs.readFileSync(path.join(mudlibDir, f + '.c'), 'utf8'))) || undefined,
       name: plain(n.name), id: (n.ids || [])[0] || '', nick: plain(n.nick), title: titleText(n.title), rand: ni.rand, randWhy: ni.rand ? ni.why : undefined, randFam: randFam(f),
       gender: typeof n.gender === 'string' ? n.gender : '', age: num(n.age), ageRange: rangeOf(f, 'age'), exp: num(n.exp), expRange: expRangeOf(f), qi: num(n.qi), qiRange: rangeOf(f, 'max_qi'), jing: num(n.jing), jingRange: rangeOf(f, 'max_jing'), neili: num(n.neili), neiliRange: rangeOf(f, 'max_neili'),
       shen: num(n.shen), long: plain(n.long), attr: npcAttrOf(f), tmp: npcTempOf(f),
@@ -1862,7 +1863,13 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     const enable = [...new Set((s.enable || []).map((e) => (e === 'move' ? 'dodge' : e)))];
     skills[s.id] = {
       name: plain(s.name) || s.id, type: s.type, enable,
-      pfm: (s.pfm || []).map((p) => { const w = p.split(/[\t ]/); return { id: w[0], name: plain(w.slice(1, -1).join('')) || ({ regenerate: '回精' })[w[0]] || w[0], k: w[w.length - 1] }; }),
+      pfm: (s.pfm || []).map((record) => {
+        // 同一门武功的 perform 和 exert 可能同名。保留脚本路径用于索引，id 只用于发招。
+        const fields = record.split(/[\t ]/);
+        const key = s.id + '/' + fields[0], id = path.posix.basename(key);
+        return { key, f: '/kungfu/skill/' + key, id, k: fields.at(-1),
+          name: plain(fields.slice(1, -1).join('')) || (id === 'regenerate' ? '回精' : id) };
+      }),
       teach: [], learn: [], kt: [], know: 0, books: [],
     };
   }
@@ -2324,8 +2331,27 @@ function stripC(src) {
       if (!src) continue;
       const chain = [{ rel: f, src }].concat(inheritChain(f, src));
       const list = [], st = [];
-      const retLines = (b2) => [...b2.matchAll(/return\s+((?:"(?:[^"\\]|\\.)*"(?:\s*(?:\+\s*)?"(?:[^"\\]|\\.)*")*))/g)]
+      const retLines = (b2) => [...b2.matchAll(/\breturn\s*\(?\s*((?:"(?:[^"\\]|\\.)*"(?:\s*(?:\+\s*)?"(?:[^"\\]|\\.)*")*))/g)]
         .map((x) => [...x[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((y) => y[1]).join(''));
+      const dialogueLines = (body) => {
+        // 直接输出后返回 1 的分支也有对白。仅拼接相邻的字面量，变量处保留省略号。
+        const mv = [...body.matchAll(/command\s*\(\s*"say\s+([^"]+)"/g)].map((x) => x[1]);
+        for (const [, expr] of body.matchAll(/\b(?:message_vision|message_sort|write)\s*\(\s*((?:"(?:[^"\\]|\\.)*"|[^";])+?)\)\s*;/g)) {
+          if (!expr.startsWith('"')) continue;
+          const parts = [];
+          let end = 0;
+          for (const m of expr.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+            const gap = expr.slice(end, m.index);
+            if (gap.includes(',')) break;
+            if (/\S/.test(gap.replace(/\+/g, ''))) parts.push('…');
+            parts.push(m[1]);
+            end = m.index + m[0].length;
+          }
+          const text = plain(parts.join('').replace(/\\n/g, ' '));
+          if (/[\u4e00-\u9fff]/.test(text)) mv.push(text);
+        }
+        return mv.map((x) => x.replace(/\$N/g, npcs[f]?.name || '对方').replace(/\$n/g, '你'));
+      };
       const seenK = new Set();
       const addInquiry = (entriesText, c) => {
         // 同一个 mapping 里重复写键时，LPC 取后写的那个；以前保留先写的，会把真正给书的问话漏掉。
@@ -2345,7 +2371,7 @@ function stripC(src) {
           if (!body) continue;
           const dir = path.posix.dirname(defRel || c.rel);
           const say = retLines(body).filter(Boolean);
-          const mv = [...body.matchAll(/command\("say\s+([^"]+)"\)/g)].map((x) => x[1]);
+          const mv = dialogueLines(body);
           const gives = [...body.matchAll(/set\("can_perform\/([\w-]+)\/(\w+)"/g)].map((x) => '学会「' + skillCn(x[1]) + '」里的「' + x[2] + '」');
           // 问话里 new/load_object 出来的物品（给了什么／生成了什么），只留能对上物品文件的。
           // 路径可能是字面量、#define 宏，或 "/d/shaolin/obj/" + name 这种参数拼接；
@@ -2380,7 +2406,7 @@ function stripC(src) {
             for (const k of byId.get(m[2].toLowerCase()) || []) addGiven(k);
           }
           const cond = condOf(body);
-          const ans = [...new Set(say.concat(mv.map((x) => x.replace(/\$N|\$n/g, '你'))))]
+          const ans = [...new Set(say.concat(mv))]
             .map((x) => x.replace(/\\n/g, ' ').trim()).filter(Boolean);
           found.set(k, { k, a: ans[0] || '', fn, cond, ans, gives, items: [...given] });
         }
@@ -2404,7 +2430,7 @@ function stripC(src) {
         const news = [...body.matchAll(/\bnew\s*\((__DIR__\s*"[^"]+"|"\/[^"]+")\)/g)].map((x) => x[1]);
         if (!sets.length && !news.length) continue;
         if (sets.every((k) => /^(temp|pending)\//.test(k)) && !news.length) continue;
-        const say = [...body.matchAll(/command\("say\s+([^"]+)"\)/g)].map((x) => x[1]);
+        const say = dialogueLines(body);
         const rets = retLines(body).map((x) => x.replace(/\\n/g, ' ').trim()).filter((x) => x.length >= 4);
         const gifts = news.map((x) => {
           // __DIR__ 要相对这个 NPC 文件解析；以前存成名字，页面就再也链接不回物品页
@@ -2414,7 +2440,6 @@ function stripC(src) {
           const key = path.posix.normalize(p).replace(/\.c$/, '');
           return itemSet[key] ? key : key.split('/').pop();
         });
-        const mv = [...body.matchAll(/command\("say\s+([^"]+)"\)/g)].map((x) => x[1]);
         const learn = [...body.matchAll(/set\("can_learn\/([\w-]+)\/([\w-]+)"/g)].map((x) => '学会「' + skillCn(x[2]) + '」');
         const marks = sets.filter((k) => /can_perform|marks|title|quest/.test(k)).slice(0, 3)
           .map((k) => (/can_perform/.test(k) ? '得到一门绝招' : /marks/.test(k) ? '留下一个「' + k.split('/').pop() + '」的印记' : /title/.test(k) ? '换个称号' : '推进「' + k + '」'));
@@ -2424,7 +2449,7 @@ function stripC(src) {
         const cond = condOf(body);
         if (!cond.length && !say.length && !gifts.length && !marks.length && !learn.length) continue;
         // 对白拆成条目：第一句多是招呼，后面几句才说清「要什么、去哪儿」
-        const lines = [...new Set(say.concat(mv).map((x) => x.replace(/\$N|\$n/g, '你').replace(/\\n/g, ' ').trim()))].filter(Boolean).slice(0, 4);
+        const lines = [...new Set(say.concat(rets).map((x) => x.replace(/\$N|\$n/g, '你').replace(/\\n/g, ' ').trim()))].filter(Boolean);
         const hint = lines.length > 1 ? lines[lines.length - 1] : '';
         st.push({ fn, kind: /^accept_/.test(fn) ? 'give' : 'do', ob: obItem || obid, cond, say: say.slice(0, 2), lines, hint, gifts, learn, marks, rets: rets.slice(0, 2) });
       }
@@ -2537,6 +2562,17 @@ function stripC(src) {
   const markUse = {};
   for (const [k, v] of MARKUSE) markUse[k] = v.map((x) => x.f);
 
+  // accept_ask 的参数有时是人名、任务名或招式，不能当作固定 inquiry 话题。
+  const dynamicAsk = {
+    '/d/city/npc/xiaoer': '问任意话题都会随机得到三种答复之一。两种会提示去醉仙楼找另一位店小二，一种只说自己忙。',
+    '/d/room/npc/jinlin': '问任何话题，金临都会让你去找他的师傅鲁班。给他物品也会被拒绝。',
+    '/kungfu/class/huashan/feng': '学过独孤九剑后可问破剑式、破刀式、破枪式、破鞭式、破索式、破掌式、破箭式或破气式。例如 ask feng qingyang about 破剑式。已会的招式不会重复教。每次尝试要 10 点可用潜能，不足时会用尽剩余潜能。扣满 10 点后有一半机会学会。',
+    '/kungfu/class/generate/girl': '可问名字、姓名、昵称、绰号，也可以用主人的姓名或 ID 询问。主人询问名字或绰号时，还可能得到取名或改名的提示。',
+    '/kungfu/class/misc/shanzheng': '问当前断案任务的名称。匹配到案件后先查威望是否达到 5000，再看他是否正跟随其他人办案。',
+    '/adm/npc/youxun': '用要找的人的英文 ID 作话题。若目标可见且有所在地点，游讯会报价 50 两黄金。问自己的 ID 只会引他发笑。',
+    '/d/xiakedao/npc/renter': '用当前可雇同门的名字或 ID 询问，匹配后进入雇佣流程。没匹配到时只会提示你找同门。',
+  };
+  for (const [f, note] of Object.entries(dynamicAsk)) if (npcs[f]) npcs[f].dynamicAsk = note;
   const qlogic = askLogic(mudlibDir, Object.keys(npcs), items);
   for (const [f, list] of Object.entries(qlogic.ask)) if (npcs[f]) npcs[f].qa = list.map((e) => ({ k: e.k, a: e.a || '', fn: e.fn || '', ans: e.ans || [], cond: e.cond || [], give: e.gives || [], items: e.items || [] }));
   for (const [f, list] of Object.entries(qlogic.stories)) if (npcs[f]) npcs[f].story = list;
@@ -2633,9 +2669,9 @@ function stripC(src) {
     }
     const ps = pfmStats(mudlibDir, skills, skName2);
     for (const [id, s] of Object.entries(skills)) for (const p of s.pfm) {
-      const e = ps[id + '/' + p.id];
+      const e = ps[p.key];
       if (e) Object.assign(p, e);
-      const u = performUnlock[p.marker || (id + '/' + p.id)] || (p.marker && !p.marker.includes('/') ? performUnlock[p.marker] : null);
+      const u = performUnlock[p.marker || (p.k === 'perform' ? id + '/' + p.id : p.key)] || (p.marker && !p.marker.includes('/') ? performUnlock[p.marker] : null);
       if (u) p.unlock = u;
     }
     tough = toughTable(mudlibDir);
