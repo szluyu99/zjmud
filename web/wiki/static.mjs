@@ -1,3 +1,4 @@
+import { portraits } from './archive.mjs';
 // 给搜索引擎和读者看的静态内容站：详情页（武功/人物/物品/地点/门派/绝招）、
 // 分类归档页、资料总目录。交互仍跳回百科；这些页不进 service worker 清单。
 import fs from 'node:fs';
@@ -106,6 +107,7 @@ export function buildMaps(data) {
 }
 
 export function writeStatic(data, gameId, out, opts = {}) {
+  const ties = portraits(data);
   const root = path.join(out, 'wiki', 'p', gameId);
   for (const k of Object.keys(KIND)) fs.mkdirSync(path.join(root, KIND[k].dir), {recursive: true});
   fs.mkdirSync(path.join(root, 'list'), {recursive: true});
@@ -308,6 +310,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const allSkillPrompts = [...new Set([...skillPrompts, ...skillSubPrompts])];
     const helpArts = (wf.helpSkillArts ? String(wf.helpSkillArts(id, s) || '') : '').replace(/href="#\/find\/([^"]*)"/g, (m, q) => 'href="' + rel(p, 'search.html?q=' + q) + '"').replace(/href="#\/([a-z]+)\/([^"]*)"/g, (m, k, rest) => 'href="' + rel(p, '?g=' + gameId + '#/' + k + '/' + rest) + '"').replace(/href="#\/([a-z]+)"/g, (m, k) => 'href="' + rel(p, '?g=' + gameId + '#/' + k) + '"');
     const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
+      '<p><a href="' + rel(p, 'archive/art-'+s.pageSlug+'.html') + '">武学大典 · 出招原文与人物记录</a></p>' +
       rows([['类型', esc(s.type === 'knowledge' ? '知识' : (s.type === 'martial' ? '武学' : (s.type || '武学')))], ['可激发为', enable.map(esc).join('、')],
         ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['会教的人', (s.teach || []).length + ' 位'],
         ['源码', srcAnchor('/kungfu/skill/' + id + '.c', 'kungfu/skill/' + id + '.c')],
@@ -397,6 +400,10 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const dropHtml = (n.drop || []).length ? '<div class="tw"><table><thead><tr><th>掉落</th><th>条件</th></tr></thead><tbody>' + n.drop.map((i) => '<tr><td>' + link(p, 'item', i, named('item', i)) + '</td><td class="muted">' + esc((n.dropCond || {})[i] || '打倒后必掉') + '</td></tr>').join('') + '</tbody></table></div>' : (dropFb.length ? '<p class="muted">副本 random_ob 名单里的随机掉落：</p>' + dropFb.map(([k, it]) => '<div>' + link(p, 'item', k, named('item', k)) + ' <span class="muted">' + ((it.fuben.find((x) => x.f.replace(/\.c$/, '') === f) || {}).chance || '') + '%</span></div>').join('') : '');
     const randGivesHtml = Array.isArray(n.randGives) && n.randGives.length ? '<p class="linklist">' + n.randGives.map((o) => link(p, 'item', o, named('item', o))).join(' ') + '</p><p class="muted">源码里这个人会从这批物品中随机取一件；触发条件、次数和概率看问话／剧情或对应文件。</p>' : '';
     const body = '<h1>' + esc(n.name) + '</h1><p class="lead">' + esc(desc) + (n.nick ? ' 绰号「' + esc(n.nick) + '」。' : '') + '</p>' +
+      '<p><a href="' + rel(p, 'archive/people.html') + '">江湖人物志</a>' +
+      (n.long ? ' · <a href="' + rel(p, 'archive/faces.html') + '#' + n.pageSlug + '">人物白描</a>' : '') +
+      (n.chat?.length ? ' · <a href="' + rel(p, 'archive/voices.html') + '#' + n.pageSlug + '">闲言碎语</a>' : '') + '</p>' +
+      (ties.has(f) ? '<h2>人物原文中的亲属与师承</h2>' + list(ties.get(f).map(x=>esc(x.label)+' · '+link(p,'npc',x.to,named('npc',x.to))+'　「'+esc(x.evidence)+'」')) : '') +
       rows([['门派', famCell], ['立场', stance], ['性别', esc(n.gender)], ['年龄', n.age ? String(n.age) : ''],
         ['经验', n.exp ? Number(n.exp).toLocaleString('en-US') : ''], ['气血', n.qi ? String(n.qi) : ''], ['精神', n.jing ? String(n.jing) : ''], ['内力', n.neili ? String(n.neili) : ''],
         ['收徒', n.teach && n.fam ? '可以拜师：<code>apprentice ' + esc(n.id || f.split('/').pop()) + '</code>' : ''],
@@ -915,6 +922,11 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<form class="searchform" action="' + rel(p, 'search.html') + '" method="get" role="search">' +
       '<input type="search" name="q" placeholder="搜索武功、人物、物品、地点、攻略、问话或任务…" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
       '<p class="muted">支持繁简通搜、类别筛选和全文高亮；也可以直接打开<a href="' + rel(p, 'search.html') + '">静态搜索页</a>。</p>' +
+      '<h2>江湖藏书阁</h2><div class="cards">' +
+      card('archive/people.html','人物志','武当七侠的出场白与两处张翠山') +
+      card('archive/arts.html','武学大典','招式、招架、绝招与文字模板') +
+      card('archive/prose.html','原文选集','山川、街巷、人物与四季') +
+      card('archive/relics.html','源码考古','旧注、异名与未接通的江湖') + '</div>' +
       '<h2>从这里开始</h2><div class="cards">' +
       card('guide/start.html', '第一天怎么走', '新号开局七步：认路、基本功、拜师、赚钱') +
       card('guide/roadmap.html', '成长路线', '按经验阶段安排的练功与任务顺序') +

@@ -966,14 +966,26 @@
   function home() {
     const c = (h, t, n) => '<a href="' + h + '"><b>' + t + '</b><span>' + n + '</span></a>';
     const cnt = (n, key) => key && D.counts ? (D.counts[key] || 0).toLocaleString() : Object.keys(n || {}).length.toLocaleString();
-    return '<div class="home phead"><h2>' + esc(D.title) + ' 百科</h2><p>数据直接从游戏文件里读出来，离线也能查。点人物、物品、地点之间的链接可以互相跳转；地点页给出从最近的飞行点走过去的路线，可以一键复制成指令。</p>' +
-      '<div class="cards">' + c('#/start','初入江湖','出生、入门与生存') + c('#/journey','武学与奇遇','八条分步路线，随时续读') + c('#/route','出行规划','途经点、避险和机关') + c('#/shelf','我的书架','收藏与最近阅读') + '</div><div data-bookshelf></div>' +
+    return '<div class="home phead"><div class="ink-banner"><small>书剑江湖　／　文字江湖档案</small><h2>' + esc(D.title) + ' 百科</h2>' +
+      '<p>在中文 MUD 里，走进一间客栈、遇见一个人、递出一剑，都靠几行文字。沿着这些文字，翻一翻书剑江湖。</p></div>' +
       '<div class="homebar">' +
       '<a href="#/rooms"><b>' + cnt(D.rooms, 'rooms') + '</b>间房</a><a href="#/npcs"><b>' + cnt(D.npcs, 'npcs') + '</b>个人</a>' +
       '<a href="#/items"><b>' + cnt(D.items, 'items') + '</b>件东西</a><a href="#/skills"><b>' + cnt(D.skills, 'skills') + '</b>门武功</a>' +
       '<a href="#/fams"><b>' + cnt(D.fams) + '</b>个门派</a><a href="#/help"><b>' + cnt(D.help) + '</b>篇 help</a>' +
-      '<a href="#/stats">更多数字 →</a></div>' + todayCard() +
-      '<h3><span class="hseal">图</span>先看这三张图</h3><div class="cards">' +
+      '<a href="#/stats">更多数字 →</a></div>' +
+      '<div class="ink-gates">' + c('archive/people.html','壹　江湖人物志','从武当七侠的出场白读起') +
+      c('archive/arts.html','贰　武学大典','在独孤九剑里辨认五岳剑法') +
+      c('archive/prose.html','叁　原文选集','街巷、山川、对白与四时') +
+      c('archive/relics.html','肆　源码考古','文件里的署名和遗失的入口') + '</div>' +
+      '<div class="ink-pick" data-excerpt><a href="archive/land-city.html">扬州 · 中央广场</a><blockquote>中央有一棵大榕树，据传已有千年的树龄，是这座城市的历史见证。</blockquote><button class="mini">随机翻一页</button></div>' +
+      '<h3>沿着线索读</h3><div class="cards">' + c('archive/art-lonely-sword.html','一剑五岳','风清扬的剑法里藏了哪些招式') +
+      c('archive/welcome.html','旧欢迎画面','三份文本里留下的游戏名字') + c('archive/sky.html','一日与四时','从午夜到晨光，听四季风雨') + c('#/atlas','江湖舆图','沿山路、城门和渡口看世界') +
+      c('#/fams','门派与人物','从一座山门找到一群人') + c('archive/index.html','藏书阁','总目与阅读说明') +
+      c('#/shelf','我的书架','收藏与最近阅读') + '</div><div data-bookshelf></div>' +
+      '<h3>游戏工具与攻略</h3>' +
+      '<div class="cards">' + c('#/start','初入江湖','出生、入门与生存') + c('#/journey','武学与奇遇','八条分步路线，随时续读') + c('#/route','出行规划','途经点、避险和机关') + c('#/shelf','我的书架','收藏与最近阅读') + '</div>' +
+      todayCard() +
+      '<h3><span class="hseal">图</span>地图与地点</h3><div class="cards">' +
       c('#/atlas', '江湖全景图', '每个房间一格，挨着的就能走过去') +
       c('#/find', '寻物', '我要用的东西在哪里拿') +
       c('#/secret', '隐藏入口', '丐帮狗洞、门派暗门与巨木旗机关') +
@@ -1152,6 +1164,7 @@
     // 同名武功按名字进规划会落到另一门；带 id 进去，规划页合并两门，完整页链接也回得来。
     const planKey = sameName.length ? id : s.name;
     return '<h2>' + esc(s.name) + '</h2><div class="muted">' + esc(id) + ' · ' + esc(TYPE[s.type] || s.type) + ' · ' + srcLink('/kungfu/skill/' + id + '.c', '源码') + '</div>' +
+      '<p><a href="archive/art-' + esc(s.pageSlug) + '.html">武学大典 · 出招原文与人物记录</a></p>' +
       '<p class="muted"><a class="btn" href="#/plan/' + enc(planKey) + '">按步骤看怎么学 →</a>' + ((s.st && (s.st.act || []).length) ? ' <a class="btn" href="#/moves/' + enc(id) + '">这一门的招式数值 →</a>' : '') + (s.pfm.length ? ' <a class="btn" href="#/effects">所有绝招的效果总表 →</a>' : '') + '</p>' +
       (MUSIC_IDS.has(id) ? '<p class="muted">演奏命令、对应乐器和这首曲子的实际效果见<a href="#/music">琴箫与曲谱</a>。</p>' : id === 'xuanyuan-arrow' ? '<p class="muted">弓箭的命中判定和「百步穿杨」的完整条件见<a href="#/archery">弓箭与射击</a>。</p>' : id === 'zuoyou-hubo' ? '<p class="muted">层数上限、悟性限制和一手一招的判定见<a href="#/zuoyou">左右互搏</a>。</p>' : id === 'qiankun-danuoyi' ? '<p class="muted">悟性上限、挨打挪伤害、大挪移绝招和走火入魔见<a href="#/qiankun">乾坤大挪移</a>。</p>' : ['beiming-shengong', 'xixing-dafa', 'huagong-dafa', 'douzhuan-xingyi'].includes(id) ? '<p class="muted">挨打免伤、吸取内力的判定、吸星后患和斗转的反弹见<a href="#/absorb">吸功与斗转</a>。</p>' : id === 'persuading' ? '<p class="muted">这门技能没有正常学习入口，只能在成功劝架时上涨；判定与收益见<a href="#/persuade">渡世济人</a>。</p>' : id === 'drawing' ? '<p class="muted">画地图的经验公式、纸张作画的三档效果见<a href="#/paint">绘画与地图</a>。</p>' : id === 'checking' ? '<p class="muted">丐帮 <code>check</code> 的耗神、判定和精度见<a href="#/inspect">打探与道听途说</a>。</p>' : (s.st && s.st.ni) ? '<p class="muted">这门内功每级给内力上限的加成和各门内功的排行见<a href="#/neili">内功与内力上限</a>；换内功的代价与兼容判断见<a href="#/switchforce">内功切换与遗忘</a>。</p>' : '') +
       (D.journeys?.[id] ? '<p>' + link('journey', id, '从入门到绝招 · 分步攻略 →') + '</p>' : '') +
@@ -2154,6 +2167,8 @@
     return '<h2>' + esc(n.name) + (n.nick ? ' <span class="muted">「' + esc(n.nick) + '」</span>' : '') + '</h2>' +
       '<div class="muted">' + esc(n.title) + (n.id ? ' · ' + esc(n.id) : '') +
         (n.rand ? ' · ' + esc(nameRandText(n)) + '；当前值只是抓到的一次' : '') + ' · ' + srcLink(f, '源码') + '</div>' +
+      '<p><a href="archive/people.html">江湖人物志</a> · <a href="p/' + game + '/npc/' + esc(n.pageSlug) + '.html">人物档案</a>' +
+      (n.chat?.length ? ' · <a href="archive/voices.html#' + esc(n.pageSlug) + '">闲言碎语</a>' : '') + '</p>' +
       (n.dyn ? '<div class="note">动态出现：' + esc(n.dyn.how) + '（源码 <code>' + esc(n.dyn.f) + '</code>）。它不是固定放在某间房里，也不是零引用模板。</div>' : '') +
       (n.tpl ? '<div class="note">生成人物：这份源码是模板，名字、描述、门派和外貌会在运行时按任务或场景拼出来，资料里抓到的是其中一次。</div>' : '') +
       (f === '/d/beijing/npc/liandan_yaochun' || f === '/d/beijing/npc/liandan_tongzi' ? '<p class="muted">采药、加工、炼丹、复命的整条流程和消耗见<a href="#/life">生活技能 · 炼丹线</a>。</p>' : '') +
@@ -13397,8 +13412,18 @@ function changesPage() {
     const recent = recentList().filter((x) => x !== q).slice(0, 6);
     const recentBox = recent.length ? '<div class="recent"><span class="muted">最近搜过</span> ' +
       recent.map((x) => '<a class="tag" href="#/search/' + enc(x) + '">' + esc(x) + '</a>').join(' ') + '</div>' : '';
+    const volumes = [
+      ['people','人物志','武当七侠 张翠山 同名 师承 亲属'],
+      ['arts','武学大典','出招原文 战斗描写 招架 模板'],
+      ['relics','源码考古','旧注 未接通 遗失 署名'],
+      ['prose','原文选集','风景 地方志 天时 白描 碑刻 闲话'],
+      ['welcome','旧欢迎画面','登录 终端 唐门 指间'],
+    ];
+    const needle = t2s(cq).trim();
+    const archiveHits = needle.length >= 2 ? volumes.filter(([,t,tags])=> (t+' '+tags).includes(needle)) : [];
+    const archiveBox = archiveHits.length ? '<p>藏书阁　'+archiveHits.map(([k,t])=>'<a href="archive/'+k+'.html">'+t+'</a>').join(' · ')+'</p>' : '';
     const ph = pageHits(cq);
-    const pageBox = ph.length ? section('讲这个的页面', '<div class="cards2">' + ph.map((r) => '<a class="c2" href="#/' + r[0] + '"><b>' + esc(r[1]) + '</b><span>' + esc(r[3] || '') + '</span></a>').join('') + '</div>') : '';
+    const pageBox = archiveBox + (ph.length ? section('讲这个的页面', '<div class="cards2">' + ph.map((r) => '<a class="c2" href="#/' + r[0] + '"><b>' + esc(r[1]) + '</b><span>' + esc(r[3] || '') + '</span></a>').join('') + '</div>') : '');
     const comp = '<div class="combo"><b>组合筛</b>：<a class="tag" href="#/combo">用下面的下拉框拼条件</a> <span class="muted">（也可以直接在搜索框里写，例如「门派 少林 伤害>=100 剑」）</span></div>';
     const kf = (prm && prm.get('k')) || '';
     const hlWords = t2s(cq).trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -13432,12 +13457,12 @@ function changesPage() {
         const href = 'guide/' + g.slug + '.html' + (sec && sec.id ? '#' + sec.id : '');
         return '<div class="hit"><h4><a href="' + href + '">' + hlText(g.title, hlWords) + (sec && sec.title ? ' · ' + hlText(sec.title, hlWords) : '') + '</a> <span class="muted">攻略</span></h4><p>' + hlText(sn, hlWords) + '</p></div>';
       }).join('')) : '';
-    const nearHits = res.length || hits.length || helpHits.length || guideHits.length || ph.length ? [] : nearNames(cq);
+    const nearHits = archiveHits.length || res.length || hits.length || helpHits.length || guideHits.length || ph.length ? [] : nearNames(cq);
     const nearBox = nearHits.length ? section('你是不是想找',
       '<div class="cards2">' + nearHits.map((e) => '<a class="c2" href="#/' + e[0] + '/' + enc(e[1]) + '"><b>' + esc(e[2]) + '</b><span>' + esc(KIND[e[0]] || '') + ' · ' + esc(e[3] || '') + '</span></a>').join('') + '</div>' +
       '<p class="muted">差一个字或两个字打颠倒时，这里会猜你想找什么。</p>') : '';
     if (!res.length) {
-      const none = (hits.length || helpHits.length || promptAll.length || ph.length || guideHits.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 <a href="#/help">help 里的原文</a>，或<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
+      const none = (archiveHits.length || hits.length || helpHits.length || promptAll.length || ph.length || guideHits.length || nearHits.length) ? '' : '<p class="muted">没有找到「' + esc(q) + '」。换个说法试试：门派名、武功名、人物名，或者按条件搜——例如 <code>门派 少林</code>、<code>地方 扬州</code>、<code>卖 刀</code>、<code>掉 秘籍</code>、<code>经验&gt;=50000</code>；也可以搜 <a href="#/help">help 里的原文</a>，或<a href="#/prompts?q=' + enc(cq) + '">在源码提示原文里搜「' + esc(q) + '」</a>，或去 <a href="#/combo">组合筛</a> 拼条件。</p>';
       return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + hitBox + helpBox + promptBox + guideBox + nearBox + none + comp + recentBox + eg;
     }
     return '<h2 class="visually-hidden">搜索「' + esc(q) + '」</h2>' + pageBox + looseNote + kindChips + listPage(res, '#/search/' + enc(q) + (kf ? '?k=' + enc(kf) : ''), page, (e) => rowHl('#/' + e[0] + '/' + enc(e[1]), e[2], KIND[e[0]], e[3], hlWords)) + hitBox + helpBox + promptBox + guideBox + comp + recentBox + eg;

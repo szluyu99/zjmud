@@ -355,6 +355,7 @@ function siteHeadHtml(crumbs, rel, gameId, navLinks, pagePath) {
   const items = navLinks || [
     ['p/' + gameId + '/index.html', '资料总目录'],
     ['p/' + gameId + '/list/index.html', '分类归档'],
+    ['archive/index.html', '藏书阁'],
     ['guide/index.html', '攻略'],
     ['rule/index.html', '规则'],
     ['tool/index.html', '工具'],

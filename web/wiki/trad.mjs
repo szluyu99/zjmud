@@ -47,6 +47,7 @@ export function writeTrad(out) {
       simp.push('wiki/' + rel + '/' + e);
     }
   };
+  addDir('archive');
   addDir('guide');
   addDir('topic');
   addDir('updates');

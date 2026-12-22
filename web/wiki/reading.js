@@ -44,10 +44,69 @@
       }
     }
   }
+  let picks;
+  function bindExcerpt(host) {
+    const button = host.querySelector('button');
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        picks ??= await fetch(new URL('archive/picks-'+Math.floor(Math.random()*32)+'.json',base)).then(r => r.json());
+        const item = picks.splice(Math.floor(Math.random()*picks.length),1)[0];
+        if (!picks.length) picks = null;
+        const a = host.querySelector('a');
+        a.href = new URL('archive/'+item.url,base).href;
+        a.textContent = item.title;
+        host.querySelector('blockquote').textContent = item.text;
+        button.textContent = '再翻一页';
+      } catch { button.textContent = '未能取到摘录，点击重试'; }
+      finally { button.disabled = false; }
+    };
+  }
+  function bindCollection(book) {
+    const tools = book.querySelector('.folio-bar');
+    tools.hidden = false;
+    const ink = tools.querySelector('[data-ink]');
+    const apply = enabled => {
+      book.classList.toggle('terminal',enabled);
+      ink.setAttribute('aria-pressed',String(enabled));
+    };
+    apply(read('terminal',false));
+    ink.onclick = () => {
+      const enabled = !book.classList.contains('terminal');
+      apply(enabled);
+      save('terminal',enabled);
+    };
+    const input = tools.querySelector('input');
+    if (!input) return;
+    const rows = [...book.querySelectorAll('.folio')];
+    const texts = rows.map(el=>el.textContent.toLowerCase());
+    const pick = tools.querySelector('[data-pick]');
+    let visible = rows;
+    input.oninput = () => {
+      const words = input.value.toLowerCase().trim().split(/\s+/);
+      visible = rows.filter((el,i) => {
+        el.hidden = !words.every(w=>texts[i].includes(w));
+        return !el.hidden;
+      });
+      tools.querySelector('small').textContent = visible.length+' / '+rows.length;
+      pick.disabled = !visible.length;
+    };
+    input.oninput();
+    pick.onclick = () => {
+      const el = visible[Math.floor(Math.random()*visible.length)];
+      book.querySelector('.picked')?.classList.remove('picked');
+      el.classList.add('picked');
+      el.scrollIntoView({block:'center'});
+    };
+  }
   let release = () => {};
   function mount(main, kind, other) {
     release();
     release = () => {};
+    const excerpt = main.querySelector('[data-excerpt]');
+    if (excerpt) bindExcerpt(excerpt);
+    const book = main.querySelector('.collection');
+    if (book) bindCollection(book);
     const library = main.querySelector('[data-bookshelf]');
     if (library) { shelf(library,kind !== 'shelf'); return; }
     const title = main.querySelector('h1,h2');
@@ -98,12 +157,23 @@
       });
       refresh();
     }
-    const headings = steps.length ? steps : [...main.querySelectorAll('h3,article h2')];
+    const headings = steps.length ? steps : [...main.querySelectorAll(book ? '.folio' : 'h3,article h2')];
     const last = read('pos:'+id,null);
     if (last && headings[last.i]) node('button','续读 · '+last.title,bar).onclick = () => headings[last.i].scrollIntoView({block:'center'});
     let timer;
     const track = () => {
-      const i = headings.findLastIndex(h => h.getBoundingClientRect().top <= innerHeight * .45);
+      let i = -1;
+      if (book && !book.querySelector('.folio[hidden]')) {
+        // 长卷按排版顺序二分，避免每次滚动读取上千个位置。
+        let end = headings.length;
+        while (end-i > 1) {
+          const mid = (i+end) >> 1;
+          if (headings[mid].getBoundingClientRect().top <= innerHeight * .45) i = mid;
+          else end = mid;
+        }
+      } else {
+        i = headings.findLastIndex(h => !h.hidden && h.getBoundingClientRect().top <= innerHeight * .45);
+      }
       if (i >= 0) save('pos:'+id,{i,title:(headings[i].querySelector('.ph b, :scope > b') || headings[i]).textContent.replace(/完成$/, '').trim().slice(0,24)});
     };
     const scroll = () => { clearTimeout(timer); timer = setTimeout(track,180); };

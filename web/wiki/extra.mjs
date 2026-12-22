@@ -282,7 +282,8 @@ function numField(block, k) {
   const m = new RegExp('"' + k + '"\\s*:\\s*(-?\\d+)').exec(block);
   return m ? +m[1] : null;
 }
-function actionsOf(src) {
+export function actionRows(raw) {
+  const src = stripCmt(raw);
   // 普通出招表不一定叫 action：南海玄功/葵花魔功拆成 actionf/actionw，
   // 不败神功是 action_default/action_whip，弹指神通是 action_finger。
   // 只认 action 会把这些有完整数值的武功误报成「没有招式表」。
@@ -291,7 +292,8 @@ function actionsOf(src) {
   const out = [], seen = new Set();
   // C 里长描写常拆成几个相邻字符串字面量，拼起来才是完整的一句
   const litAfter = (b, key) => {
-    const mm = new RegExp('"' + key + '"\\s*:\\s*((?:"(?:[^"\\\\]|\\\\.)*"\\s*)+)').exec(b);
+    // LPC 用颜色宏隔开相邻字符串，例如「" HIC "来鹤清泉" NOR "」。
+    const mm = new RegExp('"' + key + '"\\s*:\\s*((?:(?:HI[RGBYMCW]|NOR|RED|GRN|YEL|BLU|MAG|CYN|WHT|BOLD|\\+|"(?:[^"\\\\]|\\\\.)*")\\s*)+)').exec(b);
     return mm ? [...mm[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]).join('') : '';
   };
   for (const m of tables) {
@@ -369,7 +371,7 @@ export function skillStats(mudlibDir, skillIds, skName) {
     const src = stripCmt(rd(path.join(base, id + '.c')));
     if (!src) continue;
     const e = {};
-    const acts = actionsOf(src);
+    const acts = actionRows(src);
     // 招式描写里的占位符换成玩家看得懂的字（源码里 $N 是出手的人、$n 是对手、$w 是兵器、$l 是部位）
     if (acts.length) e.act = acts.slice(0, 40).map((x) => { if (x.a) x.a = sayable(x.a); return x; });
     const vl = fnBody(src, 'valid_learn');

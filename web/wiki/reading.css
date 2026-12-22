@@ -19,3 +19,39 @@
 .layers button[data-layer=loot]{border-bottom:3px solid #de921a}
 .layers button[data-layer=visited]{border-bottom:3px solid #14b5ad}
 @media(max-width:600px){#route-form label:not(.risk-toggle),#route-form input:not([type=checkbox]){width:100%} .trail{padding-inline-start:1.5em}.trail li{margin-block:12px}.read-tools button{min-height:36px}.atlasbar .layers{display:flex;flex-wrap:wrap;max-width:100%}}
+
+/* 藏书阁和首页共用排印，颜色随资料页的昼夜主题。 */
+.ink-banner,.ink-gates b,.ink-pick blockquote,.collection :is(h1,h2,h3,.ink-text){font-family:"Songti SC","Noto Serif CJK SC",serif}
+.ink-banner{padding:1.4rem 1.5rem;margin-bottom:1rem;border-block:1px solid #b89a605c;background:linear-gradient(112deg,#b69a6021,transparent 76%)}
+.ink-banner small{color:var(--accent);letter-spacing:.16em}
+.ink-banner h2{font-size:clamp(25px,4vw,38px);letter-spacing:.08em;margin:.5rem 0}
+.home .ink-banner p{color:inherit;line-height:1.95;max-width:40em;margin:0;font-size:16px}
+.ink-gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:18px 0}
+.ink-gates a,.ink-pick{border:1px solid var(--line2);border-top:3px solid #b49261;padding:1rem;background:#b4926109}
+.ink-gates a:nth-child(even){border-top-color:#689c94}
+.ink-gates a:is(:hover,:focus-visible){background:#b4926120}
+.ink-gates b,.ink-gates span{display:block}
+.ink-gates b{font-size:19px;color:var(--accent);margin-bottom:6px}
+.ink-gates span{color:var(--fg-dim);font-size:14px}
+.ink-pick{border-top-width:1px;border-left:3px solid #689c94}
+.ink-pick blockquote{margin:.5em 0;font-size:17px;line-height:1.9}
+.collection{max-width:52rem;margin:auto;overflow-wrap:anywhere}
+.collection .shelves{padding:12px 0;border-block:1px solid #b4926170;line-height:2}
+.collection .folio-bar:not([hidden]){display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:1em 0}
+.folio-bar :is(button,input){max-width:100%;box-sizing:border-box;background:transparent;color:inherit;font:inherit;border:1px solid #93826599;border-radius:5px;padding:.45em .65em}
+.folio-bar button,.collection summary{cursor:pointer}
+.folio-bar input{flex:auto;min-width:8em}
+.collection .folio{padding:1em .4em;border-bottom:1px solid #ad956244;scroll-margin-top:6em}
+.collection .folio:is(.picked,:target){box-shadow:inset 3px 0 #b49261;background:#b4926116;padding-inline:1em}
+.collection .folio h3{margin:0 0 .5em}
+.collection .ink-text{margin:.65em 0;padding:0;font-size:18px;line-height:2;white-space:pre-line;background:none;border:0;color:inherit}
+.collection pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.8}
+.ink-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr));gap:.5em}
+.collection.terminal{background:#101b1d;color:#d8e9da;padding:clamp(12px,3vw,26px);font-family:ui-monospace,monospace}
+.collection.terminal :is(h1,h2,h3,.ink-text,pre,p,small,summary){color:inherit;font-family:inherit;background:none}
+.collection.terminal .ink-text{color:#9edbc0}
+.collection.terminal a{color:#f0ce88}
+.collection.terminal [data-ink]{color:#a5ecd9;border-color:currentColor}
+.collection .kin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15em,100%),1fr));list-style:none;padding:0;gap:1em}
+.collection .kin li{border-left:2px solid #b49261;padding-left:1em}
+.collection .old-screen,.collection.terminal .old-screen{background:#16191b;color:#e6ece9;overflow:auto;white-space:pre;tab-size:4;font-size:clamp(12px,2vw,16px);line-height:1.35;padding:1em}
