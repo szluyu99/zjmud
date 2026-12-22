@@ -1007,7 +1007,7 @@ export async function wikiSourceCoverageChecks(browser, base, check) {
     await page.waitForFunction(() => /谁的话里提到他/.test(document.querySelector('main')?.innerText || ''), null, {timeout: 15000});
     const diziMention = await page.locator('main').innerText();
     check('wiki: a much-mentioned character page says how many mentions are not shown',
-      /谁的话里提到他（34）/.test(diziMention) && /另有 14 位没列出/.test(diziMention), diziMention.match(/谁的话里提到他[^\n]*/)?.[0]);
+      /谁的话里提到他（38）/.test(diziMention) && /另有 18 位没列出/.test(diziMention), diziMention.match(/谁的话里提到他[^\n]*/)?.[0]);
     const flowerAct = (meta.roomActs['/d/city/xiaohuayuan'] || []).find((a) => a.v === 'jiaoshui');
     check('wiki: a room action that can give seven different flowers keeps all seven',
       (flowerAct?.give || []).length === 7 && flowerAct.give.every((g) => items[g]), flowerAct?.give);

@@ -13,7 +13,7 @@ export async function wikiExtraPagesChecks(browser, base, check) {
     planIdx.includes('<h1>任务规划</h1>') && planIdx.includes('怎么拿') && /href="[a-z]+-[a-z0-9]+\.html"/.test(planIdx), planIdx.length);
   const planSkill = await text('wiki/plan/hsjf-1bmaosq.html');
   check('wiki: static plan page rewrites steps to static pages and keeps copyable commands',
-    planSkill.includes('<h1>怎么拿：华山剑法</h1>') && planSkill.includes('风清扬') && planSkill.includes('<code>fly ') && !planSkill.includes('goto /') &&
+    planSkill.includes('<h1>怎么拿：华山剑法</h1>') && planSkill.includes('拜令狐冲') && !planSkill.includes('拜风清扬') && planSkill.includes('<code>fly ') && !planSkill.includes('goto /') &&
     planSkill.includes('href="../p/zjmud/room/') && !planSkill.includes('#/skill/') && !planSkill.includes('<button') && !planSkill.includes('<form'), planSkill.length);
   const planItem = await text('wiki/plan/xhx-3svf8k.html');
   check('wiki: static plan page for a crafted item shows steps via static pages',

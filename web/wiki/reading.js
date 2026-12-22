@@ -64,7 +64,8 @@
     };
     const bar = document.createElement('div');
     bar.className = 'read-tools';
-    title.after(bar);
+    const subtitle = title.nextElementSibling;
+    (subtitle?.matches('.muted, .lead') ? subtitle : title).after(bar);
     const fav = node('button','',bar);
     let saved = read('favorites',[]).some(e => e.id === id);
     const paint = () => { fav.textContent = saved ? '★ 已收藏' : '☆ 收藏'; fav.setAttribute('aria-pressed',String(saved)); };

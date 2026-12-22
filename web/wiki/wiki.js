@@ -12911,12 +12911,12 @@ function changesPage() {
     // 随机刷新出来的样本不算这间房的常驻；问话和卖货也只看固定住户。
     const residents = (r.n || []).filter((o) => D.npcs[o] && !(D.npcs[o].randAt || []).includes(f));
     p.innerHTML = '<h3>' + esc(r.s) + '</h3><div class="muted">' + esc(regionName(region)) + ' · ' + esc(f) + '</div>' +
-      '<a class="btn" href="#/route?to=' + enc(f) + '">规划到这里</a> <a class="btn" href="#/route?from=' + enc(f) + '">从这里出发</a>' +
-      '<p>' + [['book','秘籍'],['quest','剧情'],['loot','随机产出'],['visited','已探索']].filter(([k]) => window.__atlas.marks.get(f)?.[k]).map(x => x[1]).join(' · ') + '</p>' +
       (residents.length ? '<div class="apn">' + residents.slice(0, 8).map((o) => npcLink(o)).join('、') + '</div>' : '') +
       ((r.rn || []).some((o) => D.npcs[o]) ? '<div class="apn"><b>可能随机刷新</b> ' + r.rn.filter((o) => D.npcs[o]).slice(0, 8).map((o) => npcLink(o)).join('、') + '</div>' : '') +
       ((r.rn || []).some((o) => D.items[o]) ? '<div class="apn"><b>可能随机刷出</b> ' + r.rn.filter((o) => D.items[o]).slice(0, 8).map((o) => itemLink(o)).join('、') + '</div>' : '') +
       ((r.rand || []).length ? '<div class="apn"><b>随机产出</b> ' + r.rand.slice(0, 8).map((o) => itemLink(o)).join('、') + '</div>' : '') +
+      '<a class="btn" href="#/route?to=' + enc(f) + '">规划到这里</a> <a class="btn" href="#/route?from=' + enc(f) + '">从这里出发</a>' +
+      '<p>' + [['book','秘籍'],['quest','剧情'],['loot','随机产出'],['visited','已探索']].filter(([k]) => window.__atlas.marks.get(f)?.[k]).map(x => x[1]).join(' · ') + '</p>' +
       (() => {
         const pins = (famPins().get(f) || []);
         if (!pins.length) return '';
@@ -14210,10 +14210,10 @@ function changesPage() {
       result += '<h3>第 ' + i + ' 段 · ' + (a ? roomLink(a) : '最近飞行点') + ' → ' + roomLink(b) + '</h3>';
       if (!plan) {
         const ent = D.roomEntry?.[b];
-        result += '<div class="note">' + (safe ? '未找到符合避险条件的路线。可取消避险再查。' : '没有固定路线。') + (ent?.detail || '') + '</div>';
+        result += '<div class="note">' + (safe ? '未找到符合避险条件的路线。可取消避险再查。' : '没有固定路线。') + (ent ? '<b>' + esc(ent.label) + '</b> · ' + ent.detail : '') + '</div>';
         break;
       }
-      result += '<p>路线（' + (walk ? '' : '先到允许飞行的室外，飞抵后再走 ') + plan.edges.length + ' 步' + (plan.special ? '，含特殊入口' : '') + '）</p>' +
+      result += '<p>路线（' + (walk ? '' : '先到允许飞行的室外，飞抵后再走 ') + plan.edges.length + ' 步' + (plan.special ? '，含特殊步骤，需手动通过入口' : '') + '）</p>' +
         routeSegments(plan,!walk) + routeMap(plan.path) +
         '<ol class="route">' + plan.path.map((f,j) => '<li>' + roomLink(f) + (j ? ' ' + routeStepHtml(plan.edges[j-1]) : ' · 起点') + '</li>').join('') + '</ol>';
     }
