@@ -420,7 +420,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (learnOnly.length ? '<h2>不收徒也能请教</h2>' + list(learnOnly) : '') +
       (sell.length ? '<h2>卖什么</h2>' + list(sell) : '') +
       (drop.length ? '<h2>会掉什么</h2>' + list(drop) : '') +
-      (n.long ? '<h2 id="desc">描述</h2><p>' + esc(cut(n.long, 600)) + '</p>' : '') +
+      (n.long ? '<h2 id="desc">描述</h2><p>' + esc(n.long) + '</p>' : '<a href="'+rel(p,'archive/evidence.html')+'#npc-'+n.pageSlug+'">未导出外貌 · 查校勘</a>') +
       (askHtml ? '<h2>问他的话</h2>' + askHtml : '') +
       storyHtml + chatHtml + guardHtml +
       (npcPrompts.length ? promptSection('这个人的提示原文', npcPrompts, 30) : '') +
@@ -491,7 +491,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (() => { const m = mallByPath.get(f); return m ? '<div class="note">元宝商城商品：' + esc(m.name || i.name) + '，' + (m.noShop ? '不摆出来' : '商城列表可见') + '，' + (m.yuanbao != null ? m.yuanbao + ' 元宝' : '价格见商城') + '。' + (m.bind ? '绑定买家。' : '') + '</div>' : ''; })() +
       (deadBookNotes[f] ? '<div class="note">零引用秘籍核对：' + esc(deadBookNotes[f]) + '</div>' : '') +
       (sceneNotes[f] ? '<div class="note"><b>怎么拿到（源码核对）</b>：' + sceneNoteHtml(p, sceneNotes[f]) + '</div>' : '') +
-      (i.long ? '<h2 id="desc">描述</h2><p>' + esc(cut(i.long, 600)) + '</p>' : '') +
+      (i.long ? '<h2 id="desc">描述</h2><p>' + esc(i.long) + '</p>' : '') +
       (() => {
         const gs = sourceGroups(f, i, p, 30);
         if (gs.length) return '<h2>来源</h2>' + list(gs.map((g) => '<b>' + esc(g.label) + '</b>：' + g.links.join('、') + (g.more ? ' 等 ' + g.more + ' 处' : '')));
@@ -620,7 +620,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       rows([['区域', regLabel ? '<a href="' + rel(p, regPage) + '">' + esc(regLabel) + '</a>' : ''], ['出口', String(exits.length)], ['禁止战斗', r.nf ? '是' : ''], ['户外', r.o ? '是' : ''],
         ['源码', srcAnchor(f, f)], ['所在列表', '<a href="' + rel(p, listPath('rooms.html')) + '">全部区域</a>']]) +
       (regLabel && regSlugs[rk] ? '<p class="muted">区域枢纽页：<a href="' + rel(p, 'region/' + rk + '.html') + '">' + esc(regLabel) + ' 区域导览</a></p>' : '') +
-      (r.lg ? '<h2 id="desc">描述</h2><p>' + esc(cut(r.lg, 800)) + '</p>' : '') +
+      (r.lg ? '<h2 id="desc">描述</h2><p>' + esc(r.lg) + '</p>' : '') +
       lookHtml + actsHtml + actHtml +
       (exits.length ? '<h2>出口</h2>' + list(exits) : '') +
       goutHtml + exitHelpHtml +
@@ -928,6 +928,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<input type="search" name="q" placeholder="搜索武功、人物、物品、地点、攻略、问话或任务…" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
       '<p class="muted">支持繁简通搜、类别筛选和全文高亮；也可以直接打开<a href="' + rel(p, 'search.html') + '">静态搜索页</a>。</p>' +
       '<h2>江湖藏书阁</h2><div class="cards">' +
+      card('archive/index.html','藏书阁总目','古地图、表情、关系谱与各卷档案') +
+      card('archive/library.html','阅读与典藏','下载离线版和数据快照') +
       card('archive/world.html','江湖世界志','各地的建筑、商贩与风物') +
       card('archive/tales.html','剧情档案','传说与人物支线') +
       card('archive/museum.html','器物博物馆','兵器、秘籍、日用与珍玩') +

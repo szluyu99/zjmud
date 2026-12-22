@@ -547,6 +547,13 @@ for (const g of GAMES) {
 
   // 静态内容站的繁体版本（攻略/专题/归档/总目录/更新页/实体详情页/规则/提示原文/工具/指令/帮助）
   staticUrls.push(...writeTrad(out));
+  // 静态阅读版保留站内相对路径。单独输出，避免将压缩包再次纳入自身。
+  if (fs.existsSync(path.join(wdir,'archive'))) {
+    const zip = path.join(out,'wiki-library.zip');
+    fs.rmSync(zip,{force:true});
+    execFileSync('zip',['-q','-r','-1',zip,'.','-x','archive/library.zip'],{cwd:wdir});
+    fs.renameSync(zip,path.join(wdir,'archive/library.zip'));
+  }
   // 站点 404 页（不在 sitemap；service worker 清单也跳过）
   try {
     const firstData = JSON.parse(fs.readFileSync(path.join(wdir, (list[0] && list[0].id || 'zjmud') + '.json'), 'utf8'));

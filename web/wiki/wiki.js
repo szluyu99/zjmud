@@ -982,6 +982,12 @@
       c('archive/museum.html','柒　器物博物馆','两把倚天剑与刀剑中的秘密') +
       c('archive/novels.html','捌　金庸作品对照','十五部小说在游戏里留下什么') + '</div>' +
       '<div class="ink-pick" data-excerpt><a href="archive/land-city.html">扬州 · 中央广场</a><blockquote>中央有一棵大榕树，据传已有千年的树龄，是这座城市的历史见证。</blockquote><button class="mini">随机翻一页</button></div>' +
+      '<h3>旧江湖拾遗</h3><div class="cards">' +
+      c('archive/atlasbook.html','古地图收藏馆','字符地图与现存地点') + c('archive/emotes.html','表情动作','三种视角试读') +
+      c('archive/history.html','版本与署名','旧注与更新公告') + c('archive/relations.html','人物关系谱','从师承到对白') +
+      c('archive/curios.html','奇闻录','武侠世界里的飞弹') + c('archive/society.html','市井生活志','用包子看物价') +
+      c('archive/numbers.html','江湖数志','各地、门派与用词') + c('archive/evidence.html','资料校勘','追查描述缺口') +
+      c('archive/library.html','阅读与典藏','离线版与版本说明') + c('search.html','藏书阁全文搜索','按段落查找') + '</div>' +
       '<h3>沿着线索读</h3><div class="cards">' + c('archive/art-lonely-sword.html','一剑五岳','风清扬的剑法里藏了哪些招式') +
       c('archive/welcome.html','旧欢迎画面','三份文本里留下的游戏名字') + c('archive/sky.html','一日与四时','从午夜到晨光，听四季风雨') + c('#/atlas','江湖舆图','沿山路、城门和渡口看世界') +
       c('#/fams','门派与人物','从一座山门找到一群人') + c('archive/index.html','藏书阁','总目与阅读说明') +
@@ -13418,6 +13424,10 @@ function changesPage() {
     const recentBox = recent.length ? '<div class="recent"><span class="muted">最近搜过</span> ' +
       recent.map((x) => '<a class="tag" href="#/search/' + enc(x) + '">' + esc(x) + '</a>').join(' ') + '</div>' : '';
     const volumes = [
+      ['atlasbook','古地图收藏馆','字符地图 老地图'],['emotes','表情动作大全','emote 表情 动作'],
+      ['history','版本与署名','历史 开发者 旧公告'],['relations','人物关系谱','同门 亲属'],
+      ['curios','江湖奇闻','彩蛋 导弹'],['society','市井生活志','物价 经济'],['numbers','江湖数志','排行榜 统计'],
+      ['library','阅读与典藏','离线 下载'],['evidence','资料校勘','描述缺失'],
       ['world','江湖世界志','地方志 城市 建筑 商旅 渡口 地理'],
       ['tales','剧情档案','故事 奇遇 传说 事件 结局'],
       ['museum','器物博物馆','器物 收藏 物件 神兵 倚天剑'],
@@ -15346,7 +15356,7 @@ function changesPage() {
         const exact = search(key).filter((e) => e[2] === key.trim());
         if (exact.length === 1 && !page && !(exact[0][0] === 'cmd' && exact[0][1] === 'help')) { location.replace('#/' + exact[0][0] + '/' + enc(exact[0][1])); return; }
       }
-        html = queryIntent(key) + searchPage(key, page, prm); if ($('#q').value !== key) $('#q').value = key; break;
+        html = queryIntent(key) + searchPage(key, page, prm) + '<p><a href="search.html?q='+enc(key)+'">在藏书阁与静态全文中查找 →</a></p>'; if ($('#q').value !== key) $('#q').value = key; break;
       default: html = kind ? notFoundPage(kind, key) : home();
     }
     const tab = TABS[kind] !== undefined ? kind : TAB_OF[kind] || (kind === 'search' ? 'x' : '');

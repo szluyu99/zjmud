@@ -1,12 +1,19 @@
 // 阅读专题只使用本次导出的世界数据。源码摘录单独生成，避免把整本原文塞进首屏数据。
-import { editions, writeCollections } from './collections.mjs';
+import { editions, writeCollections, novels } from './collections.mjs';
+import { writeExhibits, exhibits } from './exhibits.mjs';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { esc, cut, layout, absUrl, GITHUB_REPO } from './static-shell.mjs';
 import { actionRows } from './extra.mjs';
 
 const a = (href, label) => '<a href="' + esc(href) + '">' + esc(label) + '</a>';
-const src = (file, line) => a(GITHUB_REPO + '/blob/main/games/zjmud/mudlib' + file + (line ? '#L'+line : ''), file + (line ? ' · '+line : ''));
+const revision = (() => {
+  if (/^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA || '')) return process.env.GITHUB_SHA;
+  try { return execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim(); }
+  catch { return 'main'; }
+})();
+const src = (file, line) => a(GITHUB_REPO + '/blob/'+revision+'/games/zjmud/mudlib' + file + (line ? '#L'+line : ''), file + (line ? ' · '+line : ''));
 const quote = t => '<blockquote class="ink-text">' + esc(t) + '</blockquote>';
 const entry = (head, body, id='') => '<section class="folio"' + (id ? ' id="'+esc(id)+'"' : '') + '><h3>'+head+'</h3>'+body+'</section>';
 const group = (list, key) => {
@@ -18,7 +25,7 @@ const group = (list, key) => {
   }
   return [...groups].sort(([x],[y]) => x.localeCompare(y,'zh'));
 };
-const routes = { index:'江湖藏书阁', people:'人物志', arts:'武学大典', relics:'源码考古', prose:'原文选集', ...Object.fromEntries(Object.entries(editions).map(([k,[title]])=>[k,title])) };
+const routes = { index:'江湖藏书阁', people:'人物志', arts:'武学大典', relics:'源码考古', prose:'原文选集', ...Object.fromEntries(Object.entries({...editions,...exhibits}).map(([k,[title]])=>[k,title])) };
 const volumes = Object.entries(routes).map(([k,t]) => a(k+'.html',t)).join('　');
 const clean = t => t.replace(/\\n/g,'\n').replace(/\\t/g,' ').replace(/\$[A-Z]+\$/g,'').trim();
 
@@ -67,8 +74,44 @@ export function writeArchive(d, gameId, out, mudlib) {
     return obj?.pageSlug ? a('../p/'+gameId+'/'+type+'/'+obj.pageSlug+'.html',label || obj.name || obj.s) : esc(label || k);
   };
   const npc = f => link('npc',f);
+  const backlinks=new Map(), facets=new Map();
+  for (const [kind,block] of Object.entries({room:d.rooms,npc:d.npcs,skill:d.skills,item:d.items})) {
+    for (const [f,obj] of Object.entries(block)) {
+      const tags=new Set();
+      if(kind==='npc' && obj.fam?.n && !obj.randFam && !obj.rand)tags.add('门派 · '+obj.fam.n);
+      const places=kind==='room'?[f]:kind==='npc'?obj.at:kind==='item'?obj.found:[];
+      for(const loc of places){
+        const rg=d.regions[loc.split('/')[2]];
+        if(rg)tags.add('地域 · '+rg.name);
+      }
+      for(const [,title,,,,names,skills] of novels){
+        if((kind==='npc'&&!obj.rand&&names.split(' ').includes(obj.name))||(kind==='skill'&&skills.split(' ').includes(f)))tags.add('作品 · '+title);
+      }
+      facets.set('p/'+gameId+'/'+kind+'/'+obj.pageSlug+'.html',[...tags]);
+    }
+  }
+  const textOf = html=>html.replace(/<[^>]*>/g,' ').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
   const page = (slug,title,desc,body,filter=true) => {
     const p = 'archive/'+slug+'.html';
+    // 沿每则档案定位，不再只索引整卷开头。已有锚点保持原样。
+    let order=0;
+    body=body.replace(/<(section|div) class="folio"(?: id="([^"]+)")?>/g,(_,tag,id)=>
+      '<'+tag+' class="folio" id="'+(id||'part-'+(++order))+'">');
+    for(const part of body.split(/(?=<(?:section|div) class="folio" id=")/)){
+      const id=part.match(/^<(?:section|div) class="folio" id="([^"]+)"/)?.[1];
+      const dest=p+(id?'#'+id:'');
+      const heading=textOf(part.match(/^<[^>]*><(?:h3|b)>(.*?)<\/(?:h3|b)>/s)?.[1]||'');
+      const x=textOf(part);
+      const tags=new Set();
+      if(slug==='novels' && heading.startsWith('《'))tags.add('作品 · '+heading.slice(1,-1));
+      if(slug==='history'||slug==='signs')for(const year of x.match(/\b(?:19[89]\d|20[012]\d)\b/g)||[])tags.add('旧注年份 · '+year);
+      for(const m of part.matchAll(/href="\.\.\/(p\/zjmud\/(?:npc|skill|item|room)\/[\w-]+\.html)"/g)){
+        for(const tag of facets.get(m[1])||[])tags.add(tag);
+        if(!backlinks.has(m[1]))backlinks.set(m[1],new Map());
+        backlinks.get(m[1]).set(dest,title+(heading?' · '+cut(heading,22):''));
+      }
+      if(x)docs.push({n:title+(heading?' · '+cut(heading,42):''),k:'藏书阁',p:dest,x,tags:[...tags]});
+    }
     const tools = '<div class="folio-bar" hidden>' +
       (filter ? '<input type="search" aria-label="筛选本卷" placeholder="在本卷中查找…"><button type="button" data-pick>随机读一则</button><small aria-live="polite"></small>' : '') +
       '<button type="button" data-ink aria-pressed="false">终端配色</button></div>';
@@ -77,7 +120,7 @@ export function writeArchive(d, gameId, out, mudlib) {
       crumbs:[{name:'书剑江湖百科',to:''},...(slug==='index'?[]:[{name:routes.index,to:'archive/index.html'}]),{name:title}]}));
     urls.push(absUrl(p));
     index.push({n:title,k:'专题',p});
-    docs.push({n:title,k:'专题',p,x:cut(desc+' '+body.replace(/<[^>]*>/g,' '),4000)});
+    docs.push({n:title,k:'专题',p,x:desc});
   };
   const people=Object.entries(d.npcs);
   const master='/kungfu/class/wudang/zhang';
@@ -215,10 +258,19 @@ export function writeArchive(d, gameId, out, mudlib) {
     caseStudy('九阳神功如何选中一个人','/adm/daemons/story/jiuyang.c',/combat_exp|random\(sizeof|set_skill|jiuyangid/,'奇遇先筛选经验在十万到一百五十万之间（不含上限）的候选人，还要核对武功、身份和经历。脚本先找带标记的人，后备名单才随机抽取。')+
     '<h2>开发痕迹</h2>'+row(a('marks.html','文件开头的旧注'),signatures.length+' 条署名与修改线索')+
     '<h2>未接通的江湖</h2>'+relics.join('')+row(a('../health.html','数据体检报告'),'查看引用异常与统计口径'));
-  writeCollections({d,page,entry,row,link,a,quote,src,read});
+  const context={d,page,entry,row,link,a,quote,src,read,mudlib,revision,ties};
+  writeCollections(context);
+  writeExhibits(context);
   page('index',routes.index,'书剑江湖是一款用文字描绘世界的中文 MUD。选一卷，从游戏中的一句话读到写下它的代码。',
-    [...Object.entries(editions).map(([k,[,intro]])=>[k,intro]),['people','武当七侠的出场白与两处张翠山'],['arts','在独孤九剑里辨认五岳剑招'],['prose','沿着街巷和山路，读一日风雨'],['relics','写在文件开头的署名与失去入口的房间']].map(([k,t])=>entry(a(k+'.html',routes[k]),'<p>'+t+'</p>')).join('')+
+    [...Object.entries({...editions,...exhibits}).map(([k,[,intro]])=>[k,intro]),['people','武当七侠的出场白与两处张翠山'],['arts','在独孤九剑里辨认五岳剑招'],['prose','沿着街巷和山路，读一日风雨'],['relics','写在文件开头的署名与失去入口的房间']].map(([k,t])=>entry(a(k+'.html',routes[k]),'<p>'+t+'</p>')).join('')+
     '<p>人物、物件和武学以此版本的游戏设定为准。对白中的说法属于角色，未必符合原著。终端配色为阅读模拟。</p>');
+  for (const [url,refs] of backlinks) {
+    const file=path.join(out,'wiki',url);
+    const related='<details class="cited"><summary>藏书阁中提到本条的段落（'+refs.size+'）</summary><ul>'+
+      [...refs].map(([to,t])=>'<li>'+a('../../../'+to,t)+'</li>').join('')+'</ul></details>';
+    const html=fs.readFileSync(file,'utf8');
+    fs.writeFileSync(file,html.replace('</main>',()=>related+'</main>'));
+  }
   // 每次翻阅只需下载一小份，按步长分散相邻地区的记录。
   for(let i=0;i<32;i++) {
     const batch=picks.filter((_,j)=>j%32===i).map(x=>({...x,text:cut(x.text,110)}));

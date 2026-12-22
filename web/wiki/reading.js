@@ -76,28 +76,127 @@
       apply(enabled);
       save('terminal',enabled);
     };
-    const input = tools.querySelector('input');
-    if (!input) return;
-    const rows = [...book.querySelectorAll('.folio')];
-    const texts = rows.map(el=>el.textContent.toLowerCase());
-    const pick = tools.querySelector('[data-pick]');
-    let visible = rows;
-    input.oninput = () => {
-      const words = input.value.toLowerCase().trim().split(/\s+/);
-      visible = rows.filter((el,i) => {
-        el.hidden = !words.every(w=>texts[i].includes(w));
-        return !el.hidden;
-      });
-      tools.querySelector('small').textContent = visible.length+' / '+rows.length;
-      pick.disabled = !visible.length;
+    const actors=book.querySelector('[data-actors]');
+    if (actors) {
+      actors.hidden=false;
+      const fields=actors.querySelectorAll('input');
+      const spans=[...book.querySelectorAll('[data-view]')].map(el=>[el,el.textContent]);
+      const preview=()=>{
+        const [N,n]=[...fields].map((el,i)=>el.value.trim()||['甲','乙'][i]);
+        for(const [el,text] of spans) {
+          const names={N,n,P:el.dataset.view==='0'?'你':'他',p:el.dataset.view==='2'?'你':'对方',S:'在下',s:'老子',R:'阁下',r:'你这家伙',C:'我',c:'朋友'};
+          el.textContent=text.replace(/\$([NnPpSsRrCc])(?![A-Za-z])/g,(_,v)=>names[v]);
+        }
+      };
+      actors.oninput=preview;
+      preview();
+    }
+    const purse=book.querySelector('[data-purse]');
+    if(purse){
+      purse.oninput=()=>purse.closest('.folio').querySelector('output').textContent=purse.checkValidity()&&purse.value?'可买 '+Math.floor(+purse.value/+purse.dataset.purse)+' 只包子':'请输入非负整数';
+      purse.oninput();
+    }
+    const option=(label,key,values,apply)=>{
+      const select=node('select','',tools);
+      select.setAttribute('aria-label',label);
+      for(const v of values)node('option',label+' '+v,select).value=v;
+      const current=read(key,values[0]);
+      select.value=values.includes(current)?current:values[0];
+      select.onchange=()=>{apply(select.value);save(key,select.value);};
+      apply(select.value);
+    };
+    option('字号','size',['18','16','20','22','24'],v=>book.style.setProperty('--size',v+'px'));
+    option('行距','spacing',['1.9','1.5','2.3'],v=>book.style.setProperty('--spacing',v));
+    option('纸色','paper',['默认','宣纸','墨色'],v=>book.dataset.paper=v);
+    const rows=[...book.querySelectorAll('.folio')];
+    // 保留原有链接的片段定位。页面末尾放一个前进按钮，长卷读完本页可直接续读。
+    const following=node('button','继续下一页',book);
+    following.type='button';
+    const title=book.querySelector('h1').textContent;
+    for(const md of [false,true])node('button',md?'导出 Markdown':'导出 TXT',tools).onclick=()=>{
+      const copy=book.cloneNode(true);
+      copy.querySelectorAll('button,.read-tools,.shelves,.folio-bar,.folio-nav,[data-actors],input,output').forEach(el=>el.remove());
+      if(md)for(const el of copy.querySelectorAll('a'))el.textContent='['+el.textContent+']('+el.href+')';
+      for(const el of copy.querySelectorAll('h1,h2,h3,h4,p,pre,li,dd,dt,blockquote,.folio,summary,br')){
+        if(md&&/^H\d$/.test(el.tagName))el.prepend('#'.repeat(+el.tagName[1])+' ');
+        if(md&&el.tagName==='PRE'){el.prepend('\n\`\`\`\n');el.append('\n\`\`\`\n');}
+        el.append('\n');
+      }
+      const url=URL.createObjectURL(new Blob([copy.textContent],{type:'text/plain;charset=utf-8'}));
+      const dl=document.createElement('a');
+      dl.href=url; dl.download=title+(md?'.md':'.txt');dl.click();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+    };
+    const input=tools.querySelector('input');
+    if(!input)return;
+    const texts=rows.map(el=>el.textContent.toLowerCase());
+    const pick=tools.querySelector('[data-pick]');
+    const nav=node('div','',tools);
+    nav.className='folio-nav';
+    const prev=node('button','上一页',nav);
+    const jump=node('select','',nav);
+    jump.setAttribute('aria-label','段落目录');
+    const next=node('button','下一页',nav);
+    const all=node('button','展开全卷',nav);
+    const count=tools.querySelector('small');
+    let visible=rows, current=0, expanded=false;
+    const limit=60;
+    const headings=[...book.querySelectorAll(':scope > h2')];
+    const groups=headings.map(h=>{
+      const group=[];
+      for(let el=h.nextElementSibling;el&&el.tagName!=='H2';el=el.nextElementSibling)group.push(el);
+      return [h,group];
+    });
+    function display() {
+      const show=new Set(expanded?visible:visible.slice(current,current+limit));
+      for(const el of rows)el.hidden=!show.has(el);
+      for(const [h,group] of groups) {
+        const entries=group.filter(el=>el.classList.contains('folio'));
+        if(entries.length)h.hidden=!entries.some(el=>show.has(el));
+      }
+      prev.disabled=expanded||current===0;
+      next.disabled=expanded||current+limit>=visible.length;
+      following.hidden=next.disabled;
+      prev.hidden=next.hidden=all.hidden=visible.length<=limit;
+      all.textContent=expanded?'分页阅读':'展开全卷';
+      count.textContent=visible.length+' / '+rows.length+(visible.length>limit&&!expanded?' · 第 '+(current/limit+1)+' 页':'');
+      jump.value=visible[current]?.id||'';
+    }
+    function showEntry(el) {
+      if(!visible.includes(el)){input.value='';input.oninput();}
+      current=Math.floor(visible.indexOf(el)/limit)*limit;
+      display();
+      jump.value=el.id;
+      el.scrollIntoView({block:'center'});
+    }
+    input.oninput=()=>{
+      const words=input.value.toLowerCase().trim().split(/\s+/);
+      visible=rows.filter((el,i)=>words.every(w=>texts[i].includes(w)));
+      current=0;
+      pick.disabled=!visible.length;
+      jump.replaceChildren();
+      for(const el of visible)node('option',el.textContent.trim().slice(0,35),jump).value=el.id;
+      display();
     };
     input.oninput();
-    pick.onclick = () => {
-      const el = visible[Math.floor(Math.random()*visible.length)];
+    all.onclick=()=>{expanded=!expanded;display();};
+    prev.onclick=()=>{current-=limit;display();};
+    next.onclick=()=>{current+=limit;display();};
+    following.onclick=()=>{next.onclick();tools.scrollIntoView({block:'start'});};
+    jump.onchange=()=>{location.hash=jump.value;showEntry(document.getElementById(jump.value));};
+    pick.onclick=()=>{
+      const el=visible[Math.floor(Math.random()*visible.length)];
       book.querySelector('.picked')?.classList.remove('picked');
       el.classList.add('picked');
-      el.scrollIntoView({block:'center'});
+      showEntry(el);
     };
+    const follow=()=>{
+      const target=document.getElementById(location.hash.slice(1));
+      if(target&&rows.includes(target))showEntry(target);
+    };
+    book.showEntry=showEntry;
+    addEventListener('hashchange',follow);
+    if(location.hash)requestAnimationFrame(follow);
   }
   let release = () => {};
   function mount(main, kind, other) {
@@ -159,7 +258,7 @@
     }
     const headings = steps.length ? steps : [...main.querySelectorAll(book ? '.folio' : 'h3,article h2')];
     const last = read('pos:'+id,null);
-    if (last && headings[last.i]) node('button','续读 · '+last.title,bar).onclick = () => headings[last.i].scrollIntoView({block:'center'});
+    if (last && headings[last.i]) node('button','续读 · '+last.title,bar).onclick = () => book ? book.showEntry(headings[last.i]) : headings[last.i].scrollIntoView({block:'center'});
     let timer;
     const track = () => {
       let i = -1;

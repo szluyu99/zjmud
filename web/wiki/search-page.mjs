@@ -99,7 +99,7 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
     if (x && x.n && x.p) idx.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), d: String(x.d || '').slice(0, 90) });
   }
   for (const x of (opts.extraDocs || [])) {
-    if (x && x.n && x.p && x.x) docs.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), x: String(x.x).slice(0, x.k === '提示原文' ? 400 : 4000) });
+    if (x && x.n && x.p && x.x) docs.push({ n: String(x.n), k: x.k || '资料', p: String(x.p), tags:x.tags, x: x.k === '藏书阁' ? String(x.x) : String(x.x).slice(0, x.k === '提示原文' ? 400 : 4000) });
   }
   const dedupeDocs = (arr) => {
     const seen = new Map();
@@ -133,6 +133,9 @@ export function writeSearchPage(data, gameId, out, opts = {}) {
   const script = fs.readFileSync(new URL('./search-static.js', import.meta.url), 'utf8').replace('__T2S__', T2S_JSON);
   const body = '<h1>搜索资料</h1><p class="lead">在静态资料站里按名字和全文搜索：武功、人物、物品、地点、门派、绝招、帮助原文、攻略、专题、规则与机制、提示原文和任务剧情书；地点、人物与物品的描述和提示原文也能按全文查。支持多词、繁简通搜、按类别筛选和命中高亮。</p>' +
     '<form class="searchform" id="sform" role="search"><input id="sq" type="search" placeholder="例如：华山剑法、屠龙刀、侠客岛、独孤九剑" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
+    '<label>藏书阁段落关联 <select id="sfilter" style="max-width:100%"><option value="">不限（全站）</option>'+
+      [...new Set(coreDocs.flatMap(x=>x.tags||[]))].sort((a,b)=>a.localeCompare(b,'zh')).map(t=>'<option>'+esc(t)+'</option>').join('')+
+      '</select></label><p class="muted">按段落所链接的人物、武学和地点筛选。作品依据选录名单，年份取自注释与公告。</p>' +
     '<div class="skinds" id="skinds" role="group" aria-label="按类别筛选"></div>' +
     '<p class="muted" id="scount" aria-live="polite">正在载入索引…</p>' +
     '<ul class="sresults" id="sres"></ul>' +

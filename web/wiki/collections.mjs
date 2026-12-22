@@ -9,16 +9,19 @@ export const editions = {
 };
 
 const cases = [
-  ['books','武功秘籍',(i,f)=>i.book||/秘笈|秘籍|真经|遗书/.test(i.name)||f.startsWith('/clone/book/')],
+  ['books','武功秘籍',(i,f)=>i.book||/技能书|武学通解|秘笈|秘籍|真经|遗书/.test(i.name)||f.startsWith('/clone/book/')],
   ['darts','暗器与投掷物',i=>i.skt==='throwing'||/飞镖|飞针|铁蒺藜/.test(i.name)],
   ['music','琴棋书画',i=>/瑶琴|古琴|洞箫|玉箫|棋盘|棋谱|画卷|字帖|画轴/.test(i.name)],
-  ['arms','兵器',i=>i.wp||i.skt],
+  ['arms','兵器',i=>i.skt||(!i.at&&i.wp)],
   ['gems','珠玉宝石',(i,f)=>f.includes('/baoshi/')||i.gemMake||/翡翠|玉佩|珍珠|宝石/.test(i.name)],
   ['dress','衣冠甲胄',i=>i.at||i.arm],
   ['food','酒食茶点',i=>i.food||i.water],
   ['poison','毒物与解药',i=>/毒|断肠|砒霜/.test(i.name)],
   ['medicine','丹药草木',(i,f)=>i.recipe||/\/(drug|medicine|herb)\//.test(f)||/丹$|丸$|草$|药$|人参|灵芝/.test(i.name)],
   ['papers','书信与信物',i=>/信$|令牌|帖$|密函|书信|铁令|信物|书札|钥匙/.test(i.name)],
+  ['games','棋局与赌具',i=>/棋|牌桌|骰子|色台/.test(i.name)],
+  ['presents','节令与礼盒',i=>/礼包|宝箱|礼盒|祝福|礼物|充值/.test(i.name)],
+  ['fish','水产与渔获',(i,f)=>i.fishAt?.length||f.startsWith('/clone/fish/')],
   ['daily','杂物与珍玩',()=>true],
 ];
 export const cabinet = (f,i) => 'case-'+cases.find(([, ,match])=>match(i,f))[0];
@@ -89,11 +92,11 @@ function museum({d,page,entry,row,link,a,quote,src,read}) {
     halls.push(row(a(slug+'.html',title),list.length+' 件 · '+esc([...new Set(list.map(([,i])=>i.name))].slice(0,4).join('、'))));
     page(slug,title+' · 器物录',list.length+' 件。编号沿用脚本路径，重量与价值保留游戏原始数值。持有、出售和放置记录只说明脚本关系。',
       '<p>'+a('museum.html','返回展厅')+'</p>'+list.map(([f,i])=>{
-        const tags=[i.material,i.w!=null?'重量 '+i.w:'',i.value!=null?'价值 '+i.value:'',i.rand?'随机样本':''].filter(Boolean);
+        const tags=[...cases.slice(0,-1).filter(([, ,match])=>match(i,f)).map(([,t])=>t),i.material,i.w!=null?'重量 '+i.w:'',i.value!=null?'价值 '+i.value:'',i.rand?'随机样本':''].filter(Boolean);
         const refs=[['持有','npc',i.carried],['出售','npc',i.sold],['放置','room',i.found],['随机出现','room',i.randFound],['同名档案','item',byName.get(i.name).filter(k=>k!==f)]];
         const msgs=[...read(f+'.c').matchAll(/^\s*set\("(wield|unwield|wear|remove|eat|drink)_msg"\s*,\s*([^;]+)\);/gm)]
           .map(m=>esc(m[1])+'　'+esc([...m[2].matchAll(/"([^"]*)"/g)].map(x=>x[1]).join('').replace(/\\n/g,'')));
-        return entry(link('item',f), (i.long?quote(i.long):'')+'<p>'+esc(tags.join(' · '))+'</p>'+
+        return entry(link('item',f), (i.long?quote(i.long):a('evidence.html#item-'+i.pageSlug,'未导出外观 · 查校勘'))+'<p>'+esc(tags.join(' · '))+'</p>'+
           refs.filter(([, ,ids])=>ids?.length).map(([t,k,ids])=>'<p>'+t+'　'+ids.map(id=>link(k,id,k==='item'?id:undefined)).join('、')+'</p>').join('')+
           (i.book?.s?'<p>书中武学　'+link('skill',i.book.s)+'</p>':'')+
           (msgs.length?'<details><summary>使用时的文字模板</summary>'+msgs.join('<br>')+'</details>':'')+src(f+'.c'),i.pageSlug);
@@ -171,7 +174,7 @@ function tales({d,page,entry,row,link,a,quote,src,read}) {
 }
 
 // 小说侧只写导读，链接至对应作品的外部梗概。人物按人工选定的名单反查，保留同名脚本。
-const novels=[
+export const novels=[
   ['feihu','飞狐外传','飛狐外傳','少年胡斐在行走江湖时结识袁紫衣和程灵素。','游戏将三人分置于不同的人物目录，胡家刀法和拳法则各自成卷。','胡斐 袁紫衣 程灵素 苗人凤','hujia-daofa hujia-quan',''],
   ['xueshan','雪山飞狐','雪山飛狐','胡一刀与苗人凤的旧事，经由山庄中不同人物的回忆逐渐拼出。','本作与《飞狐外传》共享人物。游戏留有父子两份独立记录，不按小说叙事年代分开。','胡一刀 苗人凤 胡斐 平四','hujia-daofa',''],
   ['liancheng','连城诀','連城訣','狄云身陷囹圄后结识丁典，神照功与两人的生死密切相关。','从两份狄云脚本出发，可以读到游戏以「神照经」为名的技能。','狄云 丁典 戚芳 血刀老祖','shenzhaojing xue-dao','xuedao'],
@@ -224,6 +227,10 @@ function literature({d,page,entry,row,link,a}) {
   });
   page('novels','金庸作品与游戏对照','以十五部作品为线索选读。小说侧为编者概述，各篇附中文维基百科梗概供核对，未做版本校勘。游戏侧按指定姓名与脚本路径关联；同名条目、跨书登场和仅借用名称分别标明。',
     '<p>'+novels.map(([id,t])=>a('#'+id,t)).join(' · ')+'</p><h2>同一人物，几部小说</h2>'+
+    entry('各书选录的固定人物数',novels.map(([id,t,,,,names])=>{
+      const count=new Set(fixedPeople.filter(([,n])=>names.split(' ').includes(n.name)).map(([,n])=>n.name)).size;
+      return '<div class="stat-row">'+a('#'+id,t)+'<meter max="12" value="'+count+'"></meter>'+count+' 人</div>';
+    }).join('')+'<p>按本页人工选录名单与固定姓名交集计数，同名只计一次。未覆盖整部小说。</p>')+
     [...byPerson].filter(([,v])=>v.length>1).map(([f,v])=>row(link('npc',f),v.join(' · '))).join('')+
     '<h2>逐书对读</h2>'+chapters.join(''));
 }
