@@ -92,7 +92,7 @@ function museum({d,page,entry,row,link,a,quote,src,read}) {
     halls.push(row(a(slug+'.html',title),list.length+' 件 · '+esc([...new Set(list.map(([,i])=>i.name))].slice(0,4).join('、'))));
     page(slug,title+' · 器物录',list.length+' 件。编号沿用脚本路径，重量与价值保留游戏原始数值。持有、出售和放置记录只说明脚本关系。',
       '<p>'+a('museum.html','返回展厅')+'</p>'+list.map(([f,i])=>{
-        const tags=[...cases.slice(0,-1).filter(([, ,match])=>match(i,f)).map(([,t])=>t),i.material,i.w!=null?'重量 '+i.w:'',i.value!=null?'价值 '+i.value:'',i.rand?'随机样本':''].filter(Boolean);
+        const tags=[i.baseUnit?'单位 '+i.baseUnit:'',...cases.slice(0,-1).filter(([, ,match])=>match(i,f)).map(([,t])=>t),i.material,i.w!=null?'重量 '+i.w:'',i.value!=null?'价值 '+i.value:'',i.rand?'随机样本':''].filter(Boolean);
         const refs=[['持有','npc',i.carried],['出售','npc',i.sold],['放置','room',i.found],['随机出现','room',i.randFound],['同名档案','item',byName.get(i.name).filter(k=>k!==f)]];
         const msgs=[...read(f+'.c').matchAll(/^\s*set\("(wield|unwield|wear|remove|eat|drink)_msg"\s*,\s*([^;]+)\);/gm)]
           .map(m=>esc(m[1])+'　'+esc([...m[2].matchAll(/"([^"]*)"/g)].map(x=>x[1]).join('').replace(/\\n/g,'')));

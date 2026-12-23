@@ -391,6 +391,8 @@ for (const g of GAMES) {
       staticUrls.push(...writeHealthReport(data, g.id, out).urls);
       const archive = writeArchive(data, g.id, out, mudlibDir);
       staticUrls.push(...archive.urls);
+      fs.writeFileSync(path.join(wdir,'reading.js'), 'window.ArchiveEssays=' + JSON.stringify(archive.essayIndex) + ';\n' +
+        fs.readFileSync(path.join(root,'web/wiki/reading.js'),'utf8'));
       const guideOut = writeGuides(data, g.id, out);
       fs.writeFileSync(path.join(wdir, g.id + '.guides.json'), JSON.stringify(guideOut.searchDocs || []));
       staticUrls.push(...guideOut.urls);

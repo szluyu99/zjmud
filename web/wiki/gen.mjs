@@ -1499,7 +1499,7 @@ export async function genWiki({ driverDir, mudlibDir, config = 'config.zj', titl
     const bookName = bookRaw && typeof bookRaw.name === 'string' ? bookRaw.name : (choice ? choice.skills[0] : '');
     items[f] = {
       name: plain(it.name), ids: Array.isArray(it.ids) ? it.ids.map(plain).filter(Boolean) : [],
-      rand: ni.rand, randWhy: ni.rand ? ni.why : undefined, unit: plain(it.unit), value: num(it.value), w: num(it.w), long: plain(it.long),
+      rand: ni.rand, randWhy: ni.rand ? ni.why : undefined, unit: plain(it.unit), baseUnit: plain(it.baseUnit) || undefined, value: num(it.value), w: num(it.w), long: plain(it.long),
       book: bookName ? { s: bookName, min: num(bookRaw && bookRaw.min_skill != null ? bookRaw.min_skill : choice && choice.min),
         max: num(bookRaw && bookRaw.max_skill != null ? bookRaw.max_skill : choice && choice.max),
         exp: num(bookMeta && bookMeta.exp ? bookMeta.exp.v : (bookRaw && bookRaw.exp_required != null ? bookRaw.exp_required : choice && choice.exp)),

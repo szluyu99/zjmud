@@ -973,25 +973,16 @@
       '<a href="#/items"><b>' + cnt(D.items, 'items') + '</b>件东西</a><a href="#/skills"><b>' + cnt(D.skills, 'skills') + '</b>门武功</a>' +
       '<a href="#/fams"><b>' + cnt(D.fams) + '</b>个门派</a><a href="#/help"><b>' + cnt(D.help) + '</b>篇 help</a>' +
       '<a href="#/stats">更多数字 →</a></div>' +
-      '<div class="ink-gates">' + c('archive/people.html','壹　江湖人物志','从武当七侠的出场白读起') +
-      c('archive/arts.html','贰　武学大典','在独孤九剑里辨认五岳剑法') +
-      c('archive/prose.html','叁　原文选集','街巷、山川、对白与四时') +
-      c('archive/relics.html','肆　源码考古','文件里的署名和遗失的入口') +
-      c('archive/world.html','伍　江湖世界志','读各地的山门、渡口与货架') +
-      c('archive/tales.html','陆　剧情档案','沿着旁白与分支读到结局') +
-      c('archive/museum.html','柒　器物博物馆','两把倚天剑与刀剑中的秘密') +
-      c('archive/novels.html','捌　金庸作品对照','十五部小说在游戏里留下什么') + '</div>' +
+      '<div class="ink-gates">' +
+      c('archive/hall-landscape.html','壹　江湖世界','城镇与古图 · 天下客栈 · 生物志') +
+      c('archive/hall-characters.html','贰　人物春秋','人物关系图 · 作品与故事') +
+      c('archive/hall-martial.html','叁　武学典藏','招式意象 · 神兵与医药') +
+      c('archive/hall-customs.html','肆　风物人情','称谓 · 物价 · 旧服社会') +
+      c('archive/hall-past.html','伍　旧梦考古','署名 · 版本 · 程序原理') +
+      c('archive/hall-bookshelf.html','陆　藏书楼','十五篇选读 · 原文 · 离线版') + '</div>' +
+      '<div data-daily></div>' +
       '<div class="ink-pick" data-excerpt><a href="archive/land-city.html">扬州 · 中央广场</a><blockquote>中央有一棵大榕树，据传已有千年的树龄，是这座城市的历史见证。</blockquote><button class="mini">随机翻一页</button></div>' +
-      '<h3>旧江湖拾遗</h3><div class="cards">' +
-      c('archive/atlasbook.html','古地图收藏馆','字符地图与现存地点') + c('archive/emotes.html','表情动作','三种视角试读') +
-      c('archive/history.html','版本与署名','旧注与更新公告') + c('archive/relations.html','人物关系谱','从师承到对白') +
-      c('archive/curios.html','奇闻录','武侠世界里的飞弹') + c('archive/society.html','市井生活志','用包子看物价') +
-      c('archive/numbers.html','江湖数志','各地、门派与用词') + c('archive/evidence.html','资料校勘','追查描述缺口') +
-      c('archive/library.html','阅读与典藏','离线版与版本说明') + c('search.html','藏书阁全文搜索','按段落查找') + '</div>' +
-      '<h3>沿着线索读</h3><div class="cards">' + c('archive/art-lonely-sword.html','一剑五岳','风清扬的剑法里藏了哪些招式') +
-      c('archive/welcome.html','旧欢迎画面','三份文本里留下的游戏名字') + c('archive/sky.html','一日与四时','从午夜到晨光，听四季风雨') + c('#/atlas','江湖舆图','沿山路、城门和渡口看世界') +
-      c('#/fams','门派与人物','从一座山门找到一群人') + c('archive/index.html','藏书阁','总目与阅读说明') +
-      c('#/shelf','我的书架','收藏与最近阅读') + '</div><div data-bookshelf></div>' +
+      '<p class="shelves"><a href="archive/index.html">藏书阁总目</a>　<a href="archive/essays.html">精选文章</a>　<a href="archive/network.html">人物关系图</a>　<a href="search.html">全文检索</a>　<a href="#/shelf">我的书架</a></p><div data-bookshelf></div>' +
       '<h3>游戏工具与攻略</h3>' +
       '<div class="cards">' + c('#/start','初入江湖','出生、入门与生存') + c('#/journey','武学与奇遇','八条分步路线，随时续读') + c('#/route','出行规划','途经点、避险和机关') + c('#/shelf','我的书架','收藏与最近阅读') + '</div>' +
       todayCard() +
@@ -2476,7 +2467,7 @@
       itemSceneNote(f, i) +
       (extraNote ? '<p class="muted">' + extraNote + '</p>' : '') +
       (sameItems.length ? section('同名的其他几件（' + sameItems.length + '）', '<p class="muted">源码里还有 ' + sameItems.length + ' 个同名但不同文件的物品，价格和来源可能不同；这里不逐条展开。</p><p><a class="btn" href="#/sameitems">看同名物品对照 →</a></p>') : '') +
-      kv([['单位', i.unit ? (i.unit === 'Щ' ? 'Щ（源码把单位写成了这个乱码字符，游戏里也这样显示）' : i.unit) : ''], ['材质', i.material ? (MAT_K[i.material] || i.material) : ''], ['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '源码没标价（不是 0 文）')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '源码没写重量')],
+      kv([['单位', i.unit ? (i.unit === 'Щ' ? esc(i.baseUnit || '未记录') + '（原始单位字段为疑似乱码字符 Щ）' : i.unit) : ''], ['材质', i.material ? (MAT_K[i.material] || i.material) : ''], ['从哪来', fromBrief], ['价格', i.vRange ? i.vRange[0] + '–' + i.vRange[1] + '（按重量算）' : (i.value ? money(i.value) : '源码没标价（不是 0 文）')], ['重量', i.wRange ? i.wRange[0] + '–' + i.wRange[1] + '（随机）' : (i.w ? i.w + '' : '源码没写重量')],
         ['元宝商城', mallItem ? '<a href="#/mall">' + mallItem.yuanbao + ' 元宝</a>' + (mallItem.noShop ? '<span class="muted">（不摆出来）</span>' : '') : ''],
         ['食物', i.food ? '可吃 ' + i.food + (i.bites ? '，' + i.bites + ' 口' : '') : ''], ['饮水', i.water ? '可以喝' + (i.liquid ? '（' + i.liquid + '）' : '') : '']]) +
       ((i.box || []).length ? section('打开会得到什么', '<p class="muted">箱子的打开函数里写死了一份名单，每次从里面随机取一件；能堆叠的物品还会随机数量。下面是源码名单，不是概率统计。</p><div class="tags">' +
@@ -13424,6 +13415,10 @@ function changesPage() {
     const recentBox = recent.length ? '<div class="recent"><span class="muted">最近搜过</span> ' +
       recent.map((x) => '<a class="tag" href="#/search/' + enc(x) + '">' + esc(x) + '</a>').join(' ') + '</div>' : '';
     const volumes = [
+      ['language','江湖称谓','语言 绰号 黑话 词典'],['buildings','建筑图鉴','客栈 建筑 寺观'],['wildlife','生物志','动物 野兽 老虎 大白猿'],
+      ['network','江湖关系图','人物关系 武学传承 神兵流转'],['medicine','医药与毒物','药方 毒物'],['imagery','招式里的意象','典故 招式赏析'],
+      ['merchant','戚老板的生意经','奸商 戚长发 朱睛冰蟾'],['essays','精选文章','江湖漫游 游戏考古'],['versions','版本异文录','版本差异 编码'],
+      ['mechanics','程序原理馆','LPC 游戏设计'],['manners','旧服社会档案','早期网游 服务器文化'],
       ['atlasbook','古地图收藏馆','字符地图 老地图'],['emotes','表情动作大全','emote 表情 动作'],
       ['history','版本与署名','历史 开发者 旧公告'],['relations','人物关系谱','同门 亲属'],
       ['curios','江湖奇闻','彩蛋 导弹'],['society','市井生活志','物价 经济'],['numbers','江湖数志','排行榜 统计'],

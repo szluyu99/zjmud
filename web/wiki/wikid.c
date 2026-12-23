@@ -237,6 +237,7 @@ void do_item(string f)
 	m["name"] = nm;
 	m["ids"] = ob->parse_command_id_list();
 	m["unit"] = ob->query("unit");
+	m["baseUnit"] = ob->query("base_unit");
 	m["value"] = ob->query("value");
 	m["w"] = ob->query_weight();
 	if (! catch(lng = ob->query("long")) && stringp(lng)) m["long"] = lng;

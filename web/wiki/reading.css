@@ -74,3 +74,28 @@
 .collection .folio[hidden],.collection [hidden]{display:none!important}
 .cited{margin-block:1em;overflow-wrap:anywhere}
 @media print{.collection .folio[hidden]{display:block!important}.folio-bar,.read-tools{display:none!important}}
+
+/* 分馆书签与关系图谱 */
+.hall-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px;margin:1.4em 0}
+.hall-grid a,.home .ink-gates a{display:grid;align-content:center;gap:.5em;text-decoration:none;padding:1.25rem 1rem;border:1px solid #94713766;border-inline-start:5px double #a76a40;background:linear-gradient(120deg,#af80401a,transparent)}
+.hall-grid a:nth-child(even),.home .ink-gates a:nth-child(even){border-inline-start-color:#397566;background:linear-gradient(120deg,#40887818,transparent)}
+.hall-grid b{font:700 1.25em "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.12em}
+.hall-grid span{font-size:.9em}
+.hall-grid a:hover,.home .ink-gates a:hover{box-shadow:inset 0 0 0 2px #a2885f88}
+.book-seal{float:right;border:3px double #b0513a;color:#b0513a;padding:.2em .3em;writing-mode:vertical-rl;letter-spacing:.15em;font:700 18px serif}
+.collection .shelves,.essay-nav,.home .shelves{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+[data-daily]{border-block:1px solid #ac86524a;padding:12px 0;font-size:1.12em;margin-block:.7em}
+.collection .animal{white-space:pre;overflow:auto;tab-size:8;font-family:monospace;overflow-wrap:normal}
+.webgraph{width:100%;position:relative;height:clamp(420px,65vh,610px);margin-block:15px;background:radial-gradient(ellipse,#498e7f18,transparent 70%)}
+.webgraph svg{width:100%;height:100%;opacity:.45}
+.webgraph button{position:absolute;transform:translate(-50%,-50%);border:1px solid #826437;color:#58371c;background:#fcf5df;border-radius:10px;padding:8px;width:24%;line-height:1.35;cursor:pointer;overflow-wrap:anywhere;font-weight:bold;font-size:clamp(12px,2vw,16px)}
+.webgraph button:first-of-type{background:#24534b;color:white;border:3px double #d9c68f}
+.webgraph button.edge{font-weight:400;font-size:12px;border:0;border-radius:4px;padding:4px;background:#dfece6;color:#1b4941;width:auto;max-width:21%}
+.webgraph button:is(:hover,:focus-visible){outline:2px solid #bc7b2d;outline-offset:2px}
+#relmap .folio-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:.8em}
+#relmap .folio-nav>*{padding:6px;max-width:100%;flex:auto}
+#relmap .folio-nav select:last-child{flex-basis:100%}
+#relmap [aria-live]{border-inline-start:3px solid #4f9182;padding-inline-start:1em}
+[data-salute] label{display:inline-block;margin-block:.5em}
+@media(min-width:860px){.home .ink-gates,.hall-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.home .ink-gates{grid-template-columns:repeat(2,minmax(0,1fr))}.home .ink-gates a{padding:12px 8px}.home .ink-gates b{font-size:16px}.home .ink-gates span{font-size:13px}.webgraph button{padding:5px 2px}}

@@ -1,4 +1,5 @@
 // 第三辑：档案原件、交叉索引和按本次导出计算的专题。
+import { mentions } from './network.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { esc, cut, hashSlug } from './static-shell.mjs';
@@ -139,25 +140,14 @@ function history({d,mudlib,read,page,entry,row,a,src,quote,revision}) {
     [...new Set(dated.map(x=>x[0]))].sort().map(y=>entry(y+' · 注释提及',list(dated.filter(x=>x[0]===y).map(x=>x[1])))).join(''));
 }
 
-function relations({d,page,entry,row,a,link,ties,quote}) {
+function relations({d,page,entry,row,a,link,ties,quote,dialogue}) {
   const people=Object.entries(d.npcs).filter(([,n])=>!n.rand);
-  const names=new Map();
-  for(const [f,n] of people) names.set(n.name,names.has(n.name)?null:f);
-  const labels=[...names].filter(([name,f])=>f&&/^[一-龥]{3,5}$/.test(name));
-  const spoken=new Map(), incoming=new Map(), ownership=new Map();
+  const {spoken,incoming}=dialogue, ownership=new Map();
   const put=(m,k,v)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(v);};
-  for(const [f,n] of people){
-    const text=[...n.chat,...(n.qa||[]).flatMap(q=>q.ans?.length?q.ans:[q.a]),...(n.story||[]).flatMap(x=>x.lines||[])].filter(Boolean);
-    for(const [name,to] of labels){
-      if(to===f)continue;
-      const line=text.find(s=>s.includes(name));
-      if(line){put(spoken,f,{to,line});put(incoming,to,{to:f,line});}
-    }
-  }
   for(const [k,i] of Object.entries(d.items))for(const f of i.carried||[])put(ownership,f,k);
   const peers=new Set([...ties.keys(),...spoken.keys(),...incoming.keys(),...ownership.keys()]);
   const jump=f=>peers.has(f)?a('#rel-'+d.npcs[f].pageSlug,d.npcs[f].name):link('npc',f);
-  const notes=(t,xs)=>xs?.length?'<details><summary>'+t+' · '+xs.length+'</summary>'+xs.map(x=>jump(x.to)+quote(x.line)).join('')+'</details>':'';
+  const notes=(t,xs)=>xs?.length?'<details><summary>'+t+' · '+xs.length+'</summary>'+xs.map(x=>jump(x.to)+' · '+esc(x.type)+'「'+esc(x.name)+'」'+quote(x.line)).join('')+'</details>':'';
   const sections=people.filter(([f])=>peers.has(f)).sort(([x],[y])=>(ties.get(y)?.length||0)-(ties.get(x)?.length||0)).map(([f,n])=>{
     const edges=ties.get(f)||[], carried=ownership.get(f)||[];
     const family=n.fam?.n;
@@ -168,7 +158,8 @@ function relations({d,page,entry,row,a,link,ties,quote}) {
       (n.story?.length?a('encounters.html#'+n.pageSlug,'相关剧情'):'')+
       notes('说到的人',spoken.get(f))+notes('谁提到此人',incoming.get(f)),'rel-'+n.pageSlug);
   });
-  page('relations','人物关系谱','关系来自明确称谓，方向从当前人物指向另一人。对白仅匹配三至五字且唯一的固定姓名，保留原句作证，不据此推断敌友。点名字可换到另一人的条目。',
+  page('relations','人物关系谱','关系来自明确称谓，方向从当前人物指向另一人。对白匹配二至五字的唯一固定姓名，并另标别称线索。称谓、通用词与重名都可能误中，请对读原句。点名字可换到另一人的条目。',
+    row(a('network.html','打开可交互的关系图'),'按人物、门派、武学、器物、剧情、作品查看')+
     row('先读', [...ties.keys()].filter(f=>['张三丰','黄药师','宋远桥','刘正风'].includes(d.npcs[f].name)).map(jump).join(' · '))+
     row('另看',a('novels.html','小说人物线索')+' · '+a('people.html','出场白与同名人物'))+sections.join(''));
   return incoming;
@@ -199,9 +190,10 @@ function life({d,page,row,entry,link,src,a,quote}) {
     ['生死','死亡惩罚之外，鬼门关也有自己的地理。','guide/death','archive/world-death'],
   ];
   page('society','市井生活志','按物件的 value 字段折算标价。以一只包子 '+unit+' 铜为单位，保留两位小数。店铺折扣、回收和随机样本另计。',
+    row(a('merchant.html','戚老板的生意经'),'茶房里的四种特价，基础价值与实际开价分列')+
     entry('一只包子的购买力','<p>一金折一百银，一银折一百铜。'+src('/adm/daemons/moneyd.c',6)+'</p><label>手上有多少铜 <input type="number" min="0" step="1" value="1000" data-purse="'+unit+'"></label> <output></output>')+
     topics.map(([t,desc,x,y])=>entry(t,desc+'　'+[x,y].map(p=>a('../'+p+'.html',({'guide/forge':'铸造','rule/fishing':'捕鱼','rule/marry':'婚配','rule/school':'师徒','tool/penalty':'通缉','archive/design':'江湖规则','archive/case-medicine':'草药','rule/poison':'毒物','rule/music':'音乐','archive/emotes':'表情','archive/map-jt':'交通图','archive/world':'地方志','guide/death':'死亡','archive/world-death':'冥府','archive/case-food':'酒食','rule/food':'饮食规则'})[p])).join(' · '))).join('')+
-    '<h2>市价簿 · 有商贩记录的物品</h2>'+items.filter(([,i])=>i.sold.length&&i.value>0&&!i.rand).sort((x,y)=>x[1].value-y[1].value).map(([f,i])=>row(link('item',f),i.value+' 铜，约 '+ +(i.value/unit).toFixed(2)+' 只包子 · '+i.sold.map(k=>link('npc',k)).join('、'))).join(''));
+    '<h2>市价簿 · 有商贩记录的物品</h2>'+items.filter(([,i])=>i.sold.length&&i.value>0&&!i.rand).sort((x,y)=>x[1].value-y[1].value).map(([f,i])=>row(link('item',f),i.value+' 铜，约 '+ +(i.value/unit).toFixed(2)+' 只包子 · '+i.sold.map(k=>link('npc',k)+(d.npcs[k]?.sellPrice?.[f]?'（标价 '+d.npcs[k].sellPrice[f].toLocaleString('zh-CN')+' 铜）':'')).join('、'))).join(''));
 }
 
 function statistics({d,page,entry,link,a},incoming) {
@@ -247,6 +239,7 @@ function evidence({d,page,entry,row,a,link,src,read,revision}) {
 }
 
 export function writeExhibits(ctx) {
+  ctx.dialogue=mentions(Object.entries(ctx.d.npcs).filter(([,n])=>!n.rand));
   maps(ctx); emotes(ctx); history(ctx); life(ctx);
   statistics(ctx,relations(ctx)); evidence(ctx);
 }

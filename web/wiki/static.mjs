@@ -491,6 +491,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       (() => { const m = mallByPath.get(f); return m ? '<div class="note">元宝商城商品：' + esc(m.name || i.name) + '，' + (m.noShop ? '不摆出来' : '商城列表可见') + '，' + (m.yuanbao != null ? m.yuanbao + ' 元宝' : '价格见商城') + '。' + (m.bind ? '绑定买家。' : '') + '</div>' : ''; })() +
       (deadBookNotes[f] ? '<div class="note">零引用秘籍核对：' + esc(deadBookNotes[f]) + '</div>' : '') +
       (sceneNotes[f] ? '<div class="note"><b>怎么拿到（源码核对）</b>：' + sceneNoteHtml(p, sceneNotes[f]) + '</div>' : '') +
+      (i.baseUnit ? '<p>基础单位　'+esc(i.baseUnit)+(i.unit==='Щ'?'　<a href="'+rel(p,'archive/versions.html')+'">原字段 Щ 的由来</a>':'')+'</p>':'') +
       (i.long ? '<h2 id="desc">描述</h2><p>' + esc(i.long) + '</p>' : '') +
       (() => {
         const gs = sourceGroups(f, i, p, 30);
@@ -928,6 +929,8 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<input type="search" name="q" placeholder="搜索武功、人物、物品、地点、攻略、问话或任务…" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
       '<p class="muted">支持繁简通搜、类别筛选和全文高亮；也可以直接打开<a href="' + rel(p, 'search.html') + '">静态搜索页</a>。</p>' +
       '<h2>江湖藏书阁</h2><div class="cards">' +
+      card('archive/essays.html','精选文章','三辑十五篇，从故事进入档案') +
+      card('archive/network.html','江湖关系图','切换六种视图，沿节点读证据') +
       card('archive/index.html','藏书阁总目','古地图、表情、关系谱与各卷档案') +
       card('archive/library.html','阅读与典藏','下载离线版和数据快照') +
       card('archive/world.html','江湖世界志','各地的建筑、商贩与风物') +

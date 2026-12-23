@@ -76,6 +76,25 @@
       apply(enabled);
       save('terminal',enabled);
     };
+    const salute=book.querySelector('[data-salute]');
+    if(salute){
+      salute.hidden=false;
+      const [sex,role,age]=salute.querySelectorAll('select,input');
+      const [result,rude]=salute.querySelectorAll('output');
+      salute.oninput=()=>{
+        if(!age.value||!age.checkValidity()){result.textContent='请输入有效年龄';rude.textContent='';return;}
+        const f=sex.selectedIndex===1, c=role.selectedIndex, n=+age.value;
+        const respect=f?
+          [n<18?'小姑娘':n<50?'姑娘':'婆婆',n<18?'小师太':'师太',n<18?'小仙姑':'仙姑',n<18?'小姑娘':n<50?'姑娘':'婆婆']:
+          [n<20?'小兄弟':n<50?'壮士':'老爷子',n<18?'小师父':'大师',n<18?'道兄':'道长',n<18?'小老弟':n<50?'壮士':'老前辈'];
+        const self=f?(c===1?(n<50?'贫尼':'老尼'):(n<30?'小女子':'妾身')):
+          c===1?(n<50?'贫僧':'老纳'):c===2?'贫道':n<50?'在下':'老头子';
+        result.textContent='自称「'+self+'」　别人敬称「'+respect[c]+'」';
+        rude.textContent=f?(c===1?'贼尼':c===2?'妖女':n<30?'小贱人':'死老太婆'):
+          c===1?(n<50?'死秃驴':'老秃驴'):c===2?'死牛鼻子':n<20?'小王八蛋':n<50?'臭贼':'老匹夫';
+      };
+      salute.oninput();
+    }
     const actors=book.querySelector('[data-actors]');
     if (actors) {
       actors.hidden=false;
@@ -202,6 +221,14 @@
   function mount(main, kind, other) {
     release();
     release = () => {};
+    const daily=main.querySelector('[data-daily]');
+    if(daily&&window.ArchiveEssays?.length){
+      const today=new Date(), day=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/86400000;
+      const [slug,name]=window.ArchiveEssays[day%window.ArchiveEssays.length];
+      const lang=location.pathname.endsWith('-trad.html')?'-trad':'';
+      node('small','今日选读　',daily);
+      node('a',name,daily).href=new URL('archive/'+slug+lang+'.html',base).href;
+    }
     const excerpt = main.querySelector('[data-excerpt]');
     if (excerpt) bindExcerpt(excerpt);
     const book = main.querySelector('.collection');
@@ -258,7 +285,10 @@
     }
     const headings = steps.length ? steps : [...main.querySelectorAll(book ? '.folio' : 'h3,article h2')];
     const last = read('pos:'+id,null);
-    if (last && headings[last.i]) node('button','续读 · '+last.title,bar).onclick = () => book ? book.showEntry(headings[last.i]) : headings[last.i].scrollIntoView({block:'center'});
+    if (last && headings[last.i]) node('button','续读 · '+last.title,bar).onclick = () => book?.showEntry ? book.showEntry(headings[last.i]) : headings[last.i].scrollIntoView({block:'center'});
+    const progress=book&&headings.length?node('small','',bar):null;
+    const showProgress=i=>{if(progress)progress.textContent='阅读位置 '+(i+1)+' / '+headings.length;};
+    showProgress(last&&headings[last.i]?last.i:0);
     let timer;
     const track = () => {
       let i = -1;
@@ -273,6 +303,7 @@
       } else {
         i = headings.findLastIndex(h => !h.hidden && h.getBoundingClientRect().top <= innerHeight * .45);
       }
+      if(i>=0)showProgress(i);
       if (i >= 0) save('pos:'+id,{i,title:(headings[i].querySelector('.ph b, :scope > b') || headings[i]).textContent.replace(/完成$/, '').trim().slice(0,24)});
     };
     const scroll = () => { clearTimeout(timer); timer = setTimeout(track,180); };

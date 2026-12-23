@@ -1,4 +1,5 @@
 // 阅读专题只使用本次导出的世界数据。源码摘录单独生成，避免把整本原文塞进首屏数据。
+import { halls, writeAnthology } from './anthology.mjs';
 import { editions, writeCollections, novels } from './collections.mjs';
 import { writeExhibits, exhibits } from './exhibits.mjs';
 import { execFileSync } from 'node:child_process';
@@ -26,7 +27,7 @@ const group = (list, key) => {
   return [...groups].sort(([x],[y]) => x.localeCompare(y,'zh'));
 };
 const routes = { index:'江湖藏书阁', people:'人物志', arts:'武学大典', relics:'源码考古', prose:'原文选集', ...Object.fromEntries(Object.entries({...editions,...exhibits}).map(([k,[title]])=>[k,title])) };
-const volumes = Object.entries(routes).map(([k,t]) => a(k+'.html',t)).join('　');
+const volumes = [a('index.html','总目'),...halls.map(([k,t])=>a('hall-'+k+'.html',t)),a('essays.html','精选文章')].join('　');
 const clean = t => t.replace(/\\n/g,'\n').replace(/\\t/g,' ').replace(/\$[A-Z]+\$/g,'').trim();
 
 // 仅将明确写在外貌描述里的师承列为事实。重名不猜。
@@ -115,11 +116,13 @@ export function writeArchive(d, gameId, out, mudlib) {
     const tools = '<div class="folio-bar" hidden>' +
       (filter ? '<input type="search" aria-label="筛选本卷" placeholder="在本卷中查找…"><button type="button" data-pick>随机读一则</button><small aria-live="polite"></small>' : '') +
       '<button type="button" data-ink aria-pressed="false">终端配色</button></div>';
-    const html = '<article class="collection"><h1>'+esc(title)+'</h1><p class="lead">'+esc(desc)+'</p><div class="shelves">'+volumes+'</div>'+tools+body+'</article>';
+    const section=halls.find(([key,,,slugs])=>slug==='hall-'+key||slugs.split(' ').includes(slug));
+    const seal=section?'<small class="book-seal">'+section[1].slice(0,2)+'</small>':'';
+    const html = '<article class="collection">'+seal+'<h1>'+esc(title)+'</h1><p class="lead">'+esc(desc)+'</p><div class="shelves">'+volumes+'</div>'+tools+body+'</article>';
     fs.writeFileSync(path.join(dir,slug+'.html'),layout({path:p,gameId,title,desc,made:d.made,body:html,
       crumbs:[{name:'书剑江湖百科',to:''},...(slug==='index'?[]:[{name:routes.index,to:'archive/index.html'}]),{name:title}]}));
     urls.push(absUrl(p));
-    index.push({n:title,k:'专题',p});
+    index.push({n:title,k:'专题',p,d:desc});
     docs.push({n:title,k:'专题',p,x:desc});
   };
   const people=Object.entries(d.npcs);
@@ -171,6 +174,8 @@ export function writeArchive(d, gameId, out, mudlib) {
     const owners=people.filter(([,n])=>n.sk?.[id]&&!n.rand);
     page(slug,s.name+' · 武学卷','甲、乙代入两人，兵器与左肩为示例。展开可读带占位符的文字模板。颜色宏已略去，动态拼接保留在源码中。',
       '<p>'+link('skill',id,'武功详页')+' · '+src(file)+'</p>'+
+      (s.st?.learn?.length?entry('游戏中的学习限制',esc(s.st.learn.join('；'))):'')+
+      (s.books.length?entry('相关典籍',s.books.map(f=>link('item',f)).join('、')):'')+
       (owners.length?entry('人物武学记录','<p>人物身上设有这项技能，传授资格另见详页。</p>'+owners.map(([f])=>npc(f)).join('、')):'')+
       (moves.length?'<h2>出招 · '+moves.length+' 式</h2>'+moves.map((x,i)=>verse((i+1)+'　'+(x.n||x.t||'出招'),x.a)).join(''):'<p>未提取到固定出招文字。可从武功详页查看技能设定。</p>')+
       groups.join('')+(specials.length?'<h2>绝招 · 消息与失败提示</h2><p>按脚本行摘录，可能包含条件分支与不完整的拼接语句。</p>'+specials.join(''):''));
@@ -258,10 +263,13 @@ export function writeArchive(d, gameId, out, mudlib) {
     caseStudy('九阳神功如何选中一个人','/adm/daemons/story/jiuyang.c',/combat_exp|random\(sizeof|set_skill|jiuyangid/,'奇遇先筛选经验在十万到一百五十万之间（不含上限）的候选人，还要核对武功、身份和经历。脚本先找带标记的人，后备名单才随机抽取。')+
     '<h2>开发痕迹</h2>'+row(a('marks.html','文件开头的旧注'),signatures.length+' 条署名与修改线索')+
     '<h2>未接通的江湖</h2>'+relics.join('')+row(a('../health.html','数据体检报告'),'查看引用异常与统计口径'));
-  const context={d,page,entry,row,link,a,quote,src,read,mudlib,revision,ties};
+  const context={d,index,dir,gameId,page,entry,row,link,a,quote,src,read,mudlib,revision,ties};
   writeCollections(context);
   writeExhibits(context);
+  writeAnthology(context);
   page('index',routes.index,'书剑江湖是一款用文字描绘世界的中文 MUD。选一卷，从游戏中的一句话读到写下它的代码。',
+    '<div class="hall-grid">'+halls.map(([key,t,intro])=>'<a href="hall-'+key+'.html"><b>'+t+'</b><span>'+intro+'</span></a>').join('')+'</div>'+
+    '<p data-daily></p><h2>各卷直达</h2>'+
     [...Object.entries({...editions,...exhibits}).map(([k,[,intro]])=>[k,intro]),['people','武当七侠的出场白与两处张翠山'],['arts','在独孤九剑里辨认五岳剑招'],['prose','沿着街巷和山路，读一日风雨'],['relics','写在文件开头的署名与失去入口的房间']].map(([k,t])=>entry(a(k+'.html',routes[k]),'<p>'+t+'</p>')).join('')+
     '<p>人物、物件和武学以此版本的游戏设定为准。对白中的说法属于角色，未必符合原著。终端配色为阅读模拟。</p>');
   for (const [url,refs] of backlinks) {
@@ -276,5 +284,5 @@ export function writeArchive(d, gameId, out, mudlib) {
     const batch=picks.filter((_,j)=>j%32===i).map(x=>({...x,text:cut(x.text,110)}));
     fs.writeFileSync(path.join(dir,'picks-'+i+'.json'),JSON.stringify(batch));
   }
-  return {urls,docs,index};
+  return {urls,docs,index,essayIndex:context.essayIndex};
 }
