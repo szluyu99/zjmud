@@ -391,6 +391,7 @@ for (const g of GAMES) {
       staticUrls.push(...writeHealthReport(data, g.id, out).urls);
       const archive = writeArchive(data, g.id, out, mudlibDir);
       staticUrls.push(...archive.urls);
+      fs.appendFileSync(path.join(wdir,'wiki.js'),'\nwindow.ArchiveTopics='+JSON.stringify(archive.topics)+';\n');
       fs.writeFileSync(path.join(wdir,'reading.js'), 'window.ArchiveEssays=' + JSON.stringify(archive.essayIndex) + ';\n' +
         fs.readFileSync(path.join(root,'web/wiki/reading.js'),'utf8'));
       const guideOut = writeGuides(data, g.id, out);
@@ -618,6 +619,7 @@ ${pwaHead('index', '中文MUD', '')}<title>中文 MUD 单机版</title>
 <main>
   <h1>中文 MUD 单机版</h1>
   <p>游戏服务器（FluffOS 驱动，编译成 WebAssembly）直接运行在你的浏览器里，不需要联网服务器。存档保存在本浏览器的 IndexedDB 中，可以在游戏页右下角导出、导入。</p>
+  <a class="card" style="display:block;margin-bottom:16px" href="wiki/archive/field.html"><h2>江湖藏书阁 · 从扬州出发</h2><p>不必注册，漫游街巷，读旧服故事，猜一猜武功招式。</p></a>
   <div class="grid">
 ${cards}
   </div>

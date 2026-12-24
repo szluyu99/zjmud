@@ -153,6 +153,9 @@
       setTimeout(()=>URL.revokeObjectURL(url),2000);
     };
     following.hidden=true;
+    const settings=node('details','',tools);
+    node('summary','阅读设置与导出',settings);
+    settings.append(ink,...tools.querySelectorAll('select'),...Array.from(tools.querySelectorAll('button')).filter(b=>b.textContent.startsWith('导出')));
     const input=tools.querySelector('input');
     if(!input)return;
     const texts=rows.map(el=>el.textContent.toLowerCase());

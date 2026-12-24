@@ -1,3 +1,4 @@
+import {fieldChecks} from './wiki-field.mjs';
 // Browser smoke tests for the built site. Usage: node tests/smoke.mjs <site dir> [game ...]
 // Serves the site under /zjmud/ (same sub-path as GitHub Pages), drives a phone-sized headless Chrome,
 // and exits non-zero on any failure. Chrome: $CHROME_PATH, else the usual macOS / Linux locations.
@@ -172,6 +173,7 @@ for (const g of (WIKI_ONLY ? [] : GAMES)) {
 }
 
 if (GAMES.includes('zjmud')) {
+  await fieldChecks(browser, BASE, check);
   await wikiLoadingChecks(browser, BASE, check);
   await wikiComparisonChecks(browser, BASE, check);
   poisonDataChecks(check);

@@ -1,3 +1,4 @@
+import {fieldGuide} from './field.mjs';
 import {writeGazette} from './gazette.mjs';
 import {volumes as makeVolumes} from './volumes.mjs';
 // 阅读专题只使用本次导出的世界数据。源码摘录单独生成，避免把整本原文塞进首屏数据。
@@ -29,7 +30,7 @@ const group = (list, key) => {
   return [...groups].sort(([x],[y]) => x.localeCompare(y,'zh'));
 };
 const routes = { index:'江湖藏书阁', people:'人物志', arts:'武学大典', relics:'源码考古', prose:'原文选集', ...Object.fromEntries(Object.entries({...editions,...exhibits}).map(([k,[title]])=>[k,title])) };
-const volumes = [a('index.html','总目'),...halls.map(([k,t])=>a('hall-'+k+'.html',t)),a('essays.html','精选文章')].join('　');
+const volumes = [a('index.html','总目'),a('field.html','江湖行旅'),...halls.map(([k,t])=>a('hall-'+k+'.html',t)),a('essays.html','精选文章')].join('　');
 const clean = t => t.replace(/\\n/g,'\n').replace(/\\t/g,' ').replace(/\$[A-Z]+\$/g,'').trim();
 
 // 仅将明确写在外貌描述里的师承列为事实。重名不猜。
@@ -78,7 +79,7 @@ export function writeArchive(d, gameId, out, mudlib) {
     return obj?.pageSlug ? a('../p/'+gameId+'/'+type+'/'+obj.pageSlug+'.html',label || obj.name || obj.s) : esc(label || k);
   };
   const npc = f => link('npc',f);
-  const backlinks=new Map(), facets=new Map();
+  const backlinks=new Map(), facets=new Map(), names=new Map(), subjects=new Map();
   for (const [kind,block] of Object.entries({room:d.rooms,npc:d.npcs,skill:d.skills,item:d.items})) {
     for (const [f,obj] of Object.entries(block)) {
       const tags=new Set();
@@ -91,6 +92,7 @@ export function writeArchive(d, gameId, out, mudlib) {
       for(const [,title,,,,names,skills] of novels){
         if((kind==='npc'&&!obj.rand&&names.split(' ').includes(obj.name))||(kind==='skill'&&skills.split(' ').includes(f)))tags.add('作品 · '+title);
       }
+      names.set('p/'+gameId+'/'+kind+'/'+obj.pageSlug+'.html',obj.name||obj.s);
       facets.set('p/'+gameId+'/'+kind+'/'+obj.pageSlug+'.html',[...tags]);
     }
   }
@@ -110,6 +112,8 @@ export function writeArchive(d, gameId, out, mudlib) {
       if(slug==='novels' && heading.startsWith('《'))tags.add('作品 · '+heading.slice(1,-1));
       if(slug==='history'||slug==='signs')for(const year of x.match(/\b(?:19[89]\d|20[012]\d)\b/g)||[])tags.add('旧注年份 · '+year);
       for(const m of part.matchAll(/href="\.\.\/(p\/zjmud\/(?:npc|skill|item|room)\/[\w-]+\.html)"/g)){
+        if(!subjects.has(p))subjects.set(p,new Set());
+        subjects.get(p).add(names.get(m[1]));
         for(const tag of facets.get(m[1])||[])tags.add(tag);
         if(!backlinks.has(m[1]))backlinks.set(m[1],new Map());
         backlinks.get(m[1]).set(dest,title+(heading?' · '+cut(heading,22):''));
@@ -273,10 +277,12 @@ export function writeArchive(d, gameId, out, mudlib) {
   writeCollections(context);
   writeExhibits(context);
   writeGazette(context);
+  fieldGuide(context);
+  fs.copyFileSync(new URL("./field.js",import.meta.url),path.join(dir,"field.js"));
   books.publish(context);
   writeAnthology(context);
   page('index',routes.index,'书剑江湖是一款用文字描绘世界的中文 MUD。选一卷，从游戏中的一句话读到写下它的代码。',
-    '<div class="hall-grid">'+halls.map(([key,t,intro])=>'<a href="hall-'+key+'.html"><b>'+t+'</b><span>'+intro+'</span></a>').join('')+'</div>'+
+    '<p class="shelves"><a href="walk.html">从扬州出发</a>　<a href="field.html">行旅与考古全目</a>　<a href="riddles.html">猜一题</a></p><div class="hall-grid">'+halls.map(([key,t,intro])=>'<a href="hall-'+key+'.html"><b>'+t+'</b><span>'+intro+'</span></a>').join('')+'</div>'+
     '<p data-daily></p><h2>各卷直达</h2>'+
     [...Object.entries({...editions,...exhibits}).map(([k,[,intro]])=>[k,intro]),['people','武当七侠的出场白与两处张翠山'],['arts','在独孤九剑里辨认五岳剑招'],['prose','沿着街巷和山路，读一日风雨'],['relics','写在文件开头的署名与失去入口的房间']].map(([k,t])=>entry(a(k+'.html',routes[k]),'<p>'+t+'</p>')).join('')+
     '<p>人物、物件和武学以此版本的游戏设定为准。对白中的说法属于角色，未必符合原著。终端配色为阅读模拟。</p>');
@@ -287,6 +293,23 @@ export function writeArchive(d, gameId, out, mudlib) {
       const links=[group[i-1],group[i+1]].map((x,j)=>x?a(x.p.slice(8),(j?'下一卷 · ':'上一卷 · ')+x.n):'').filter(Boolean);
       fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</article>',()=>'<nav class="shelves">'+links.join('　')+'</nav></article>'));
     });
+  }
+  // Rank other chapters by shared entities, with less weight for broad catalogues.
+  const relatedPages=new Map();
+  for(const refs of backlinks.values()){
+    const pages=[...new Set([...refs.keys()].map(x=>x.split('#')[0]))];
+    for(const p of pages){
+      if(!relatedPages.has(p))relatedPages.set(p,new Map());
+      const scores=relatedPages.get(p);
+      for(const q of pages)if(q!==p)scores.set(q,(scores.get(q)||0)+1/pages.length);
+    }
+  }
+  const labels=new Map(index.map(x=>[x.p,x.n]));
+  for(const {p} of index){
+    const neighbors=[...(relatedPages.get(p)||[])].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([q])=>a(q.slice(8),labels.get(q)));
+    const file=path.join(out,'wiki',p);
+    const foot='<aside class="shelves">'+(neighbors.length?'同一条目还见于　'+neighbors.join('　'):'')+'<details><summary>资料依据</summary>源码原文见文件链接。统计和关联由程序推导。编者核对只覆盖注明的段落，推测与同名匹配供查找线索。'+a('evidence.html','资料校勘')+'</details></aside>';
+    fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</article>',()=>foot+'</article>'));
   }
   for (const [url,refs] of backlinks) {
     const file=path.join(out,'wiki',url);
@@ -303,5 +326,6 @@ export function writeArchive(d, gameId, out, mudlib) {
     const batch=picks.filter((_,j)=>j%32===i).map(x=>({...x,text:cut(x.text,110)}));
     fs.writeFileSync(path.join(dir,'picks-'+i+'.json'),JSON.stringify(batch));
   }
-  return {urls,docs,index,essayIndex:context.essayIndex};
+  const topics=index.map(x=>[x.p.slice(8,-5),x.n,x.d+" "+[...(subjects.get(x.p)||[])].join(" ")]);
+  return {urls,docs,index,topics,essayIndex:context.essayIndex};
 }

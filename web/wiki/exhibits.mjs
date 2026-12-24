@@ -60,7 +60,7 @@ function maps({d,read,page,row,entry,a,src,link}) {
     cards.push(row(a(slug+'.html',title),r?esc(r.name)+' · '+matched.size+' 个名称匹配':'独立图稿 · 未配对现存区域'));
     page(slug,title+' · 旧图','等宽排版，窄屏可横向卷动。链接按同区房间名匹配，同名地点另列。图中方位和道路沿用旧稿。',
       '<p>'+a('atlasbook.html','全部旧图')+' · '+src(file)+'</p>'+
-      entry('旧图 · 可点地名','<pre class="old-screen map-sheet">'+diagram+'</pre>'+
+      entry('旧图 · 可点地名','<div class="compare"><pre class="old-screen map-sheet">'+diagram+'</pre>'+(matched.size?'<div><b>现存出口 · 点地名去漫游</b>'+[...matched].flatMap(n=>byName.get(n)).map(f=>'<p>'+a('walk.html?r='+d.rooms[f].pageSlug,d.rooms[f].s+' · '+f.split('/').pop())+'<br>'+esc(Object.entries(d.rooms[f].e).map(([dir,t])=>dir+' '+(d.rooms[t]?.s||'缺失')).join('　'))+'</p>').join('')+'</div>':'')+'</div>'+
         '<details><summary>原始文件</summary><pre class="old-screen">'+esc(raw)+'</pre></details>')+
       (r?entry('今图与地名核对',a('../region/'+region+'.html','现存区域图')+' · '+a('world-'+region+'.html','地方志')+
         '<p>以下只是未精确匹配的连续汉字，可能含旧名、标注或断行。不能认定地点已消失。</p>'+esc(oldNames.join('、'))):'')+

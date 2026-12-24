@@ -980,6 +980,8 @@
       c('archive/hall-customs.html','肆　风物人情','称谓 · 物价 · 旧服社会') +
       c('archive/hall-past.html','伍　旧梦考古','署名 · 版本 · 程序原理') +
       c('archive/hall-bookshelf.html','陆　藏书楼','十五篇选读 · 原文 · 离线版') + '</div>' +
+      '<div class="ink-gates">'+c('archive/walk.html','江湖漫游','从扬州出发 · 指令与时辰')+c('archive/field.html','行旅与考古','听旧事 · 演武 · 猜谜')+'</div>'+
+      '<p class="shelves"><button class="mini" onclick="document.getElementById(\'playerTools\').scrollIntoView()">玩家工具</button>　<button class="mini" onclick="document.getElementById(\'referenceBooks\').scrollIntoView()">资料分类</button>　<a href="archive/journal.html">我的游记</a></p>'+
       '<h3>本期精选 · 从一两银子逛起</h3><div class="ink-gates">' +
       c('archive/prices.html','市井物价','住一晚客栈，要卖多少只包子？') +
       c('archive/town-suzhou.html','江湖一景','循着枫桥，读到寒山寺') +
@@ -990,7 +992,7 @@
       '<p class="shelves"><a href="archive/primer.html">第一次读泥潭</a>　<a href="archive/roads.html">沿水陆漫游</a>　<a href="archive/scenes.html">读名场面</a></p><div data-daily></div>' +
       '<div class="ink-pick" data-excerpt><a href="archive/land-city.html">扬州 · 中央广场</a><blockquote>中央有一棵大榕树，据传已有千年的树龄，是这座城市的历史见证。</blockquote><button class="mini">随机翻一页</button></div>' +
       '<p class="shelves"><a href="archive/index.html">藏书阁总目</a>　<a href="archive/essays.html">精选文章</a>　<a href="archive/network.html">人物关系图</a>　<a href="search.html">全文检索</a>　<a href="#/shelf">我的书架</a></p><div data-bookshelf></div>' +
-      '<h3>游戏工具与攻略</h3>' +
+      '<h3 id="playerTools">游戏工具与攻略</h3>' +
       '<div class="cards">' + c('#/start','初入江湖','出生、入门与生存') + c('#/journey','武学与奇遇','八条分步路线，随时续读') + c('#/route','出行规划','途经点、避险和机关') + c('#/shelf','我的书架','收藏与最近阅读') + '</div>' +
       todayCard() +
       '<h3><span class="hseal">图</span>地图与地点</h3><div class="cards">' +
@@ -1118,7 +1120,7 @@
       c('#/dead', '没接上的功能', '源码里有、世界里没入口的 ' + DEAD.length + ' 处') +
       c('#/gap', '数据缺口', '哪些条目查不到来源、为什么') + '</div>' +
       (D.changes ? '' : '') +
-      '<h3><span class="hseal">类</span>按类别查</h3><div class="cards">' + c('#/skills', '武功', cnt(D.skills, 'skills') + ' 种') +
+      '<h3 id="referenceBooks"><span class="hseal">类</span>按类别查</h3><div class="cards">' + c('#/skills', '武功', cnt(D.skills, 'skills') + ' 种') +
       c('#/npcs', '人物', cnt(D.npcs, 'npcs') + ' 个') + c('#/items', '物品', cnt(D.items, 'items') + ' 件') +
       c('#/rooms', '地点', cnt(D.rooms, 'rooms') + ' 处') + '</div><p class="muted">数据生成于 ' + esc(fmtMade(D.made)) + '</p></div>';
   }
@@ -13442,7 +13444,10 @@ function changesPage() {
     ];
     const needle = t2s(cq).trim();
     const archiveHits = needle.length >= 2 ? volumes.filter(([,t,tags])=> (t+' '+tags).includes(needle)) : [];
-    const archiveBox = archiveHits.length ? '<p>藏书阁　'+archiveHits.map(([k,t])=>'<a href="archive/'+k+'.html">'+t+'</a>').join(' · ')+'</p>' : '';
+    if(needle.length>=2) for(const row of window.ArchiveTopics||[]){
+      if((row[1]+' '+row[2]).includes(needle)&&!archiveHits.some(x=>x[0]===row[0]))archiveHits.push(row);
+    }
+    const archiveBox = archiveHits.length ? '<p>藏书阁　'+archiveHits.slice(0,10).map(([k,t])=>'<a href="archive/'+esc(k)+'.html">'+esc(t)+'</a>').join(' · ')+'</p>' : '';
     const ph = pageHits(cq);
     const pageBox = archiveBox + (ph.length ? section('讲这个的页面', '<div class="cards2">' + ph.map((r) => '<a class="c2" href="#/' + r[0] + '"><b>' + esc(r[1]) + '</b><span>' + esc(r[3] || '') + '</span></a>').join('') + '</div>') : '');
     const comp = '<div class="combo"><b>组合筛</b>：<a class="tag" href="#/combo">用下面的下拉框拼条件</a> <span class="muted">（也可以直接在搜索框里写，例如「门派 少林 伤害>=100 剑」）</span></div>';

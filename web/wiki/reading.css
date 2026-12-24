@@ -110,3 +110,26 @@
 .walk summary{cursor:pointer}
 .collection .old-screen{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){.collection .folio-bar select,.collection .folio-bar input{max-width:100%;min-width:0;box-sizing:border-box}.collection blockquote{margin-inline:.3em}.collection .folio{overflow-wrap:anywhere}}
+.field{border-block:1px solid #ac905577;padding-block:1em;margin:1em auto;line-height:1.85;overflow-wrap:anywhere}
+.field :is(button,select,input),.folio-bar details select{background:transparent;color:inherit;padding:.5em .65em;font:inherit;font-size:.92em;border:1px solid #99886999;border-radius:.35em;margin:.25em;max-width:96%;box-sizing:border-box}
+.field button{cursor:pointer;min-height:44px}
+.field button:hover,.field button:focus-visible{background:#b8925230}
+.field a{display:inline-block;margin-right:1em}
+.field form{display:flex;margin-top:1em}
+.field form input{flex:1;min-width:0}
+.field .old-screen:not(:empty){white-space:pre-wrap;padding:1em;background:#122820;color:#e9ddbc}
+.field .old-screen a{color:#a2e8ce}
+.compass{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:30em;margin:auto}
+.compass button{background:#b9985c14;font-size:.9em}
+.ribbon a:not(:last-child)::after{content:' →';opacity:.65}
+.compare{display:grid;grid-template-columns:1fr;gap:1rem}
+.compare>*{min-width:0;overflow:auto;max-height:65vh}
+@media(min-width:760px){.compare:has(div){grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+@media(max-width:600px){
+.home #playerTools,.home #referenceBooks{scroll-margin-top:6em}
+.home #playerTools~.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.home #playerTools~.cards a{padding:8px;min-width:0;overflow-wrap:anywhere}
+.home #playerTools~.cards span{font-size:12px;line-height:1.4}
+.collection>.shelves:first-of-type{white-space:nowrap;overflow-x:auto}
+.folio-bar details[open]{flex-basis:100%}
+}

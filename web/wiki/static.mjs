@@ -929,6 +929,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
       '<input type="search" name="q" placeholder="搜索武功、人物、物品、地点、攻略、问话或任务…" aria-label="搜索资料" autocomplete="off"><button type="submit">搜索</button></form>' +
       '<p class="muted">支持繁简通搜、类别筛选和全文高亮；也可以直接打开<a href="' + rel(p, 'search.html') + '">静态搜索页</a>。</p>' +
       '<h2>江湖藏书阁</h2><div class="cards">' +
+      card('archive/field.html','行旅与考古','漫游、终端、演武与游记') +
       card('archive/essays.html','精选文章','三辑十五篇，从故事进入档案') +
       card('archive/network.html','江湖关系图','切换六种视图，沿节点读证据') +
       card('archive/index.html','藏书阁总目','古地图、表情、关系谱与各卷档案') +
