@@ -5,12 +5,12 @@ import {writeNetwork} from './network.mjs';
 import {writeEssays} from './essays.mjs';
 
 export const halls = [
-  ['landscape','江湖世界','从一间客栈看山川与生灵','world atlasbook buildings wildlife sky stone'],
-  ['characters','人物春秋','沿人物、门派与作品读故事','people network relations portraits tales novels encounters'],
-  ['martial','武学典藏','一招一式，兵器与方书','arts imagery museum medicine blades injury'],
-  ['customs','风物人情','市集、称谓与玩家社会','society merchant language emotes manners curios'],
-  ['past','旧梦考古','旧服遗迹和代码里的世界','history versions mechanics design relics evidence signs welcome'],
-  ['bookshelf','藏书楼','精选文章、原文与数字典藏','essays prose poem numbers library'],
+  ['landscape','江湖世界','从一间客栈看山川与生灵','towns architecture roads almanac world atlasbook buildings wildlife sky stone'],
+  ['characters','人物春秋','沿人物、门派与作品读故事','lives parallel adaptations scenes people network relations portraits tales novels encounters'],
+  ['martial','武学典藏','一招一式，兵器与方书','lineages weapons arts imagery museum medicine blades injury'],
+  ['customs','风物人情','市集、称谓与玩家社会','trades prices kitchen society merchant language emotes manners curios'],
+  ['past','旧梦考古','旧服遗迹和代码里的世界','primer terminal slang makers jokes community fragments history versions mechanics design relics evidence signs welcome'],
+  ['bookshelf','藏书楼','精选文章、原文与数字典藏','volumes gloss allusions essays prose poem numbers library'],
 ];
 export const titles = {
   buildings:'建筑与场景图鉴',wildlife:'江湖生物志',network:'江湖关系图',imagery:'招式里的意象',

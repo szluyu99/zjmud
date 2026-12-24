@@ -4,13 +4,15 @@ import {novels} from './collections.mjs';
 
 // 只匹配指定别称；普通的“大师兄”“师父”不作为人名。对重名保留全部候选。
 const aliases={蓉儿:'黄蓉',靖哥哥:'郭靖',老顽童:'周伯通',东邪:'黄药师',西毒:'欧阳锋',北丐:'洪七公',南帝:'一灯大师',中神通:'王重阳'};
+// 只收经过对读的专名。唯一的对象名也可能是职业、景物或某件兵器的前两个字。
+const personalNames=new Set('鳌拜 双儿 归钟 湘湘 史松 陈近南 吴坎 令狐冲 陆大有 石破天 史婆婆 翠花 王小二 慧合尊者 段延庆 钟灵 甘宝宝 钟万仇 阿凡提 王夫人 郭靖 王重阳 黄蓉 阎基 刘正风 曲洋 小昭 欧阳克 玄痛大师 洪安通 洪七公 欧阳锋 宝象'.split(' '));
 export function mentions(people){
   const names=new Map();
   for(const [f,n] of people){
     if(!names.has(n.name))names.set(n.name,[]);
     names.get(n.name).push(f);
   }
-  const labels=[...names].filter(([name,ids])=>ids.length===1&&/^[一-龥]{2,5}$/.test(name))
+  const labels=[...names].filter(([name,ids])=>ids.length===1&&personalNames.has(name))
     .map(([name,ids])=>[name,ids,false]);
   for(const [key,name] of Object.entries(aliases))if(names.has(name))labels.push([key,names.get(name),true]);
   const spoken=new Map(),incoming=new Map();
@@ -19,9 +21,9 @@ export function mentions(people){
     const text=[...n.chat,...(n.qa||[]).flatMap(q=>q.ans?.length?q.ans:[q.a]),...(n.story||[]).flatMap(x=>x.lines||[])].filter(Boolean);
     const seen=new Set();
     for(const [name,ids,alias] of labels){
-      const line=text.find(t=>t.includes(name));
+      const line=text.find(t=>t.replaceAll(n.name,'').includes(name));
       if(!line)continue;
-      const type=alias?(ids.length>1?'别称候选':'别称线索'):'姓名命中';
+      const type=alias?(ids.length>1?'别称候选':'别称线索'):'对白提及';
       for(const to of ids){
         if(to===f||seen.has(to))continue;
         seen.add(to);

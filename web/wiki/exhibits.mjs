@@ -112,7 +112,7 @@ function emotes({read,page,entry,row,a,src}) {
 }
 
 function history({d,mudlib,read,page,entry,row,a,src,quote,revision}) {
-  const authors=new Map(), dated=[];
+  const authors=new Map(), dated=[], works=new Map();
   const files=new Set([...Object.keys(d.rooms),...Object.keys(d.npcs),...Object.keys(d.items),...Object.keys(d.skills).map(k=>'/kungfu/skill/'+k),...Object.values(d.skills).flatMap(s=>s.pfm.map(p=>p.f))]);
   for(const name of fs.readdirSync(path.join(mudlib,'adm/daemons')))if(name.endsWith('.c')) files.add('/adm/daemons/'+name.slice(0,-2));
   for(const f of files){
@@ -126,10 +126,19 @@ function history({d,mudlib,read,page,entry,row,a,src,quote,revision}) {
       if(author){
         if(!authors.has(author))authors.set(author,[]);
         authors.get(author).push(item);
+        if(!works.has(author))works.set(author,[]);
+        const title=d.rooms[f]?.s||d.npcs[f]?.name||d.items[f]?.name||d.skills[f.split('/').pop()]?.name||f;
+        works.get(author).push([/modified|修改|修正/i.test(line)?'修改':'署名',title,item]);
       }
       if(year)dated.push([year,item]);
     });
   }
+  page('makers','巫师与造物者','从公开文件头的署名看分工。修改与一般署名分列，笔名不等于真实身份，记录数也不等于作品数。',
+    [...works].sort((x,y)=>y[1].length-x[1].length).map(([name,items])=>entry(esc(name)+' · '+items.length+' 条',
+      ['署名','修改'].map(role=>{
+        const rows=items.filter(x=>x[0]===role);
+        return rows.length?'<h4>'+role+'</h4>'+list(rows.map(([,title,item])=>esc(title)+'　'+item)):'';
+      }).join(''))).join(''));
   page('signs','署名索引','在人物、技能、绝招、地点、物品及守护程序文件开头十四行找 by 字样。署名按小写合并，只供回查，同名未必同人。',[...authors].sort((x,y)=>y[1].length-x[1].length).map(([name,items])=>entry(esc(name)+' · '+items.length,list(items))).join(''));
   const notices=read('/help/anews').split('\n').filter(t=>!/(?:\d{7}|@|https?:|群号|官方群)/.test(t)).join('\n');
   page('history','版本与署名','把文件内的年份、旧服公告和当前移植分开读。年份只代表注释写了什么，无法据此确定游戏首发时间。',
@@ -158,7 +167,7 @@ function relations({d,page,entry,row,a,link,ties,quote,dialogue}) {
       (n.story?.length?a('encounters.html#'+n.pageSlug,'相关剧情'):'')+
       notes('说到的人',spoken.get(f))+notes('谁提到此人',incoming.get(f)),'rel-'+n.pageSlug);
   });
-  page('relations','人物关系谱','关系来自明确称谓，方向从当前人物指向另一人。对白匹配二至五字的唯一固定姓名，并另标别称线索。称谓、通用词与重名都可能误中，请对读原句。点名字可换到另一人的条目。',
+  page('relations','人物关系谱','关系来自明确称谓，方向从当前人物指向另一人。对白仅匹配选定专名，别称另列为线索。提及不代表相识，重名候选请对读原句。点名字可换到另一人的条目。',
     row(a('network.html','打开可交互的关系图'),'按人物、门派、武学、器物、剧情、作品查看')+
     row('先读', [...ties.keys()].filter(f=>['张三丰','黄药师','宋远桥','刘正风'].includes(d.npcs[f].name)).map(jump).join(' · '))+
     row('另看',a('novels.html','小说人物线索')+' · '+a('people.html','出场白与同名人物'))+sections.join(''));

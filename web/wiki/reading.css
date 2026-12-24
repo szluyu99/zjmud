@@ -99,3 +99,14 @@
 [data-salute] label{display:inline-block;margin-block:.5em}
 @media(min-width:860px){.home .ink-gates,.hall-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.home .ink-gates{grid-template-columns:repeat(2,minmax(0,1fr))}.home .ink-gates a{padding:12px 8px}.home .ink-gates b{font-size:16px}.home .ink-gates span{font-size:13px}.webgraph button{padding:5px 2px}}
+.collection.quiet{max-width:36em;margin-inline:auto;font-family:serif}
+.collection.quiet>.shelves,.collection.quiet>.read-tools,.collection.quiet>.book-seal{display:none}
+.collection.quiet .folio{border:none;box-shadow:none;background:transparent;padding:1em 0}
+.collection.quiet .folio h3{margin-top:1.5em}
+.collection.quiet .folio a[href*="github.com"]{display:block;font-size:.82em;overflow-wrap:anywhere;opacity:.85}
+.collection h2,.collection .folio{scroll-margin-top:5rem}
+.walk[open]{flex-basis:100%}
+.walk ol{max-height:15em;overflow:auto}
+.walk summary{cursor:pointer}
+.collection .old-screen{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.collection .folio-bar select,.collection .folio-bar input{max-width:100%;min-width:0;box-sizing:border-box}.collection blockquote{margin-inline:.3em}.collection .folio{overflow-wrap:anywhere}}

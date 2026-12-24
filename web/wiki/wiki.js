@@ -980,7 +980,14 @@
       c('archive/hall-customs.html','肆　风物人情','称谓 · 物价 · 旧服社会') +
       c('archive/hall-past.html','伍　旧梦考古','署名 · 版本 · 程序原理') +
       c('archive/hall-bookshelf.html','陆　藏书楼','十五篇选读 · 原文 · 离线版') + '</div>' +
-      '<div data-daily></div>' +
+      '<h3>本期精选 · 从一两银子逛起</h3><div class="ink-gates">' +
+      c('archive/prices.html','市井物价','住一晚客栈，要卖多少只包子？') +
+      c('archive/town-suzhou.html','江湖一景','循着枫桥，读到寒山寺') +
+      c('archive/lives.html#bio-d-tulong-tulong-npc-zhang','人物一传','两个张翠山，两个出场') +
+      c('archive/weapons.html','奇物一件','从倚天剑看神兵的来历') +
+      c('archive/terminal.html','旧梦一则','回到黑底彩字的扬州') +
+      c('archive/volumes.html','案头藏书','四册合订本，下载后离线读') + '</div>' +
+      '<p class="shelves"><a href="archive/primer.html">第一次读泥潭</a>　<a href="archive/roads.html">沿水陆漫游</a>　<a href="archive/scenes.html">读名场面</a></p><div data-daily></div>' +
       '<div class="ink-pick" data-excerpt><a href="archive/land-city.html">扬州 · 中央广场</a><blockquote>中央有一棵大榕树，据传已有千年的树龄，是这座城市的历史见证。</blockquote><button class="mini">随机翻一页</button></div>' +
       '<p class="shelves"><a href="archive/index.html">藏书阁总目</a>　<a href="archive/essays.html">精选文章</a>　<a href="archive/network.html">人物关系图</a>　<a href="search.html">全文检索</a>　<a href="#/shelf">我的书架</a></p><div data-bookshelf></div>' +
       '<h3>游戏工具与攻略</h3>' +

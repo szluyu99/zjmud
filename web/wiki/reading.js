@@ -28,7 +28,7 @@
       const h = node('h3',title,host);
       if (!list.length) node('p',key === 'recent' ? '暂时没有阅读记录。' : '在条目标题下点「收藏」，就能在这里找到。',host);
       if (!brief && list.length && key === 'recent') node('button','清空历史',h).onclick = () => {
-        if (save(key,[])) shelf(host,false);
+        if (save(key,[])) {save('walk',[]);shelf(host,false);}
       };
       for (const entry of list.slice(0,brief ? 3 : list.length)) {
         const url = new URL(entry.url,base);
@@ -127,6 +127,12 @@
     option('字号','size',['18','16','20','22','24'],v=>book.style.setProperty('--size',v+'px'));
     option('行距','spacing',['1.9','1.5','2.3'],v=>book.style.setProperty('--spacing',v));
     option('纸色','paper',['默认','宣纸','墨色'],v=>book.dataset.paper=v);
+    const focus=node('button','专注阅读',tools);
+    focus.onclick=()=>{
+      const on=book.classList.toggle('quiet');
+      focus.textContent=on?'恢复版面':'专注阅读';
+      focus.setAttribute('aria-pressed',String(on));
+    };
     const rows=[...book.querySelectorAll('.folio')];
     // 保留原有链接的片段定位。页面末尾放一个前进按钮，长卷读完本页可直接续读。
     const following=node('button','继续下一页',book);
@@ -146,6 +152,7 @@
       dl.href=url; dl.download=title+(md?'.md':'.txt');dl.click();
       setTimeout(()=>URL.revokeObjectURL(url),2000);
     };
+    following.hidden=true;
     const input=tools.querySelector('input');
     if(!input)return;
     const texts=rows.map(el=>el.textContent.toLowerCase());
@@ -166,6 +173,20 @@
       for(let el=h.nextElementSibling;el&&el.tagName!=='H2';el=el.nextElementSibling)group.push(el);
       return [h,group];
     });
+    if(headings.length>1){
+      const toc=node('select','',tools);
+      toc.setAttribute('aria-label','章节目录');
+      node('option','跳到章节',toc);
+      for(const h of headings)node('option',h.textContent,toc);
+      toc.onchange=()=>{
+        const group=groups[toc.selectedIndex-1];
+        if(!group)return;
+        const target=group[1].find(el=>rows.includes(el));
+        if(target)showEntry(target);
+        group[0].scrollIntoView({block:'start'});
+        toc.selectedIndex=0;
+      };
+    }
     function display() {
       const show=new Set(expanded?visible:visible.slice(current,current+limit));
       for(const el of rows)el.hidden=!show.has(el);
@@ -251,6 +272,20 @@
     bar.className = 'read-tools';
     const subtitle = title.nextElementSibling;
     (subtitle?.matches('.muted, .lead') ? subtitle : title).after(bar);
+    if(kind==='static' && /^(archive|p)\//.test(id)){
+      const key='walk', here={title:entry.title,url:location.href};
+      const path=read(key,[]).filter(x=>typeof x.url==='string'&&x.url.startsWith(base.href));
+      if(path.at(-1)?.url!==here.url)path.push(here);
+      save(key,path.slice(-30));
+      const trail=node('details','',bar);
+      trail.className='walk';
+      node('summary','漫游足迹 · '+Math.min(30,path.length),trail);
+      const ol=node('ol','',trail);
+      for(const x of path.slice(-30))node('a',x.title,node('li','',ol)).href=x.url;
+      node('button','从本页重新开始',trail).onclick=()=>{
+        if(save(key,[here])){trail.remove();}else node('small','本机无法保存',trail);
+      };
+    }
     const fav = node('button','',bar);
     let saved = read('favorites',[]).some(e => e.id === id);
     const paint = () => { fav.textContent = saved ? '★ 已收藏' : '☆ 收藏'; fav.setAttribute('aria-pressed',String(saved)); };

@@ -311,7 +311,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     for (const [k2, arr] of promptsByFile) if (k2.startsWith(basePath)) for (const pr of arr) if (!skillSubPrompts.includes(pr)) skillSubPrompts.push(pr);
     const allSkillPrompts = [...new Set([...skillPrompts, ...skillSubPrompts])];
     const helpArts = (wf.helpSkillArts ? String(wf.helpSkillArts(id, s) || '') : '').replace(/href="#\/find\/([^"]*)"/g, (m, q) => 'href="' + rel(p, 'search.html?q=' + q) + '"').replace(/href="#\/([a-z]+)\/([^"]*)"/g, (m, k, rest) => 'href="' + rel(p, '?g=' + gameId + '#/' + k + '/' + rest) + '"').replace(/href="#\/([a-z]+)"/g, (m, k) => 'href="' + rel(p, '?g=' + gameId + '#/' + k) + '"');
-    const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
+    const body = '<h1>' + esc(s.name) + '</h1><p class="lead">' + esc(s.name+'属于'+(s.type==='knowledge'?'知识类技能':'江湖武学')+'。'+(enable.length?'可用于'+enable.join('、')+'。':'')+(masters.length?'传授记录中可以找到'+masters.slice(0,3).map(([f])=>data.npcs[f].name).join('、')+'。':'')) + '</p>' +
       '<p><a href="' + rel(p, 'archive/art-'+s.pageSlug+'.html') + '">武学大典 · 出招原文与人物记录</a></p>' +
       rows([['类型', esc(s.type === 'knowledge' ? '知识' : (s.type === 'martial' ? '武学' : (s.type || '武学')))], ['可激发为', enable.map(esc).join('、')],
         ['绝招', (s.pfm || []).filter((x) => x.name).length + ' 个'], ['有此武功的收徒者', masters.length + ' 位'],
@@ -401,7 +401,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const dropFb = Object.entries(data.items).filter(([, it]) => (it.fuben || []).some((x) => x.f.replace(/\.c$/, '') === f));
     const dropHtml = (n.drop || []).length ? '<div class="tw"><table><thead><tr><th>掉落</th><th>条件</th></tr></thead><tbody>' + n.drop.map((i) => '<tr><td>' + link(p, 'item', i, named('item', i)) + '</td><td class="muted">' + esc((n.dropCond || {})[i] || '打倒后必掉') + '</td></tr>').join('') + '</tbody></table></div>' : (dropFb.length ? '<p class="muted">副本 random_ob 名单里的随机掉落：</p>' + dropFb.map(([k, it]) => '<div>' + link(p, 'item', k, named('item', k)) + ' <span class="muted">' + ((it.fuben.find((x) => x.f.replace(/\.c$/, '') === f) || {}).chance || '') + '%</span></div>').join('') : '');
     const randGivesHtml = Array.isArray(n.randGives) && n.randGives.length ? '<p class="linklist">' + n.randGives.map((o) => link(p, 'item', o, named('item', o))).join(' ') + '</p><p class="muted">源码里这个人会从这批物品中随机取一件；触发条件、次数和概率看问话／剧情或对应文件。</p>' : '';
-    const body = '<h1>' + esc(n.name) + '</h1><p class="lead">' + esc(desc) + (n.nick ? ' 绰号「' + esc(n.nick) + '」。' : '') + '</p>' +
+    const body = '<h1>' + esc(n.name) + '</h1><p class="lead">' + esc(n.name+(famName&&!n.randFam?'出自'+famName:'在江湖中留有一份人物记录')+'。'+(n.at.length?'常驻地点有'+n.at.map(k=>data.rooms[k]?.s||k).join('、')+'。':'')+(n.sell.length?'货单上列有'+n.sell.length+'种物品。':'')) + (n.nick ? ' 绰号「' + esc(n.nick) + '」。' : '') + '</p>' +
       '<p><a href="' + rel(p, 'archive/people.html') + '">江湖人物志</a>' +
       (n.story?.length ? ' · <a href="' + rel(p,'archive/encounters.html') + '#' + n.pageSlug + '">人物支线</a>' : '') +
       (n.long ? ' · <a href="' + rel(p, 'archive/faces.html') + '#' + n.pageSlug + '">人物白描</a>' : '') +
@@ -479,7 +479,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     if (recipeItems.has(f)) itemBookLinks.push('<a href="' + rel(p, 'item/craft.html') + '">配方与采集</a>');
     const relItems = (itemsByKind.get(itemKind(i)) || []).filter((x) => x !== f).slice(0, 12);
     const relItemHtml = relItems.length ? '<h2>同类物品</h2><p class="linklist">' + relItems.map((x) => link(p, 'item', x, named('item', x))).join(' ') + '</p>' : '';
-    const body = '<h1>' + esc(i.name) + '</h1><p class="lead">' + esc(desc) + '</p>' +
+    const body = '<h1>' + esc(i.name) + '</h1><p class="lead">' + esc(i.name+'是书剑里的一种'+(bk?'秘籍':itemKind(i)==='其他'?'物件':itemKind(i))+'。'+(i.sold.length?'可以在'+i.sold.slice(0,3).map(k=>data.npcs[k]?.name||k).join('、')+'的货单上找到。':i.carried.length?'携带者包括'+i.carried.slice(0,3).map(k=>data.npcs[k]?.name||k).join('、')+'。':cut(i.long,60))) + '</p>' +
       '<p><a href="' + rel(p,'archive/'+cabinet(f,i)+'.html')+'#'+i.pageSlug+'">器物馆 · 查阅同类藏品</a></p>' +
       rows([['游戏 id', (i.ids || []).map(esc).join('、')], ['价值', i.value ? String(i.value) : ''], ['重量', i.w != null ? String(i.w) : ''],
         ['类别', esc(itemKind(i))], ['武器伤害', i.dmg ? i.dmg.join('–') : ''], ['护甲', i.arm != null ? String(i.arm) : ''],
@@ -616,7 +616,7 @@ export function writeStatic(data, gameId, out, opts = {}) {
     const rpromptHtml = rprompts.length ? '<h2>这间房的提示原文（' + rprompts.length + ' 条）</h2><div class="tw"><table><thead><tr><th>提示原文</th><th class="n">次数</th></tr></thead><tbody>' +
       rprompts.slice(0, 30).map((x) => '<tr><td>' + esc(x.t) + '</td><td class="n">' + Number(x.n || 1).toLocaleString('en-US') + '</td></tr>').join('') +
       '</tbody></table></div><p class="muted">只列署名到本文件的提示；更多见<a href="' + rel(p, 'prompts/index.html') + '">提示原文索引</a>。</p>' : '';
-    const body = '<h1>' + esc(r.s) + '</h1><p class="lead">' + esc(desc) + '</p>' +
+    const body = '<h1>' + esc(r.s) + '</h1><p class="lead">' + esc(r.s+(regLabel?'位于'+regLabel:'是江湖中的一处场景')+'。'+(Object.values(r.e).some(k=>data.rooms[k])?'从这里可以通往'+Object.values(r.e).filter(k=>data.rooms[k]).slice(0,4).map(k=>data.rooms[k].s).join('、')+'等地。':'')+cut(r.lg,48)) + '</p>' +
       '<p><a href="' + rel(p,'archive/world-'+f.split('/')[2]+'.html')+'">读本地风物与人物</a></p>' +
       rows([['区域', regLabel ? '<a href="' + rel(p, regPage) + '">' + esc(regLabel) + '</a>' : ''], ['出口', String(exits.length)], ['禁止战斗', r.nf ? '是' : ''], ['户外', r.o ? '是' : ''],
         ['源码', srcAnchor(f, f)], ['所在列表', '<a href="' + rel(p, listPath('rooms.html')) + '">全部区域</a>']]) +

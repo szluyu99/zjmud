@@ -1,3 +1,5 @@
+import {writeGazette} from './gazette.mjs';
+import {volumes as makeVolumes} from './volumes.mjs';
 // 阅读专题只使用本次导出的世界数据。源码摘录单独生成，避免把整本原文塞进首屏数据。
 import { halls, writeAnthology } from './anthology.mjs';
 import { editions, writeCollections, novels } from './collections.mjs';
@@ -68,6 +70,7 @@ export function portraits(d) {
 export function writeArchive(d, gameId, out, mudlib) {
   const dir = path.join(out,'wiki/archive');
   fs.mkdirSync(dir,{recursive:true});
+  const books=makeVolumes(dir);
   const urls=[], docs=[], index=[], picks=[];
   const read = f => fs.readFileSync(path.join(mudlib,f),'utf8');
   const link = (type,k,label) => {
@@ -113,12 +116,15 @@ export function writeArchive(d, gameId, out, mudlib) {
       }
       if(x)docs.push({n:title+(heading?' · '+cut(heading,42):''),k:'藏书阁',p:dest,x,tags:[...tags]});
     }
+    books.collect(slug,title,desc,body);
     const tools = '<div class="folio-bar" hidden>' +
       (filter ? '<input type="search" aria-label="筛选本卷" placeholder="在本卷中查找…"><button type="button" data-pick>随机读一则</button><small aria-live="polite"></small>' : '') +
       '<button type="button" data-ink aria-pressed="false">终端配色</button></div>';
     const section=halls.find(([key,,,slugs])=>slug==='hall-'+key||slugs.split(' ').includes(slug));
     const seal=section?'<small class="book-seal">'+section[1].slice(0,2)+'</small>':'';
-    const html = '<article class="collection">'+seal+'<h1>'+esc(title)+'</h1><p class="lead">'+esc(desc)+'</p><div class="shelves">'+volumes+'</div>'+tools+body+'</article>';
+    const references=[...new Set([...body.matchAll(/href="(\.\.\/p\/zjmud\/(?:room|npc|item|skill)\/[\w-]+\.html)">([^<]+)<\/a>/g)].map(m=>a(m[1],m[2])))];
+    const adjacent=references.length?'<h3>循文漫游</h3>本卷提到的条目　'+references.slice(0,4).join('　'):'';
+    const html = '<article class="collection">'+seal+'<h1>'+esc(title)+'</h1><p class="lead">'+esc(desc)+'</p><div class="shelves">'+volumes+'</div>'+tools+body+(adjacent?'<nav class="shelves">'+adjacent+'</nav>':'')+'</article>';
     fs.writeFileSync(path.join(dir,slug+'.html'),layout({path:p,gameId,title,desc,made:d.made,body:html,
       crumbs:[{name:'书剑江湖百科',to:''},...(slug==='index'?[]:[{name:routes.index,to:'archive/index.html'}]),{name:title}]}));
     urls.push(absUrl(p));
@@ -266,15 +272,28 @@ export function writeArchive(d, gameId, out, mudlib) {
   const context={d,index,dir,gameId,page,entry,row,link,a,quote,src,read,mudlib,revision,ties};
   writeCollections(context);
   writeExhibits(context);
+  writeGazette(context);
+  books.publish(context);
   writeAnthology(context);
   page('index',routes.index,'书剑江湖是一款用文字描绘世界的中文 MUD。选一卷，从游戏中的一句话读到写下它的代码。',
     '<div class="hall-grid">'+halls.map(([key,t,intro])=>'<a href="hall-'+key+'.html"><b>'+t+'</b><span>'+intro+'</span></a>').join('')+'</div>'+
     '<p data-daily></p><h2>各卷直达</h2>'+
     [...Object.entries({...editions,...exhibits}).map(([k,[,intro]])=>[k,intro]),['people','武当七侠的出场白与两处张翠山'],['arts','在独孤九剑里辨认五岳剑招'],['prose','沿着街巷和山路，读一日风雨'],['relics','写在文件开头的署名与失去入口的房间']].map(([k,t])=>entry(a(k+'.html',routes[k]),'<p>'+t+'</p>')).join('')+
     '<p>人物、物件和武学以此版本的游戏设定为准。对白中的说法属于角色，未必符合原著。终端配色为阅读模拟。</p>');
+  for(const [,,,keys] of halls){
+    const group=keys.split(' ').map(k=>index.find(x=>x.p==='archive/'+k+'.html')).filter(Boolean);
+    group.forEach(({p},i)=>{
+      const file=path.join(out,'wiki',p);
+      const links=[group[i-1],group[i+1]].map((x,j)=>x?a(x.p.slice(8),(j?'下一卷 · ':'上一卷 · ')+x.n):'').filter(Boolean);
+      fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('</article>',()=>'<nav class="shelves">'+links.join('　')+'</nav></article>'));
+    });
+  }
   for (const [url,refs] of backlinks) {
     const file=path.join(out,'wiki',url);
-    const related='<details class="cited"><summary>藏书阁中提到本条的段落（'+refs.size+'）</summary><ul>'+
+    const choices=new Map();
+    for(const [to,t] of refs)choices.set(to.split('#')[0],[to,t]);
+    const more=[...choices.values()].reverse().slice(0,3).map(([to,t])=>a('../../../'+to,t)).join('　');
+    const related='<aside class="shelves">循文漫游 · 以下篇章收录了本条资料<br>'+more+'</aside><details class="cited"><summary>藏书阁中提到本条的段落（'+refs.size+'）</summary><ul>'+
       [...refs].map(([to,t])=>'<li>'+a('../../../'+to,t)+'</li>').join('')+'</ul></details>';
     const html=fs.readFileSync(file,'utf8');
     fs.writeFileSync(file,html.replace('</main>',()=>related+'</main>'));
